@@ -10,8 +10,29 @@ declare(strict_types=1);
 namespace DonateCZ\Core;
 
 use DonateCZ\Admin\Admin;
+use DonateCZ\Campaigns\CampaignPostType;
+use DonateCZ\Campaigns\CampaignRepository;
+use DonateCZ\Campaigns\ProgressService;
+use DonateCZ\Domain\Donation;
+use DonateCZ\Donations\DonationService;
+use DonateCZ\Frontend\Assets;
+use DonateCZ\Frontend\FormRenderer;
+use DonateCZ\Frontend\MockCheckout;
+use DonateCZ\Frontend\Preview;
+use DonateCZ\Frontend\ProgressRenderer;
+use DonateCZ\Frontend\Shortcodes;
 use DonateCZ\Payments\GatewayRegistry;
 use DonateCZ\Payments\Gateways\MockGateway;
+use DonateCZ\Payments\MethodRouting;
+use DonateCZ\Payments\PaymentContext;
+use DonateCZ\Payments\PaymentProcessor;
+use DonateCZ\Repositories\DonationStore;
+use DonateCZ\Repositories\WpdbDonationStore;
+use DonateCZ\Rest\RestApi;
+use DonateCZ\Security\RateLimiter;
+use DonateCZ\Security\RedirectGuard;
+use DonateCZ\Security\SessionToken;
+use DonateCZ\Security\WpdbCounterStore;
 use DonateCZ\Updates\GitHubUpdater;
 
 defined( 'ABSPATH' ) || exit;
@@ -95,7 +116,7 @@ final class Plugin {
 				return new AuditLog(
 					$c->get( TableWriter::class ),
 					static fn(): int => get_current_user_id(),
-					static fn(): string => $ip->hash( ClientIp::detect( $_SERVER ) )
+					static fn(): string => $ip->hash( ClientIp::detect( $_SERVER, (string) $c->get( Settings::class )->get( 'trusted_ip_header' ) ) )
 				);
 			}
 		);
@@ -110,8 +131,62 @@ final class Plugin {
 			)
 		);
 		$c->set( GatewayRegistry::class, static fn( Container $c ): GatewayRegistry => self::create_gateways( $c ) );
+		$c->set( MethodRouting::class, static fn( Container $c ): MethodRouting => new MethodRouting( $c->get( OptionStore::class ) ) );
+		$c->set( CampaignRepository::class, static fn(): CampaignRepository => new CampaignRepository() );
+		$c->set( DonationStore::class, static fn(): DonationStore => new WpdbDonationStore( $wpdb ) );
+		$c->set( ProgressService::class, static fn( Container $c ): ProgressService => ProgressService::with_transients( $c->get( DonationStore::class ), $c->get( Settings::class )->mode() ) );
+		$c->set( SessionToken::class, static fn(): SessionToken => SessionToken::from_wordpress() );
+		$c->set(
+			RateLimiter::class,
+			static function ( Container $c ) use ( $wpdb ): RateLimiter {
+				$c->get( ClientIp::class ); // Ensures the site salt exists.
+				return new RateLimiter( new WpdbCounterStore( $wpdb ), (string) $c->get( OptionStore::class )->get( ClientIp::SALT_OPTION, '' ) );
+			}
+		);
+		$c->set( PaymentProcessor::class, static fn( Container $c ): PaymentProcessor => new PaymentProcessor( $c->get( DonationStore::class ), $c->get( Logger::class ), static fn(): int => time() ) );
+		$c->set(
+			DonationService::class,
+			static function ( Container $c ): DonationService {
+				$campaigns = $c->get( CampaignRepository::class );
+				return new DonationService(
+					$c->get( Settings::class ),
+					$campaigns,
+					$c->get( MethodRouting::class ),
+					$c->get( GatewayRegistry::class ),
+					$c->get( DonationStore::class ),
+					$c->get( SessionToken::class ),
+					$c->get( RateLimiter::class ),
+					$c->get( Logger::class ),
+					static fn( Donation $donation, array $data ): PaymentContext => self::payment_context( $donation, $data, $campaigns )
+				);
+			}
+		);
 
 		return $c;
+	}
+
+	/**
+	 * Gateway context of a new donation: return, cancel and notification URLs.
+	 *
+	 * @param Donation             $donation  Donation.
+	 * @param array<string, mixed> $data      Validated form data.
+	 * @param CampaignRepository   $campaigns Campaigns.
+	 */
+	private static function payment_context( Donation $donation, array $data, CampaignRepository $campaigns ): PaymentContext {
+		$return   = add_query_arg( 'donation', $donation->public_id, rest_url( 'donate-cz/v1/return/' . $donation->gateway ) );
+		$campaign = $campaigns->find( $donation->campaign_id );
+		return new PaymentContext(
+			return_url: $return,
+			cancel_url: add_query_arg( 'cancelled', '1', $return ),
+			notification_url: rest_url( 'donate-cz/v1/webhook/' . $donation->gateway ),
+			/* translators: %s: campaign title. */
+			description: mb_substr( sprintf( __( 'Donation: %s', 'donate-cz' ), null === $campaign ? get_bloginfo( 'name' ) : $campaign->title ), 0, 100 ),
+			email: (string) ( $data['email'] ?? '' ),
+			first_name: (string) ( $data['first_name'] ?? '' ),
+			last_name: (string) ( $data['last_name'] ?? '' ),
+			locale: determine_locale(),
+			method: $donation->gateway_method,
+		);
 	}
 
 	/**
@@ -129,7 +204,7 @@ final class Plugin {
 				$secret = bin2hex( random_bytes( 32 ) );
 				$settings->set_secret( 'mock_webhook_secret', $secret );
 			}
-			$registry->register( new MockGateway( $secret, rest_url( 'donate-cz/v1/mock/checkout' ), $settings->mode() ) );
+			$registry->register( new MockGateway( $secret, MockCheckout::url(), $settings->mode() ) );
 		}
 
 		/**
@@ -193,11 +268,15 @@ final class Plugin {
 			( new Admin( $this->container ) )->register();
 		}
 
+		( new CampaignPostType() )->register();
+
 		if ( $this->container->get( SafeMode::class )->is_active() ) {
 			// Safe mode: no new features until migrations succeed. Webhooks are
 			// still queued (registered by the REST layer from M3 on).
 			return;
 		}
+
+		$this->register_frontend();
 
 		/**
 		 * Fires when Donate CZ is fully loaded (not in safe mode).
@@ -205,6 +284,54 @@ final class Plugin {
 		 * @param Plugin $plugin The plugin.
 		 */
 		do_action( 'dcz_loaded', $this );
+	}
+
+	/**
+	 * Shortcodes, assets, REST API and the mock checkout.
+	 */
+	private function register_frontend(): void {
+		$c     = $this->container;
+		$clock = static fn(): int => time();
+		$api   = rest_url( RestApi::NAMESPACE . '/' );
+
+		$assets   = new Assets( $c->get( Settings::class ) );
+		$progress = new ProgressRenderer( $c->get( ProgressService::class ), $api );
+		$assets->register();
+
+		add_action(
+			'init',
+			static function () use ( $c, $clock, $api, $assets, $progress ): void {
+				$form = new FormRenderer( $c->get( Settings::class ), $c->get( MethodRouting::class ), $c->get( GatewayRegistry::class ), $progress, $api, Preview::is_active() );
+				( new Shortcodes( $c->get( Settings::class ), $c->get( CampaignRepository::class ), $form, $progress, $assets, $clock ) )->register();
+			}
+		);
+
+		( new RestApi(
+			$c->get( Settings::class ),
+			$c->get( DonationService::class ),
+			$c->get( DonationStore::class ),
+			$c->get( CampaignRepository::class ),
+			$c->get( ProgressService::class ),
+			$c->get( GatewayRegistry::class ),
+			$c->get( PaymentProcessor::class ),
+			$c->get( SessionToken::class ),
+			$c->get( RateLimiter::class ),
+			$c->get( ClientIp::class ),
+			$clock,
+			static fn(): RedirectGuard => RedirectGuard::from_wordpress()
+		) )->register();
+
+		add_action(
+			'dcz_donation_status_changed',
+			static function ( Donation $donation ): void {
+				ProgressService::invalidate( $donation->campaign_id );
+			}
+		);
+
+		$mock = $c->get( GatewayRegistry::class )->get( MockGateway::ID );
+		if ( $mock instanceof MockGateway ) {
+			( new MockCheckout( $mock, $c->get( DonationStore::class ), $c->get( PaymentProcessor::class ) ) )->register();
+		}
 	}
 
 	/**

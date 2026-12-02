@@ -25,14 +25,48 @@ final class DczWpState {
 	/** @var list<string> */
 	public static array $redirects    = array();
 	public static string $valid_nonce = 'valid-nonce';
+	/** @var array<string, mixed> */
+	public static array $transients = array();
+	/** @var array<int, \WP_Post> */
+	public static array $posts = array();
+	/** @var array<int, array<string, mixed>> */
+	public static array $meta = array();
+	/** @var array<string, array<string, mixed>> */
+	public static array $rest_routes = array();
+	/** @var array<string, callable> */
+	public static array $shortcodes = array();
+	/** @var list<string> */
+	public static array $enqueued = array();
+
+	/** Registers a fake post for get_post() and friends. */
+	public static function add_post( int $id, string $type, string $status = 'publish', string $title = '', string $content = '' ): \WP_Post {
+		$post = new \WP_Post(
+			(object) array(
+				'ID'           => $id,
+				'post_type'    => $type,
+				'post_status'  => $status,
+				'post_title'   => $title,
+				'post_content' => $content,
+			)
+		);
+
+		self::$posts[ $id ] = $post;
+		return $post;
+	}
 
 	public static function reset(): void {
-		self::$options   = array();
-		self::$user_caps = array();
-		self::$user_id   = 0;
-		self::$roles     = array();
-		self::$filters   = array();
-		self::$redirects = array();
+		self::$transients  = array();
+		self::$posts       = array();
+		self::$meta        = array();
+		self::$rest_routes = array();
+		self::$shortcodes  = array();
+		self::$enqueued    = array();
+		self::$options     = array();
+		self::$user_caps   = array();
+		self::$user_id     = 0;
+		self::$roles       = array();
+		self::$filters     = array();
+		self::$redirects   = array();
 	}
 }
 

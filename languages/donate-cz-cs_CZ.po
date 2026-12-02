@@ -278,3 +278,657 @@ msgstr "K této stránce nemáte přístup."
 
 msgid "You are not allowed to do this."
 msgstr "K této akci nemáte oprávnění."
+
+msgid "%1$s of %2$s"
+msgstr "%1$s z %2$s"
+
+msgid "%s (copy)"
+msgstr "%s (kopie)"
+
+msgid "Add campaign"
+msgstr "Přidat kampaň"
+
+msgid "Add new campaign"
+msgstr "Přidat novou kampaň"
+
+msgid "Administrator: no payment method is active. Configure a gateway in Donate CZ → Settings."
+msgstr "Pro správce: není aktivní žádný způsob platby. Nastavte platební bránu v Donate CZ → Nastavení."
+
+msgid "Allow a custom amount"
+msgstr "Povolit vlastní částku"
+
+msgid "Allow a dedication (in honor / in memory of)"
+msgstr "Povolit věnování (na počest / na památku)"
+
+msgid "Allow a message"
+msgstr "Povolit vzkaz"
+
+msgid "Allow anonymous donations"
+msgstr "Povolit anonymní dary"
+
+msgid "Amount"
+msgstr "Částka"
+
+msgid "Amount (CZK)"
+msgstr "Částka (Kč)"
+
+msgid "Amount: %s"
+msgstr "Částka: %s"
+
+msgid "Annual appeal"
+msgstr "Výroční sbírka"
+
+msgid "Archived"
+msgstr "Archivováno"
+
+msgid "Attempts on the whole site per hour"
+msgstr "Pokusů na celém webu za hodinu"
+
+msgid "Attempts per IP address in 10 minutes"
+msgstr "Pokusů z jedné IP adresy za 10 minut"
+
+msgid "Attempts per e-mail in 10 minutes"
+msgstr "Pokusů na jeden e-mail za 10 minut"
+
+msgid "Automatic"
+msgstr "Automaticky"
+
+msgid "Back"
+msgstr "Zpět"
+
+msgid "Bank account for this campaign"
+msgstr "Bankovní účet této kampaně"
+
+msgid "Bank transfer"
+msgstr "Bankovní převod"
+
+msgid "CZK for an amount goal, a count for a donations goal."
+msgstr "U cíle v penězích v Kč, u cíle podle počtu darů jejich počet."
+
+msgid "Campaign"
+msgstr "Kampaň"
+
+msgid "Campaign settings"
+msgstr "Nastavení kampaně"
+
+msgid "Campaigns"
+msgstr "Kampaně"
+
+msgid "Cancel payment"
+msgstr "Zrušit platbu"
+
+msgid "Card testing bots use small amounts. Lower this value only if you understand the risk (default 100 CZK)."
+msgstr "Boti zkoušející kradené karty používají malé částky. Hodnotu snižte, jen pokud rozumíte riziku (výchozí 100 Kč)."
+
+msgid "Card, Apple Pay, Google Pay"
+msgstr "Karta, Apple Pay, Google Pay"
+
+msgid "Change it whenever you change the consent text; it is stored with each donor."
+msgstr "Změňte ji při každé úpravě textu souhlasu; ukládá se u každého dárce."
+
+msgid "Checking the payment…"
+msgstr "Ověřujeme platbu…"
+
+msgid "Choose a header only if every request passes through that proxy. Otherwise visitors can fake their IP address and bypass the limits."
+msgstr "Hlavičku zvolte, jen pokud všechny požadavky procházejí touto proxy. Jinak mohou návštěvníci podvrhnout IP adresu a obejít limity."
+
+msgid "Choose a payment method."
+msgstr "Vyberte způsob platby."
+
+msgid "Choose how often you want to give."
+msgstr "Vyberte, jak často chcete darovat."
+
+msgid "Choose one of the offered amounts."
+msgstr "Vyberte jednu z nabízených částek."
+
+msgid "Choose your gift"
+msgstr "Zvolte výši daru"
+
+msgid "City"
+msgstr "Obec"
+
+msgid "Close"
+msgstr "Zavřít"
+
+msgid "Cloudflare (CF-Connecting-IP)"
+msgstr "Cloudflare (CF-Connecting-IP)"
+
+msgid "Comma separated, e.g. 200, 500, 1000."
+msgstr "Oddělte čárkou, např. 200, 500, 1000."
+
+msgid "Community"
+msgstr "Komunitní"
+
+msgid "Company (optional)"
+msgstr "Firma (nepovinné)"
+
+msgid "Company ID (optional)"
+msgstr "IČO (nepovinné)"
+
+msgid "Consent text"
+msgstr "Text souhlasu"
+
+msgid "Consent text version"
+msgstr "Verze textu souhlasu"
+
+msgid "Continue"
+msgstr "Pokračovat"
+
+msgid "Days left"
+msgstr "Zbývající dny"
+
+msgid "Dedicate this gift (optional)"
+msgstr "Věnovat dar (nepovinné)"
+
+msgid "Default campaign"
+msgstr "Výchozí kampaň"
+
+msgid "Default frequency"
+msgstr "Výchozí četnost"
+
+msgid "Do not show my name publicly"
+msgstr "Nezveřejňovat mé jméno"
+
+msgid "Donate"
+msgstr "Darovat"
+
+msgid "Donate CZ: choose a campaign (attribute id) or set the default campaign in the settings."
+msgstr "Donate CZ: zvolte kampaň (atribut id) nebo nastavte výchozí kampaň v nastavení."
+
+msgid "Donation steps"
+msgstr "Kroky daru"
+
+msgid "Donation: %s"
+msgstr "Dar: %s"
+
+msgid "Donations"
+msgstr "Dary"
+
+msgid "Donors choose a payment method, not a gateway. Choose which gateway serves each method."
+msgstr "Dárci vybírají způsob platby, ne bránu. Zvolte, která brána obslouží jednotlivé způsoby."
+
+msgid "Draft"
+msgstr "Koncept"
+
+msgid "Duplicate"
+msgstr "Duplikovat"
+
+msgid "E-mail"
+msgstr "E-mail"
+
+msgid "Edit campaign"
+msgstr "Upravit kampaň"
+
+msgid "Emergency appeal"
+msgstr "Mimořádná sbírka"
+
+msgid "Enabled"
+msgstr "Zapnuto"
+
+msgid "End"
+msgstr "Konec"
+
+msgid "Enter a valid company ID (8 digits)."
+msgstr "Zadejte platné IČO (8 číslic)."
+
+msgid "Enter a valid e-mail address."
+msgstr "Zadejte platnou e-mailovou adresu."
+
+msgid "Enter a valid phone number."
+msgstr "Zadejte platné telefonní číslo."
+
+msgid "Enter a valid postal code (5 digits)."
+msgstr "Zadejte platné PSČ (5 číslic)."
+
+msgid "Enter the amount in whole crowns."
+msgstr "Zadejte částku v celých korunách."
+
+msgid "Enter the amount you want to give."
+msgstr "Zadejte částku, kterou chcete darovat."
+
+msgid "Enter the name of the person you dedicate the gift to."
+msgstr "Zadejte jméno člověka, kterému dar věnujete."
+
+msgid "Enter your city."
+msgstr "Zadejte obec."
+
+msgid "Enter your first name."
+msgstr "Zadejte jméno."
+
+msgid "Enter your last name."
+msgstr "Zadejte příjmení."
+
+msgid "Enter your street and house number."
+msgstr "Zadejte ulici a číslo popisné."
+
+msgid "Faster submissions are treated as bots."
+msgstr "Rychlejší odeslání se považuje za bota."
+
+msgid "Fee %"
+msgstr "Poplatek %"
+
+msgid "Fees are used only when the donor chooses to cover them. Min. and max. 0 mean no extra limit."
+msgstr "Poplatky se použijí, jen když je dárce chce pokrýt. Min. a max. 0 znamená bez dalšího omezení."
+
+msgid "First name"
+msgstr "Jméno"
+
+msgid "Fixed fee (CZK)"
+msgstr "Pevný poplatek (Kč)"
+
+msgid "Form"
+msgstr "Formulář"
+
+msgid "Form options"
+msgstr "Možnosti formuláře"
+
+msgid "Frequency"
+msgstr "Četnost"
+
+msgid "From %1$s to %2$s."
+msgstr "Od %1$s do %2$s."
+
+msgid "Gateway"
+msgstr "Brána"
+
+msgid "Goal"
+msgstr "Cíl"
+
+msgid "Goal value"
+msgstr "Hodnota cíle"
+
+msgid "I agree to the processing of my personal data for the purpose of this donation."
+msgstr "Souhlasím se zpracováním osobních údajů pro účely tohoto daru."
+
+msgid "I want a receipt for a tax deduction"
+msgstr "Chci potvrzení pro odpočet z daní"
+
+msgid "I will cover the payment fee so that the full amount goes to the cause"
+msgstr "Uhradím poplatek za platbu, aby celá částka šla na dobrou věc"
+
+msgid "In honor of"
+msgstr "Na počest"
+
+msgid "In memory of"
+msgstr "Na památku"
+
+msgid "Including the fee: %s."
+msgstr "Včetně poplatku: %s."
+
+msgid "Label"
+msgstr "Název"
+
+msgid "Last name"
+msgstr "Příjmení"
+
+msgid "Layout"
+msgstr "Rozvržení"
+
+msgid "Leave all unchecked to offer every active method."
+msgstr "Když nic nezaškrtnete, nabídnou se všechny aktivní způsoby."
+
+msgid "Leave empty for the default text. Links to the privacy policy and terms pages are added automatically."
+msgstr "Nechte prázdné pro výchozí text. Odkazy na zásady ochrany osobních údajů a podmínky se doplní automaticky."
+
+msgid "Leave this field empty"
+msgstr "Toto pole nevyplňujte"
+
+msgid "Load scripts and styles on all pages"
+msgstr "Načítat skripty a styly na všech stránkách"
+
+msgid "Marketing consent text"
+msgstr "Text marketingového souhlasu"
+
+msgid "Max. (CZK)"
+msgstr "Max. (Kč)"
+
+msgid "Maximum amount (CZK)"
+msgstr "Maximální částka (Kč)"
+
+msgid "Message (optional)"
+msgstr "Vzkaz (nepovinné)"
+
+msgid "Method"
+msgstr "Způsob"
+
+msgid "Min. (CZK)"
+msgstr "Min. (Kč)"
+
+msgid "Minimum amount (CZK)"
+msgstr "Minimální částka (Kč)"
+
+msgid "Minimum card payment (CZK)"
+msgstr "Minimální platba kartou (Kč)"
+
+msgid "Minimum time to fill in the form (seconds)"
+msgstr "Minimální doba vyplnění formuláře (sekundy)"
+
+msgid "Monthly"
+msgstr "Měsíčně"
+
+msgid "Monthly donations"
+msgstr "Měsíční dary"
+
+msgid "Monthly donations are not available yet. Please choose a one-time donation."
+msgstr "Měsíční dary zatím nejsou k dispozici. Zvolte prosím jednorázový dar."
+
+msgid "Monthly only"
+msgstr "Jen měsíčně"
+
+msgid "Multi-step"
+msgstr "Vícekrokový"
+
+msgid "Name"
+msgstr "Jméno"
+
+msgid "New campaign"
+msgstr "Nová kampaň"
+
+msgid "No campaigns found in the trash."
+msgstr "V koši nejsou žádné kampaně."
+
+msgid "No campaigns found."
+msgstr "Žádné kampaně nenalezeny."
+
+msgid "No dedication"
+msgstr "Bez věnování"
+
+msgid "No goal"
+msgstr "Bez cíle"
+
+msgid "No payment gateway is available yet. Gateways are configured from the next version on."
+msgstr "Zatím není k dispozici žádná platební brána. Brány půjde nastavit od příští verze."
+
+msgid "Number of donations"
+msgstr "Počet darů"
+
+msgid "Number of donors"
+msgstr "Počet dárců"
+
+msgid "Off (REMOTE_ADDR only)"
+msgstr "Vypnuto (jen REMOTE_ADDR)"
+
+msgid "Offer a marketing consent"
+msgstr "Nabízet marketingový souhlas"
+
+msgid "Offer a receipt for a tax deduction"
+msgstr "Nabízet potvrzení pro odpočet z daní"
+
+msgid "One-time"
+msgstr "Jednorázově"
+
+msgid "One-time only"
+msgstr "Jen jednorázově"
+
+msgid "One-time or monthly"
+msgstr "Jednorázově nebo měsíčně"
+
+msgid "Online bank transfer"
+msgstr "Online bankovní převod"
+
+msgid "Online donations are not available at the moment."
+msgstr "Online dary teď nejsou k dispozici."
+
+msgid "Optional. After this time the campaign ends automatically."
+msgstr "Nepovinné. Po tomto čase kampaň automaticky skončí."
+
+msgid "Optional. Before this time the campaign does not accept donations."
+msgstr "Nepovinné. Před tímto časem kampaň nepřijímá dary."
+
+msgid "Optional. Only addresses on this site (or hosts allowed by the allowed_redirect_hosts filter) are used."
+msgstr "Nepovinné. Použijí se jen adresy na tomto webu (nebo hostitelé povolení filtrem allowed_redirect_hosts)."
+
+msgid "Optional. Used for bank transfers instead of the default account."
+msgstr "Nepovinné. Použije se pro bankovní převody místo výchozího účtu."
+
+msgid "Order"
+msgstr "Pořadí"
+
+msgid "Other amount (CZK)"
+msgstr "Jiná částka (Kč)"
+
+msgid "Paused"
+msgstr "Pozastaveno"
+
+msgid "Pay online"
+msgstr "Zaplatit online"
+
+msgid "PayPal"
+msgstr "PayPal"
+
+msgid "Payment"
+msgstr "Platba"
+
+msgid "Payment method"
+msgstr "Způsob platby"
+
+msgid "Payment methods"
+msgstr "Způsoby platby"
+
+msgid "Phone (optional)"
+msgstr "Telefon (nepovinné)"
+
+msgid "Please agree to the processing of your personal data."
+msgstr "Prosím, souhlaste se zpracováním osobních údajů."
+
+msgid "Please check the highlighted fields."
+msgstr "Zkontrolujte prosím označená pole."
+
+msgid "Please enable JavaScript to donate."
+msgstr "Pro darování prosím zapněte JavaScript."
+
+msgid "Please wait a moment and try again."
+msgstr "Chvíli počkejte a zkuste to znovu."
+
+msgid "Postal code"
+msgstr "PSČ"
+
+msgid "Preselected amount (CZK)"
+msgstr "Předvybraná částka (Kč)"
+
+msgid "Preview: the form cannot be submitted in the editor."
+msgstr "Náhled: v editoru formulář nelze odeslat."
+
+msgid "Privacy policy"
+msgstr "Zásady ochrany osobních údajů"
+
+msgid "Privacy policy page"
+msgstr "Stránka se zásadami ochrany osobních údajů"
+
+msgid "Progress bar"
+msgstr "Ukazatel plnění"
+
+msgid "Protection against abuse"
+msgstr "Ochrana proti zneužití"
+
+msgid "Purpose on the receipt"
+msgstr "Účel daru na potvrzení"
+
+msgid "QR payment"
+msgstr "QR platba"
+
+msgid "Raised"
+msgstr "Vybráno"
+
+msgid "Redirect after donation (URL)"
+msgstr "Přesměrování po daru (URL)"
+
+msgid "Redirecting to the payment…"
+msgstr "Přesměrováváme na platbu…"
+
+msgid "Reverse proxy (X-Forwarded-For)"
+msgstr "Reverzní proxy (X-Forwarded-For)"
+
+msgid "Scheduled"
+msgstr "Naplánováno"
+
+msgid "Search campaigns"
+msgstr "Hledat kampaně"
+
+msgid "Send me news about the organization’s work by e-mail"
+msgstr "Posílejte mi e-mailem novinky o činnosti organizace"
+
+msgid "Set status: %s"
+msgstr "Nastavit stav: %s"
+
+msgid "Shortcode:"
+msgstr "Shortcode:"
+
+msgid "Show"
+msgstr "Zobrazit"
+
+msgid "Simulate failed payment"
+msgstr "Simulovat neúspěšnou platbu"
+
+msgid "Simulate successful payment"
+msgstr "Simulovat úspěšnou platbu"
+
+msgid "Single step"
+msgstr "Jednokrokový"
+
+msgid "Start"
+msgstr "Začátek"
+
+msgid "Status"
+msgstr "Stav"
+
+msgid "Street and number"
+msgstr "Ulice a číslo popisné"
+
+msgid "Submitting…"
+msgstr "Odesíláme…"
+
+msgid "Suggested amounts (CZK)"
+msgstr "Předvolené částky (Kč)"
+
+msgid "Terms"
+msgstr "Podmínky"
+
+msgid "Terms page"
+msgstr "Stránka s podmínkami"
+
+msgid "Test payment"
+msgstr "Testovací platba"
+
+msgid "Thank you! Your donation has been received."
+msgstr "Děkujeme! Váš dar jsme přijali."
+
+msgid "Thank-you message"
+msgstr "Text poděkování"
+
+msgid "Thank-you page"
+msgstr "Stránka poděkování"
+
+msgid "The campaign could not be duplicated."
+msgstr "Kampaň se nepodařilo duplikovat."
+
+msgid "The campaign does not exist."
+msgstr "Kampaň neexistuje."
+
+msgid "The connection failed. Please check your internet connection and try again."
+msgstr "Spojení selhalo. Zkontrolujte připojení k internetu a zkuste to znovu."
+
+msgid "The donation could not be submitted."
+msgstr "Dar se nepodařilo odeslat."
+
+msgid "The donation could not be submitted. Please try again."
+msgstr "Dar se nepodařilo odeslat. Zkuste to prosím znovu."
+
+msgid "The maximum donation is %s."
+msgstr "Nejvyšší možný dar je %s."
+
+msgid "The maximum for this payment method is %s."
+msgstr "Nejvyšší částka pro tento způsob platby je %s."
+
+msgid "The minimum card payment is %s."
+msgstr "Nejnižší platba kartou je %s."
+
+msgid "The minimum donation is %s."
+msgstr "Nejnižší možný dar je %s."
+
+msgid "The minimum for this payment method is %s."
+msgstr "Nejnižší částka pro tento způsob platby je %s."
+
+msgid "The payment could not be started. Please try again or choose another payment method."
+msgstr "Platbu se nepodařilo zahájit. Zkuste to znovu nebo zvolte jiný způsob platby."
+
+msgid "The payment was not completed. No money has been charged. You can try again."
+msgstr "Platba nebyla dokončena a nic se nestrhlo. Můžete to zkusit znovu."
+
+msgid "This campaign does not accept donations at the moment."
+msgstr "Tato kampaň teď nepřijímá dary."
+
+msgid "This field is required."
+msgstr "Toto pole je povinné."
+
+msgid "This is the development test gateway. No money is charged."
+msgstr "Toto je vývojová testovací brána. Žádné peníze se nestrhnou."
+
+msgid "This payment link is not valid."
+msgstr "Tento platební odkaz není platný."
+
+msgid "Too many attempts. Please try again later."
+msgstr "Příliš mnoho pokusů. Zkuste to prosím později."
+
+msgid "Tribute"
+msgstr "Věnování"
+
+msgid "Trusted IP header"
+msgstr "Důvěryhodná hlavička s IP"
+
+msgid "Turn on when a page builder loads forms in popups or by AJAX and they appear unstyled."
+msgstr "Zapněte, když page builder načítá formuláře v popupech nebo přes AJAX a zobrazují se bez stylů."
+
+msgid "Type"
+msgstr "Typ"
+
+msgid "Use at most %d character."
+msgid_plural "Use at most %d characters."
+msgstr[0] "Použijte nejvýše %d znak."
+msgstr[1] "Použijte nejvýše %d znaky."
+msgstr[2] "Použijte nejvýše %d znaků."
+
+msgid "View campaign"
+msgstr "Zobrazit kampaň"
+
+msgid "We are waiting for the payment confirmation. You will receive an e-mail once the payment is completed."
+msgstr "Čekáme na potvrzení platby. Po jejím dokončení vám pošleme e-mail."
+
+msgid "You are giving %s every month."
+msgstr "Darujete %s měsíčně."
+
+msgid "You are giving %s."
+msgstr "Darujete %s."
+
+msgid "Your details"
+msgstr "Vaše údaje"
+
+msgid "Your session has expired. Please try again."
+msgstr "Platnost relace vypršela. Zkuste to prosím znovu."
+
+msgid "day left"
+msgid_plural "days left"
+msgstr[0] "den zbývá"
+msgstr[1] "dny zbývají"
+msgstr[2] "dní zbývá"
+
+msgid "donor"
+msgid_plural "donors"
+msgstr[0] "dárce"
+msgstr[1] "dárci"
+msgstr[2] "dárců"
+
+msgid "of %1$s (%2$d %%)"
+msgstr "z %1$s (%2$d %%)"
+
+msgid "raised"
+msgstr "vybráno"
+
+msgid "raised of %s"
+msgstr "vybráno z %s"
+
+msgid "— Default from the settings —"
+msgstr "— Výchozí z nastavení —"
+
+msgid "— None —"
+msgstr "— Žádná —"

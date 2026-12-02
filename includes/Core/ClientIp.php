@@ -47,10 +47,30 @@ final class ClientIp {
 	/**
 	 * Detects the client IP from server variables.
 	 *
-	 * @param array<string, mixed> $server $_SERVER or a test array.
+	 * Forwarding headers are trusted only when the site owner chose one in the
+	 * settings ("trusted_ip_header"), because anyone can send them:
+	 * - "cf": CF-Connecting-IP (Cloudflare),
+	 * - "xff": the right-most address of X-Forwarded-For, i.e. the one that
+	 *   the site's own reverse proxy appended (left entries are client-made).
+	 * Anything that is not a valid IP falls back to REMOTE_ADDR.
+	 *
+	 * @param array<string, mixed> $server         $_SERVER or a test array.
+	 * @param string               $trusted_header "off", "cf" or "xff".
 	 */
-	public static function detect( array $server ): string {
+	public static function detect( array $server, string $trusted_header = 'off' ): string {
 		$ip = isset( $server['REMOTE_ADDR'] ) && is_string( $server['REMOTE_ADDR'] ) ? trim( $server['REMOTE_ADDR'] ) : '';
+
+		$forwarded = '';
+		if ( 'cf' === $trusted_header && isset( $server['HTTP_CF_CONNECTING_IP'] ) && is_string( $server['HTTP_CF_CONNECTING_IP'] ) ) {
+			$forwarded = trim( $server['HTTP_CF_CONNECTING_IP'] );
+		} elseif ( 'xff' === $trusted_header && isset( $server['HTTP_X_FORWARDED_FOR'] ) && is_string( $server['HTTP_X_FORWARDED_FOR'] ) ) {
+			$parts     = explode( ',', $server['HTTP_X_FORWARDED_FOR'] );
+			$forwarded = trim( (string) end( $parts ) );
+		}
+		if ( '' !== $forwarded && false !== filter_var( $forwarded, FILTER_VALIDATE_IP ) ) {
+			$ip = $forwarded;
+		}
+
 		if ( function_exists( 'apply_filters' ) ) {
 			$ip = (string) apply_filters( 'dcz_client_ip', $ip, $server );
 		}

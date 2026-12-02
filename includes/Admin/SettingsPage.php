@@ -11,6 +11,10 @@ namespace DonateCZ\Admin;
 
 use DonateCZ\Core\Capabilities;
 use DonateCZ\Core\Settings;
+use DonateCZ\Domain\Campaign;
+use DonateCZ\Domain\PaymentMethod;
+use DonateCZ\Payments\GatewayRegistry;
+use DonateCZ\Payments\MethodRouting;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -25,14 +29,16 @@ final class SettingsPage {
 	/**
 	 * Checkbox fields rendered on the page (an unchecked box is not submitted).
 	 */
-	private const CHECKBOXES = array( 'delete_data_on_uninstall', 'debug' );
+	private const CHECKBOXES = array( 'delete_data_on_uninstall', 'debug', 'marketing_consent', 'load_assets_everywhere' );
 
 	/**
 	 * Constructor.
 	 *
-	 * @param Settings $settings Settings.
+	 * @param Settings                    $settings Settings.
+	 * @param MethodRouting               $routing  Payment method routing.
+	 * @param \Closure(): GatewayRegistry $gateways Gateways (built lazily).
 	 */
-	public function __construct( private Settings $settings ) {
+	public function __construct( private Settings $settings, private MethodRouting $routing, private \Closure $gateways ) {
 	}
 
 	/**
@@ -65,6 +71,17 @@ final class SettingsPage {
 			)
 		);
 
+		register_setting(
+			self::GROUP,
+			MethodRouting::OPTION,
+			array(
+				'type'              => 'array',
+				'sanitize_callback' => static fn( $input ): array => MethodRouting::sanitize( self::methods_from_form( $input ) ),
+				'default'           => array(),
+				'show_in_rest'      => false,
+			)
+		);
+
 		$page = Admin::SETTINGS_SLUG;
 
 		add_settings_section( 'dcz_general', __( 'General', 'donate-cz' ), '__return_null', $page );
@@ -73,6 +90,27 @@ final class SettingsPage {
 		$this->field( 'organization_ico', __( 'Company ID (IČO)', 'donate-cz' ), 'dcz_general' );
 		$this->field( 'organization_address', __( 'Registered address', 'donate-cz' ), 'dcz_general' );
 		$this->field( 'contact_email', __( 'Contact e-mail', 'donate-cz' ), 'dcz_general' );
+		$this->field( 'default_campaign', __( 'Default campaign', 'donate-cz' ), 'dcz_general' );
+		$this->field( 'thank_you_page', __( 'Thank-you page', 'donate-cz' ), 'dcz_general' );
+		$this->field( 'privacy_page', __( 'Privacy policy page', 'donate-cz' ), 'dcz_general' );
+		$this->field( 'terms_page', __( 'Terms page', 'donate-cz' ), 'dcz_general' );
+
+		add_settings_section( 'dcz_payments', __( 'Payment methods', 'donate-cz' ), array( $this, 'render_methods' ), $page );
+
+		add_settings_section( 'dcz_form', __( 'Form', 'donate-cz' ), '__return_null', $page );
+		$this->field( 'form_layout', __( 'Layout', 'donate-cz' ), 'dcz_form' );
+		$this->field( 'consent_text', __( 'Consent text', 'donate-cz' ), 'dcz_form' );
+		$this->field( 'consent_version', __( 'Consent text version', 'donate-cz' ), 'dcz_form' );
+		$this->field( 'marketing_consent', __( 'Offer a marketing consent', 'donate-cz' ), 'dcz_form' );
+		$this->field( 'marketing_text', __( 'Marketing consent text', 'donate-cz' ), 'dcz_form' );
+
+		add_settings_section( 'dcz_antispam', __( 'Protection against abuse', 'donate-cz' ), '__return_null', $page );
+		$this->field( 'card_min_amount', __( 'Minimum card payment (CZK)', 'donate-cz' ), 'dcz_antispam' );
+		$this->field( 'rate_limit_ip', __( 'Attempts per IP address in 10 minutes', 'donate-cz' ), 'dcz_antispam' );
+		$this->field( 'rate_limit_email', __( 'Attempts per e-mail in 10 minutes', 'donate-cz' ), 'dcz_antispam' );
+		$this->field( 'rate_limit_global', __( 'Attempts on the whole site per hour', 'donate-cz' ), 'dcz_antispam' );
+		$this->field( 'honeypot_min_seconds', __( 'Minimum time to fill in the form (seconds)', 'donate-cz' ), 'dcz_antispam' );
+		$this->field( 'trusted_ip_header', __( 'Trusted IP header', 'donate-cz' ), 'dcz_antispam' );
 
 		add_settings_section( 'dcz_privacy', __( 'Privacy and data', 'donate-cz' ), '__return_null', $page );
 		$this->field( 'log_retention_days', __( 'Keep the operational log (days)', 'donate-cz' ), 'dcz_privacy' );
@@ -81,6 +119,74 @@ final class SettingsPage {
 
 		add_settings_section( 'dcz_advanced', __( 'Advanced', 'donate-cz' ), '__return_null', $page );
 		$this->field( 'debug', __( 'Debug logging', 'donate-cz' ), 'dcz_advanced' );
+		$this->field( 'load_assets_everywhere', __( 'Load scripts and styles on all pages', 'donate-cz' ), 'dcz_advanced' );
+	}
+
+	/**
+	 * Converts the method table (percent, CZK) to the stored format (basis points, haléře).
+	 *
+	 * @param mixed $input Submitted table.
+	 * @return array<string, array<string, mixed>>
+	 */
+	public static function methods_from_form( mixed $input ): array {
+		$out = array();
+		foreach ( is_array( $input ) ? $input : array() as $method => $row ) {
+			if ( ! is_string( $method ) || ! is_array( $row ) ) {
+				continue;
+			}
+			$decimal = static function ( mixed $value, int $factor ): ?int {
+				$value = is_scalar( $value ) ? str_replace( array( ' ', ',' ), array( '', '.' ), (string) $value ) : '';
+				return 1 === preg_match( '/^\d{1,7}(\.\d{1,2})?$/D', $value ) ? (int) round( (float) $value * $factor ) : null;
+			};
+			if ( array_key_exists( 'fee_percent', $row ) ) {
+				$row['fee_bp'] = $decimal( $row['fee_percent'], 100 ) ?? 0;
+			}
+			if ( array_key_exists( 'fee_fixed_czk', $row ) ) {
+				$row['fee_fixed'] = $decimal( $row['fee_fixed_czk'], 100 ) ?? 0;
+			}
+			unset( $row['fee_percent'], $row['fee_fixed_czk'] );
+			$out[ $method ] = $row;
+		}
+		return $out;
+	}
+
+	/**
+	 * Renders the payment method routing table (spec 4).
+	 */
+	public function render_methods(): void {
+		$gateways = ( $this->gateways )()->all();
+		$name     = static fn( string $method, string $key ): string => MethodRouting::OPTION . '[' . $method . '][' . $key . ']';
+
+		echo '<p>' . esc_html__( 'Donors choose a payment method, not a gateway. Choose which gateway serves each method.', 'donate-cz' ) . '</p>';
+		if ( array() === $gateways ) {
+			echo '<p><strong>' . esc_html__( 'No payment gateway is available yet. Gateways are configured from the next version on.', 'donate-cz' ) . '</strong></p>';
+		}
+		echo '<table class="widefat striped dcz-methods-table"><thead><tr>';
+		foreach ( array( __( 'Method', 'donate-cz' ), __( 'Enabled', 'donate-cz' ), __( 'Gateway', 'donate-cz' ), __( 'Label', 'donate-cz' ), __( 'Order', 'donate-cz' ), __( 'Min. (CZK)', 'donate-cz' ), __( 'Max. (CZK)', 'donate-cz' ), __( 'Monthly', 'donate-cz' ), __( 'Fee %', 'donate-cz' ), __( 'Fixed fee (CZK)', 'donate-cz' ) ) as $heading ) {
+			echo '<th scope="col">' . esc_html( $heading ) . '</th>';
+		}
+		echo '</tr></thead><tbody>';
+		foreach ( $this->routing->all() as $method => $row ) {
+			echo '<tr><th scope="row">' . esc_html( PaymentMethod::label( $method ) ) . '</th>';
+			printf( '<td><input type="hidden" name="%1$s" value="0" /><input type="checkbox" name="%1$s" value="1" aria-label="%2$s" %3$s /></td>', esc_attr( $name( $method, 'enabled' ) ), esc_attr__( 'Enabled', 'donate-cz' ), checked( (bool) $row['enabled'], true, false ) );
+			echo '<td><select name="' . esc_attr( $name( $method, 'gateway' ) ) . '" aria-label="' . esc_attr__( 'Gateway', 'donate-cz' ) . '"><option value="">' . esc_html__( 'Automatic', 'donate-cz' ) . '</option>';
+			foreach ( $gateways as $gateway ) {
+				if ( in_array( $method, $gateway->methods(), true ) ) {
+					echo '<option value="' . esc_attr( $gateway->id() ) . '" ' . selected( (string) $row['gateway'], $gateway->id(), false ) . '>' . esc_html( $gateway->label() ) . '</option>';
+				}
+			}
+			echo '</select></td>';
+			printf( '<td><input type="text" name="%1$s" value="%2$s" class="regular-text" maxlength="80" placeholder="%3$s" aria-label="%4$s" /></td>', esc_attr( $name( $method, 'label' ) ), esc_attr( (string) $row['label'] ), esc_attr( PaymentMethod::label( $method ) ), esc_attr__( 'Label', 'donate-cz' ) );
+			printf( '<td><input type="number" name="%1$s" value="%2$d" min="0" max="99" class="small-text" aria-label="%3$s" /></td>', esc_attr( $name( $method, 'order' ) ), (int) $row['order'], esc_attr__( 'Order', 'donate-cz' ) );
+			printf( '<td><input type="number" name="%1$s" value="%2$d" min="0" class="small-text" aria-label="%3$s" /></td>', esc_attr( $name( $method, 'min' ) ), (int) $row['min'], esc_attr__( 'Min. (CZK)', 'donate-cz' ) );
+			printf( '<td><input type="number" name="%1$s" value="%2$d" min="0" class="small-text" aria-label="%3$s" /></td>', esc_attr( $name( $method, 'max' ) ), (int) $row['max'], esc_attr__( 'Max. (CZK)', 'donate-cz' ) );
+			printf( '<td><input type="hidden" name="%1$s" value="0" /><input type="checkbox" name="%1$s" value="1" aria-label="%2$s" %3$s /></td>', esc_attr( $name( $method, 'monthly' ) ), esc_attr__( 'Monthly', 'donate-cz' ), checked( (bool) $row['monthly'], true, false ) );
+			printf( '<td><input type="text" inputmode="decimal" name="%1$s" value="%2$s" class="small-text" aria-label="%3$s" /></td>', esc_attr( $name( $method, 'fee_percent' ) ), esc_attr( rtrim( rtrim( number_format( (int) $row['fee_bp'] / 100, 2, '.', '' ), '0' ), '.' ) ), esc_attr__( 'Fee %', 'donate-cz' ) );
+			printf( '<td><input type="text" inputmode="decimal" name="%1$s" value="%2$s" class="small-text" aria-label="%3$s" /></td>', esc_attr( $name( $method, 'fee_fixed_czk' ) ), esc_attr( rtrim( rtrim( number_format( (int) $row['fee_fixed'] / 100, 2, '.', '' ), '0' ), '.' ) ), esc_attr__( 'Fixed fee (CZK)', 'donate-cz' ) );
+			echo '</tr>';
+		}
+		echo '</tbody></table>';
+		echo '<p class="description">' . esc_html__( 'Fees are used only when the donor chooses to cover them. Min. and max. 0 mean no extra limit.', 'donate-cz' ) . '</p>';
 	}
 
 	/**
@@ -135,6 +241,35 @@ final class SettingsPage {
 				echo '</select>';
 				break;
 
+			case 'page':
+				if ( 'default_campaign' === $key ) {
+					$campaigns = get_posts(
+						array(
+							'post_type'      => Campaign::POST_TYPE,
+							'post_status'    => array( 'publish', 'draft', 'private' ),
+							'posts_per_page' => 200, // phpcs:ignore WordPress.WP.PostsPerPage.posts_per_page_posts_per_page -- Bounded admin dropdown.
+							'orderby'        => 'title',
+							'order'          => 'ASC',
+						)
+					);
+					printf( '<select id="%1$s" name="%2$s"><option value="0">%3$s</option>', esc_attr( $id ), esc_attr( $name ), esc_html__( '— None —', 'donate-cz' ) );
+					foreach ( $campaigns as $campaign ) {
+						printf( '<option value="%1$d" %2$s>%3$s</option>', (int) $campaign->ID, selected( (int) $value, (int) $campaign->ID, false ), esc_html( get_the_title( $campaign ) ) );
+					}
+					echo '</select>';
+					break;
+				}
+				wp_dropdown_pages(
+					array(
+						'name'              => esc_attr( $name ),
+						'id'                => esc_attr( $id ),
+						'selected'          => (int) $value,
+						'show_option_none'  => esc_html__( '— None —', 'donate-cz' ),
+						'option_none_value' => '0',
+					)
+				);
+				break;
+
 			case 'text':
 				printf( '<textarea id="%1$s" name="%2$s" rows="3" class="large-text">%3$s</textarea>', esc_attr( $id ), esc_attr( $name ), esc_textarea( $string ) );
 				break;
@@ -174,10 +309,16 @@ final class SettingsPage {
 	 * @param string $choice Choice.
 	 */
 	private static function choice_label( string $key, string $choice ): string {
-		if ( 'mode' === $key ) {
-			return 'live' === $choice ? __( 'Live', 'donate-cz' ) : __( 'Test', 'donate-cz' );
-		}
-		return $choice;
+		return match ( $key . ':' . $choice ) {
+			'mode:live'               => __( 'Live', 'donate-cz' ),
+			'mode:test'               => __( 'Test', 'donate-cz' ),
+			'form_layout:stepper'     => __( 'Multi-step', 'donate-cz' ),
+			'form_layout:single'      => __( 'Single step', 'donate-cz' ),
+			'trusted_ip_header:off'   => __( 'Off (REMOTE_ADDR only)', 'donate-cz' ),
+			'trusted_ip_header:cf'    => __( 'Cloudflare (CF-Connecting-IP)', 'donate-cz' ),
+			'trusted_ip_header:xff'   => __( 'Reverse proxy (X-Forwarded-For)', 'donate-cz' ),
+			default                   => $choice,
+		};
 	}
 
 	/**
@@ -190,6 +331,12 @@ final class SettingsPage {
 			'mode'                     => __( 'In test mode, gateways use their sandbox credentials and no real money is charged.', 'donate-cz' ),
 			'delete_data_on_uninstall' => __( 'Warning: donations are accounting records. When checked, deleting the plugin permanently removes all donations, donors, receipts and settings.', 'donate-cz' ),
 			'debug'                    => __( 'Logs more detail. Secrets and card data are never logged.', 'donate-cz' ),
+			'card_min_amount'          => __( 'Card testing bots use small amounts. Lower this value only if you understand the risk (default 100 CZK).', 'donate-cz' ),
+			'trusted_ip_header'        => __( 'Choose a header only if every request passes through that proxy. Otherwise visitors can fake their IP address and bypass the limits.', 'donate-cz' ),
+			'honeypot_min_seconds'     => __( 'Faster submissions are treated as bots.', 'donate-cz' ),
+			'load_assets_everywhere'   => __( 'Turn on when a page builder loads forms in popups or by AJAX and they appear unstyled.', 'donate-cz' ),
+			'consent_text'             => __( 'Leave empty for the default text. Links to the privacy policy and terms pages are added automatically.', 'donate-cz' ),
+			'consent_version'          => __( 'Change it whenever you change the consent text; it is stored with each donor.', 'donate-cz' ),
 			default                    => '',
 		};
 	}

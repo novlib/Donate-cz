@@ -1,0 +1,302 @@
+<?php
+/**
+ * Server-side validation of a donation request.
+ *
+ * @package DonateCZ
+ */
+
+declare(strict_types=1);
+
+namespace DonateCZ\Donations;
+
+use DonateCZ\Domain\Campaign;
+use DonateCZ\Domain\Money;
+use DonateCZ\Domain\PaymentMethod;
+use DonateCZ\Payments\FeeCalculator;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Validates and normalizes the submitted form (spec 6.1, 23.1 "amount
+ * manipulation"). Nothing the browser sends is trusted: the campaign, its
+ * limits, the method, its gateway and the fee are always recomputed here.
+ */
+final class DonationValidator {
+
+	public const DEDICATION_TYPES = array( 'in_honor', 'in_memory' );
+
+	/**
+	 * Validated values.
+	 *
+	 * @var array<string, mixed>
+	 */
+	private array $data = array();
+
+	/**
+	 * Errors by field.
+	 *
+	 * @var array<string, string>
+	 */
+	private array $errors = array();
+
+	/**
+	 * Constructor.
+	 *
+	 * @param Campaign                                                                                                 $campaign            Campaign.
+	 * @param list<array{id: string, label: string, gateway: string, min: int, max: int, fee_bp: int, fee_fixed: int}> $methods             Methods available for the chosen frequency.
+	 * @param int                                                                                                      $card_min_amount     Minimum card amount in haléře (spec 23.2).
+	 * @param bool                                                                                                     $recurring_available Monthly donations can be processed.
+	 * @param bool                                                                                                     $marketing_enabled   The marketing consent checkbox is shown.
+	 */
+	public function __construct(
+		private Campaign $campaign,
+		private array $methods,
+		private int $card_min_amount,
+		private bool $recurring_available,
+		private bool $marketing_enabled = false,
+	) {
+	}
+
+	/**
+	 * Validates input.
+	 *
+	 * @param array<string, mixed> $input Decoded request body.
+	 * @param int                  $now   Unix time.
+	 * @return bool Whether the input is valid.
+	 */
+	public function validate( array $input, int $now ): bool {
+		$this->data   = array();
+		$this->errors = array();
+		$c            = $this->campaign;
+
+		if ( ! $c->accepts_donations( $now ) ) {
+			$this->errors['campaign'] = __( 'This campaign does not accept donations at the moment.', 'donate-cz' );
+			return false;
+		}
+
+		// Frequency.
+		$frequency = self::str( $input, 'frequency' );
+		if ( ! in_array( $frequency, $c->frequencies(), true ) ) {
+			$this->errors['frequency'] = __( 'Choose how often you want to give.', 'donate-cz' );
+		} elseif ( 'monthly' === $frequency && ! $this->recurring_available ) {
+			$this->errors['frequency'] = __( 'Monthly donations are not available yet. Please choose a one-time donation.', 'donate-cz' );
+		}
+		$this->data['frequency'] = $frequency;
+
+		// Amount (integer haléře; no floats, no strings with decimals).
+		$amount = $input['amount'] ?? null;
+		if ( is_string( $amount ) && 1 === preg_match( '/^\d{1,13}$/D', $amount ) ) {
+			$amount = (int) $amount;
+		}
+		$min = (int) $c->get( 'min_amount' );
+		$max = (int) $c->get( 'max_amount' );
+		if ( ! is_int( $amount ) || $amount <= 0 || $amount > Money::MAX_AMOUNT ) {
+			$this->errors['amount'] = __( 'Enter the amount you want to give.', 'donate-cz' );
+			$amount                 = 0;
+		} elseif ( 0 !== $amount % 100 ) {
+			$this->errors['amount'] = __( 'Enter the amount in whole crowns.', 'donate-cz' );
+		} elseif ( ! $c->get( 'allow_custom_amount' ) && ! in_array( $amount, (array) $c->get( 'suggested_amounts' ), true ) ) {
+			$this->errors['amount'] = __( 'Choose one of the offered amounts.', 'donate-cz' );
+		} elseif ( $amount < $min ) {
+			/* translators: %s: minimum amount, e.g. "100 Kč". */
+			$this->errors['amount'] = sprintf( __( 'The minimum donation is %s.', 'donate-cz' ), Money::of( $min )->format() );
+		} elseif ( $amount > $max ) {
+			/* translators: %s: maximum amount, e.g. "100 000 Kč". */
+			$this->errors['amount'] = sprintf( __( 'The maximum donation is %s.', 'donate-cz' ), Money::of( $max )->format() );
+		}
+		$this->data['amount'] = $amount;
+
+		// Method: must be offered right now, for this campaign.
+		$method_id = self::str( $input, 'method' );
+		$override  = (array) $c->get( 'methods_override' );
+		$method    = null;
+		foreach ( $this->methods as $candidate ) {
+			if ( $candidate['id'] === $method_id && ( array() === $override || in_array( $method_id, $override, true ) ) ) {
+				$method = $candidate;
+				break;
+			}
+		}
+		if ( null === $method ) {
+			$this->errors['method'] = __( 'Choose a payment method.', 'donate-cz' );
+		} elseif ( ! isset( $this->errors['amount'] ) ) {
+			if ( PaymentMethod::is_card( $method['id'] ) && $amount < $this->card_min_amount ) {
+				/* translators: %s: minimum amount, e.g. "100 Kč". */
+				$this->errors['amount'] = sprintf( __( 'The minimum card payment is %s.', 'donate-cz' ), Money::of( $this->card_min_amount )->format() );
+			} elseif ( $method['min'] > 0 && $amount < $method['min'] ) {
+				/* translators: %s: minimum amount, e.g. "100 Kč". */
+				$this->errors['amount'] = sprintf( __( 'The minimum for this payment method is %s.', 'donate-cz' ), Money::of( $method['min'] )->format() );
+			} elseif ( $method['max'] > 0 && $amount > $method['max'] ) {
+				/* translators: %s: maximum amount, e.g. "100 000 Kč". */
+				$this->errors['amount'] = sprintf( __( 'The maximum for this payment method is %s.', 'donate-cz' ), Money::of( $method['max'] )->format() );
+			}
+		}
+		$this->data['method']  = $method['id'] ?? '';
+		$this->data['gateway'] = $method['gateway'] ?? '';
+
+		// Covered fees are computed from the method's fee settings, never taken from input.
+		$this->data['fee'] = 0;
+		if ( null !== $method && self::flag( $input, 'cover_fees' ) && ! isset( $this->errors['amount'] ) ) {
+			$this->data['fee'] = FeeCalculator::covered_fee( $amount, $method['fee_bp'], $method['fee_fixed'] );
+		}
+
+		// Donor.
+		$this->text( $input, 'first_name', 100, true, __( 'Enter your first name.', 'donate-cz' ) );
+		$this->text( $input, 'last_name', 100, true, __( 'Enter your last name.', 'donate-cz' ) );
+
+		$email = strtolower( trim( self::str( $input, 'email' ) ) );
+		if ( '' === $email || strlen( $email ) > 191 || ! is_email( $email ) || sanitize_email( $email ) !== $email ) {
+			$this->errors['email'] = __( 'Enter a valid e-mail address.', 'donate-cz' );
+		}
+		$this->data['email'] = $email;
+
+		$phone = self::str( $input, 'phone' );
+		if ( '' !== $phone && 1 !== preg_match( '/^\+?[0-9 ]{6,20}$/D', $phone ) ) {
+			$this->errors['phone'] = __( 'Enter a valid phone number.', 'donate-cz' );
+		}
+		$this->data['phone'] = preg_replace( '/\s+/', ' ', trim( $phone ) ) ?? '';
+
+		$this->text( $input, 'company', 200, false, '' );
+		$ico = preg_replace( '/\s+/', '', self::str( $input, 'ico' ) ) ?? '';
+		if ( '' !== $ico && ! \DonateCZ\Core\Settings::is_valid_ico( $ico ) ) {
+			$this->errors['ico'] = __( 'Enter a valid company ID (8 digits).', 'donate-cz' );
+		}
+		$this->data['ico'] = $ico;
+
+		// Tax receipt: address is required for the receipt.
+		$receipt                   = (bool) $c->get( 'tax_receipt_enabled' ) && self::flag( $input, 'tax_receipt' );
+		$this->data['tax_receipt'] = $receipt;
+		$this->text( $input, 'street', 200, $receipt, __( 'Enter your street and house number.', 'donate-cz' ) );
+		$this->text( $input, 'city', 100, $receipt, __( 'Enter your city.', 'donate-cz' ) );
+		$zip = preg_replace( '/\s+/', '', self::str( $input, 'zip' ) ) ?? '';
+		if ( ( $receipt || '' !== $zip ) && 1 !== preg_match( '/^\d{5}$/D', $zip ) ) {
+			$this->errors['zip'] = __( 'Enter a valid postal code (5 digits).', 'donate-cz' );
+		}
+		$this->data['zip'] = $zip;
+
+		// Optional extras, only where the campaign allows them.
+		$this->data['anonymous'] = (bool) $c->get( 'allow_anonymous' ) && self::flag( $input, 'anonymous' );
+
+		$this->data['message'] = '';
+		if ( $c->get( 'allow_message' ) ) {
+			$this->text( $input, 'message', 1000, false, '', true );
+		}
+
+		$this->data['dedication_type'] = '';
+		$this->data['dedication_name'] = '';
+		if ( $c->get( 'allow_dedication' ) ) {
+			$type = self::str( $input, 'dedication_type' );
+			if ( in_array( $type, self::DEDICATION_TYPES, true ) ) {
+				$this->data['dedication_type'] = $type;
+				$this->text( $input, 'dedication_name', 191, true, __( 'Enter the name of the person you dedicate the gift to.', 'donate-cz' ) );
+			}
+		}
+
+		// Consents.
+		if ( ! self::flag( $input, 'consent' ) ) {
+			$this->errors['consent'] = __( 'Please agree to the processing of your personal data.', 'donate-cz' );
+		}
+		$this->data['marketing'] = $this->marketing_enabled && self::flag( $input, 'marketing' );
+
+		// Context.
+		$source                    = $input['source_page'] ?? 0;
+		$this->data['source_page'] = is_int( $source ) || ( is_string( $source ) && ctype_digit( $source ) ) ? max( 0, (int) $source ) : 0;
+		$this->data['utm']         = self::utm( $input['utm'] ?? array() );
+
+		return array() === $this->errors;
+	}
+
+	/**
+	 * Validated values.
+	 *
+	 * @return array<string, mixed>
+	 */
+	public function data(): array {
+		return $this->data;
+	}
+
+	/**
+	 * Errors by field.
+	 *
+	 * @return array<string, string>
+	 */
+	public function errors(): array {
+		return $this->errors;
+	}
+
+	/**
+	 * Validates a plain text field.
+	 *
+	 * @param array<string, mixed> $input     Input.
+	 * @param string               $key       Field.
+	 * @param int                  $max       Maximum characters.
+	 * @param bool                 $required  Required.
+	 * @param string               $error     Error when missing.
+	 * @param bool                 $multiline Keep line breaks.
+	 */
+	private function text( array $input, string $key, int $max, bool $required, string $error, bool $multiline = false ): void {
+		$raw   = self::str( $input, $key );
+		$value = self::clean( $raw, $multiline );
+		if ( $required && '' === $value ) {
+			$this->errors[ $key ] = $error;
+		} elseif ( mb_strlen( $value ) > $max ) {
+			/* translators: %d: maximum number of characters. */
+			$this->errors[ $key ] = sprintf( _n( 'Use at most %d character.', 'Use at most %d characters.', $max, 'donate-cz' ), $max );
+		}
+		$this->data[ $key ] = mb_substr( $value, 0, $max );
+	}
+
+	/**
+	 * Plain text: valid UTF-8, no tags, no control characters, trimmed.
+	 *
+	 * @param string $value     Value.
+	 * @param bool   $multiline Keep line breaks.
+	 */
+	public static function clean( string $value, bool $multiline = false ): string {
+		if ( ! mb_check_encoding( $value, 'UTF-8' ) ) {
+			return '';
+		}
+		$value = $multiline ? sanitize_textarea_field( $value ) : sanitize_text_field( $value );
+		$value = (string) preg_replace( $multiline ? '/[\x00-\x09\x0B\x0C\x0E-\x1F\x7F\x{200B}-\x{200F}\x{202A}-\x{202E}\x{2066}-\x{2069}]/u' : '/[\x00-\x1F\x7F\x{200B}-\x{200F}\x{202A}-\x{202E}\x{2066}-\x{2069}]/u', '', $value );
+		return trim( $value );
+	}
+
+	/**
+	 * Scalar input as string ('' for arrays, objects and null).
+	 *
+	 * @param array<string, mixed> $input Input.
+	 * @param string               $key   Key.
+	 */
+	private static function str( array $input, string $key ): string {
+		$value = $input[ $key ] ?? '';
+		return is_string( $value ) || is_int( $value ) ? (string) $value : '';
+	}
+
+	/**
+	 * Boolean input (true, 1, "1", "on", "true").
+	 *
+	 * @param array<string, mixed> $input Input.
+	 * @param string               $key   Key.
+	 */
+	private static function flag( array $input, string $key ): bool {
+		return in_array( $input[ $key ] ?? false, array( true, 1, '1', 'on', 'true' ), true );
+	}
+
+	/**
+	 * UTM parameters: known keys only, short plain text.
+	 *
+	 * @param mixed $utm Input.
+	 * @return array<string, string>
+	 */
+	private static function utm( mixed $utm ): array {
+		$out = array();
+		foreach ( array( 'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content' ) as $key ) {
+			if ( is_array( $utm ) && isset( $utm[ $key ] ) && is_string( $utm[ $key ] ) ) {
+				$value = mb_substr( self::clean( $utm[ $key ] ), 0, 100 );
+				if ( '' !== $value ) {
+					$out[ $key ] = $value;
+				}
+			}
+		}
+		return $out;
+	}
+}

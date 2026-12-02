@@ -1,0 +1,685 @@
+/**
+ * Donate CZ frontend: donation form, modal and live progress.
+ *
+ * No dependencies and no inline configuration: everything comes from data
+ * attributes, so the page can be cached and a strict CSP needs no nonce.
+ * Initialization is idempotent and also runs for forms inserted later
+ * (builder popups, AJAX content): MutationObserver, the "dcz:init" event
+ * and window.DonateCZ.init(root).
+ *
+ * @package DonateCZ
+ */
+( function () {
+	'use strict';
+
+	var UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+	var tokenCache = {};
+
+	function locale() {
+		return document.documentElement.lang || 'cs-CZ';
+	}
+
+	function formatMoney( halere, currency ) {
+		var amount = halere / 100;
+		try {
+			return new Intl.NumberFormat( locale(), {
+				style: 'currency',
+				currency: currency || 'CZK',
+				minimumFractionDigits: amount % 1 ? 2 : 0,
+				maximumFractionDigits: 2,
+			} ).format( amount );
+		} catch ( e ) {
+			return amount + ' Kč';
+		}
+	}
+
+	function sprintf( text, value ) {
+		return String( text ).replace( '%s', value );
+	}
+
+	function parseConfig( root ) {
+		try {
+			return JSON.parse( root.getAttribute( 'data-dcz-config' ) || '{}' );
+		} catch ( e ) {
+			return {};
+		}
+	}
+
+	function request( url, options ) {
+		options = options || {};
+		options.credentials = 'same-origin';
+		options.headers = options.headers || {};
+		options.headers.Accept = 'application/json';
+		return fetch( url, options ).then( function ( response ) {
+			return response
+				.json()
+				.catch( function () {
+					return {};
+				} )
+				.then( function ( body ) {
+					return { status: response.status, body: body || {} };
+				} );
+		} );
+	}
+
+	/* Session token: fetched after load, never part of the cached HTML. */
+	function getToken( api, force ) {
+		var cached = tokenCache[ api ];
+		if ( ! force && cached && Date.now() - cached.at < ( cached.ttl - 120 ) * 1000 ) {
+			return Promise.resolve( cached );
+		}
+		var pending = request( api + 'session' ).then( function ( res ) {
+			if ( 200 !== res.status || ! res.body.token ) {
+				throw new Error( 'session' );
+			}
+			var entry = {
+				token: res.body.token,
+				at: Date.now(),
+				ttl: res.body.expires_in || 7200,
+				minSeconds: res.body.min_seconds || 0,
+			};
+			tokenCache[ api ] = entry;
+			return entry;
+		} );
+		pending.catch( function () {
+			delete tokenCache[ api ];
+		} );
+		return pending;
+	}
+
+	function Form( root ) {
+		this.root = root;
+		this.form = root.querySelector( 'form.dcz-form' );
+		this.api = root.getAttribute( 'data-dcz-api' ) || '';
+		this.config = parseConfig( root );
+		this.i18n = this.config.i18n || {};
+		this.step = 1;
+		this.steps = this.form ? this.form.querySelectorAll( '[data-dcz-step]' ) : [];
+		this.status = root.querySelector( '[data-dcz-status]' );
+		this.busy = false;
+		this.startedAt = Date.now();
+	}
+
+	Form.prototype.init = function () {
+		var self = this;
+		this.showResult();
+		if ( ! this.form ) {
+			return;
+		}
+		if ( ! this.config.preview ) {
+			getToken( this.api ).catch( function () {} );
+		}
+
+		this.form.addEventListener( 'click', function ( e ) {
+			var t = e.target.closest( 'button' );
+			if ( ! t || ! self.form.contains( t ) ) {
+				return;
+			}
+			if ( t.hasAttribute( 'data-dcz-next' ) ) {
+				e.preventDefault();
+				self.next();
+			} else if ( t.hasAttribute( 'data-dcz-back' ) ) {
+				e.preventDefault();
+				self.go( self.step - 1 );
+			}
+		} );
+		this.form.addEventListener( 'change', function ( e ) {
+			var t = e.target;
+			if ( 'amount_choice' === t.name ) {
+				var custom = self.field( 'amount_custom' );
+				if ( custom ) {
+					custom.value = '';
+				}
+			}
+			if ( t.hasAttribute( 'data-dcz-toggle' ) ) {
+				self.toggle( t.getAttribute( 'data-dcz-toggle' ), t.checked );
+			}
+			if ( t.hasAttribute( 'data-dcz-toggle-select' ) ) {
+				self.toggle( t.getAttribute( 'data-dcz-toggle-select' ), '' !== t.value );
+			}
+			self.clearError( t.name === 'amount_choice' || t.name === 'amount_custom' ? 'amount' : t.name );
+			self.updateSummary();
+		} );
+		this.form.addEventListener( 'input', function ( e ) {
+			if ( 'amount_custom' === e.target.name ) {
+				Array.prototype.forEach.call( self.form.querySelectorAll( '[name="amount_choice"]' ), function ( r ) {
+					r.checked = false;
+				} );
+				self.clearError( 'amount' );
+				self.updateSummary();
+			}
+		} );
+		this.form.addEventListener( 'submit', function ( e ) {
+			e.preventDefault();
+			self.submit();
+		} );
+		this.updateSummary();
+	};
+
+	Form.prototype.field = function ( name ) {
+		return this.form.querySelector( '[name="' + name + '"]' );
+	};
+
+	Form.prototype.value = function ( name ) {
+		var el = this.form.querySelector( '[name="' + name + '"]:checked' ) || this.field( name );
+		if ( ! el ) {
+			return '';
+		}
+		if ( 'checkbox' === el.type ) {
+			return el.checked;
+		}
+		if ( 'radio' === el.type && ! el.checked ) {
+			return '';
+		}
+		return el.value;
+	};
+
+	Form.prototype.toggle = function ( id, show ) {
+		var group = document.getElementById( id );
+		if ( group ) {
+			group.hidden = ! show;
+		}
+	};
+
+	Form.prototype.amount = function () {
+		var custom = String( this.value( 'amount_custom' ) || '' ).replace( /\s+/g, '' );
+		if ( custom ) {
+			return /^\d{1,10}$/.test( custom ) ? parseInt( custom, 10 ) * 100 : NaN;
+		}
+		var choice = this.value( 'amount_choice' );
+		return choice ? parseInt( choice, 10 ) : 0;
+	};
+
+	Form.prototype.method = function () {
+		var id = this.value( 'method' );
+		var methods = this.config.methods || [];
+		for ( var i = 0; i < methods.length; i++ ) {
+			if ( methods[ i ].id === id ) {
+				return methods[ i ];
+			}
+		}
+		return null;
+	};
+
+	/* Display only: the server recomputes the fee. */
+	Form.prototype.fee = function ( amount ) {
+		var m = this.method();
+		if ( ! m || ! this.value( 'cover_fees' ) || ( ! m.feeBp && ! m.feeFixed ) ) {
+			return 0;
+		}
+		var total = Math.ceil( ( ( amount + m.feeFixed ) * 10000 ) / ( 10000 - m.feeBp ) );
+		return total - amount;
+	};
+
+	Form.prototype.updateSummary = function () {
+		var amount = this.amount();
+		var text = '';
+		if ( amount > 0 ) {
+			text = sprintf( 'monthly' === this.value( 'frequency' ) ? this.i18n.summaryMonth : this.i18n.summaryOnce, formatMoney( amount, this.config.currency ) );
+			var fee = this.fee( amount );
+			if ( fee > 0 ) {
+				text += ' ' + sprintf( this.i18n.summaryFee, formatMoney( amount + fee, this.config.currency ) );
+			}
+		}
+		Array.prototype.forEach.call( this.root.querySelectorAll( '[data-dcz-summary]' ), function ( el ) {
+			if ( el.textContent !== text ) {
+				el.textContent = text;
+			}
+		} );
+	};
+
+	Form.prototype.setError = function ( name, message ) {
+		var slot = this.form.querySelector( '[data-dcz-error="' + name + '"]' );
+		if ( slot ) {
+			slot.textContent = message;
+			slot.hidden = false;
+		}
+		var input = 'amount' === name ? this.field( 'amount_custom' ) || this.form.querySelector( '[name="amount_choice"]' ) : this.field( name );
+		if ( input ) {
+			input.setAttribute( 'aria-invalid', 'true' );
+		}
+		return input;
+	};
+
+	Form.prototype.clearError = function ( name ) {
+		var slot = this.form.querySelector( '[data-dcz-error="' + name + '"]' );
+		if ( slot ) {
+			slot.textContent = '';
+			slot.hidden = true;
+		}
+		Array.prototype.forEach.call( this.form.querySelectorAll( '[name="' + name + '"][aria-invalid]' ), function ( el ) {
+			el.removeAttribute( 'aria-invalid' );
+		} );
+		if ( 'amount' === name ) {
+			Array.prototype.forEach.call( this.form.querySelectorAll( '[name="amount_custom"],[name="amount_choice"]' ), function ( el ) {
+				el.removeAttribute( 'aria-invalid' );
+			} );
+		}
+	};
+
+	/* Client-side checks of one step (the server repeats all of them). */
+	Form.prototype.validateStep = function ( step ) {
+		var errors = {};
+		var c = this.config;
+		var i18n = this.i18n;
+		var self = this;
+
+		if ( 1 === step || 'single' === c.layout ) {
+			var amount = this.amount();
+			if ( ! amount || isNaN( amount ) ) {
+				errors.amount = i18n.amount;
+			} else if ( amount < c.min ) {
+				errors.amount = sprintf( i18n.amountMin, formatMoney( c.min, c.currency ) );
+			} else if ( amount > c.max ) {
+				errors.amount = sprintf( i18n.amountMax, formatMoney( c.max, c.currency ) );
+			}
+		}
+		if ( 2 === step || 'single' === c.layout ) {
+			var fieldset = this.form.querySelector( '[data-dcz-step="2"]' );
+			Array.prototype.forEach.call( fieldset.querySelectorAll( 'input[required]' ), function ( input ) {
+				if ( input.closest( '[hidden]' ) ) {
+					return;
+				}
+				if ( ! String( input.value ).trim() ) {
+					errors[ input.name ] = i18n.required;
+				}
+			} );
+			var email = String( this.value( 'email' ) ).trim();
+			if ( email && ! /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test( email ) ) {
+				errors.email = i18n.email;
+			}
+			var zip = this.field( 'zip' );
+			if ( zip && ! zip.closest( '[hidden]' ) && zip.value && ! /^\d{5}$/.test( zip.value.replace( /\s+/g, '' ) ) ) {
+				errors.zip = i18n.zip;
+			}
+		}
+		if ( 3 === step || 'single' === c.layout ) {
+			var method = this.method();
+			if ( ! method ) {
+				errors.method = i18n.method;
+			} else if ( 'card' === method.id && this.amount() < c.cardMin ) {
+				errors.amount = sprintf( i18n.cardMin, formatMoney( c.cardMin, c.currency ) );
+			}
+			if ( ! this.value( 'consent' ) ) {
+				errors.consent = i18n.consent;
+			}
+		}
+
+		Object.keys( errors ).forEach( function ( name ) {
+			self.setError( name, errors[ name ] );
+		} );
+		return errors;
+	};
+
+	Form.prototype.focusFirstError = function ( errors ) {
+		var names = Object.keys( errors );
+		if ( ! names.length ) {
+			return;
+		}
+		if ( 'stepper' === this.config.layout ) {
+			var target = this.stepOf( names[ 0 ] );
+			if ( target && target !== this.step ) {
+				this.go( target, true );
+			}
+		}
+		var input = 'amount' === names[ 0 ] ? this.field( 'amount_custom' ) || this.form.querySelector( '[name="amount_choice"]' ) : this.field( names[ 0 ] );
+		if ( input && 'function' === typeof input.focus ) {
+			input.focus();
+		}
+	};
+
+	Form.prototype.stepOf = function ( name ) {
+		if ( 'amount' === name || 'frequency' === name ) {
+			return 1;
+		}
+		if ( 'method' === name || 'consent' === name || 'marketing' === name ) {
+			return 3;
+		}
+		return 2;
+	};
+
+	Form.prototype.next = function () {
+		var errors = this.validateStep( this.step );
+		if ( Object.keys( errors ).length ) {
+			this.focusFirstError( errors );
+			return;
+		}
+		this.go( this.step + 1 );
+	};
+
+	Form.prototype.go = function ( step, keepFocus ) {
+		if ( step < 1 || step > this.steps.length ) {
+			return;
+		}
+		this.step = step;
+		Array.prototype.forEach.call( this.steps, function ( el ) {
+			el.hidden = parseInt( el.getAttribute( 'data-dcz-step' ), 10 ) !== step;
+		} );
+		Array.prototype.forEach.call( this.root.querySelectorAll( '[data-dcz-step-indicator]' ), function ( el ) {
+			if ( parseInt( el.getAttribute( 'data-dcz-step-indicator' ), 10 ) === step ) {
+				el.setAttribute( 'aria-current', 'step' );
+			} else {
+				el.removeAttribute( 'aria-current' );
+			}
+		} );
+		if ( ! keepFocus ) {
+			var legend = this.form.querySelector( '[data-dcz-step="' + step + '"] .dcz-step__title' );
+			if ( legend ) {
+				legend.setAttribute( 'tabindex', '-1' );
+				legend.focus();
+			}
+		}
+	};
+
+	Form.prototype.payload = function ( token ) {
+		var self = this;
+		var data = {
+			token: token,
+			website: this.value( 'website' ),
+			campaign: this.config.campaign,
+			frequency: this.value( 'frequency' ) || 'once',
+			amount: this.amount(),
+			method: this.value( 'method' ),
+			cover_fees: !! this.value( 'cover_fees' ),
+			consent: !! this.value( 'consent' ),
+			marketing: !! this.value( 'marketing' ),
+			tax_receipt: !! this.value( 'tax_receipt' ),
+			anonymous: !! this.value( 'anonymous' ),
+			source_page: this.config.sourcePage || 0,
+			redirect: this.config.redirect || '',
+			utm: {},
+		};
+		[ 'first_name', 'last_name', 'email', 'phone', 'street', 'city', 'zip', 'company', 'ico', 'message', 'dedication_type', 'dedication_name' ].forEach( function ( name ) {
+			var el = self.field( name );
+			if ( el && ! el.closest( '[hidden]' ) ) {
+				data[ name ] = String( el.value ).trim();
+			}
+		} );
+		try {
+			var params = new URLSearchParams( window.location.search );
+			[ 'utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content' ].forEach( function ( key ) {
+				if ( params.get( key ) ) {
+					data.utm[ key ] = params.get( key ).slice( 0, 100 );
+				}
+			} );
+		} catch ( e ) {}
+		return data;
+	};
+
+	Form.prototype.say = function ( message, isError ) {
+		if ( this.status ) {
+			this.status.textContent = message || '';
+			this.status.classList.toggle( 'dcz-status--error', !! isError );
+		}
+	};
+
+	Form.prototype.setBusy = function ( busy ) {
+		this.busy = busy;
+		this.root.classList.toggle( 'dcz-is-busy', busy );
+		var submit = this.form.querySelector( '[data-dcz-submit]' );
+		if ( submit ) {
+			submit.disabled = busy || !! this.config.preview;
+			submit.setAttribute( 'aria-busy', busy ? 'true' : 'false' );
+		}
+	};
+
+	Form.prototype.submit = function () {
+		var self = this;
+		if ( this.busy ) {
+			return;
+		}
+		if ( this.config.preview ) {
+			this.say( this.i18n.preview, true );
+			return;
+		}
+		var errors = {};
+		var steps = 'single' === this.config.layout ? [ 0 ] : [ 1, 2, 3 ];
+		steps.forEach( function ( step ) {
+			var e = self.validateStep( step );
+			Object.keys( e ).forEach( function ( k ) {
+				errors[ k ] = e[ k ];
+			} );
+		} );
+		if ( Object.keys( errors ).length ) {
+			this.say( this.i18n.fixErrors, true );
+			this.focusFirstError( errors );
+			return;
+		}
+
+		this.setBusy( true );
+		this.say( this.i18n.sending, false );
+		this.send( false );
+	};
+
+	Form.prototype.send = function ( retried ) {
+		var self = this;
+		getToken( this.api, retried )
+			.then( function ( entry ) {
+				// Respect the minimum fill time instead of failing.
+				var wait = entry.minSeconds * 1000 - ( Date.now() - entry.at ) + 250;
+				return new Promise( function ( resolve ) {
+					setTimeout( resolve, Math.max( 0, wait ) );
+				} ).then( function () {
+					return request( self.api + 'donations', {
+						method: 'POST',
+						headers: { 'Content-Type': 'application/json' },
+						body: JSON.stringify( self.payload( entry.token ) ),
+					} );
+				} );
+			} )
+			.then( function ( res ) {
+				var body = res.body;
+				if ( 200 === res.status && body.ok ) {
+					return self.handleSuccess( body );
+				}
+				if ( 403 === res.status && 'session_expired' === body.code && ! retried ) {
+					return self.send( true );
+				}
+				self.setBusy( false );
+				if ( 422 === res.status && body.fields ) {
+					Object.keys( body.fields ).forEach( function ( name ) {
+						self.setError( name, body.fields[ name ] );
+					} );
+					self.focusFirstError( body.fields );
+				}
+				self.say( body.message || self.i18n.generic, true );
+			} )
+			.catch( function () {
+				self.setBusy( false );
+				self.say( self.i18n.network, true );
+			} );
+	};
+
+	Form.prototype.handleSuccess = function ( body ) {
+		if ( 'redirect' === body.action && /^https?:\/\//i.test( body.redirect || '' ) ) {
+			this.say( this.i18n.redirecting, false );
+			window.location.assign( body.redirect );
+			return;
+		}
+		// Inline and transfer results are handled from M3/M6 on.
+		this.setBusy( false );
+		this.say( this.i18n.generic, true );
+	};
+
+	/* After returning from the gateway: ?dcz_donation=<uuid>. */
+	Form.prototype.showResult = function () {
+		var panel = this.root.querySelector( '[data-dcz-result]' );
+		var id;
+		try {
+			id = new URLSearchParams( window.location.search ).get( 'dcz_donation' );
+		} catch ( e ) {
+			id = null;
+		}
+		if ( ! panel || ! id || ! UUID.test( id ) || document.querySelector( '[data-dcz-result-owner]' ) ) {
+			return;
+		}
+		panel.setAttribute( 'data-dcz-result-owner', '1' );
+		var self = this;
+		var attempts = 0;
+		panel.hidden = false;
+		panel.textContent = this.i18n.checking;
+
+		( function poll() {
+			request( self.api + 'donations/' + id + '/status' )
+				.then( function ( res ) {
+					if ( 200 !== res.status ) {
+						panel.hidden = true;
+						return;
+					}
+					panel.className = 'dcz-result dcz-result--' + res.body.status;
+					panel.textContent = res.body.message || '';
+					if ( 'pending' === res.body.status && attempts++ < 5 ) {
+						setTimeout( poll, 3000 );
+					} else {
+						panel.focus();
+					}
+				} )
+				.catch( function () {
+					panel.hidden = true;
+				} );
+		} )();
+	};
+
+	/* Live progress bars. */
+	function initProgress( el ) {
+		var url = el.getAttribute( 'data-dcz-progress-live' );
+		if ( ! url ) {
+			return;
+		}
+		request( url ).then( function ( res ) {
+			if ( 200 !== res.status ) {
+				return;
+			}
+			var d = res.body;
+			var percent = Math.max( 0, Math.min( 100, parseInt( d.percent, 10 ) || 0 ) );
+			el.style.setProperty( '--dcz-progress', percent + '%' );
+			var track = el.querySelector( '[role="progressbar"]' );
+			if ( track ) {
+				track.setAttribute( 'aria-valuenow', String( percent ) );
+			}
+			var set = function ( key, text ) {
+				var node = el.querySelector( '[data-dcz-p="' + key + '"]' );
+				if ( node ) {
+					node.textContent = text;
+				}
+			};
+			set( 'raised', d.raised_formatted );
+			set( 'percent', percent + ' %' );
+			set( 'donors', String( d.donors ) );
+			if ( null !== d.days_left && undefined !== d.days_left ) {
+				set( 'days', String( d.days_left ) );
+			}
+		} );
+	}
+
+	/* Modal: native <dialog> gives the focus trap and Esc; we restore focus and lock scroll. */
+	var lastTrigger = null;
+
+	function openModal( id, trigger ) {
+		var dialog = document.getElementById( id );
+		if ( ! dialog || 'function' !== typeof dialog.showModal ) {
+			return;
+		}
+		lastTrigger = trigger;
+		init( dialog );
+		document.documentElement.classList.add( 'dcz-scroll-lock' );
+		dialog.showModal();
+		var first = dialog.querySelector( 'input:not([type="hidden"]):not([tabindex="-1"]), button:not([data-dcz-close])' );
+		if ( first ) {
+			first.focus();
+		}
+	}
+
+	function onDialogClose( dialog ) {
+		document.documentElement.classList.remove( 'dcz-scroll-lock' );
+		if ( lastTrigger && document.contains( lastTrigger ) ) {
+			lastTrigger.focus();
+		}
+		lastTrigger = null;
+		void dialog;
+	}
+
+	document.addEventListener( 'click', function ( e ) {
+		var opener = e.target.closest && e.target.closest( '[data-dcz-open]' );
+		if ( opener ) {
+			e.preventDefault();
+			openModal( opener.getAttribute( 'data-dcz-open' ), opener );
+			return;
+		}
+		var closer = e.target.closest && e.target.closest( '[data-dcz-close]' );
+		if ( closer ) {
+			var dialog = closer.closest( 'dialog' );
+			if ( dialog ) {
+				dialog.close();
+			}
+			return;
+		}
+		// Click on the backdrop closes the dialog.
+		if ( e.target.matches && e.target.matches( 'dialog.dcz-modal' ) ) {
+			e.target.close();
+		}
+	} );
+	document.addEventListener(
+		'close',
+		function ( e ) {
+			if ( e.target.matches && e.target.matches( 'dialog.dcz-modal' ) ) {
+				onDialogClose( e.target );
+			}
+		},
+		true
+	);
+
+	function init( root ) {
+		root = root && root.querySelectorAll ? root : document;
+		var forms = [];
+		if ( root.matches && root.matches( '[data-dcz-form]' ) ) {
+			forms.push( root );
+		}
+		Array.prototype.push.apply( forms, root.querySelectorAll( '[data-dcz-form]' ) );
+		forms.forEach( function ( el ) {
+			if ( el.hasAttribute( 'data-dcz-ready' ) ) {
+				return;
+			}
+			el.setAttribute( 'data-dcz-ready', '' );
+			new Form( el ).init();
+		} );
+		Array.prototype.forEach.call( root.querySelectorAll( '[data-dcz-progress-live]:not([data-dcz-ready])' ), function ( el ) {
+			el.setAttribute( 'data-dcz-ready', '' );
+			initProgress( el );
+		} );
+	}
+
+	window.DonateCZ = window.DonateCZ || {};
+	window.DonateCZ.init = init;
+
+	document.addEventListener( 'dcz:init', function ( e ) {
+		init( e.target === document ? document : e.target );
+	} );
+
+	if ( 'loading' === document.readyState ) {
+		document.addEventListener( 'DOMContentLoaded', function () {
+			init( document );
+		} );
+	} else {
+		init( document );
+	}
+
+	if ( 'MutationObserver' in window ) {
+		var scheduled = false;
+		new MutationObserver( function ( mutations ) {
+			if ( scheduled ) {
+				return;
+			}
+			for ( var i = 0; i < mutations.length; i++ ) {
+				if ( mutations[ i ].addedNodes.length ) {
+					scheduled = true;
+					setTimeout( function () {
+						scheduled = false;
+						init( document );
+					}, 50 );
+					return;
+				}
+			}
+		} ).observe( document.documentElement, { childList: true, subtree: true } );
+	}
+} )();

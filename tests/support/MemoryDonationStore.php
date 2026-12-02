@@ -1,0 +1,112 @@
+<?php
+/**
+ * In-memory DonationStore.
+ *
+ * @package DonateCZ
+ */
+
+declare(strict_types=1);
+
+namespace DonateCZ\Tests\Support;
+
+use DonateCZ\Domain\Donation;
+use DonateCZ\Domain\Mode;
+use DonateCZ\Repositories\DonationStore;
+
+/**
+ * Keeps donors, donations and events in arrays.
+ */
+final class MemoryDonationStore implements DonationStore {
+
+	/** @var array<int, array<string, string>> */
+	public array $donors = array();
+
+	/** @var array<int, array<string, int|string|null>> Rows by ID. */
+	public array $donations = array();
+
+	/** @var array<string, array{type: string, status: string, error: string}> */
+	public array $events = array();
+
+	public function find_or_create_donor( array $donor, string $now ): int {
+		foreach ( $this->donors as $id => $row ) {
+			if ( ( $donor['email'] ?? '' ) === $row['email'] ) {
+				foreach ( $donor as $key => $value ) {
+					if ( '' === ( $row[ $key ] ?? '' ) && '' !== $value ) {
+						$this->donors[ $id ][ $key ] = $value;
+					}
+				}
+				return $id;
+			}
+		}
+		$id                  = count( $this->donors ) + 1;
+		$this->donors[ $id ] = $donor;
+		return $id;
+	}
+
+	public function insert_donation( Donation $donation ): int {
+		$id                     = count( $this->donations ) + 1;
+		$this->donations[ $id ] = array( 'id' => $id ) + $donation->to_row();
+		return $id;
+	}
+
+	public function update_donation( Donation $donation ): void {
+		$this->donations[ $donation->id ] = array( 'id' => $donation->id ) + $donation->to_row();
+	}
+
+	public function find_donation( string $public_id ): ?Donation {
+		foreach ( $this->donations as $row ) {
+			if ( $row['public_id'] === $public_id ) {
+				return Donation::from_row( $row );
+			}
+		}
+		return null;
+	}
+
+	public function record_event( string $gateway, string $event_id, string $type, string $payload_hash, string $now ): bool {
+		$key = $gateway . '|' . $event_id;
+		if ( isset( $this->events[ $key ] ) ) {
+			return false;
+		}
+		$this->events[ $key ] = array(
+			'type'   => $type,
+			'status' => 'received',
+			'error'  => '',
+		);
+		return true;
+	}
+
+	public function finish_event( string $gateway, string $event_id, string $status, string $error, string $now ): void {
+		$this->events[ $gateway . '|' . $event_id ]['status'] = $status;
+		$this->events[ $gateway . '|' . $event_id ]['error']  = $error;
+	}
+
+	public function campaign_totals( int $campaign_id, Mode $mode ): array {
+		$amount = 0;
+		$count  = 0;
+		$donors = array();
+		foreach ( $this->donations as $row ) {
+			if ( (int) $row['campaign_id'] === $campaign_id && $row['mode'] === $mode->value && in_array( $row['status'], array( 'paid', 'partially_refunded' ), true ) ) {
+				$amount += (int) $row['amount'] - (int) $row['refunded_amount'];
+				++$count;
+				$donors[ $row['donor_id'] ] = true;
+			}
+		}
+		return array(
+			'amount' => $amount,
+			'count'  => $count,
+			'donors' => count( $donors ),
+		);
+	}
+
+	/**
+	 * The only donation (helper for tests).
+	 *
+	 * @throws \LogicException When there is not exactly one donation.
+	 */
+	public function only(): Donation {
+		if ( 1 !== count( $this->donations ) ) {
+			throw new \LogicException( 'Expected exactly one donation, got ' . count( $this->donations ) . '.' );
+		}
+		return Donation::from_row( (array) reset( $this->donations ) );
+	}
+}

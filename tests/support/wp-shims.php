@@ -186,4 +186,146 @@ namespace {
 	function wp_roles(): object {
 		return (object) array( 'role_objects' => DczWpState::$roles );
 	}
+	if ( ! class_exists( 'WP_REST_Response' ) ) {
+		/** Small subset of WP_REST_Response. */
+		class WP_REST_Response {
+			/** @var array<string, string> */
+			private array $headers = array();
+
+			public function __construct( private mixed $data = null, private int $status = 200 ) {
+			}
+			public function header( string $key, string $value ): void {
+				$this->headers[ $key ] = $value;
+			}
+			/** @return array<string, string> */
+			public function get_headers(): array {
+				return $this->headers;
+			}
+			public function get_status(): int {
+				return $this->status;
+			}
+			public function get_data(): mixed {
+				return $this->data;
+			}
+		}
+	}
+
+	if ( ! class_exists( 'WP_Post' ) ) {
+		/** Small subset of WP_Post. */
+		class WP_Post {
+			public int $ID              = 0;
+			public string $post_type    = 'post';
+			public string $post_status  = 'publish';
+			public string $post_title   = '';
+			public string $post_content = '';
+			public string $post_excerpt = '';
+
+			/** Same signature as core: copies the given fields. */
+			public function __construct( object $post ) {
+				foreach ( get_object_vars( $post ) as $key => $value ) {
+					$this->$key = $value;
+				}
+			}
+		}
+	}
+
+	function get_post( int $id ): ?WP_Post {
+		return DczWpState::$posts[ $id ] ?? null;
+	}
+	function get_post_status( int $id ): string|false {
+		return isset( DczWpState::$posts[ $id ] ) ? DczWpState::$posts[ $id ]->post_status : false;
+	}
+	function get_permalink( int $id ): string|false {
+		return isset( DczWpState::$posts[ $id ] ) ? 'https://example.org/?p=' . $id : false;
+	}
+	function get_post_meta( int $id, string $key = '', bool $single = false ): mixed {
+		return DczWpState::$meta[ $id ][ $key ] ?? ( $single ? '' : array() );
+	}
+	function update_post_meta( int $id, string $key, mixed $value ): bool {
+		DczWpState::$meta[ $id ][ $key ] = is_string( $value ) ? stripslashes( $value ) : $value;
+		return true;
+	}
+	function wp_slash( mixed $value ): mixed {
+		return is_string( $value ) ? addslashes( $value ) : $value;
+	}
+	function wp_json_encode( mixed $data, int $options = 0, int $depth = 512 ): string|false {
+		return json_encode( $data, $options, $depth );
+	}
+	function get_transient( string $key ): mixed {
+		return DczWpState::$transients[ $key ] ?? false;
+	}
+	function set_transient( string $key, mixed $value, int $ttl = 0 ): bool {
+		DczWpState::$transients[ $key ] = $value;
+		return true;
+	}
+	function delete_transient( string $key ): bool {
+		unset( DczWpState::$transients[ $key ] );
+		return true;
+	}
+	function home_url( string $path = '' ): string {
+		return 'https://example.org' . ( '' === $path ? '' : '/' . ltrim( $path, '/' ) );
+	}
+	function rest_url( string $path = '' ): string {
+		return 'https://example.org/wp-json/' . ltrim( $path, '/' );
+	}
+	function wp_parse_url( string $url, int $component = -1 ): mixed {
+		return parse_url( $url, $component );
+	}
+	function esc_url( string $url ): string {
+		return 1 === preg_match( '#^(https?://|/|\?)#i', $url ) ? htmlspecialchars( $url, ENT_QUOTES ) : '';
+	}
+	function esc_url_raw( string $url, ?array $protocols = null ): string {
+		return 1 === preg_match( '#^https?://#i', $url ) ? $url : '';
+	}
+	function esc_attr__( string $text, string $domain = 'default' ): string {
+		return htmlspecialchars( $text, ENT_QUOTES );
+	}
+	function esc_textarea( string $text ): string {
+		return htmlspecialchars( $text, ENT_QUOTES );
+	}
+	function wp_strip_all_tags( string $text ): string {
+		return trim( strip_tags( $text ) );
+	}
+	function wp_kses_post( string $html ): string {
+		// Good enough for tests: drop script/style blocks and event handlers.
+		$html = (string) preg_replace( '#<(script|style)\b[^>]*>.*?</\1>#is', '', $html );
+		return (string) preg_replace( '#\s+on\w+\s*=\s*("[^"]*"|\'[^\']*\'|\S+)#i', '', $html );
+	}
+	function wpautop( string $text ): string {
+		return '<p>' . $text . '</p>';
+	}
+	function sanitize_html_class( string $class ): string {
+		return (string) preg_replace( '/[^A-Za-z0-9_-]/', '', $class );
+	}
+	function get_queried_object_id(): int {
+		return 0;
+	}
+	function determine_locale(): string {
+		return 'cs_CZ';
+	}
+	function get_bloginfo( string $show = '' ): string {
+		return 'Test site';
+	}
+	function wp_verify_nonce( string $nonce, string $action = '-1' ): int|false {
+		return DczWpState::$valid_nonce . ':' . $action === $nonce ? 1 : false;
+	}
+	function wp_is_post_revision( int $id ): bool {
+		return false;
+	}
+	function register_rest_route( string $namespace, string $route, array $args = array() ): bool {
+		DczWpState::$rest_routes[ $namespace . $route ] = $args;
+		return true;
+	}
+	function add_shortcode( string $tag, callable $callback ): void {
+		DczWpState::$shortcodes[ $tag ] = $callback;
+	}
+	function wp_style_is( string $handle, string $status = 'enqueued' ): bool {
+		return true;
+	}
+	function wp_enqueue_style( string $handle ): void {
+		DczWpState::$enqueued[] = 'style:' . $handle;
+	}
+	function wp_enqueue_script( string $handle ): void {
+		DczWpState::$enqueued[] = 'script:' . $handle;
+	}
 }

@@ -29,24 +29,118 @@ add_action( 'dcz_gateways', function ( \DonateCZ\Payments\GatewayRegistry $regis
 
 Gateway IDs must match `^[a-z][a-z0-9_]{1,31}$` and be unique.
 
+### `dcz_donation_created`
+
+Fires after a donation is validated and stored, before the donor is sent to
+the gateway. The status is `pending`. Do not treat it as a payment.
+
+```php
+add_action( 'dcz_donation_created', function ( \DonateCZ\Domain\Donation $donation ) {} );
+```
+
+### `dcz_donation_status_changed`
+
+Fires after a verified gateway notification or status query changes the
+status of a donation (never from the donor's return URL).
+
+```php
+add_action( 'dcz_donation_status_changed', function ( \DonateCZ\Domain\Donation $donation, \DonateCZ\Domain\DonationStatus $previous ) {}, 10, 2 );
+```
+
+### `dcz_donation_paid`
+
+Fires once when a donation becomes `paid`. Duplicate notifications do not fire
+it again.
+
+```php
+add_action( 'dcz_donation_paid', function ( \DonateCZ\Domain\Donation $donation ) {
+	// $donation->amount is a \DonateCZ\Domain\Money value in haléře.
+} );
+```
+
+### `dcz_before_form`, `dcz_after_form`
+
+Fire inside the donation form markup, before the first step and after the
+submit button. Echo escaped HTML only.
+
+```php
+add_action( 'dcz_after_form', function ( \DonateCZ\Domain\Campaign $campaign ) {
+	echo '<p class="my-note">' . esc_html__( 'Thank you!', 'my-theme' ) . '</p>';
+} );
+```
+
 ## Filters
 
 ### `dcz_client_ip`
 
 Filters the client IP address used for rate limiting and hashing. By default
-only `REMOTE_ADDR` is trusted, because forwarding headers can be forged.
-Sites behind Cloudflare or a reverse proxy select the right header here. The
-returned value is validated; anything that is not an IP address is ignored.
+only `REMOTE_ADDR` is trusted, because forwarding headers can be forged. Sites
+behind Cloudflare or a reverse proxy choose the header in **Settings →
+Protection against abuse → Trusted IP header**; the filter runs afterwards and
+can override the result. Anything that is not an IP address is ignored.
 
 ```php
-// Cloudflare: trust CF-Connecting-IP only when the request came from Cloudflare.
 add_filter( 'dcz_client_ip', function ( string $ip, array $server ) {
-	return $server['HTTP_CF_CONNECTING_IP'] ?? $ip;
+	return $ip;
 }, 10, 2 );
 ```
 
-Only use this when every request passes through the proxy; otherwise clients
-can choose their own IP address.
+Only trust a header when every request passes through the proxy; otherwise
+clients can choose their own IP address.
+
+### `dcz_form_args`
+
+Filters the parsed form arguments (`layout`, `amounts`, `amount`, `frequency`,
+`button_text`, `class`, `redirect`, …) before rendering. Amounts are still
+clamped to the campaign limits and the server validates every submission.
+
+```php
+add_filter( 'dcz_form_args', function ( array $args, array $atts ) {
+	$args['layout'] = 'single';
+	return $args;
+}, 10, 2 );
+```
+
+### `dcz_shortcode_atts_{tag}`
+
+Filters the raw attributes of `[donate_form]`, `[donate_progress]` and
+`[donate_button]` after typographic quotes from page builders are repaired.
+Only scalar values are kept.
+
+### `dcz_is_preview`
+
+Whether the current request is a page builder or editor preview. In a preview
+the form is rendered but cannot be submitted.
+
+```php
+add_filter( 'dcz_is_preview', fn( bool $preview ) => $preview || isset( $_GET['my_builder_preview'] ) );
+```
+
+### `allowed_redirect_hosts` (core)
+
+The donor is redirected after payment only to this site or to hosts allowed
+by this core WordPress filter.
+
+## REST API (`/wp-json/donate-cz/v1/`)
+
+| Method | Route | Purpose |
+|---|---|---|
+| `GET` | `session` | Short-lived signed form token (never cached; the HTML carries no nonce). |
+| `POST` | `donations` | Creates a donation. JSON only, at most 16 KB, rate limited. |
+| `GET` | `donations/{uuid}/status` | Status, amount and a message only. No personal data. |
+| `GET` | `campaigns/{id}/progress` | Public progress of a published campaign (cacheable for 60 s). |
+| `GET` | `return/{gateway}` | Donor's return from the gateway. Asks the gateway for the status, then redirects to the thank-you page. |
+
+## JavaScript
+
+Forms are initialised automatically, including forms added later (popups,
+AJAX content). To initialise a container explicitly:
+
+```js
+window.DonateCZ.init( document.querySelector( '#my-popup' ) );
+// or dispatch a bubbling event on the container:
+popupElement.dispatchEvent( new CustomEvent( 'dcz:init', { bubbles: true } ) );
+```
 
 ## wp-config.php constants
 

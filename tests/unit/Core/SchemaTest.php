@@ -35,7 +35,13 @@ final class SchemaTest extends TestCase {
 	public function test_statements_follow_dbdelta_rules(): void {
 		foreach ( $this->sql as $table => $sql ) {
 			$this->assertStringStartsWith( 'CREATE TABLE wp_dcz_' . $table . ' (', $sql );
-			$this->assertStringContainsString( 'PRIMARY KEY  (id)', $sql, $table );
+			$this->assertMatchesRegularExpression(
+				'/
+  PRIMARY KEY  \((id|bucket_key)\),
+/',
+				$sql,
+				$table . ': dbDelta needs two spaces after PRIMARY KEY.'
+			);
 			$this->assertStringNotContainsString( 'INDEX ', $sql, $table );
 			$this->assertStringNotContainsString( '`', $sql, $table );
 			$this->assertStringEndsWith( 'utf8mb4_unicode_ci;', $sql );

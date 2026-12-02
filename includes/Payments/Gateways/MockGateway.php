@@ -208,7 +208,7 @@ final class MockGateway implements GatewayInterface {
 			type: self::STATUS_EVENTS[ $state ] ?? NormalizedEvent::UNKNOWN,
 			donation_public_id: $donation->public_id,
 			gateway_payment_id: $payment_id,
-			amount: $donation->amount->amount,
+			amount: $donation->charged_amount()->amount,
 			currency: $donation->amount->currency,
 			mode: Mode::Test,
 		);

@@ -33,6 +33,7 @@ final class DatabaseMigrations {
 	public function all(): array {
 		return array(
 			1 => fn() => $this->create_tables(),
+			2 => fn() => $this->create_tables(), // Adds dcz_rate_limits (M2).
 		);
 	}
 

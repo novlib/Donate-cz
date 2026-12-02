@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace DonateCZ\Core;
 
+use DonateCZ\Security\RateLimiter;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -49,6 +51,7 @@ final class Cron {
 	public function run_daily(): void {
 		$settings = $this->container->get( Settings::class );
 		$this->container->get( Logger::class )->prune( (int) $settings->get( 'log_retention_days' ) );
+		$this->container->get( RateLimiter::class )->prune( time() );
 		$this->container->get( AuditLog::class )->prune( (int) $settings->get( 'audit_retention_days' ) );
 		$this->container->get( OptionStore::class )->set( self::HEARTBEAT_OPTION, time(), false );
 	}

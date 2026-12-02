@@ -12,6 +12,6 @@
     "node": ">=20"
   },
   "scripts": {
-    "build": "echo \"No front-end assets yet (milestone M2).\""
+    "build": "echo \"Front-end assets in assets/ are plain CSS and JavaScript without a build step (minification comes in M9).\""
   }
 }

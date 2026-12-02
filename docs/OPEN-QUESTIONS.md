@@ -58,3 +58,31 @@ Seznam věcí, které vyžadují rozhodnutí zadavatele nebo ověření mimo vý
 ### Výjimky z phpcs (zdokumentované v `phpcs.xml.dist`)
 
 28. Názvy souborů PSR-4 v `includes/` (místo `class-*.php`), přímé dotazy do vlastních tabulek (`DirectDatabaseQuery`; hodnoty vždy přes `prepare()`), typy PHPStan v dokumentačních komentářích, falešná hlášení PHPCompatibility u enumů PHP 8.1, nepřeložené zprávy výjimek (jdou jen do maskovaného logu) a spojování řetězců v testovacích fixturách (aby kontrola tajemství zůstala bez výjimek).
+
+## M2: Kampaně a darovací formulář
+
+### Hotovo z dřívějších bodů
+
+29. **Poznámka k bodu 20.** Volba „Důvěryhodná hlavička s IP“ je v nastavení (sekce „Ochrana proti zneužití“, hodnoty vypnuto / Cloudflare `CF-Connecting-IP` / reverzní proxy `X-Forwarded-For`, výchozí vypnuto). U `X-Forwarded-For` se bere poslední (nejpravější) adresa, tedy ta, kterou doplnila proxy. Filtr `dcz_client_ip` zůstává pro zvláštní případy.
+
+### Odloženo do dalších milníků
+
+30. **Měsíční dary (M4).** Kampaň už umí nastavit četnost „jednorázově / měsíčně / obojí“, ale dokud nejsou předplatná (M4), formulář nabízí jen jednorázový dar. Server měsíční dar odmítne s hláškou „Měsíční dary zatím nejsou k dispozici“.
+31. **Skutečné platební brány (M3, M5–M7).** V M2 je k dispozici jen testovací brána `MockGateway` (jen v ladicím režimu nebo s konstantou `DCZ_ENABLE_MOCK_GATEWAY`, nikdy v ostrém režimu). Bez ní formulář zobrazí „Online dary teď nejsou k dispozici“. Refundace, předplatná a e-maily po zaplacení jsou v kódu označené `TODO(donate-cz)` pro M3.
+32. **Opuštěné dary (M5).** Dar, který dárce nedokončí, zůstává ve stavu `pending`. Převod na `abandoned` po vypršení lhůty doplní denní cron v M5.
+33. **Shortcode `[donate_thankyou]` a stránka poděkování (M8).** Návrat z brány zatím přesměruje na stránku poděkování (kampaň → nastavení → stránka s formulářem → úvodní stránka) s parametrem `dcz_donation`. Obsah poděkování a souhrn daru doplní M8.
+34. **Atribut `theme` a šablony v motivu (M8).** Přepsání šablon formuláře z motivu (`templates/`) a atribut `theme` se doplní v M8 spolu s vzhledem. Vzhled se zatím upravuje CSS proměnnými `--dcz-*`.
+35. **Minifikace JS a CSS (M9).** Soubory v `assets/` nejsou minifikované a nemají build krok (`npm run build` jen vypíše informaci). Velikost zatím přibližně 20 KB JS a 10 KB CSS bez komprese.
+36. **CAPTCHA a nouzové vypnutí (M10).** Turnstile ani hCaptcha zatím nejsou napojené. Adaptivní CAPTCHA (zapne se až při zvýšeném počtu pokusů) a nouzový vypínač darů přijdou v M10. Do té doby chrání formulář honeypot, minimální doba vyplnění a limity pokusů.
+
+### Neověřeno lokálně
+
+37. **OVĚŘIT – formulář v prohlížeči.** Vývojové prostředí nemá WordPress ani prohlížeč. Markup, escapování, přístupnost (popisky, `aria-*`, chybové hlášky) a jedinečnost ID ověřují unit testy, JavaScript prošel jen kontrolou syntaxe (`node --check`). Je potřeba ručně ověřit: šířku 320 px, ovládání jen z klávesnice, čtečku obrazovky (NVDA), chyby v konzoli, modální okno, popupy Elementoru, Divi a Bricks a chování za cache (WP Rocket, LiteSpeed, Cloudflare). Automatizace patří do `e2e.yml` (bod 15), který v M2 ještě nevznikl.
+38. **OVĚŘIT – integrační testy (navazuje na bod 23).** REST endpointy, uložení kampaně a migrace na verzi 2 (`dcz_rate_limits`) jsou pokryté unit testy s náhradami WordPressu, ne testy proti skutečnému WordPressu a databázi. Sada `tests/integration` zatím nevznikla.
+39. **OVĚŘIT – atomičnost rate limitu.** Počítadlo používá `INSERT … ON DUPLICATE KEY UPDATE` (MySQL/MariaDB). Na skutečné databázi pod souběžnou zátěží zatím neověřeno.
+
+### Odchylky od zadání
+
+40. **Název `methods_override`.** Zadání u kampaně uvádí `payment_gateways_override`. Protože dárce vybírá způsob platby (ne bránu, kap. 5), se pole jmenuje `methods_override` a obsahuje ID způsobů platby (`card`, `bank_button`, `qr`, …). Prosím potvrdit.
+41. **Platnost tokenu formuláře.** Token relace platí 2 hodiny (tolerance hodin 60 s). Po vypršení formulář token potichu obnoví a odeslání zopakuje, dárce nic nevyplňuje znovu.
+42. **Výchozí limity pokusů.** 10 pokusů z jedné IP a 3 na jeden e-mail za 10 minut, 60 na celý web za hodinu, minimální doba vyplnění 3 s. Hodnoty lze změnit v nastavení. Prosím potvrdit, že vyhovují i při kampaních s náhlým přívalem dárců (např. sbírka po katastrofě); limit celého webu lze zvýšit.

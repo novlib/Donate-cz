@@ -238,6 +238,13 @@ final class Donation {
 	}
 
 	/**
+	 * Amount the donor is charged: the donation plus covered fees.
+	 */
+	public function charged_amount(): Money {
+		return $this->amount->add( Money::of( $this->fee_covered_amount, $this->amount->currency ) );
+	}
+
+	/**
 	 * Builds the entity from a database row.
 	 *
 	 * @param array<string, mixed> $row Row from dcz_donations.

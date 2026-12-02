@@ -20,4 +20,8 @@ require dirname( __DIR__ ) . '/includes/Core/Autoloader.php';
 require __DIR__ . '/support/ArrayOptionStore.php';
 require __DIR__ . '/support/MemoryTableWriter.php';
 require __DIR__ . '/support/FakeLock.php';
+require __DIR__ . '/support/MemoryDonationStore.php';
+require __DIR__ . '/support/MemoryCounterStore.php';
+require __DIR__ . '/support/ArrayCampaignSource.php';
 require __DIR__ . '/support/WpTestCase.php';
+require __DIR__ . '/support/DonationFlow.php';

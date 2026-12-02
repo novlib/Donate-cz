@@ -35,6 +35,7 @@ final class Schema {
 		'notes',
 		'log',
 		'audit_log',
+		'rate_limits',
 	);
 
 	/**
@@ -276,6 +277,14 @@ final class Schema {
   KEY action_created (action,created_at),
   KEY entity (entity_type,entity_id),
   KEY created_at (created_at)
+) {$c};",
+			// Fixed-window counters for rate limits (spec 6.2, 23.2); bucket_key is a SHA-256 hash.
+			'rate_limits'       => "CREATE TABLE {$t('rate_limits')} (
+  bucket_key char(64) NOT NULL,
+  hits int(10) unsigned NOT NULL DEFAULT 0,
+  expires_at int(10) unsigned NOT NULL,
+  PRIMARY KEY  (bucket_key),
+  KEY expires_at (expires_at)
 ) {$c};",
 		);
 	}

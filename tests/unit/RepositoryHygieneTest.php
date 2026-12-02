@@ -77,7 +77,7 @@ final class RepositoryHygieneTest extends TestCase {
 	}
 
 	public function test_production_directories_have_index_guards(): void {
-		$dirs   = array( self::root(), self::root() . '/languages' );
+		$dirs   = array( self::root(), self::root() . '/languages', self::root() . '/assets', self::root() . '/assets/css', self::root() . '/assets/js' );
 		$it     = new \RecursiveIteratorIterator( new \RecursiveDirectoryIterator( self::root() . '/includes', \FilesystemIterator::SKIP_DOTS ), \RecursiveIteratorIterator::SELF_FIRST );
 		$dirs[] = self::root() . '/includes';
 		foreach ( $it as $item ) {

@@ -15,6 +15,10 @@ use DonateCZ\Core\Container;
 use DonateCZ\Core\Migrator;
 use DonateCZ\Core\SafeMode;
 use DonateCZ\Core\Settings;
+use DonateCZ\Campaigns\CampaignRepository;
+use DonateCZ\Campaigns\ProgressService;
+use DonateCZ\Payments\GatewayRegistry;
+use DonateCZ\Payments\MethodRouting;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -41,8 +45,8 @@ final class Admin {
 	 * Hooks.
 	 */
 	public function register(): void {
-		$settings_page = new SettingsPage( $this->container->get( Settings::class ) );
-		$settings_page->register();
+		$this->settings_page()->register();
+		( new CampaignEditor( $this->container->get( CampaignRepository::class ), $this->container->get( ProgressService::class ), $this->container->get( AuditLog::class ) ) )->register();
 
 		add_action( 'admin_menu', array( $this, 'add_menu' ) );
 		add_action( 'admin_notices', array( $this, 'safe_mode_notice' ) );
@@ -51,11 +55,19 @@ final class Admin {
 	}
 
 	/**
+	 * Settings screen.
+	 */
+	private function settings_page(): SettingsPage {
+		$c = $this->container;
+		return new SettingsPage( $c->get( Settings::class ), $c->get( MethodRouting::class ), static fn(): GatewayRegistry => $c->get( GatewayRegistry::class ) );
+	}
+
+	/**
 	 * Adds menu pages. Every page has its own capability.
 	 */
 	public function add_menu(): void {
 		$overview = new OverviewPage( $this->container );
-		$settings = new SettingsPage( $this->container->get( Settings::class ) );
+		$settings = $this->settings_page();
 		$tools    = new ToolsPage( $this->container );
 
 		add_menu_page(

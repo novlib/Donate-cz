@@ -102,6 +102,83 @@ final class Settings {
 				'type'    => 'email',
 				'default' => '',
 			),
+			'default_campaign'         => array(
+				'type'    => 'page',
+				'default' => 0,
+			),
+			'thank_you_page'           => array(
+				'type'    => 'page',
+				'default' => 0,
+			),
+			'terms_page'               => array(
+				'type'    => 'page',
+				'default' => 0,
+			),
+			'privacy_page'             => array(
+				'type'    => 'page',
+				'default' => 0,
+			),
+			// Form.
+			'form_layout'              => array(
+				'type'    => 'enum',
+				'default' => 'stepper',
+				'choices' => array( 'stepper', 'single' ),
+			),
+			'consent_text'             => array(
+				'type'       => 'string',
+				'default'    => '',
+				'max_length' => 300,
+			),
+			'consent_version'          => array(
+				'type'       => 'string',
+				'default'    => '1',
+				'max_length' => 20,
+			),
+			'marketing_consent'        => array(
+				'type'    => 'bool',
+				'default' => false,
+			),
+			'marketing_text'           => array(
+				'type'       => 'string',
+				'default'    => '',
+				'max_length' => 300,
+			),
+			// Anti-abuse (spec 6.2 and 23.2).
+			'honeypot_min_seconds'     => array(
+				'type'    => 'int',
+				'default' => 3,
+				'min'     => 0,
+				'max'     => 60,
+			),
+			'rate_limit_ip'            => array(
+				'type'    => 'int',
+				'default' => 10,
+				'min'     => 1,
+				'max'     => 1000,
+			),
+			'rate_limit_email'         => array(
+				'type'    => 'int',
+				'default' => 3,
+				'min'     => 1,
+				'max'     => 100,
+			),
+			'rate_limit_global'        => array(
+				'type'    => 'int',
+				'default' => 60,
+				'min'     => 1,
+				'max'     => 100000,
+			),
+			'card_min_amount'          => array(
+				'type'    => 'int',
+				'default' => 100,
+				'min'     => 1,
+				'max'     => 100000,
+			),
+			'trusted_ip_header'        => array(
+				'type'    => 'enum',
+				'default' => 'off',
+				'choices' => array( 'off', 'cf', 'xff' ),
+			),
 			// Privacy and data.
 			'log_retention_days'       => array(
 				'type'    => 'int',
@@ -121,6 +198,10 @@ final class Settings {
 			),
 			// Advanced.
 			'debug'                    => array(
+				'type'    => 'bool',
+				'default' => false,
+			),
+			'load_assets_everywhere'   => array(
 				'type'    => 'bool',
 				'default' => false,
 			),

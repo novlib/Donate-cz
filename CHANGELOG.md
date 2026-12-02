@@ -19,6 +19,15 @@ a projekt používá [sémantické verzování](https://semver.org/lang/cs/).
 - Administrace: menu „Donate CZ“ s přehledem, nastavením a nástroji (stav systému, log).
 - Rozhraní platebních bran (`GatewayInterface`) a testovací brána `MockGateway` (jen v ladicím režimu a nikdy v ostrém režimu).
 - Kompletní český překlad (`languages/donate-cz-cs_CZ.po/.mo`) a nástroj `bin/i18n.php`.
+- Kampaně (milník M2): typ obsahu „Kampaně“ s nastavením typu, stavu, cíle (částka, počet darů, počet dárců), termínu začátku a konce, limitů a předvolených částek, četnosti, vlastního účtu a stránky poděkování. V seznamu kampaní jsou sloupce Vybráno a Stav, akce „Duplikovat“ a hromadná změna stavu.
+- Darovací formulář: shortcody `[donate_form]`, `[donate_progress]` a `[donate_button]` (tlačítko otevře formulář v modálním okně). Formulář může být vícekrokový nebo jednokrokový a nabízí volitelné věnování, vzkaz, anonymní dar, potvrzení pro odpočet z daní, pokrytí poplatku a souhlasy. Je přístupný z klávesnice i pro čtečky obrazovky, funguje na mobilu a správně se načte i v popupech page builderů.
+- Ukazatel plnění kampaně s průběžnou aktualizací (cache 5 minut, po zaplacení se hned obnoví).
+- Způsoby platby (karta, bankovní tlačítko, QR platba, PayPal, převod) s volbou brány, limity a poplatky v nastavení.
+- REST API `donate-cz/v1` pro formulář: relace, vytvoření daru, stav daru, plnění kampaně a návrat z platební brány.
+- Zpracování notifikací plateb: idempotentní (každá událost jen jednou), ověřuje částku, měnu, režim a bránu. Nové akce `dcz_donation_created`, `dcz_donation_status_changed` a `dcz_donation_paid`.
+- Testovací platební stránka pro bránu `MockGateway` (simulace úspěšné a neúspěšné platby).
+- Nastavení: výchozí kampaň, stránky poděkování, podmínek a zásad ochrany osobních údajů, rozvržení formuláře, texty souhlasů, ochrana proti zneužití a načítání skriptů na všech stránkách.
+- Tabulka `dcz_rate_limits` (migrace databáze na verzi 2).
 
 ### Changed
 
@@ -35,6 +44,13 @@ a projekt používá [sémantické verzování](https://semver.org/lang/cs/).
 - Tajné údaje jsou uložené šifrovaně a v administraci jen maskované; prázdné pole uložený údaj nepřepíše.
 - IP adresy se ukládají jen jako hash se solí; ve výchozím stavu se věří jen `REMOTE_ADDR`.
 - Administrátorské akce ověřují nonce i oprávnění; změny nastavení se zapisují do auditního logu (bez hodnot).
+- Formulář je bezpečný pro cache stránek: HTML neobsahuje nonce ani token, krátkodobý podepsaný token se načítá přes REST.
+- Ochrana proti botům a zneužití: skryté pole (honeypot), minimální doba vyplnění a limity pokusů na IP adresu, zařízení, e-mail a celý web. Výchozí minimální platba kartou 100 Kč brání testování kradených karet.
+- Server sám přepočítává částky a limity a kontroluje kampaň i způsob platby. Hodnotám z prohlížeče se nevěří.
+- Stav daru se mění jen ověřenou notifikací nebo dotazem na bránu, nikdy z parametrů návratové adresy.
+- Přesměrování po platbě jen na vlastní web (nebo hostitele z filtru `allowed_redirect_hosts`).
+- Veřejný endpoint stavu daru nevrací osobní údaje; dary se v URL identifikují jen náhodným UUID.
+- Volitelná důvěryhodná hlavička s IP adresou pro weby za Cloudflare nebo reverzní proxy (výchozí stav vypnuto).
 
 ## [0.1.3] - 2026-12-02
 

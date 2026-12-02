@@ -9,6 +9,10 @@ declare(strict_types=1);
 
 namespace DonateCZ\Core;
 
+use DonateCZ\Campaigns\ProgressService;
+use DonateCZ\Domain\Campaign;
+use DonateCZ\Payments\MethodRouting;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -29,6 +33,7 @@ final class Uninstaller {
 		SafeMode::OPTION,
 		ClientIp::SALT_OPTION,
 		Cron::HEARTBEAT_OPTION,
+		MethodRouting::OPTION,
 	);
 
 	/**
@@ -76,6 +81,21 @@ final class Uninstaller {
 		foreach ( self::OPTIONS as $option ) {
 			delete_option( $option );
 		}
+
+		// Campaigns (posts with their meta) and cached progress.
+		$campaigns = get_posts(
+			array(
+				'post_type'      => Campaign::POST_TYPE,
+				'post_status'    => 'any',
+				'posts_per_page' => -1,
+				'fields'         => 'ids',
+			)
+		);
+		foreach ( $campaigns as $campaign_id ) {
+			ProgressService::invalidate( (int) $campaign_id );
+			wp_delete_post( (int) $campaign_id, true );
+		}
+
 		Capabilities::uninstall();
 	}
 
