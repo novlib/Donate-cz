@@ -7,6 +7,7 @@
  * Requires at least: 6.5
  * Requires PHP:      7.4
  * Author:            Libor Novotny
+ * Update URI:        https://github.com/novlib/Donate-cz
  * Text Domain:       donate-cz
  * Domain Path:       /languages
  *
@@ -24,6 +25,7 @@ define( 'DONATE_CZ_PATH', plugin_dir_path( __FILE__ ) );
 define( 'DONATE_CZ_URL', plugin_dir_url( __FILE__ ) );
 
 require_once DONATE_CZ_PATH . 'includes/class-donate-cz.php';
+require_once DONATE_CZ_PATH . 'includes/class-donate-cz-updater.php';
 
 register_activation_hook( __FILE__, array( 'Donate_Cz', 'activate' ) );
 register_deactivation_hook( __FILE__, array( 'Donate_Cz', 'deactivate' ) );

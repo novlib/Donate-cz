@@ -9,3 +9,6 @@
  */
 
 defined( 'WP_UNINSTALL_PLUGIN' ) || exit;
+
+// Cached GitHub release data used by the updater.
+delete_site_transient( 'donate_cz_github_release' );

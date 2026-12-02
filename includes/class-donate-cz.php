@@ -41,6 +41,9 @@ final class Donate_Cz {
 	 */
 	private function __construct() {
 		add_action( 'init', array( $this, 'load_textdomain' ) );
+
+		$updater = new Donate_Cz_Updater( DONATE_CZ_FILE );
+		$updater->register_hooks();
 	}
 
 	/**
