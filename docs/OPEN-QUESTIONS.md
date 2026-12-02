@@ -6,7 +6,7 @@ Seznam věcí, které vyžadují rozhodnutí zadavatele nebo ověření mimo vý
 
 ### Rozpory mezi zadáním a stávajícím stavem repozitáře
 
-1. **ROZHODNOUT – jazyk zdrojových řetězců.** `CLAUDE.md` říká, že texty administrace jsou česky; zadání (kap. 0 bod 6, kap. 16) říká, že zdrojový jazyk je angličtina a čeština se dodá jako překlad `cs_CZ`. Stávající updater (0.1.x) má zdrojové řetězce česky. Do rozhodnutí se nové řetězce v M0 nepřidávaly. Doporučení: zdrojově anglicky + `languages/donate-cz-cs_CZ.po` (vyžaduje úpravu `CLAUDE.md`).
+1. ~~**ROZHODNOUT – jazyk zdrojových řetězců.**~~ **ROZHODNUTO 2. 12. 2026:** zdrojové řetězce anglicky, kompletní překlad `cs_CZ` v `languages/` (podle zadání). `CLAUDE.md` je upravený, úplnost překladu hlídá test a CI.
 2. **ROZHODNOUT – číslo verze a tag milníku.** Zadání počítá s počáteční verzí `0.1.0` a tagem předvydání po milníku (`v0.1.0-beta.1`), ale v repozitáři už existují vydání `v0.1.0`–`v0.1.2`. M0 zvyšuje minimální PHP na 8.1, což podle kap. 22.1 patří do `MINOR`. Změny jsou proto v `CHANGELOG.md` pod `[Unreleased]` a verze zůstává `0.1.2`. Návrh: při vydání spustit `php bin/bump-version.php 0.2.0-beta.1`. Tag ani vydání se nevytvářely (pravidla `CLAUDE.md`).
 3. **ROZHODNOUT – soubor zadání a `CLAUDE.md`.** Zadání (kap. 0 bod 1) chce zadání uložené jako `docs/ZADANI.md` a nově vytvořený `CLAUDE.md`. Repozitář už má `CLAUDE.md` od vlastníka a zadání v `docs/donate-cz-zadani.md`. Soubor se nepřejmenovával; do `CLAUDE.md` byla doplněna sekce *Specification* s odkazem a konvencemi z kap. 2, 3 a 15.
 4. **ROZHODNOUT – licence a název.** Zadání určuje licenci `GPL-2.0-or-later` (README dřív uvádělo „To be determined“) a název „Donate CZ“ (dřív „Donate-cz“). Obojí je v M0 nastaveno podle zadání; prosím potvrdit.
@@ -31,3 +31,30 @@ Seznam věcí, které vyžadují rozhodnutí zadavatele nebo ověření mimo vý
 13. **OVĚŘIT – pre-commit hook.** `.githooks/pre-commit` (gitleaks) je v repozitáři, ale `git config core.hooksPath .githooks` si musí každý vývojář zapnout sám (`CONTRIBUTING.md`); lokálně se konfigurace repozitáře neměnila. Hook bez nainstalovaného gitleaks commit odmítne.
 14. **DODAT – kontaktní e-mail pro hlášení zranitelností** do `SECURITY.md` (zatím jen GitHub Private Vulnerability Reporting, `TODO(donate-cz)` v souboru).
 15. **ROZHODNOUT – `e2e.yml`.** Zadání (kap. 22.2) uvádí workflow `e2e.yml` (Playwright proti `wp-env`). V M0 není co testovat end-to-end; workflow se založí v M2 spolu s formulářem.
+
+## M1: Jádro a infrastruktura
+
+### Rozhodnutí k potvrzení
+
+16. **ROZHODNOUT – sloupec `interval`.** Zadání (kap. 3.2) chce v `dcz_subscriptions` sloupec `interval`, což je v MySQL rezervované slovo (každý dotaz by ho musel obalovat zpětnými uvozovkami). Sloupec se jmenuje `billing_interval`, význam i hodnota (`month`) jsou stejné.
+17. **ROZHODNOUT – variabilní symbol u trvalých příkazů.** Zadání chce `variable_symbol` v `dcz_donations` unikátní, ale měsíční dar převodem má mít stálý VS předplatného (kap. 7.10), takže by se VS opakoval. Řešení: `dcz_subscriptions` má vlastní unikátní `variable_symbol`, obnovovací dary spárované z trvalého příkazu mají v `dcz_donations.variable_symbol` hodnotu `NULL` a vazbu přes `subscription_id`. Generátor VS (M6) bude kontrolovat obě tabulky.
+18. **ROZHODNOUT – pozdní potvrzení platby.** Stavový automat povoluje `failed → paid` a `abandoned → paid`: když brána platbu potvrdí (nebo dorazí převod) po vypršení lhůty, peníze se nesmí ztratit. `cancelled` a `refunded` jsou konečné. Prosím potvrdit.
+19. **ROZHODNOUT – sloupce navíc oproti kap. 3.2.** Přidáno kvůli dalším milníkům: `public_id` v `dcz_donors` a `dcz_receipts` (veřejné odkazy bez interních ID, kap. 23.4), `source_page_id` v `dcz_donations` (reporty podle stránky, kap. 11), `updated_at`, `gateway_method`, `end_at` a `mode` v `dcz_subscriptions`, `currency` a `replaces_id` (opravné potvrzení) v `dcz_receipts`. Nová tabulka `dcz_audit_log` (kap. 23.10).
+20. **ROZHODNOUT – IP adresa za proxy/Cloudflare.** Ve výchozím stavu se věří jen `REMOTE_ADDR` (hlavičky `X-Forwarded-For` apod. lze podvrhnout). Weby za Cloudflare nebo reverzní proxy musí hlavičku zvolit filtrem `dcz_client_ip` (`docs/HOOKS.md`), jinak všichni dárci sdílí IP proxy a rate limit z M2 by je blokoval společně. Návrh: v M2 přidat do nastavení volbu „Důvěryhodná hlavička s IP“ (vypnuto / `CF-Connecting-IP` / `X-Forwarded-For`).
+21. **ROZHODNOUT – zobrazované jméno role.** Role `dcz_manager` je v databázi uložená s anglickým názvem „Donation manager“ (WordPress ukládá názvy rolí nepřeložené). V administraci uživatelů se zobrazí anglicky, dokud se v M9 nedoplní filtr na překlad názvu role.
+
+### Neověřeno lokálně
+
+22. **OVĚŘIT – aktivace v reálném WordPressu.** Vývojové prostředí nemá WordPress ani databázi. Unit testy pokrývají logiku bez WordPressu (shimy v `tests/support/`). Vytvoření tabulek, rolí a verze schématu, zachování dat po odinstalaci a absenci PHP notices ověřuje job `wordpress` v `ci.yml` (nové kroky „Check tables, schema version and roles after activation“ a „Uninstall keeps data by default“). Ověří se při prvním běhu CI.
+23. **OVĚŘIT – integrační testy.** Kap. 15 požaduje integrační testy proti WP test suite / `wp-env`. V M1 je jen smoke test v CI (aktivace, tabulky, role). Plnohodnotná sada `tests/integration` (REST, webhooky, migrace) se založí v M2 spolu s REST endpointy.
+24. **OVĚŘIT – soubor `.mo`.** Překlad se kompiluje vlastním nástrojem `bin/i18n.php` (bez gettextu). Formát ověřují unit testy; CI navíc kontroluje `.po` přes `msgfmt --check`. V reálném WordPressu s češtinou zatím neověřeno.
+
+### Bezpečnost a provoz
+
+25. **DODAT/DOPORUČENÍ – `DCZ_ENCRYPTION_KEY`.** Šifrovací klíč tajných údajů se odvozuje z `AUTH_SALT` + `SECURE_AUTH_SALT` a volitelné konstanty `DCZ_ENCRYPTION_KEY` ve `wp-config.php` (doporučeno, alespoň 32 náhodných znaků). Při změně solí WordPressu nebo konstanty nelze uložené klíče bran dešifrovat; „Stav systému“ na to upozorní a je třeba je zadat znovu. Pro rotaci slouží `DCZ_ENCRYPTION_KEY_PREVIOUS`. Postup patří do `docs/UPGRADE.md` / `SECURITY.md` (M10).
+26. **Poznámka – síťová aktivace.** Při síťové aktivaci v multisite se tabulky vytvoří hned na prvních 100 webech; ostatní weby se zmigrují při první návštěvě (migrace se spouští na `plugins_loaded`).
+27. **Poznámka – bezpečný režim a fronta webhooků.** Bezpečný režim je hotový (příznak, upozornění, opakování migrace s nonce a oprávněním, žádné opakování při každém požadavku). Ukládání webhooků do fronty během bezpečného režimu vznikne s webhook endpointem v M3; upozornění správci e-mailem v M10.
+
+### Výjimky z phpcs (zdokumentované v `phpcs.xml.dist`)
+
+28. Názvy souborů PSR-4 v `includes/` (místo `class-*.php`), přímé dotazy do vlastních tabulek (`DirectDatabaseQuery`; hodnoty vždy přes `prepare()`), typy PHPStan v dokumentačních komentářích, falešná hlášení PHPCompatibility u enumů PHP 8.1, nepřeložené zprávy výjimek (jdou jen do maskovaného logu) a spojování řetězců v testovacích fixturách (aby kontrola tajemství zůstala bez výjimek).

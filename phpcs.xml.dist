@@ -35,8 +35,6 @@
 			<property name="prefixes" type="array">
 				<element value="dcz_"/>
 				<element value="DonateCZ"/>
-				<!-- Legacy 0.1.x names, to be removed when the code moves to the DonateCZ namespace (M1). -->
-				<element value="donate_cz"/>
 			</property>
 		</properties>
 	</rule>
@@ -65,6 +63,64 @@
 		<exclude-pattern>/tests/*</exclude-pattern>
 	</rule>
 
+	<!--
+	Exception: plugin classes use PSR-4 file names (includes/Core/Plugin.php for
+	DonateCZ\Core\Plugin) so that the small autoloader needs no name mapping
+	(spec 2.2 and 2.4). WordPress class-foo.php naming does not apply there.
+	-->
+	<rule ref="WordPress.Files.FileName">
+		<exclude-pattern>/includes/*</exclude-pattern>
+	</rule>
+
+	<!--
+	Exception: the plugin stores its data in its own tables (spec 3), which
+	the object cache does not know about. Direct queries are expected there;
+	every value still goes through $wpdb->prepare() (PreparedSQL rules stay on).
+	-->
+	<rule ref="WordPress.DB.DirectDatabaseQuery.DirectQuery">
+		<exclude-pattern>/includes/*</exclude-pattern>
+		<exclude-pattern>/uninstall.php</exclude-pattern>
+	</rule>
+	<rule ref="WordPress.DB.DirectDatabaseQuery.NoCaching">
+		<exclude-pattern>/includes/*</exclude-pattern>
+	</rule>
+	<!--
+	Exception: doc comments use PHPStan types (list<string>, class-string<T>,
+	\Closure(): int). Squiz compares them literally with the native type hint
+	and reports false mismatches. PHPStan level 6 checks these types instead.
+	-->
+	<rule ref="Squiz.Commenting.FunctionComment.IncorrectTypeHint">
+		<severity>0</severity>
+	</rule>
+
+	<!--
+	Exception: PHPCompatibility 9 does not understand PHP 8.1 enums and reports
+	"self"/"$this" inside enum methods as being outside a class. PHPStan
+	(phpVersion 80100) and the CI lint matrix cover PHP compatibility.
+	-->
+	<rule ref="PHPCompatibility.FunctionDeclarations.NewParamTypeDeclarations.SelfOutsideClassScopeFound">
+		<exclude-pattern>/includes/Domain/*</exclude-pattern>
+	</rule>
+	<rule ref="PHPCompatibility.Variables.ForbiddenThisUseContexts.OutsideObjectContext">
+		<exclude-pattern>/includes/Domain/*</exclude-pattern>
+	</rule>
+
+	<!--
+	Exception: exception messages in plugin code are internal diagnostics. They
+	go to the redacted log (Core\Logger) and are never rendered; every place
+	that shows a message to a user escapes it at output.
+	-->
+	<rule ref="WordPress.Security.EscapeOutput.ExceptionNotEscaped">
+		<exclude-pattern>/includes/*</exclude-pattern>
+	</rule>
+	<!--
+	Exception: test fixtures that look like secrets (sk_live_..., PEM headers)
+	are split with concatenation so that the repository secret scan
+	(RepositoryHygieneTest, gitleaks) stays strict without allow-lists.
+	-->
+	<rule ref="Generic.Strings.UnnecessaryStringConcat">
+		<exclude-pattern>/tests/*</exclude-pattern>
+	</rule>
 	<!--
 	Exception: PHPUnit requires the class name to match the file name
 	(FooTest.php), which conflicts with the WordPress class-foo.php convention.

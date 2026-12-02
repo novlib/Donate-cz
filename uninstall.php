@@ -2,13 +2,15 @@
 /**
  * Runs when the plugin is deleted from the WordPress Plugins screen.
  *
- * The plugin does not store any data yet, so there is nothing to remove.
- * Future options, transients, tables, etc. should be deleted here.
+ * Data is kept unless "Delete all data on uninstall" is enabled in the
+ * settings; see DonateCZ\Core\Uninstaller.
  *
- * @package Donate_Cz
+ * @package DonateCZ
  */
 
 defined( 'WP_UNINSTALL_PLUGIN' ) || exit;
 
-// Cached GitHub release data used by the updater.
-delete_site_transient( 'donate_cz_github_release' );
+require_once __DIR__ . '/includes/Core/Autoloader.php';
+\DonateCZ\Core\Autoloader::register( __DIR__ . '/includes' );
+
+\DonateCZ\Core\Uninstaller::run();

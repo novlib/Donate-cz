@@ -9,5 +9,8 @@ parameters:
     - includes/
     - bin/
     - tests/
+  excludePaths:
+    # Stand-ins for WordPress functions; PHPStan uses the real WordPress stubs.
+    - tests/support/wp-shims.php
   bootstrapFiles:
     - tests/phpstan-bootstrap.php

@@ -15,7 +15,9 @@ Project instructions for Claude Code and other contributors working in this repo
 - Where the spec says **OVĚŘIT**, never guess: check the official documentation (spec chapter 20). If it is missing or contradictory, add a `TODO(donate-cz)` in code and an entry in `docs/OPEN-QUESTIONS.md`.
 - Security (spec chapter 23) is part of every milestone: every threat in table 23.1 touched by a change needs an automated test.
 - Key conventions from the spec (chapters 2, 3 and 15):
-  - Slug and text domain `donate-cz`; PHP namespace `DonateCZ\`; prefix `dcz_` / `DCZ_` / `dcz-` for functions, hooks, options, tables, constants and CSS classes. Legacy `Donate_Cz*` / `DONATE_CZ_*` names from 0.1.x are kept until the code moves to the namespace (M1).
+  - Slug and text domain `donate-cz`; PHP namespace `DonateCZ\`; prefix `dcz_` / `DCZ_` / `dcz-` for functions, hooks, options, tables, constants and CSS classes.
+  - Plugin classes live in `includes/` with PSR-4 file names (`DonateCZ\Core\Plugin` → `includes/Core/Plugin.php`), loaded by `includes/Core/Autoloader.php`; every directory has an `index.php` guard.
+  - Unit tests run without WordPress: `tests/support/wp-shims.php` provides the few WordPress functions they need. Inject dependencies (`OptionStore`, `TableWriter`, clocks) instead of calling WordPress directly in logic that needs tests.
   - PHP 8.1+, WordPress 6.4+, `declare(strict_types=1)` in new code, typed properties and return types.
   - Money is stored as integer **haléře** (`BIGINT UNSIGNED`), currency column `CHAR(3)` defaulting to `CZK`; dates in UTC.
   - Custom tables via `dbDelta()` with versioned migrations (`dcz_db_version`); all queries through `$wpdb->prepare()`.
@@ -26,8 +28,8 @@ Project instructions for Claude Code and other contributors working in this repo
 
 ## Language rules
 
-- User-facing WordPress administration text (labels, notices, settings pages, messages) must be in **Czech** unless specified otherwise.
-- Code identifiers, code comments, commit messages and technical documentation must be in **English**.
+- User-facing strings (admin and frontend) are written in **English** in the source code and translated to **Czech** in `languages/donate-cz-cs_CZ.po` (spec chapters 0.6 and 16; decided by the project owner on 2026-12-02). Every new string needs its Czech translation in the same change: `php bin/i18n.php missing` lists gaps, `php bin/i18n.php compile` rebuilds the `.mo` (both checked by tests and CI).
+- Code identifiers, code comments, commit messages and technical documentation must be in **English**. User documentation for the site owner (`CHANGELOG.md`, `docs/OPEN-QUESTIONS.md`, `docs/GATEWAYS.md`) is in Czech, as the spec requires.
 - All user-facing strings must be translatable using WordPress i18n functions (`__()`, `_e()`, `esc_html__()`, `esc_attr__()`, `_x()`, `_n()`, etc.) with the plugin's text domain.
 
 ## Coding standards

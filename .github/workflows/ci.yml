@@ -62,6 +62,17 @@ jobs:
         run: vendor/bin/phpcs --report-full --report-checkstyle=./phpcs-report.xml
       - name: phpstan (level 6)
         run: vendor/bin/phpstan analyse --memory-limit=1G --no-progress --error-format=github
+      - name: Translations complete (cs_CZ) and .mo up to date
+        run: |
+          set -euo pipefail
+          php bin/i18n.php missing
+          cp languages/donate-cz-cs_CZ.mo /tmp/committed.mo
+          php bin/i18n.php compile
+          cmp languages/donate-cz-cs_CZ.mo /tmp/committed.mo
+      - name: Validate .po with msgfmt
+        run: |
+          sudo apt-get install -y --no-install-recommends gettext > /dev/null
+          msgfmt --check --check-format -o /dev/null languages/donate-cz-cs_CZ.po
 
   test:
     name: PHPUnit (PHP ${{ matrix.php }})
@@ -200,6 +211,32 @@ jobs:
           php ../wp-cli.phar eval 'if ( ! defined( "DCZ_VERSION" ) ) { exit( 1 ); } echo "Donate CZ " . DCZ_VERSION . " loaded\n";'
           php ../wp-cli.phar plugin deactivate donate-cz
           php ../wp-cli.phar plugin activate donate-cz
+      - name: Check tables, schema version and roles after activation
+        working-directory: wp
+        run: |
+          set -euo pipefail
+          for table in donors donations subscriptions events receipts bank_transactions notes log audit_log; do
+            php ../wp-cli.phar db query "SHOW TABLES LIKE 'wp_dcz_${table}'" --skip-column-names | grep -qx "wp_dcz_${table}" \n              || { echo "::error::Table wp_dcz_${table} is missing."; exit 1; }
+          done
+          test "$(php ../wp-cli.phar option get dcz_db_version)" -ge 1
+          if php ../wp-cli.phar option get dcz_safe_mode > /dev/null 2>&1; then
+            echo "::error::The plugin is in safe mode after activation."
+            exit 1
+          fi
+          php ../wp-cli.phar role exists dcz_manager
+          php ../wp-cli.phar cap list administrator | grep -qx dcz_manage_settings
+          if php ../wp-cli.phar cap list dcz_manager | grep -qx dcz_manage_settings; then
+            echo "::error::dcz_manager must not manage settings."
+            exit 1
+          fi
+      - name: Uninstall keeps data by default
+        working-directory: wp
+        run: |
+          set -euo pipefail
+          php ../wp-cli.phar plugin deactivate donate-cz
+          php ../wp-cli.phar plugin uninstall donate-cz
+          php ../wp-cli.phar db query "SHOW TABLES LIKE 'wp_dcz_donations'" --skip-column-names | grep -qx wp_dcz_donations
+          php ../wp-cli.phar plugin install ../donate-cz.zip --activate
       - name: Fail on PHP notices, warnings or errors from the plugin
         working-directory: wp
         run: |

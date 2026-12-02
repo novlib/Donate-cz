@@ -1,0 +1,61 @@
+<?php
+/**
+ * The list of database migrations.
+ *
+ * @package DonateCZ
+ */
+
+declare(strict_types=1);
+
+namespace DonateCZ\Core;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Every schema change is a new numbered migration here. Migrations only go
+ * forward and must be idempotent (dbDelta() is).
+ */
+final class DatabaseMigrations {
+
+	/**
+	 * Constructor.
+	 *
+	 * @param \wpdb $db Database.
+	 */
+	public function __construct( private \wpdb $db ) {
+	}
+
+	/**
+	 * Migrations by version.
+	 *
+	 * @return array<int, callable(): void>
+	 */
+	public function all(): array {
+		return array(
+			1 => fn() => $this->create_tables(),
+		);
+	}
+
+	/**
+	 * Creates or updates all tables and verifies that they exist.
+	 *
+	 * @throws \RuntimeException When a table is missing afterwards.
+	 */
+	public function create_tables(): void {
+		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+
+		$statements = Schema::create_statements( $this->db->prefix, $this->db->get_charset_collate() );
+		foreach ( $statements as $sql ) {
+			dbDelta( $sql );
+		}
+
+		foreach ( array_keys( $statements ) as $table ) {
+			$name = Schema::table( $this->db->prefix, $table );
+			if ( $name !== $this->db->get_var( $this->db->prepare( 'SHOW TABLES LIKE %s', $this->db->esc_like( $name ) ) ) ) {
+				throw new \RuntimeException( sprintf( 'Table %s could not be created: %s', $name, $this->db->last_error ) );
+			}
+		}
+
+		Capabilities::install();
+	}
+}

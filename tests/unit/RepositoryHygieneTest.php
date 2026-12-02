@@ -77,8 +77,48 @@ final class RepositoryHygieneTest extends TestCase {
 	}
 
 	public function test_production_directories_have_index_guards(): void {
-		foreach ( array( '', 'includes' ) as $dir ) {
-			$this->assertFileExists( self::root() . '/' . ( '' === $dir ? '' : $dir . '/' ) . 'index.php' );
+		$dirs   = array( self::root(), self::root() . '/languages' );
+		$it     = new \RecursiveIteratorIterator( new \RecursiveDirectoryIterator( self::root() . '/includes', \FilesystemIterator::SKIP_DOTS ), \RecursiveIteratorIterator::SELF_FIRST );
+		$dirs[] = self::root() . '/includes';
+		foreach ( $it as $item ) {
+			/** @var \SplFileInfo $item */
+			if ( $item->isDir() ) {
+				$dirs[] = $item->getPathname();
+			}
+		}
+		foreach ( $dirs as $dir ) {
+			$this->assertFileExists( $dir . '/index.php' );
+		}
+	}
+
+	/**
+	 * Spec 23.5: no eval, extract, unserialize, create_function or shell
+	 * calls; TLS verification never disabled; strict types everywhere.
+	 */
+	#[DataProvider( 'production_php_provider' )]
+	public function test_production_code_avoids_dangerous_constructs( string $file ): void {
+		$tokens = token_get_all( (string) file_get_contents( $file ) );
+		$banned = array( 'extract', 'unserialize', 'create_function', 'shell_exec', 'exec', 'system', 'passthru', 'proc_open', 'popen', 'assert', 'maybe_unserialize' );
+		foreach ( $tokens as $i => $token ) {
+			if ( ! is_array( $token ) ) {
+				continue;
+			}
+			$this->assertNotSame( T_EVAL, $token[0], 'eval() in ' . $file );
+			if ( T_STRING === $token[0] && in_array( strtolower( $token[1] ), $banned, true ) ) {
+				// Only a call counts (not a method name or a constant with the same text).
+				$prev      = $tokens[ $i - 1 ] ?? null;
+				$next      = $tokens[ $i + 1 ] ?? null;
+				$is_method = is_array( $prev ) && in_array( $prev[0], array( T_OBJECT_OPERATOR, T_DOUBLE_COLON, T_FUNCTION, T_NULLSAFE_OBJECT_OPERATOR ), true );
+				$this->assertFalse( '(' === $next && ! $is_method, $token[1] . '() in ' . $file );
+			}
+		}
+
+		$content = (string) file_get_contents( $file );
+		$this->assertDoesNotMatchRegularExpression( "/['\"]sslverify['\"]\s*=>\s*false/", $content, 'TLS verification disabled in ' . $file );
+		$this->assertStringNotContainsString( '`', preg_replace( '/(["\'])(?:\\\\.|(?!\1).)*\1|\/\*.*?\*\/|\/\/[^\n]*/s', '', $content ) ?? '', 'Backtick shell execution in ' . $file );
+
+		if ( str_contains( str_replace( '\\', '/', $file ), '/includes/' ) && 'index.php' !== basename( $file ) ) {
+			$this->assertStringContainsString( 'declare(strict_types=1);', $content, $file );
 		}
 	}
 

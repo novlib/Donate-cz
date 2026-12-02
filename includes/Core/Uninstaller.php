@@ -1,0 +1,90 @@
+<?php
+/**
+ * Plugin removal.
+ *
+ * @package DonateCZ
+ */
+
+declare(strict_types=1);
+
+namespace DonateCZ\Core;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Keeps all data by default: donations are accounting records. Everything is
+ * deleted only when "Delete all data on uninstall" is on (spec 18).
+ */
+final class Uninstaller {
+
+	/**
+	 * Every option the plugin creates.
+	 */
+	public const OPTIONS = array(
+		Settings::OPTION,
+		Settings::SECRETS_OPTION,
+		Settings::VERSION_OPTION,
+		Migrator::VERSION_OPTION,
+		Plugin::VERSION_OPTION,
+		SafeMode::OPTION,
+		ClientIp::SALT_OPTION,
+		Cron::HEARTBEAT_OPTION,
+	);
+
+	/**
+	 * Uninstalls on every site of a network or on the single site.
+	 */
+	public static function run(): void {
+		if ( is_multisite() ) {
+			$site_ids = get_sites(
+				array(
+					'fields' => 'ids',
+					'number' => 0,
+				)
+			);
+			foreach ( $site_ids as $site_id ) {
+				switch_to_blog( (int) $site_id );
+				self::uninstall_site();
+				restore_current_blog();
+			}
+		} else {
+			self::uninstall_site();
+		}
+
+		// Updater caches (current and 0.1.x names).
+		delete_site_transient( 'dcz_github_release' );
+		delete_site_transient( 'donate_cz_github_release' );
+	}
+
+	/**
+	 * Uninstalls the current site.
+	 */
+	public static function uninstall_site(): void {
+		global $wpdb;
+
+		Cron::unschedule_all();
+
+		if ( ! self::should_delete_data( get_option( Settings::OPTION, array() ) ) ) {
+			return;
+		}
+
+		foreach ( Schema::TABLES as $table ) {
+			$name = Schema::table( $wpdb->prefix, $table );
+			// Whitelisted table name; DROP TABLE cannot take placeholders.
+			$wpdb->query( "DROP TABLE IF EXISTS `{$name}`" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.SchemaChange
+		}
+		foreach ( self::OPTIONS as $option ) {
+			delete_option( $option );
+		}
+		Capabilities::uninstall();
+	}
+
+	/**
+	 * Whether the stored settings ask for data removal.
+	 *
+	 * @param mixed $settings Stored "dcz_settings" option.
+	 */
+	public static function should_delete_data( mixed $settings ): bool {
+		return is_array( $settings ) && true === ( $settings['delete_data_on_uninstall'] ?? false );
+	}
+}

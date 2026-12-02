@@ -2,9 +2,22 @@
 /**
  * PHPUnit bootstrap for unit tests (no WordPress loaded).
  *
- * @package Donate_Cz
+ * Plugin classes load through the plugin's own autoloader, exactly as in
+ * production; WordPress functions come from tests/support/wp-shims.php.
+ *
+ * @package DonateCZ
  */
 
 declare(strict_types=1);
 
 require dirname( __DIR__ ) . '/vendor/autoload.php';
+require __DIR__ . '/support/wp-test-state.php';
+require __DIR__ . '/support/wp-shims.php';
+require dirname( __DIR__ ) . '/includes/Core/Autoloader.php';
+
+\DonateCZ\Core\Autoloader::register( dirname( __DIR__ ) . '/includes' );
+
+require __DIR__ . '/support/ArrayOptionStore.php';
+require __DIR__ . '/support/MemoryTableWriter.php';
+require __DIR__ . '/support/FakeLock.php';
+require __DIR__ . '/support/WpTestCase.php';

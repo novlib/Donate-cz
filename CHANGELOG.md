@@ -7,6 +7,35 @@ a projekt používá [sémantické verzování](https://semver.org/lang/cs/).
 
 ## [Unreleased]
 
+### Added
+
+- Jádro pluginu (milník M1): jmenný prostor `DonateCZ\`, vlastní PSR-4 autoloader, kontejner služeb, kontrola požadavků při aktivaci (PHP 8.1, WordPress 6.4, rozšíření `openssl`, `json`, `mbstring`).
+- Vlastní tabulky `dcz_donors`, `dcz_donations`, `dcz_subscriptions`, `dcz_events`, `dcz_receipts`, `dcz_bank_transactions`, `dcz_notes`, `dcz_log` a `dcz_audit_log` přes verzované migrace (`dcz_db_version`) se zámkem proti souběhu.
+- Bezpečný režim: při selhání migrace plugin vypne nové funkce, zobrazí chybu a nabídne „Zopakovat aktualizaci databáze“.
+- Hodnotový objekt `Money` (částky v haléřích, český formát `1 000 Kč`) a stavové automaty darů a předplatných.
+- Nastavení (obecné údaje, platební režim test/ostrý, retence logů, smazání dat při odinstalaci, ladicí režim) a šifrované úložiště tajných údajů (libsodium, záložně OpenSSL AES-256-GCM; konstanty `DCZ_*` ve `wp-config.php` mají přednost).
+- Provozní log a auditní log s automatickým maskováním tajných údajů, e-mailů a čísel karet.
+- Oprávnění `dcz_*` pro administrátory a nová role „Správce darů“ (`dcz_manager`) bez přístupu k nastavení.
+- Administrace: menu „Donate CZ“ s přehledem, nastavením a nástroji (stav systému, log).
+- Rozhraní platebních bran (`GatewayInterface`) a testovací brána `MockGateway` (jen v ladicím režimu a nikdy v ostrém režimu).
+- Kompletní český překlad (`languages/donate-cz-cs_CZ.po/.mo`) a nástroj `bin/i18n.php`.
+
+### Changed
+
+- Zdrojové texty pluginu jsou anglicky, čeština se dodává jako překlad `cs_CZ`.
+- Updater z 0.1.x přesunut do `DonateCZ\Updates\GitHubUpdater` (chování beze změny; ověřování podpisu přijde v M10).
+- Odinstalace ve výchozím stavu zachová data; vše se smaže jen při zapnuté volbě „Smazat všechna data při odinstalaci“.
+
+### Removed
+
+- Starší třídy `Donate_Cz`, `Donate_Cz_Updater` a konstanty `DONATE_CZ_*`.
+
+### Security
+
+- Tajné údaje jsou uložené šifrovaně a v administraci jen maskované; prázdné pole uložený údaj nepřepíše.
+- IP adresy se ukládají jen jako hash se solí; ve výchozím stavu se věří jen `REMOTE_ADDR`.
+- Administrátorské akce ověřují nonce i oprávnění; změny nastavení se zapisují do auditního logu (bez hodnot).
+
 ## [0.1.3] - 2026-12-02
 
 ### Added

@@ -1,0 +1,140 @@
+<?php
+/**
+ * Administration bootstrap.
+ *
+ * @package DonateCZ
+ */
+
+declare(strict_types=1);
+
+namespace DonateCZ\Admin;
+
+use DonateCZ\Core\AuditLog;
+use DonateCZ\Core\Capabilities;
+use DonateCZ\Core\Container;
+use DonateCZ\Core\Migrator;
+use DonateCZ\Core\SafeMode;
+use DonateCZ\Core\Settings;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Registers the "Donate CZ" menu and its pages (spec 5).
+ */
+final class Admin {
+
+	public const MENU_SLUG     = 'donate-cz';
+	public const SETTINGS_SLUG = 'donate-cz-settings';
+	public const TOOLS_SLUG    = 'donate-cz-tools';
+
+	public const RETRY_ACTION = 'dcz_retry_migrations';
+
+	/**
+	 * Constructor.
+	 *
+	 * @param Container $container Services.
+	 */
+	public function __construct( private Container $container ) {
+	}
+
+	/**
+	 * Hooks.
+	 */
+	public function register(): void {
+		$settings_page = new SettingsPage( $this->container->get( Settings::class ) );
+		$settings_page->register();
+
+		add_action( 'admin_menu', array( $this, 'add_menu' ) );
+		add_action( 'admin_notices', array( $this, 'safe_mode_notice' ) );
+		add_action( 'admin_post_' . self::RETRY_ACTION, array( $this, 'handle_retry_migrations' ) );
+		add_action( 'update_option_' . Settings::OPTION, array( $this, 'audit_settings_change' ), 10, 2 );
+	}
+
+	/**
+	 * Adds menu pages. Every page has its own capability.
+	 */
+	public function add_menu(): void {
+		$overview = new OverviewPage( $this->container );
+		$settings = new SettingsPage( $this->container->get( Settings::class ) );
+		$tools    = new ToolsPage( $this->container );
+
+		add_menu_page(
+			__( 'Donate CZ', 'donate-cz' ),
+			__( 'Donate CZ', 'donate-cz' ),
+			Capabilities::VIEW_DONATIONS,
+			self::MENU_SLUG,
+			array( $overview, 'render' ),
+			'dashicons-heart',
+			26
+		);
+		add_submenu_page( self::MENU_SLUG, __( 'Overview', 'donate-cz' ), __( 'Overview', 'donate-cz' ), Capabilities::VIEW_DONATIONS, self::MENU_SLUG, array( $overview, 'render' ) );
+		add_submenu_page( self::MENU_SLUG, __( 'Settings', 'donate-cz' ), __( 'Settings', 'donate-cz' ), Capabilities::MANAGE_SETTINGS, self::SETTINGS_SLUG, array( $settings, 'render' ) );
+		add_submenu_page( self::MENU_SLUG, __( 'Tools', 'donate-cz' ), __( 'Tools', 'donate-cz' ), Capabilities::MANAGE_SETTINGS, self::TOOLS_SLUG, array( $tools, 'render' ) );
+	}
+
+	/**
+	 * Shows the safe mode error to administrators.
+	 */
+	public function safe_mode_notice(): void {
+		$info = $this->container->get( SafeMode::class )->info();
+		if ( null === $info || ! current_user_can( Capabilities::MANAGE_SETTINGS ) ) {
+			return;
+		}
+		$url = wp_nonce_url( admin_url( 'admin-post.php?action=' . self::RETRY_ACTION ), self::RETRY_ACTION );
+		printf(
+			'<div class="notice notice-error"><p><strong>%1$s</strong> %2$s</p><p><code>%3$s</code></p><p><a class="button" href="%4$s">%5$s</a></p></div>',
+			esc_html__( 'Donate CZ is in safe mode.', 'donate-cz' ),
+			esc_html__( 'A database update failed. Payment notifications are still received and stored, but new features are disabled until the update succeeds.', 'donate-cz' ),
+			esc_html( $info['message'] ),
+			esc_url( $url ),
+			esc_html__( 'Retry database update', 'donate-cz' )
+		);
+	}
+
+	/**
+	 * Re-runs migrations (nonce + capability).
+	 */
+	public function handle_retry_migrations(): void {
+		check_admin_referer( self::RETRY_ACTION );
+		if ( ! current_user_can( Capabilities::MANAGE_SETTINGS ) ) {
+			wp_die( esc_html__( 'You are not allowed to do this.', 'donate-cz' ), '', array( 'response' => 403 ) );
+		}
+		$result = $this->container->get( Migrator::class )->run();
+		$this->container->get( AuditLog::class )->record( 'migrations.retried', '', '', array( 'result' => $result ) );
+		wp_safe_redirect( add_query_arg( 'dcz_migration', rawurlencode( $result ), admin_url( 'admin.php?page=' . self::TOOLS_SLUG ) ) );
+		exit;
+	}
+
+	/**
+	 * Records which settings changed (never their values).
+	 *
+	 * @param mixed $old_value Previous value.
+	 * @param mixed $new_value New value.
+	 */
+	public function audit_settings_change( mixed $old_value, mixed $new_value ): void {
+		$this->container->get( Settings::class )->flush();
+		$changed = self::changed_keys( is_array( $old_value ) ? $old_value : array(), is_array( $new_value ) ? $new_value : array() );
+		if ( array() !== $changed ) {
+			$this->container->get( AuditLog::class )->record( 'settings.updated', 'settings', '', array( 'changed' => $changed ) );
+		}
+	}
+
+	/**
+	 * Keys whose values differ.
+	 *
+	 * @param array<string, mixed> $old_value Previous settings.
+	 * @param array<string, mixed> $new_value New settings.
+	 * @return list<string>
+	 */
+	public static function changed_keys( array $old_value, array $new_value ): array {
+		$keys    = array_unique( array_merge( array_keys( $old_value ), array_keys( $new_value ) ) );
+		$changed = array();
+		foreach ( $keys as $key ) {
+			if ( ( $old_value[ $key ] ?? null ) !== ( $new_value[ $key ] ?? null ) ) {
+				$changed[] = (string) $key;
+			}
+		}
+		sort( $changed );
+		return $changed;
+	}
+}

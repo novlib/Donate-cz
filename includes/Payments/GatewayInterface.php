@@ -1,0 +1,126 @@
+<?php
+/**
+ * Payment gateway adapter contract.
+ *
+ * @package DonateCZ
+ */
+
+declare(strict_types=1);
+
+namespace DonateCZ\Payments;
+
+use DonateCZ\Domain\Donation;
+use DonateCZ\Domain\Subscription;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Every gateway is an adapter behind this interface (spec 2.5). The rest of
+ * the plugin knows nothing about a particular gateway.
+ *
+ * Rules for all adapters:
+ *  - only server-to-server notifications and active status queries decide
+ *    that a donation is paid, never the donor's return redirect;
+ *  - notifications are verified in the adapter and normalized to
+ *    NormalizedEvent; PaymentProcessor does idempotency, amount checks and
+ *    state transitions;
+ *  - secrets are compared with hash_equals() and never logged.
+ */
+interface GatewayInterface {
+
+	public const FEATURE_ONE_TIME  = 'one_time';
+	public const FEATURE_RECURRING = 'recurring';
+	public const FEATURE_REFUND    = 'refund';
+	public const FEATURE_INLINE    = 'inline';
+	public const FEATURE_TEST_MODE = 'test_mode';
+
+	/**
+	 * Gateway ID, e.g. "stripe" (lowercase, used in webhook URLs).
+	 */
+	public function id(): string;
+
+	/**
+	 * Human-readable name.
+	 */
+	public function label(): string;
+
+	/**
+	 * Supported features (FEATURE_* constants).
+	 *
+	 * @return list<string>
+	 */
+	public function features(): array;
+
+	/**
+	 * Payment method groups: card, wallet, bank_button, qr, paypal, transfer.
+	 *
+	 * @return list<string>
+	 */
+	public function methods(): array;
+
+	/**
+	 * Whether credentials for the current mode are complete.
+	 */
+	public function is_configured(): bool;
+
+	/**
+	 * Settings fields for automatic rendering.
+	 *
+	 * @return array<string, array<string, mixed>>
+	 */
+	public function settings_fields(): array;
+
+	/**
+	 * Starts a payment (redirect URL, inline data or an error).
+	 *
+	 * @param Donation       $donation Stored donation.
+	 * @param PaymentContext $context  URLs and donor data.
+	 */
+	public function create_payment( Donation $donation, PaymentContext $context ): PaymentResult;
+
+	/**
+	 * Handles the donor returning from the gateway. Never a source of truth.
+	 *
+	 * @param \WP_REST_Request<array<string, mixed>> $request Request.
+	 */
+	public function handle_return( \WP_REST_Request $request ): ReturnResult;
+
+	/**
+	 * Verifies and normalizes a notification.
+	 *
+	 * @param \WP_REST_Request<array<string, mixed>> $request Request.
+	 * @return list<NormalizedEvent>
+	 * @throws InvalidNotification When authenticity cannot be verified.
+	 */
+	public function handle_webhook( \WP_REST_Request $request ): array;
+
+	/**
+	 * Asks the gateway for the current state of a payment.
+	 *
+	 * @param Donation $donation Donation with a gateway payment ID.
+	 */
+	public function fetch_status( Donation $donation ): NormalizedEvent;
+
+	/**
+	 * Refunds a payment fully (null) or partially.
+	 *
+	 * @param Donation $donation      Paid donation.
+	 * @param int|null $amount_halere Amount to refund or null for the rest.
+	 */
+	public function refund( Donation $donation, ?int $amount_halere ): RefundResult;
+
+	/**
+	 * Starts a monthly donation.
+	 *
+	 * @param Subscription   $subscription Stored subscription.
+	 * @param PaymentContext $context      URLs and donor data.
+	 */
+	public function create_subscription( Subscription $subscription, PaymentContext $context ): PaymentResult;
+
+	/**
+	 * Cancels a monthly donation at the gateway.
+	 *
+	 * @param Subscription $subscription Subscription.
+	 */
+	public function cancel_subscription( Subscription $subscription ): bool;
+}

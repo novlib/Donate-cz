@@ -36,7 +36,9 @@ final class DistBuilderTest extends TestCase {
 
 		$this->assertSame( array(), $builder->verify( $zip ) );
 		$this->assertContains( 'donate-cz.php', $files );
-		$this->assertContains( 'includes/class-donate-cz.php', $files );
+		$this->assertContains( 'includes/Core/Plugin.php', $files );
+		$this->assertContains( 'includes/Core/Autoloader.php', $files );
+		$this->assertContains( 'languages/index.php', $files );
 
 		$names = $this->entries( $zip );
 		$this->assertSame( array( 'donate-cz' ), array_values( array_unique( array_map( static fn( string $n ): string => explode( '/', $n )[0], $names ) ) ) );

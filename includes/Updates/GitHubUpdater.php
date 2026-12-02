@@ -2,8 +2,15 @@
 /**
  * Plugin updates from GitHub Releases.
  *
- * @package Donate_Cz
+ * @package DonateCZ
  */
+
+declare(strict_types=1);
+
+namespace DonateCZ\Updates;
+
+use WP_Error;
+use WP_Upgrader;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -16,8 +23,11 @@ defined( 'ABSPATH' ) || exit;
  * calls the `update_plugins_github.com` filter, handled here.
  *
  * The repository is public, so no credentials are used or needed.
+ *
+ * TODO(donate-cz): M10 replaces this with the verified updater from spec 22.3
+ * (SHA-256 + Ed25519 signature check, beta channel, ETag caching).
  */
-final class Donate_Cz_Updater {
+final class GitHubUpdater {
 
 	/**
 	 * GitHub repository in "owner/name" form.
@@ -37,7 +47,7 @@ final class Donate_Cz_Updater {
 	/**
 	 * Transient holding the sanitized latest release data.
 	 */
-	const CACHE_KEY = 'donate_cz_github_release';
+	const CACHE_KEY = 'dcz_github_release';
 
 	/**
 	 * Cache lifetime for a successful API response.
@@ -55,21 +65,21 @@ final class Donate_Cz_Updater {
 	 *
 	 * @var string
 	 */
-	private $plugin_file;
+	private string $plugin_file;
 
 	/**
 	 * Latest release, memoized for the current request.
 	 *
 	 * @var array<string, string>|false|null Null when not loaded yet, false when unavailable.
 	 */
-	private $release = null;
+	private array|false|null $release = null;
 
 	/**
 	 * Constructor.
 	 *
 	 * @param string $plugin_main_file Absolute path to the main plugin file.
 	 */
-	public function __construct( $plugin_main_file ) {
+	public function __construct( string $plugin_main_file ) {
 		$this->plugin_file = plugin_basename( $plugin_main_file );
 	}
 
@@ -142,7 +152,7 @@ final class Donate_Cz_Updater {
 		}
 
 		$headers = get_file_data(
-			DONATE_CZ_FILE,
+			DCZ_FILE,
 			array(
 				'Name'        => 'Plugin Name',
 				'Description' => 'Description',
@@ -155,12 +165,12 @@ final class Donate_Cz_Updater {
 
 		$changelog = '' !== $release['body']
 			? wpautop( esc_html( $release['body'] ) )
-			: '<p>' . esc_html__( 'Poznámky k vydání nejsou k dispozici.', 'donate-cz' ) . '</p>';
+			: '<p>' . esc_html__( 'Release notes are not available.', 'donate-cz' ) . '</p>';
 
 		$changelog .= sprintf(
 			'<p><a href="%1$s" target="_blank" rel="noopener noreferrer">%2$s</a></p>',
 			esc_url( $release['html_url'] ),
-			esc_html__( 'Zobrazit vydání na GitHubu', 'donate-cz' )
+			esc_html__( 'View the release on GitHub', 'donate-cz' )
 		);
 
 		return (object) array(
@@ -252,7 +262,7 @@ final class Donate_Cz_Updater {
 			array(
 				'timeout'    => 10,
 				// Generic agent on purpose: do not disclose the site URL to GitHub.
-				'user-agent' => 'Donate-cz-Updater/' . DONATE_CZ_VERSION,
+				'user-agent' => 'Donate-cz-Updater/' . DCZ_VERSION,
 				'headers'    => array(
 					'Accept'               => 'application/vnd.github+json',
 					'X-GitHub-Api-Version' => '2022-11-28',
@@ -266,12 +276,12 @@ final class Donate_Cz_Updater {
 
 		$code = (int) wp_remote_retrieve_response_code( $response );
 		if ( 200 !== $code ) {
-			return new WP_Error( 'donate_cz_http_status', sprintf( 'GitHub API returned HTTP %d.', $code ) );
+			return new WP_Error( 'dcz_http_status', sprintf( 'GitHub API returned HTTP %d.', $code ) );
 		}
 
 		$data = json_decode( wp_remote_retrieve_body( $response ), true );
 		if ( ! is_array( $data ) ) {
-			return new WP_Error( 'donate_cz_invalid_json', 'GitHub API returned invalid JSON.' );
+			return new WP_Error( 'dcz_invalid_json', 'GitHub API returned invalid JSON.' );
 		}
 
 		return $this->parse_release( $data );
@@ -285,12 +295,12 @@ final class Donate_Cz_Updater {
 	 */
 	private function parse_release( array $data ) {
 		if ( ! empty( $data['draft'] ) || ! empty( $data['prerelease'] ) ) {
-			return new WP_Error( 'donate_cz_not_stable', 'Latest release is not a stable release.' );
+			return new WP_Error( 'dcz_not_stable', 'Latest release is not a stable release.' );
 		}
 
 		$tag = isset( $data['tag_name'] ) && is_string( $data['tag_name'] ) ? $data['tag_name'] : '';
 		if ( ! preg_match( '/^v((?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*))$/', $tag, $matches ) ) {
-			return new WP_Error( 'donate_cz_invalid_tag', 'Release tag is not in the vMAJOR.MINOR.PATCH format.' );
+			return new WP_Error( 'dcz_invalid_tag', 'Release tag is not in the vMAJOR.MINOR.PATCH format.' );
 		}
 		$version = $matches[1];
 
@@ -310,7 +320,7 @@ final class Donate_Cz_Updater {
 		// Only accept a download URL for this repository's own release asset.
 		$expected_package = 'https://github.com/' . self::REPOSITORY . '/releases/download/' . $tag . '/' . self::ASSET_NAME;
 		if ( $package !== $expected_package ) {
-			return new WP_Error( 'donate_cz_missing_asset', 'Release asset ' . self::ASSET_NAME . ' not found or has an unexpected URL.' );
+			return new WP_Error( 'dcz_missing_asset', 'Release asset ' . self::ASSET_NAME . ' not found or has an unexpected URL.' );
 		}
 
 		$html_url = isset( $data['html_url'] ) && is_string( $data['html_url'] ) ? esc_url_raw( $data['html_url'] ) : '';
@@ -346,7 +356,7 @@ final class Donate_Cz_Updater {
 	private function log_error( WP_Error $error ): void {
 		if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
 			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Debug-only diagnostics.
-			error_log( 'Donate-cz updater: ' . $error->get_error_message() );
+			error_log( 'Donate CZ updater: ' . $error->get_error_message() );
 		}
 	}
 }
