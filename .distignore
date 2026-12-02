@@ -1,0 +1,43 @@
+# Files and directories excluded from the production ZIP (bin/build-zip.php).
+# Syntax: "name/" = directory at any depth, "/path" = anchored to the root,
+# no slash = base name at any depth, "*" and "?" are globs.
+# bin/src/class-dist-builder.php adds a hard-coded safety list on top of this.
+
+# Hidden files and directories (.git, .github, .gitignore, .editorconfig, ...)
+.*
+
+# Development tooling and documentation
+/bin/
+/tests/
+/docs/
+/build/
+/dist/
+/vendor/
+/node_modules/
+/CLAUDE.md
+/README.md
+/CHANGELOG.md
+/CONTRIBUTING.md
+/SECURITY.md
+/composer.json
+/composer.lock
+/package.json
+/package-lock.json
+/phpcs.xml
+/phpcs.xml.dist
+/phpstan.neon
+/phpstan.neon.dist
+/phpunit.xml
+/phpunit.xml.dist
+/psalm.xml
+/psalm.xml.dist
+
+# Local and temporary files
+*.log
+*.tmp
+*.bak
+*.swp
+*~
+*.zip
+Thumbs.db
+desktop.ini

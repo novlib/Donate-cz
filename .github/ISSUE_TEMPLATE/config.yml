@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Bezpečnostní zranitelnost
+    url: https://github.com/novlib/Donate-cz/security/advisories/new
+    about: Zranitelnosti hlaste soukromě, nikdy ve veřejném issue.

@@ -1,0 +1,7 @@
+# Every change needs a review from the repository owner.
+*                   @novlib
+
+# Release, CI and security-sensitive paths.
+/.github/           @novlib
+/bin/               @novlib
+/SECURITY.md        @novlib

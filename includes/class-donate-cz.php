@@ -49,7 +49,7 @@ final class Donate_Cz {
 	/**
 	 * Loads the plugin translations from the languages/ directory.
 	 */
-	public function load_textdomain() {
+	public function load_textdomain(): void {
 		load_plugin_textdomain( 'donate-cz', false, dirname( plugin_basename( DONATE_CZ_FILE ) ) . '/languages' );
 	}
 
@@ -59,7 +59,7 @@ final class Donate_Cz {
 	 * Nothing to set up yet; reserved for future default options,
 	 * database tables, rewrite rules, etc.
 	 */
-	public static function activate() {
+	public static function activate(): void {
 	}
 
 	/**
@@ -69,6 +69,6 @@ final class Donate_Cz {
 	 * flushing rewrite rules, etc. Permanent data removal belongs in
 	 * uninstall.php, not here.
 	 */
-	public static function deactivate() {
+	public static function deactivate(): void {
 	}
 }

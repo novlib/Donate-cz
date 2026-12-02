@@ -1,0 +1,17 @@
+{
+  "name": "donate-cz",
+  "version": "0.1.2",
+  "private": true,
+  "description": "Donate CZ: WordPress plugin for collecting donations on Czech websites.",
+  "license": "GPL-2.0-or-later",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/novlib/Donate-cz.git"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "echo \"No front-end assets yet (milestone M2).\""
+  }
+}

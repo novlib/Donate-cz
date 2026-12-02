@@ -1,0 +1,43 @@
+name: Hlášení chyby
+description: Nahlaste chybu pluginu Donate CZ. Bezpečnostní chyby sem nepište, postupujte podle SECURITY.md.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Bezpečnostní zranitelnosti nehlaste veřejně.** Použijte „Report a vulnerability“ na záložce Security (viz SECURITY.md).
+        Nevkládejte API klíče, hesla, tokeny ani osobní údaje dárců.
+  - type: input
+    id: version
+    attributes:
+      label: Verze pluginu
+      placeholder: 0.1.2
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Verze WordPressu a PHP
+      placeholder: WordPress 7.1, PHP 8.3
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Postup k reprodukci
+      placeholder: |
+        1. ...
+        2. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Očekávané a skutečné chování
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Další informace
+      description: Page builder, platební brána, cache plugin, chybová hlášení (bez tajných údajů).

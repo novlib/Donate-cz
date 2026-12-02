@@ -60,7 +60,7 @@ final class Donate_Cz_Updater {
 	/**
 	 * Latest release, memoized for the current request.
 	 *
-	 * @var array|false|null Null when not loaded yet, false when unavailable.
+	 * @var array<string, string>|false|null Null when not loaded yet, false when unavailable.
 	 */
 	private $release = null;
 
@@ -76,7 +76,7 @@ final class Donate_Cz_Updater {
 	/**
 	 * Registers the WordPress hooks.
 	 */
-	public function register_hooks() {
+	public function register_hooks(): void {
 		add_filter( 'update_plugins_github.com', array( $this, 'filter_update' ), 10, 3 );
 		add_filter( 'plugins_api', array( $this, 'filter_plugin_information' ), 10, 3 );
 		add_action( 'upgrader_process_complete', array( $this, 'clear_cache_after_upgrade' ), 10, 2 );
@@ -85,10 +85,10 @@ final class Donate_Cz_Updater {
 	/**
 	 * Provides update data for this plugin to wp_update_plugins().
 	 *
-	 * @param array|false $update      Update data, false if none yet.
-	 * @param array       $plugin_data Installed plugin header data.
-	 * @param string      $plugin_file Plugin basename.
-	 * @return array|false
+	 * @param array<string, mixed>|false $update      Update data, false if none yet.
+	 * @param array<string, mixed>       $plugin_data Installed plugin header data.
+	 * @param string                     $plugin_file Plugin basename.
+	 * @return array<string, mixed>|false
 	 */
 	public function filter_update( $update, $plugin_data, $plugin_file ) {
 		if ( $plugin_file !== $this->plugin_file ) {
@@ -126,10 +126,10 @@ final class Donate_Cz_Updater {
 	/**
 	 * Supplies the "View details" modal content for this plugin.
 	 *
-	 * @param false|object|array $result The result object or array. Default false.
-	 * @param string             $action The API action being performed.
-	 * @param object             $args   Plugin API arguments.
-	 * @return false|object|array
+	 * @param false|object|array<string, mixed> $result The result object or array. Default false.
+	 * @param string                            $action The API action being performed.
+	 * @param mixed                             $args   Plugin API arguments.
+	 * @return false|object|array<string, mixed>
 	 */
 	public function filter_plugin_information( $result, $action, $args ) {
 		if ( 'plugin_information' !== $action || ! is_object( $args ) || empty( $args->slug ) || self::SLUG !== $args->slug ) {
@@ -184,9 +184,9 @@ final class Donate_Cz_Updater {
 	 * Drops the cached release after this plugin has been updated.
 	 *
 	 * @param WP_Upgrader $upgrader Upgrader instance.
-	 * @param array       $options  Details of the completed upgrade.
+	 * @param mixed       $options  Details of the completed upgrade.
 	 */
-	public function clear_cache_after_upgrade( $upgrader, $options ) {
+	public function clear_cache_after_upgrade( $upgrader, $options ): void {
 		if ( ! is_array( $options ) || empty( $options['type'] ) || 'plugin' !== $options['type'] ) {
 			return;
 		}
@@ -206,14 +206,14 @@ final class Donate_Cz_Updater {
 	/**
 	 * Deletes the cached release data.
 	 */
-	public static function clear_cache() {
+	public static function clear_cache(): void {
 		delete_site_transient( self::CACHE_KEY );
 	}
 
 	/**
 	 * Returns the latest stable release, from cache when possible.
 	 *
-	 * @return array|false Sanitized release data, or false when unavailable.
+	 * @return array<string, string>|false Sanitized release data, or false when unavailable.
 	 */
 	private function get_latest_release() {
 		if ( null !== $this->release ) {
@@ -244,7 +244,7 @@ final class Donate_Cz_Updater {
 	/**
 	 * Requests the latest stable release from the GitHub API.
 	 *
-	 * @return array|WP_Error Sanitized release data or an error.
+	 * @return array<string, string>|WP_Error Sanitized release data or an error.
 	 */
 	private function fetch_latest_release() {
 		$response = wp_remote_get(
@@ -280,8 +280,8 @@ final class Donate_Cz_Updater {
 	/**
 	 * Validates and sanitizes a GitHub release object.
 	 *
-	 * @param array $data Decoded release JSON.
-	 * @return array|WP_Error
+	 * @param array<mixed> $data Decoded release JSON.
+	 * @return array<string, string>|WP_Error
 	 */
 	private function parse_release( array $data ) {
 		if ( ! empty( $data['draft'] ) || ! empty( $data['prerelease'] ) ) {
@@ -343,7 +343,7 @@ final class Donate_Cz_Updater {
 	 *
 	 * @param WP_Error $error The error.
 	 */
-	private function log_error( WP_Error $error ) {
+	private function log_error( WP_Error $error ): void {
 		if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
 			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Debug-only diagnostics.
 			error_log( 'Donate-cz updater: ' . $error->get_error_message() );

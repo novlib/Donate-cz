@@ -1,0 +1,56 @@
+{
+  "name": "novlib/donate-cz",
+  "description": "Donate CZ: WordPress plugin for collecting donations on Czech websites.",
+  "type": "wordpress-plugin",
+  "version": "0.1.2",
+  "license": "GPL-2.0-or-later",
+  "homepage": "https://github.com/novlib/Donate-cz",
+  "require": {
+    "php": ">=8.1",
+    "ext-json": "*",
+    "ext-mbstring": "*",
+    "ext-openssl": "*"
+  },
+  "require-dev": {
+    "dealerdirect/phpcodesniffer-composer-installer": "^1.0",
+    "php-stubs/wordpress-stubs": "^6.8",
+    "phpcompatibility/phpcompatibility-wp": "^2.1",
+    "phpstan/extension-installer": "^1.4",
+    "phpstan/phpstan": "^2.1",
+    "phpunit/phpunit": "^10.5",
+    "squizlabs/php_codesniffer": "^3.13",
+    "szepeviktor/phpstan-wordpress": "^2.0",
+    "vimeo/psalm": "^6.0",
+    "wp-coding-standards/wpcs": "^3.1"
+  },
+  "autoload-dev": {
+    "classmap": [
+      "bin/src/",
+      "tests/"
+    ]
+  },
+  "config": {
+    "platform": {
+      "php": "8.1.31"
+    },
+    "allow-plugins": {
+      "dealerdirect/phpcodesniffer-composer-installer": true,
+      "phpstan/extension-installer": true
+    },
+    "sort-packages": true
+  },
+  "scripts": {
+    "phpcs": "phpcs",
+    "phpstan": "phpstan analyse --memory-limit=1G --no-progress",
+    "psalm-taint": "psalm --taint-analysis --no-cache --no-progress",
+    "test": "phpunit",
+    "check-version": "@php bin/check-version.php",
+    "build-zip": "@php bin/build-zip.php",
+    "check": [
+      "@check-version",
+      "@phpcs",
+      "@phpstan",
+      "@test"
+    ]
+  }
+}

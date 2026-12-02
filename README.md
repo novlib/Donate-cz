@@ -1,35 +1,36 @@
-# Donate-cz
+# Donate CZ
 
-A WordPress plugin for Czech websites.
+WordPress plugin pro sběr jednorázových i měsíčních darů přizpůsobený českému prostředí: CZK, české platební brány, QR platby, variabilní symbol a potvrzení o daru. Do webu se vkládá shortcodem, takže funguje v libovolném page builderu.
 
-> **Status:** Early development. The plugin functionality has not been implemented yet.
+> **Stav:** ve vývoji. Hotový je milník M0 (repozitář, verzování, CI). Funkce pro dary zatím nejsou implementované.
 
-## Requirements
+*English:* A WordPress plugin for one-off and monthly donations tailored to the Czech Republic (CZK, Czech payment gateways, QR payments, variable symbols, tax receipts). Under development.
 
-- WordPress (current supported version)
-- PHP (version supported by current WordPress)
+## Požadavky
 
-## Installation
+- WordPress 6.4 nebo novější
+- PHP 8.1 nebo novější
 
-Once released, the plugin will be available as a ZIP file on the [GitHub Releases](https://github.com/novlib/Donate-cz/releases) page.
+## Instalace
 
-1. Download the latest release ZIP.
-2. In WordPress administration, go to **Plugins → Add New → Upload Plugin**.
-3. Upload the ZIP and activate the plugin.
+1. Stáhněte `donate-cz-X.Y.Z.zip` ze stránky [GitHub Releases](https://github.com/novlib/Donate-cz/releases).
+2. V administraci WordPressu otevřete **Pluginy → Instalace pluginů → Nahrát plugin**.
+3. Nahrajte ZIP a plugin aktivujte.
 
-## Development
+Další aktualizace nabídne administrace WordPressu sama (aktualizace z GitHub Releases).
 
-- Follow the [WordPress Coding Standards](https://developer.wordpress.org/coding-standards/).
-- User-facing administration text is in Czech; code, comments and technical documentation are in English.
-- Never commit secrets, API keys, passwords or tokens.
-- See [CLAUDE.md](CLAUDE.md) for full project rules.
+## Vývoj
 
-## Versioning and releases
+- Zadání: [`docs/donate-cz-zadani.md`](docs/donate-cz-zadani.md), pravidla projektu: [`CLAUDE.md`](CLAUDE.md).
+- Postup pro přispěvatele, kontroly a vydávání: [`CONTRIBUTING.md`](CONTRIBUTING.md).
+- Nastavení GitHubu pro správce: [`docs/GITHUB-SETUP.md`](docs/GITHUB-SETUP.md).
+- Otevřené otázky: [`docs/OPEN-QUESTIONS.md`](docs/OPEN-QUESTIONS.md).
+- Změny: [`CHANGELOG.md`](CHANGELOG.md).
 
-This project uses [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.PATCH`, e.g. `1.0.0`).
+## Bezpečnost
 
-Releases are distributed through GitHub Releases. Release ZIPs contain only production files required by WordPress; development files are excluded. A GitHub Actions release workflow is planned.
+Zranitelnosti hlaste soukromě podle [`SECURITY.md`](SECURITY.md).
 
-## License
+## Licence
 
-To be determined.
+[GPL-2.0-or-later](LICENSE)

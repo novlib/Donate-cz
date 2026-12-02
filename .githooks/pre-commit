@@ -1,0 +1,17 @@
+#!/bin/sh
+# Pre-commit secret scan with gitleaks.
+# Enable once per clone:  git config core.hooksPath .githooks
+# See CONTRIBUTING.md. Do not bypass with --no-verify.
+
+if ! command -v gitleaks >/dev/null 2>&1; then
+	echo "pre-commit: gitleaks is not installed; cannot scan for secrets." >&2
+	echo "Install it (https://github.com/gitleaks/gitleaks) and commit again." >&2
+	exit 1
+fi
+
+gitleaks git --pre-commit --staged --redact --no-banner --exit-code 1 .
+status=$?
+if [ "$status" -ne 0 ]; then
+	echo "pre-commit: gitleaks found possible secrets in the staged changes. Commit aborted." >&2
+	exit "$status"
+fi

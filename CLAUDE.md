@@ -9,6 +9,21 @@ Project instructions for Claude Code and other contributors working in this repo
 - **Repository:** `git@github.com:novlib/Donate-cz.git`
 - **Distribution:** The plugin will be distributed and updated through GitHub Releases.
 
+## Specification
+
+- The single source of truth for features is [`docs/donate-cz-zadani.md`](docs/donate-cz-zadani.md) (Czech). Read the relevant chapters before working on a milestone (chapter 19 lists milestones M0–M10).
+- Where the spec says **OVĚŘIT**, never guess: check the official documentation (spec chapter 20). If it is missing or contradictory, add a `TODO(donate-cz)` in code and an entry in `docs/OPEN-QUESTIONS.md`.
+- Security (spec chapter 23) is part of every milestone: every threat in table 23.1 touched by a change needs an automated test.
+- Key conventions from the spec (chapters 2, 3 and 15):
+  - Slug and text domain `donate-cz`; PHP namespace `DonateCZ\`; prefix `dcz_` / `DCZ_` / `dcz-` for functions, hooks, options, tables, constants and CSS classes. Legacy `Donate_Cz*` / `DONATE_CZ_*` names from 0.1.x are kept until the code moves to the namespace (M1).
+  - PHP 8.1+, WordPress 6.4+, `declare(strict_types=1)` in new code, typed properties and return types.
+  - Money is stored as integer **haléře** (`BIGINT UNSIGNED`), currency column `CHAR(3)` defaulting to `CZK`; dates in UTC.
+  - Custom tables via `dbDelta()` with versioned migrations (`dcz_db_version`); all queries through `$wpdb->prepare()`.
+  - Payment state changes only through verified server-to-server notifications or active status queries, never the donor's return URL.
+  - No heavy SDKs; thin gateway clients over `wp_remote_request()`; no CDNs, external fonts or trackers.
+- Quality gates (run before every milestone commit): `composer check` (check-version, phpcs WordPress-Extra, phpstan level 6, PHPUnit) and `composer psalm-taint`.
+- Version changes only through `php bin/bump-version.php <version>`; the `Version:` header in `donate-cz.php` is the single source of truth.
+
 ## Language rules
 
 - User-facing WordPress administration text (labels, notices, settings pages, messages) must be in **Czech** unless specified otherwise.

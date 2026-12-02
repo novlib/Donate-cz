@@ -1,0 +1,20 @@
+name: Návrh funkce
+description: Navrhněte novou funkci nebo vylepšení.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Jaký problém řešíte?
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Navrhované řešení
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Zvažované alternativy

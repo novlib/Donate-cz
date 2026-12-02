@@ -1,0 +1,31 @@
+<?xml version="1.0"?>
+<!--
+Psalm is used only for taint analysis (security.yml): it follows user input
+to dangerous sinks (SQL, HTML output, shell, file paths). Code quality is
+checked by PHPStan.
+-->
+<psalm
+	errorLevel="8"
+	resolveFromConfigFile="true"
+	findUnusedBaselineEntry="false"
+	findUnusedCode="false"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xmlns="https://getpsalm.org/schema/config"
+	xsi:schemaLocation="https://getpsalm.org/schema/config vendor/vimeo/psalm/config.xsd"
+>
+	<projectFiles>
+		<file name="donate-cz.php"/>
+		<file name="uninstall.php"/>
+		<directory name="includes"/>
+		<directory name="bin"/>
+		<ignoreFiles>
+			<directory name="vendor"/>
+		</ignoreFiles>
+	</projectFiles>
+	<stubs>
+		<file name="vendor/php-stubs/wordpress-stubs/wordpress-stubs.php" preloadClasses="true"/>
+	</stubs>
+	<globals>
+		<var name="wpdb" type="\wpdb"/>
+	</globals>
+</psalm>

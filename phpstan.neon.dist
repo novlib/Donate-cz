@@ -1,0 +1,13 @@
+# PHPStan configuration. WordPress support comes from szepeviktor/phpstan-wordpress
+# (registered automatically by phpstan/extension-installer).
+parameters:
+  level: 6
+  phpVersion: 80100
+  paths:
+    - donate-cz.php
+    - uninstall.php
+    - includes/
+    - bin/
+    - tests/
+  bootstrapFiles:
+    - tests/phpstan-bootstrap.php
