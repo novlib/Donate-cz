@@ -7,8 +7,11 @@ a projekt používá [sémantické verzování](https://semver.org/lang/cs/).
 
 ## [Unreleased]
 
+## [0.1.3] - 2026-12-02
+
 ### Added
 
+- Testovací vydání pro ověření aktualizátoru.
 - Skripty `bin/check-version.php` (kontrola shody verzí) a `bin/bump-version.php` (změna verze na všech místech najednou).
 - Skript `bin/build-zip.php` pro sestavení produkčního ZIPu podle `.distignore`.
 - Skript `bin/make-signing-key.php` a `bin/sign-release.php` pro podpis vydání klíčem Ed25519.
@@ -46,7 +49,8 @@ a projekt používá [sémantické verzování](https://semver.org/lang/cs/).
 - Základní struktura WordPress pluginu.
 - Workflow pro vydání přes GitHub Releases.
 
-[Unreleased]: https://github.com/novlib/Donate-cz/compare/v0.1.2...HEAD
+[Unreleased]: https://github.com/novlib/Donate-cz/compare/v0.1.3...HEAD
+[0.1.3]: https://github.com/novlib/Donate-cz/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/novlib/Donate-cz/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/novlib/Donate-cz/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/novlib/Donate-cz/releases/tag/v0.1.0
