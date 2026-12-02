@@ -1,0 +1,188 @@
+name: Release
+
+# Builds the production plugin ZIP and publishes a GitHub Release
+# whenever a semantic version tag (e.g. v1.2.3) is pushed.
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+
+# Only what is needed to create a release and upload its asset.
+permissions:
+  contents: write
+
+# Never run two releases for the same tag at once.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  PLUGIN_SLUG: donate-cz
+  MAIN_FILE: donate-cz.php
+
+jobs:
+  release:
+    name: Build and publish release
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Validate tag format
+        id: tag
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG="${GITHUB_REF_NAME}"
+          # The trigger glob v*.*.* is loose; enforce strict MAJOR.MINOR.PATCH here.
+          if [[ ! "${TAG}" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "::error::Tag '${TAG}' is not a semantic version tag in the form vMAJOR.MINOR.PATCH."
+            exit 1
+          fi
+          echo "version=${TAG#v}" >> "${GITHUB_OUTPUT}"
+          echo "Tag ${TAG} -> version ${TAG#v}"
+
+      - name: Verify plugin version matches tag
+        shell: bash
+        env:
+          TAG_VERSION: ${{ steps.tag.outputs.version }}
+        run: |
+          set -euo pipefail
+
+          if [[ ! -f "${MAIN_FILE}" ]]; then
+            echo "::error::Main plugin file ${MAIN_FILE} not found."
+            exit 1
+          fi
+
+          # Plugin header: " * Version:           0.1.0"
+          HEADER_VERSION="$(grep -m1 -E '^[[:space:]]*\*?[[:space:]]*Version:' "${MAIN_FILE}" \
+            | sed -E 's/.*Version:[[:space:]]*//; s/[[:space:]]+$//' | tr -d '\r' || true)"
+          echo "Plugin header Version: '${HEADER_VERSION}'"
+
+          if [[ -z "${HEADER_VERSION}" ]]; then
+            echo "::error file=${MAIN_FILE}::Could not read 'Version:' from the plugin header."
+            exit 1
+          fi
+          if [[ "${HEADER_VERSION}" != "${TAG_VERSION}" ]]; then
+            echo "::error file=${MAIN_FILE}::Tag version ${TAG_VERSION} does not match plugin header Version ${HEADER_VERSION}."
+            exit 1
+          fi
+
+          # Version constant: define( 'DONATE_CZ_VERSION', '0.1.0' );
+          CONST_VERSION="$(grep -m1 -E "define\(\s*'DONATE_CZ_VERSION'" "${MAIN_FILE}" \
+            | sed -E "s/.*'DONATE_CZ_VERSION'[[:space:]]*,[[:space:]]*'([^']+)'.*/\1/" | tr -d '\r' || true)"
+          if [[ -n "${CONST_VERSION}" ]]; then
+            echo "DONATE_CZ_VERSION constant: '${CONST_VERSION}'"
+            if [[ "${CONST_VERSION}" != "${TAG_VERSION}" ]]; then
+              echo "::error file=${MAIN_FILE}::Tag version ${TAG_VERSION} does not match DONATE_CZ_VERSION ${CONST_VERSION}."
+              exit 1
+            fi
+          fi
+
+          # readme.txt Stable tag (only if the file exists).
+          if [[ -f readme.txt ]]; then
+            STABLE_TAG="$(grep -m1 -iE '^Stable tag:' readme.txt \
+              | sed -E 's/^[Ss]table [Tt]ag:[[:space:]]*//; s/[[:space:]]+$//' | tr -d '\r' || true)"
+            echo "readme.txt Stable tag: '${STABLE_TAG}'"
+            if [[ -n "${STABLE_TAG}" && "${STABLE_TAG}" != "${TAG_VERSION}" ]]; then
+              echo "::error file=readme.txt::Tag version ${TAG_VERSION} does not match readme.txt Stable tag ${STABLE_TAG}."
+              exit 1
+            fi
+          fi
+
+          echo "Version check passed: ${TAG_VERSION}"
+
+      - name: Build production package
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          STAGE="${RUNNER_TEMP}/package"
+          TARGET="${STAGE}/${PLUGIN_SLUG}"
+          rm -rf "${STAGE}"
+          mkdir -p "${TARGET}"
+
+          # Allowlist of production files and directories.
+          # Anything not listed here (README.md, CLAUDE.md, .github, dev config,
+          # tests, build output, ...) is never packaged.
+          INCLUDE=(
+            "${MAIN_FILE}"
+            index.php
+            uninstall.php
+            readme.txt
+            license.txt
+            LICENSE
+            includes
+            languages
+            assets
+            admin
+            public
+            templates
+          )
+
+          for item in "${INCLUDE[@]}"; do
+            if [[ -e "${item}" ]]; then
+              cp -R "${item}" "${TARGET}/"
+              echo "Included: ${item}"
+            fi
+          done
+
+          # Strip unwanted files that could sit inside included directories.
+          find "${TARGET}" \( \
+              -name '.*' -o \
+              -name '*.zip' -o \
+              -name '*.log' -o \
+              -name '*.tmp' -o \
+              -name '*.bak' -o \
+              -name '*.swp' -o \
+              -name '*~' -o \
+              -name 'Thumbs.db' -o \
+              -name 'desktop.ini' \
+            \) -not -path "${TARGET}" -print -exec rm -rf {} +
+
+          cd "${STAGE}"
+          zip -r -X -q "${GITHUB_WORKSPACE}/${PLUGIN_SLUG}.zip" "${PLUGIN_SLUG}"
+
+      - name: Validate ZIP
+        shell: bash
+        run: |
+          set -euo pipefail
+          ZIP="${PLUGIN_SLUG}.zip"
+
+          if [[ ! -s "${ZIP}" ]]; then
+            echo "::error::${ZIP} was not created or is empty."
+            exit 1
+          fi
+
+          echo "Contents of ${ZIP}:"
+          unzip -l "${ZIP}"
+
+          unzip -tq "${ZIP}"
+
+          # Exactly one top-level directory: donate-cz/
+          TOP_LEVEL="$(unzip -Z1 "${ZIP}" | cut -d/ -f1 | sort -u)"
+          if [[ "${TOP_LEVEL}" != "${PLUGIN_SLUG}" ]]; then
+            echo "::error::ZIP must contain exactly one top-level directory '${PLUGIN_SLUG}/'. Found:"
+            echo "${TOP_LEVEL}"
+            exit 1
+          fi
+
+          if ! unzip -Z1 "${ZIP}" | grep -qx "${PLUGIN_SLUG}/${MAIN_FILE}"; then
+            echo "::error::${PLUGIN_SLUG}/${MAIN_FILE} is missing from the ZIP."
+            exit 1
+          fi
+
+          echo "ZIP validation passed."
+
+      - name: Create GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          gh release create "${GITHUB_REF_NAME}" "${PLUGIN_SLUG}.zip" \
+            --repo "${GITHUB_REPOSITORY}" \
+            --title "${GITHUB_REF_NAME}" \
+            --generate-notes \
+            --verify-tag
