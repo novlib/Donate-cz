@@ -3,7 +3,7 @@
  * Plugin Name:       Donate-cz
  * Plugin URI:        https://github.com/novlib/Donate-cz
  * Description:       Plugin pro příjem darů na českých webových stránkách.
- * Version:           0.1.1
+ * Version:           0.1.2
  * Requires at least: 6.5
  * Requires PHP:      7.4
  * Author:            Libor Novotny
@@ -19,7 +19,7 @@ defined( 'ABSPATH' ) || exit;
 /*
  * Plugin constants.
  */
-define( 'DONATE_CZ_VERSION', '0.1.1' );
+define( 'DONATE_CZ_VERSION', '0.1.2' );
 define( 'DONATE_CZ_FILE', __FILE__ );
 define( 'DONATE_CZ_PATH', plugin_dir_path( __FILE__ ) );
 define( 'DONATE_CZ_URL', plugin_dir_url( __FILE__ ) );
