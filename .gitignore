@@ -1,0 +1,54 @@
+# Dependencies
+/vendor/
+/node_modules/
+
+# Build output and release artifacts
+/build/
+/dist/
+/release/
+*.zip
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+auth.json
+
+# Local WordPress / development environment
+/wordpress/
+/wp-content/
+.wp-env.override.json
+wp-cli.local.yml
+
+# Tool caches
+.phpunit.result.cache
+.phpunit.cache/
+.phpcs-cache
+.php-cs-fixer.cache
+.eslintcache
+.stylelintcache
+/coverage/
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Local Claude Code settings
+.claude/settings.local.json
+
+# IDE / editor
+.idea/
+.vscode/
+*.sublime-project
+*.sublime-workspace
+*.swp
+*~
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
