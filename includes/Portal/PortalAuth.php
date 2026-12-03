@@ -1,0 +1,262 @@
+<?php
+/**
+ * Donor portal authentication.
+ *
+ * @package DonateCZ
+ */
+
+declare(strict_types=1);
+
+namespace DonateCZ\Portal;
+
+use DonateCZ\Domain\Subscription;
+use DonateCZ\Repositories\DonationStore;
+use DonateCZ\Security\RateLimiter;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Magic links, sessions, CSRF tokens and signed management links (spec 9,
+ * 8.5, 23.1). No WordPress account is needed.
+ *
+ * - A login link holds 256 random bits, is stored only as a hash, expires
+ *   after 30 minutes and works once.
+ * - Requests for a link are rate limited per IP and per address; whether
+ *   the address is known is never revealed (the caller answers neutrally).
+ * - A session token (cookie) is another random value stored as a hash.
+ * - Portal forms carry an HMAC of the session and the action (CSRF): a
+ *   foreign site knows neither.
+ * - The management link in e-mails is an HMAC over the subscription, an
+ *   expiry and its per-subscription nonce (manage_token_hash); replacing
+ *   the nonce revokes all links sent before.
+ */
+final class PortalAuth {
+
+	public const PURPOSE_LOGIN   = 'login';
+	public const PURPOSE_SESSION = 'session';
+
+	public const LINK_TTL    = 1800;
+	public const SESSION_TTL = 86400;
+	public const MANAGE_TTL  = 2592000;
+
+	public const LIMIT_IP          = 5;
+	public const LIMIT_IP_WINDOW   = 900;
+	public const LIMIT_MAIL        = 3;
+	public const LIMIT_MAIL_WINDOW = 3600;
+
+	private const TOKEN = '/^[0-9a-f]{64}$/D';
+
+	/**
+	 * Constructor.
+	 *
+	 * @param TokenStore      $tokens  Token hashes.
+	 * @param DonationStore   $store   Donors and subscriptions.
+	 * @param RateLimiter     $limiter Rate limits.
+	 * @param string          $key     Secret HMAC key (at least 32 bytes).
+	 * @param \Closure(): int $clock   Unix time.
+	 * @throws \InvalidArgumentException When the key is too short.
+	 */
+	public function __construct(
+		private TokenStore $tokens,
+		private DonationStore $store,
+		private RateLimiter $limiter,
+		private string $key,
+		private \Closure $clock,
+	) {
+		if ( strlen( $key ) < 32 ) {
+			throw new \InvalidArgumentException( 'Portal key is too short.' );
+		}
+	}
+
+	/**
+	 * Builds the key from the WordPress salts.
+	 */
+	public static function wordpress_key(): string {
+		return hash_hmac( 'sha256', 'dcz-portal', wp_salt( 'auth' ) . wp_salt( 'secure_auth' ), true );
+	}
+
+	/**
+	 * Requests a login link. Returns the raw token to e-mail, or null when
+	 * nothing should be sent (unknown address, limit reached). The caller
+	 * shows the same message in every case.
+	 *
+	 * @param string $email   Submitted address.
+	 * @param string $ip_hash Hashed client IP.
+	 * @return array{donor_id: int, token: string}|null
+	 */
+	public function request_link( string $email, string $ip_hash ): ?array {
+		$now   = ( $this->clock )();
+		$email = strtolower( trim( $email ) );
+		if ( ! $this->limiter->hit( 'portal_ip', $ip_hash, self::LIMIT_IP, self::LIMIT_IP_WINDOW, $now ) ) {
+			return null;
+		}
+		if ( false === filter_var( $email, FILTER_VALIDATE_EMAIL ) || strlen( $email ) > 191 ) {
+			return null;
+		}
+		if ( ! $this->limiter->hit( 'portal_mail', $email, self::LIMIT_MAIL, self::LIMIT_MAIL_WINDOW, $now ) ) {
+			return null;
+		}
+		$donor = $this->store->find_donor_by_email( $email );
+		if ( null === $donor ) {
+			return null;
+		}
+		$token = self::random();
+		$this->tokens->insert( self::PURPOSE_LOGIN, self::hash( $token ), $donor, self::utc( $now + self::LINK_TTL ), self::utc( $now ) );
+		return array(
+			'donor_id' => $donor,
+			'token'    => $token,
+		);
+	}
+
+	/**
+	 * Exchanges a login link for a session.
+	 *
+	 * @param mixed $token Token from the URL.
+	 * @return string|null Raw session token, or null.
+	 */
+	public function login( mixed $token ): ?string {
+		if ( ! is_string( $token ) || 1 !== preg_match( self::TOKEN, $token ) ) {
+			return null;
+		}
+		$donor = $this->tokens->consume( self::PURPOSE_LOGIN, self::hash( $token ), self::utc( ( $this->clock )() ) );
+		return null === $donor ? null : $this->start_session( $donor );
+	}
+
+	/**
+	 * Opens a session from a signed management link.
+	 *
+	 * @param mixed $subscription_id Subscription public ID.
+	 * @param mixed $expires         Expiry (Unix time).
+	 * @param mixed $signature       Signature.
+	 * @return string|null Raw session token, or null.
+	 */
+	public function login_with_manage_link( mixed $subscription_id, mixed $expires, mixed $signature ): ?string {
+		if ( ! is_string( $subscription_id ) || ! is_string( $signature ) || ! is_scalar( $expires ) || 1 !== preg_match( '/^\d{1,12}$/D', (string) $expires ) ) {
+			return null;
+		}
+		if ( (int) $expires < ( $this->clock )() ) {
+			return null;
+		}
+		$subscription = $this->store->find_subscription( $subscription_id );
+		if ( null === $subscription || '' === $subscription->manage_token_hash ) {
+			return null;
+		}
+		if ( ! hash_equals( $this->manage_signature( $subscription, (int) $expires ), $signature ) ) {
+			return null;
+		}
+		return $this->start_session( $subscription->donor_id );
+	}
+
+	/**
+	 * Query arguments of a management link (dcz_manage, dcz_exp, dcz_sig).
+	 *
+	 * @param Subscription $subscription Subscription.
+	 * @return array<string, string>
+	 */
+	public function manage_args( Subscription $subscription ): array {
+		$expires = ( $this->clock )() + self::MANAGE_TTL;
+		return array(
+			'dcz_manage' => $subscription->public_id,
+			'dcz_exp'    => (string) $expires,
+			'dcz_sig'    => $this->manage_signature( $subscription, $expires ),
+		);
+	}
+
+	/**
+	 * Donor of a session, or null.
+	 *
+	 * @param mixed $session Cookie value.
+	 */
+	public function donor( mixed $session ): ?int {
+		if ( ! is_string( $session ) || 1 !== preg_match( self::TOKEN, $session ) ) {
+			return null;
+		}
+		return $this->tokens->find( self::PURPOSE_SESSION, self::hash( $session ), self::utc( ( $this->clock )() ) );
+	}
+
+	/**
+	 * Ends a session.
+	 *
+	 * @param mixed $session Cookie value.
+	 */
+	public function logout( mixed $session ): void {
+		if ( is_string( $session ) && 1 === preg_match( self::TOKEN, $session ) ) {
+			$this->tokens->delete( self::hash( $session ) );
+		}
+	}
+
+	/**
+	 * CSRF token of a portal action.
+	 *
+	 * @param string $session Session token.
+	 * @param string $action  Action and its object, e.g. "cancel|{uuid}".
+	 */
+	public function csrf( string $session, string $action ): string {
+		return hash_hmac( 'sha256', 'csrf|' . $action . '|' . $session, $this->key );
+	}
+
+	/**
+	 * Verifies a CSRF token.
+	 *
+	 * @param string $session Session token.
+	 * @param string $action  Action.
+	 * @param mixed  $token   Submitted token.
+	 */
+	public function verify_csrf( string $session, string $action, mixed $token ): bool {
+		return is_string( $token ) && hash_equals( $this->csrf( $session, $action ), $token );
+	}
+
+	/**
+	 * A fresh per-subscription nonce for management links.
+	 */
+	public static function new_manage_nonce(): string {
+		return self::random();
+	}
+
+	/**
+	 * Starts a session for a donor.
+	 *
+	 * @param int $donor_id Donor.
+	 */
+	private function start_session( int $donor_id ): string {
+		$now   = ( $this->clock )();
+		$token = self::random();
+		$this->tokens->insert( self::PURPOSE_SESSION, self::hash( $token ), $donor_id, self::utc( $now + self::SESSION_TTL ), self::utc( $now ) );
+		return $token;
+	}
+
+	/**
+	 * Signature of a management link.
+	 *
+	 * @param Subscription $subscription Subscription.
+	 * @param int          $expires      Expiry.
+	 */
+	private function manage_signature( Subscription $subscription, int $expires ): string {
+		return hash_hmac( 'sha256', 'manage|' . $subscription->public_id . '|' . $expires . '|' . $subscription->manage_token_hash, $this->key );
+	}
+
+	/**
+	 * 256 random bits as hex.
+	 */
+	private static function random(): string {
+		return bin2hex( random_bytes( 32 ) );
+	}
+
+	/**
+	 * Stored form of a token.
+	 *
+	 * @param string $token Raw token.
+	 */
+	public static function hash( string $token ): string {
+		return hash( 'sha256', $token );
+	}
+
+	/**
+	 * UTC datetime.
+	 *
+	 * @param int $time Unix time.
+	 */
+	private static function utc( int $time ): string {
+		return gmdate( 'Y-m-d H:i:s', $time );
+	}
+}

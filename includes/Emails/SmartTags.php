@@ -39,7 +39,16 @@ final class SmartTags {
 		'organization_name',
 		'site_name',
 		'admin_link',
+		'next_payment_date',
+		'manage_link',
+		'login_link',
+		'cancel_reason',
 	);
+
+	/**
+	 * Tags holding URLs (rendered as links in HTML).
+	 */
+	public const LINK_TAGS = array( 'admin_link', 'manage_link', 'login_link' );
 
 	/**
 	 * Replaces tags in an HTML template body. Line breaks become paragraphs.
@@ -50,7 +59,7 @@ final class SmartTags {
 	public static function html( string $template, array $values ): string {
 		$escaped = array();
 		foreach ( $values as $tag => $value ) {
-			$escaped[ $tag ] = 'admin_link' === $tag && '' !== $value
+			$escaped[ $tag ] = in_array( $tag, self::LINK_TAGS, true ) && '' !== $value
 				? '<a href="' . esc_url( $value ) . '">' . esc_html( $value ) . '</a>'
 				: nl2br( esc_html( $value ), false );
 		}

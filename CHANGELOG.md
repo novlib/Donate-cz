@@ -35,6 +35,15 @@ a projekt používá [sémantické verzování](https://semver.org/lang/cs/).
 - E-maily: poděkování dárci po zaplacení, oznámení o vrácení platby a upozornění správci na nový dar. Šablony s proměnnými (např. `{amount}`, `{campaign_title}`) a nastavení odesílatele jsou na stránce „E-maily“, kde je i odeslání testovacího e-mailu.
 - Upozornění „Testovací režim“ ve formuláři pro správce a označení testovacích darů v seznamu.
 - Migrace databáze na verzi 3 (sloupec `donation_id` v `dcz_events`).
+- Měsíční dary (milník M4) přes Stripe (Stripe Billing), PayPal (Subscriptions) a GoPay (karta, opakování na vyžádání). Formulář nabízí měsíční dar jen u způsobů platby, které ho podporují. Platby jdou na stejný den v měsíci; v kratších měsících na poslední den.
+- Každá měsíční platba je samostatný dar. Měsíční dar má stavy čeká, aktivní, po splatnosti, zrušený, vypršelý a dokončený.
+- Upomínání (dunning): po neúspěšné platbě je měsíční dar „po splatnosti“ a dárce i správce dostanou jeden e-mail. Opakování řídí brána (Stripe, PayPal); u GoPay plugin zkusí platbu znovu po 3 dnech, nejvýše třikrát, a pak měsíční dar zruší.
+- Platební brány PayPal (jednorázově Orders v2 s dokončením platby na serveru, měsíčně Subscriptions s plánem pro každou částku) a GoPay (karta, Apple Pay, Google Pay, bankovní tlačítka) s nastavením pro testovací i ostrý režim. Návod je v `docs/GATEWAYS.md`.
+- Dárcovský portál: shortcode `[donate_portal]` a volba „Stránka dárcovského portálu“ v nastavení. Dárce se přihlásí jednorázovým odkazem z e-mailu, vidí své dary a měsíční dary a může je zrušit. Účet ve WordPressu nepotřebuje.
+- Administrace „Měsíční dary“: seznam s filtrem podle stavu a zrušení měsíčního daru (s potvrzením, zapisuje se do auditního logu).
+- E-maily k měsíčním darům: založení, přijatá platba, neúspěšná platba, zrušení (dárci i správci) a přihlašovací odkaz do portálu. Nové značky `{next_payment_date}`, `{manage_link}`, `{login_link}` a `{cancel_reason}`.
+- Nové akce `dcz_subscription_activated`, `dcz_subscription_renewed`, `dcz_subscription_payment_failed`, `dcz_subscription_cancelled` a `dcz_subscription_completed`. Hodinová úloha WP-Cron `dcz_charge_renewals`.
+- Tabulka `dcz_tokens` pro přihlašovací odkazy a relace portálu (migrace databáze na verzi 4).
 
 ### Changed
 
@@ -58,6 +67,10 @@ a projekt používá [sémantické verzování](https://semver.org/lang/cs/).
 - Přesměrování po platbě jen na vlastní web (nebo hostitele z filtru `allowed_redirect_hosts`).
 - Veřejný endpoint stavu daru nevrací osobní údaje; dary se v URL identifikují jen náhodným UUID.
 - Volitelná důvěryhodná hlavička s IP adresou pro weby za Cloudflare nebo reverzní proxy (výchozí stav vypnuto).
+- Notifikace GoPay nejsou podepsané, proto plugin stav každé platby ověří dotazem na GoPay a platby jiného e-shopu odmítne. Notifikace PayPalu ověřuje dotazem u PayPalu s nezměněným tělem zprávy.
+- Měsíční platbu strhávanou pluginem (GoPay) nejdřív uloží jako dar a teprve potom ji spustí. Dokud předchozí platba nemá výsledek, další nespustí. Tím je vyloučené dvojí stržení za stejný měsíc.
+- Portál: přihlašovací odkaz platí 30 minut a jen jednou, v databázi je jen jeho hash. Na žádost o odkaz plugin odpoví vždy stejně, bez ohledu na to, zda e-mail zná, a počet žádostí je omezený na IP adresu i na e-mail. Cookie relace je HttpOnly, Secure a SameSite=Lax. Formuláře portálu jsou chráněné proti CSRF a dárce může měnit jen své vlastní měsíční dary.
+- Odkaz pro správu měsíčního daru v e-mailech je podepsaný (HMAC) a platí 30 dní.
 - Notifikace Stripe se přijímají jen s platným podpisem a čerstvým časovým razítkem. Opakované neplatné pokusy z jedné IP se blokují. Částka, měna, režim i ID platby se porovnávají s darem na serveru.
 - Souběžné notifikace k jednomu daru se zpracují postupně (zámek v databázi). Chyba při zpracování vrátí bráně kód 500, aby notifikaci zopakovala.
 - Komunikace se Stripe jen přes HTTPS bez přesměrování. Přesměrování dárce jen na `checkout.stripe.com`. Chybové zprávy Stripe se do logu ani k dárci nedostanou s tajnými údaji.

@@ -92,6 +92,7 @@ final class SettingsPage {
 		$this->field( 'contact_email', __( 'Contact e-mail', 'donate-cz' ), 'dcz_general' );
 		$this->field( 'default_campaign', __( 'Default campaign', 'donate-cz' ), 'dcz_general' );
 		$this->field( 'thank_you_page', __( 'Thank-you page', 'donate-cz' ), 'dcz_general' );
+		$this->field( 'portal_page', __( 'Donor portal page (with [donate_portal])', 'donate-cz' ), 'dcz_general' );
 		$this->field( 'privacy_page', __( 'Privacy policy page', 'donate-cz' ), 'dcz_general' );
 		$this->field( 'terms_page', __( 'Terms page', 'donate-cz' ), 'dcz_general' );
 

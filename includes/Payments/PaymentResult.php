@@ -20,6 +20,7 @@ final class PaymentResult {
 	public const INLINE   = 'inline';
 	public const TRANSFER = 'transfer';
 	public const ERROR    = 'error';
+	public const STARTED  = 'started';
 
 	/**
 	 * Constructor.
@@ -30,6 +31,7 @@ final class PaymentResult {
 	 * @param string|null          $gateway_payment_id Payment ID at the gateway.
 	 * @param string               $error_code         Machine error code.
 	 * @param string               $error_message      Safe, translated message for the donor.
+	 * @param string|null          $gateway_subscription_id Subscription ID at the gateway (monthly donations).
 	 */
 	private function __construct(
 		public readonly string $kind,
@@ -38,6 +40,7 @@ final class PaymentResult {
 		public readonly ?string $gateway_payment_id = null,
 		public readonly string $error_code = '',
 		public readonly string $error_message = '',
+		public readonly ?string $gateway_subscription_id = null,
 	) {
 	}
 
@@ -45,10 +48,21 @@ final class PaymentResult {
 	 * Redirect the donor to the gateway.
 	 *
 	 * @param string      $url                Gateway URL (HTTPS).
-	 * @param string|null $gateway_payment_id Payment ID at the gateway.
+	 * @param string|null $gateway_payment_id      Payment ID at the gateway.
+	 * @param string|null $gateway_subscription_id Subscription ID at the gateway, when known now.
 	 */
-	public static function redirect( string $url, ?string $gateway_payment_id = null ): self {
-		return new self( self::REDIRECT, $url, array(), $gateway_payment_id );
+	public static function redirect( string $url, ?string $gateway_payment_id = null, ?string $gateway_subscription_id = null ): self {
+		return new self( self::REDIRECT, $url, array(), $gateway_payment_id, '', '', $gateway_subscription_id );
+	}
+
+	/**
+	 * A payment started without the donor (merchant-initiated renewal); its
+	 * result arrives as a notification or status query.
+	 *
+	 * @param string $gateway_payment_id Payment ID at the gateway.
+	 */
+	public static function started( string $gateway_payment_id ): self {
+		return new self( self::STARTED, '', array(), $gateway_payment_id );
 	}
 
 	/**

@@ -18,7 +18,7 @@ defined( 'ABSPATH' ) || exit;
  * Storage used by the donation flow. The WordPress implementation is
  * WpdbDonationStore; tests use an in-memory one.
  */
-interface DonationStore {
+interface DonationStore extends SubscriptionStore {
 
 	/**
 	 * Returns the donor ID for an e-mail, creating the donor when missing.
@@ -116,4 +116,28 @@ interface DonationStore {
 	 * @return array{amount: int, count: int, donors: int}
 	 */
 	public function campaign_totals( int $campaign_id, Mode $mode ): array;
+
+	/**
+	 * Finds a donation by the gateway's payment ID.
+	 *
+	 * @param string $gateway    Gateway ID.
+	 * @param string $payment_id Payment ID at the gateway.
+	 */
+	public function find_donation_by_gateway_payment( string $gateway, string $payment_id ): ?Donation;
+
+	/**
+	 * Donations of a donor, newest first.
+	 *
+	 * @param int $donor_id Donor ID.
+	 * @param int $limit    Maximum rows.
+	 * @return list<Donation>
+	 */
+	public function donor_donations( int $donor_id, int $limit ): array;
+
+	/**
+	 * Active donor ID for an e-mail address.
+	 *
+	 * @param string $email Normalized e-mail.
+	 */
+	public function find_donor_by_email( string $email ): ?int;
 }

@@ -276,7 +276,9 @@ final class StripeGatewayTest extends WpTestCase {
 				'metadata' => array(),
 			)
 		);
+		$this->f->http->reply( array( 'data' => array() ) ); // Not a subscription payment either.
 		$this->assertSame( NormalizedEvent::UNKNOWN, $this->stripe->handle_webhook( DonationFlow::stripe_request( $event ) )[0]->type );
+		$this->assertStringContainsString( '/v1/invoice_payments?', $this->f->http->requests[2]['url'] );
 
 		// A path traversal attempt never reaches the API.
 		$event['data']['object']['payment_intent'] = 'pi_1/../../customers';

@@ -55,11 +55,31 @@ final class WebhookTest extends WpTestCase {
 		return DonationFlow::stripe_event( 'checkout.session.completed', $public_id, $session, $event_id );
 	}
 
-	public function test_route_is_post_only_with_a_callback(): void {
+	public function test_route_accepts_get_and_post_with_a_callback(): void {
 		$route = $this->webhooks->route();
-		$this->assertSame( 'POST', $route['methods'] );
+		$this->assertSame( 'GET, POST', $route['methods'], 'GoPay notifies with GET.' );
 		$this->assertIsCallable( $route['permission_callback'] );
 		$this->assertNotSame( '__return_true', $route['permission_callback'] );
+	}
+
+	public function test_gopay_get_notification_is_checked_by_a_status_query(): void {
+		$this->f->with_gopay();
+		$this->f->http->reply(
+			array(
+				'access_token' => 'tok',
+				'expires_in'   => 1800,
+			)
+		);
+		$this->f->http->reply( array( 'errors' => array( array( 'error_name' => 'PAYMENT_NOT_FOUND' ) ) ), 404 );
+		$request = new \WP_REST_Request( 'GET', '/donate-cz/v1/webhook/gopay' );
+		$request->set_param( 'gateway', 'gopay' );
+		$request->set_param( 'id', '3000006529' );
+		$this->assertSame( 400, $this->webhooks->handle( $request )->get_status(), 'No content type needed for GET; unknown payment refused.' );
+		$this->assertSame( 'GET', end( $this->f->http->requests )['method'] );
+
+		// A GET with a body still needs a JSON or form content type.
+		$request->set_body( 'x' );
+		$this->assertSame( 415, $this->webhooks->handle( $request )->get_status() );
 	}
 
 	public function test_signed_notification_marks_the_donation_paid_once(): void {

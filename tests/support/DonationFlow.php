@@ -14,9 +14,12 @@ use DonateCZ\Core\Logger;
 use DonateCZ\Core\Settings;
 use DonateCZ\Domain\Donation;
 use DonateCZ\Domain\Mode;
+use DonateCZ\Domain\PaymentMethod;
 use DonateCZ\Donations\DonationService;
 use DonateCZ\Payments\GatewayRegistry;
+use DonateCZ\Payments\Gateways\GoPayGateway;
 use DonateCZ\Payments\Gateways\MockGateway;
+use DonateCZ\Payments\Gateways\PayPalGateway;
 use DonateCZ\Payments\MethodRouting;
 use DonateCZ\Payments\PaymentContext;
 use DonateCZ\Payments\Gateways\StripeGateway;
@@ -50,6 +53,9 @@ final class DonationFlow {
 	/** Stripe test credentials (fake values, split so secret scanners stay quiet). */
 	public const STRIPE_KEY     = 'sk_' . 'test_' . 'abcdefghijklmnop';
 	public const STRIPE_WEBHOOK = 'whsec_' . 'testsigningsecret';
+	public const GOPAY_GOID     = '8123456789';
+
+	public ArrayTokenCache $token_cache;
 
 	public function __construct( Mode $mode = Mode::Test ) {
 		$this->options  = new ArrayOptionStore();
@@ -68,6 +74,7 @@ final class DonationFlow {
 		$this->log         = new MemoryTableWriter();
 		$this->logger      = new Logger( $this->log, Logger::DEBUG, static fn(): int => self::NOW );
 		$this->http        = new FakeHttpClient();
+		$this->token_cache = new ArrayTokenCache();
 		MemoryLock::$held  = array();
 		MemoryLock::$taken = array();
 		$this->processor   = new PaymentProcessor( $this->store, $this->logger, static fn(): int => self::NOW, static fn( string $name ): MemoryLock => new MemoryLock( $name ) );
@@ -88,6 +95,17 @@ final class DonationFlow {
 				(string) $data['email']
 			)
 		);
+	}
+
+	/**
+	 * Turns monthly donations off for every method.
+	 */
+	public function without_monthly(): void {
+		$config = array();
+		foreach ( PaymentMethod::ids() as $id ) {
+			$config[ $id ] = array( 'monthly' => false );
+		}
+		$this->routing->save( $config );
 	}
 
 	/**
@@ -128,6 +146,45 @@ final class DonationFlow {
 		$this->gateways->register( $stripe );
 		$this->routing->save( array( 'card' => array( 'gateway' => StripeGateway::ID ) ) );
 		return $stripe;
+	}
+
+	/**
+	 * Registers a configured GoPay gateway and routes cards and bank buttons to it.
+	 *
+	 * @param Mode $mode Gateway mode.
+	 */
+	public function with_gopay( Mode $mode = Mode::Test ): GoPayGateway {
+		$names = GoPayGateway::secret_names( $mode );
+		$this->settings->set_secret( $names['goid'], self::GOPAY_GOID );
+		$this->settings->set_secret( $names['client_id'], 'gopay-client' );
+		$this->settings->set_secret( $names['client_secret'], 'gopay-' . 'secret' );
+		$settings = $this->settings;
+		$gopay    = new GoPayGateway( $this->http, $this->token_cache, $mode, static fn( string $name ): string => $settings->get_secret( $name ), static fn(): int => self::NOW );
+		$this->gateways->register( $gopay );
+		$this->routing->save(
+			array(
+				'card'        => array( 'gateway' => GoPayGateway::ID ),
+				'bank_button' => array( 'gateway' => GoPayGateway::ID ),
+			)
+		);
+		return $gopay;
+	}
+
+	/**
+	 * Registers a configured PayPal gateway.
+	 *
+	 * @param Mode $mode Gateway mode.
+	 */
+	public function with_paypal( Mode $mode = Mode::Test ): PayPalGateway {
+		$names = PayPalGateway::secret_names( $mode );
+		$this->settings->set_secret( $names['client_id'], 'paypal-client' );
+		$this->settings->set_secret( $names['client_secret'], 'paypal-' . 'secret' );
+		$this->settings->set_secret( $names['webhook_id'], 'WH-1AB23456CD789012E-34F56789GH012345J' );
+		$settings = $this->settings;
+		$paypal   = new PayPalGateway( $this->http, $this->token_cache, $this->options, $mode, static fn( string $name ): string => $settings->get_secret( $name ), 'Spolek' );
+		$this->gateways->register( $paypal );
+		$this->routing->save( array( 'paypal' => array( 'gateway' => PayPalGateway::ID ) ) );
+		return $paypal;
 	}
 
 	/**

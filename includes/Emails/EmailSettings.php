@@ -27,6 +27,20 @@ final class EmailSettings {
 	public const DONOR_REFUND   = 'donor_refund';
 	public const ADMIN_NEW      = 'admin_new_donation';
 
+	public const DONOR_SUBSCRIPTION_STARTED   = 'donor_subscription_started';
+	public const DONOR_SUBSCRIPTION_RENEWED   = 'donor_subscription_renewed';
+	public const DONOR_SUBSCRIPTION_FAILED    = 'donor_subscription_payment_failed';
+	public const DONOR_SUBSCRIPTION_CANCELLED = 'donor_subscription_cancelled';
+	public const DONOR_PORTAL_LINK            = 'donor_portal_link';
+	public const ADMIN_SUBSCRIPTION_NEW       = 'admin_subscription_new';
+	public const ADMIN_SUBSCRIPTION_FAILED    = 'admin_subscription_payment_failed';
+	public const ADMIN_SUBSCRIPTION_CANCELLED = 'admin_subscription_cancelled';
+
+	/**
+	 * Templates that cannot be switched off (the donor asked for them).
+	 */
+	public const ALWAYS_SENT = array( self::DONOR_PORTAL_LINK );
+
 	/**
 	 * Cached sanitized option.
 	 *
@@ -48,9 +62,10 @@ final class EmailSettings {
 	 * @return array<string, array{recipient: string, label: string, subject: string, body: string, tags: list<string>}>
 	 */
 	public static function definitions(): array {
-		$donation_tags = array( 'donor_salutation', 'donor_first_name', 'donor_last_name', 'donor_full_name', 'amount', 'campaign_title', 'donation_date', 'donation_id', 'payment_method', 'organization_name', 'site_name' );
+		$donation_tags     = array( 'donor_salutation', 'donor_first_name', 'donor_last_name', 'donor_full_name', 'amount', 'campaign_title', 'donation_date', 'donation_id', 'payment_method', 'organization_name', 'site_name' );
+		$subscription_tags = array_merge( $donation_tags, array( 'next_payment_date', 'manage_link' ) );
 		return array(
-			self::DONOR_RECEIVED => array(
+			self::DONOR_RECEIVED               => array(
 				'recipient' => 'donor',
 				'label'     => __( 'Donor: donation received', 'donate-cz' ),
 				/* translators: Default e-mail subject. {organization_name} is a placeholder, keep it. */
@@ -59,7 +74,7 @@ final class EmailSettings {
 				'body'      => __( "{donor_salutation}\n\nthank you for your donation of {amount} to {campaign_title}. We have received your payment on {donation_date}.\n\nYour support means a lot to us.\n\n{organization_name}", 'donate-cz' ),
 				'tags'      => $donation_tags,
 			),
-			self::DONOR_REFUND   => array(
+			self::DONOR_REFUND                 => array(
 				'recipient' => 'donor',
 				'label'     => __( 'Donor: payment refunded', 'donate-cz' ),
 				/* translators: Default e-mail subject. */
@@ -68,7 +83,7 @@ final class EmailSettings {
 				'body'      => __( "{donor_salutation}\n\nwe have refunded {refund_amount} of your donation to {campaign_title}. Depending on your bank, the money will be back in your account within a few days.\n\n{organization_name}", 'donate-cz' ),
 				'tags'      => array_merge( $donation_tags, array( 'refund_amount' ) ),
 			),
-			self::ADMIN_NEW      => array(
+			self::ADMIN_NEW                    => array(
 				'recipient' => 'admin',
 				'label'     => __( 'Administrator: new donation', 'donate-cz' ),
 				/* translators: Default e-mail subject. Words in curly brackets are placeholders, keep them. */
@@ -76,6 +91,78 @@ final class EmailSettings {
 				/* translators: Default e-mail body. Words in curly brackets are placeholders, keep them. */
 				'body'      => __( "A new donation has been paid.\n\nDonor: {donor_full_name} ({donor_email})\nAmount: {amount}\nCampaign: {campaign_title}\nPayment method: {payment_method}\nMessage: {donor_message}\n\nDetails: {admin_link}", 'donate-cz' ),
 				'tags'      => array_merge( $donation_tags, array( 'donor_email', 'donor_message', 'admin_link' ) ),
+			),
+			self::DONOR_SUBSCRIPTION_STARTED   => array(
+				'recipient' => 'donor',
+				'label'     => __( 'Donor: monthly donation started', 'donate-cz' ),
+				/* translators: Default e-mail subject. {organization_name} is a placeholder, keep it. */
+				'subject'   => __( 'Thank you for supporting {organization_name} every month', 'donate-cz' ),
+				/* translators: Default e-mail body. Words in curly brackets are placeholders, keep them. */
+				'body'      => __( "{donor_salutation}\n\nthank you for your monthly donation of {amount} to {campaign_title}. We have received the first payment. The next one is due on {next_payment_date}.\n\nYou can see your donations or cancel the monthly donation at any time here: {manage_link}\n\n{organization_name}", 'donate-cz' ),
+				'tags'      => $subscription_tags,
+			),
+			self::DONOR_SUBSCRIPTION_RENEWED   => array(
+				'recipient' => 'donor',
+				'label'     => __( 'Donor: monthly payment received', 'donate-cz' ),
+				/* translators: Default e-mail subject. {organization_name} is a placeholder, keep it. */
+				'subject'   => __( 'Thank you for your monthly donation to {organization_name}', 'donate-cz' ),
+				/* translators: Default e-mail body. Words in curly brackets are placeholders, keep them. */
+				'body'      => __( "{donor_salutation}\n\nwe have received your monthly donation of {amount} to {campaign_title} on {donation_date}. The next payment is due on {next_payment_date}.\n\nManage your monthly donation: {manage_link}\n\n{organization_name}", 'donate-cz' ),
+				'tags'      => $subscription_tags,
+			),
+			self::DONOR_SUBSCRIPTION_FAILED    => array(
+				'recipient' => 'donor',
+				'label'     => __( 'Donor: monthly payment failed', 'donate-cz' ),
+				/* translators: Default e-mail subject. */
+				'subject'   => __( 'Your monthly donation could not be paid', 'donate-cz' ),
+				/* translators: Default e-mail body. Words in curly brackets are placeholders, keep them. */
+				'body'      => __( "{donor_salutation}\n\nthe payment of your monthly donation of {amount} to {campaign_title} did not go through. We will try again in a few days. If your card has changed, you can cancel the monthly donation and start a new one: {manage_link}\n\n{organization_name}", 'donate-cz' ),
+				'tags'      => $subscription_tags,
+			),
+			self::DONOR_SUBSCRIPTION_CANCELLED => array(
+				'recipient' => 'donor',
+				'label'     => __( 'Donor: monthly donation cancelled', 'donate-cz' ),
+				/* translators: Default e-mail subject. */
+				'subject'   => __( 'Your monthly donation has been cancelled', 'donate-cz' ),
+				/* translators: Default e-mail body. Words in curly brackets are placeholders, keep them. */
+				'body'      => __( "{donor_salutation}\n\nyour monthly donation of {amount} to {campaign_title} has been cancelled and no further payments will be made. Thank you for your support so far.\n\n{organization_name}", 'donate-cz' ),
+				'tags'      => $donation_tags,
+			),
+			self::DONOR_PORTAL_LINK            => array(
+				'recipient' => 'donor',
+				'label'     => __( 'Donor: sign-in link to the donor portal', 'donate-cz' ),
+				/* translators: Default e-mail subject. {organization_name} is a placeholder, keep it. */
+				'subject'   => __( 'Your sign-in link – {organization_name}', 'donate-cz' ),
+				/* translators: Default e-mail body. Words in curly brackets are placeholders, keep them. */
+				'body'      => __( "{donor_salutation}\n\nuse this link to see your donations and manage your monthly donations. It works once and expires in 30 minutes: {login_link}\n\nIf you did not ask for it, you can ignore this e-mail.\n\n{organization_name}", 'donate-cz' ),
+				'tags'      => array( 'donor_salutation', 'donor_first_name', 'donor_last_name', 'donor_full_name', 'login_link', 'organization_name', 'site_name' ),
+			),
+			self::ADMIN_SUBSCRIPTION_NEW       => array(
+				'recipient' => 'admin',
+				'label'     => __( 'Administrator: new monthly donation', 'donate-cz' ),
+				/* translators: Default e-mail subject. Words in curly brackets are placeholders, keep them. */
+				'subject'   => __( 'New monthly donation: {amount} for {campaign_title}', 'donate-cz' ),
+				/* translators: Default e-mail body. Words in curly brackets are placeholders, keep them. */
+				'body'      => __( "A new monthly donation has started.\n\nDonor: {donor_full_name} ({donor_email})\nAmount: {amount} per month\nCampaign: {campaign_title}\nPayment method: {payment_method}\n\nDetails: {admin_link}", 'donate-cz' ),
+				'tags'      => array_merge( $donation_tags, array( 'donor_email', 'admin_link' ) ),
+			),
+			self::ADMIN_SUBSCRIPTION_FAILED    => array(
+				'recipient' => 'admin',
+				'label'     => __( 'Administrator: monthly payment failed', 'donate-cz' ),
+				/* translators: Default e-mail subject. Words in curly brackets are placeholders, keep them. */
+				'subject'   => __( 'Monthly payment failed: {donor_full_name}', 'donate-cz' ),
+				/* translators: Default e-mail body. Words in curly brackets are placeholders, keep them. */
+				'body'      => __( "A monthly payment failed and the monthly donation is now past due.\n\nDonor: {donor_full_name} ({donor_email})\nAmount: {amount}\nCampaign: {campaign_title}\n\nDetails: {admin_link}", 'donate-cz' ),
+				'tags'      => array_merge( $donation_tags, array( 'donor_email', 'admin_link' ) ),
+			),
+			self::ADMIN_SUBSCRIPTION_CANCELLED => array(
+				'recipient' => 'admin',
+				'label'     => __( 'Administrator: monthly donation cancelled', 'donate-cz' ),
+				/* translators: Default e-mail subject. Words in curly brackets are placeholders, keep them. */
+				'subject'   => __( 'Monthly donation cancelled: {donor_full_name}', 'donate-cz' ),
+				/* translators: Default e-mail body. Words in curly brackets are placeholders, keep them. */
+				'body'      => __( "A monthly donation has been cancelled ({cancel_reason}).\n\nDonor: {donor_full_name} ({donor_email})\nAmount: {amount} per month\nCampaign: {campaign_title}\n\nDetails: {admin_link}", 'donate-cz' ),
+				'tags'      => array_merge( $donation_tags, array( 'donor_email', 'cancel_reason', 'admin_link' ) ),
 			),
 		);
 	}

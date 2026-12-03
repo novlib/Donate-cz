@@ -188,7 +188,6 @@ final class DonationFlowTest extends WpTestCase {
 			'amount string with dot'  => array( array( 'amount' => '500.00' ), 'amount' ),
 			'unknown method'          => array( array( 'method' => 'bitcoin' ), 'method' ),
 			'method as array'         => array( array( 'method' => array( 'card' ) ), 'method' ),
-			'monthly before M4'       => array( array( 'frequency' => 'monthly' ), 'frequency' ),
 			'unknown frequency'       => array( array( 'frequency' => 'weekly' ), 'frequency' ),
 			'no consent'              => array( array( 'consent' => false ), 'consent' ),
 			'consent as string false' => array( array( 'consent' => 'false' ), 'consent' ),
@@ -201,6 +200,14 @@ final class DonationFlowTest extends WpTestCase {
 			'invalid company ID'      => array( array( 'ico' => '12345678' ), 'ico' ),
 			'receipt without address' => array( array( 'tax_receipt' => true ), 'street' ),
 		);
+	}
+
+	public function test_monthly_is_rejected_without_a_recurring_method(): void {
+		$this->f->without_monthly();
+		$out = $this->create( $this->f->input( array( 'frequency' => 'monthly' ) ) );
+		$this->assertSame( 422, $out->status );
+		$this->assertArrayHasKey( 'frequency', (array) $out->body['fields'] );
+		$this->assertSame( array(), $this->f->store->subscriptions );
 	}
 
 	/**

@@ -71,6 +71,26 @@ add_action( 'dcz_donation_refunded', function ( \DonateCZ\Domain\Donation $donat
 }, 10, 2 );
 ```
 
+### Monthly donations
+
+All receive `\DonateCZ\Domain\Subscription` (amount in haléře in
+`$subscription->amount`). They fire only for verified gateway events or
+actions of the donor or an administrator.
+
+| Action | Arguments | When |
+|---|---|---|
+| `dcz_subscription_activated` | `Subscription $subscription, Donation $donation` | The first payment was received. |
+| `dcz_subscription_renewed` | `Subscription $subscription, Donation $donation` | A further monthly payment was received (`$subscription->next_payment_at` already moved on). |
+| `dcz_subscription_payment_failed` | `Subscription $subscription, string $reason` | A payment failed for the first time in a row (now `past_due`). Repeated failures do not fire it again. |
+| `dcz_subscription_cancelled` | `Subscription $subscription, SubscriptionStatus $previous` | Cancelled by the donor, an administrator, the gateway or after failed payments (`$subscription->cancel_reason`: `donor`, `admin`, `gateway`, `payment_failed`). |
+| `dcz_subscription_completed` | `Subscription $subscription` | The agreed number of payments was reached. |
+
+```php
+add_action( 'dcz_subscription_cancelled', function ( \DonateCZ\Domain\Subscription $subscription, \DonateCZ\Domain\SubscriptionStatus $previous ) {
+	// ...
+}, 10, 2 );
+```
+
 ### `dcz_before_form`, `dcz_after_form`
 
 Fire inside the donation form markup, before the first step and after the
@@ -143,7 +163,7 @@ by this core WordPress filter.
 | `GET` | `donations/{uuid}/status` | Status, amount and a message only. No personal data. |
 | `GET` | `campaigns/{id}/progress` | Public progress of a published campaign (cacheable for 60 s). |
 | `GET` | `return/{gateway}` | Donor's return from the gateway. Asks the gateway for the status, then redirects to the thank-you page. |
-| `POST` | `webhook/{gateway}` | Gateway notifications. No WordPress login: the adapter verifies every request (Stripe: signature). JSON or form body, at most 256 KB; invalid requests are rate limited per IP. Answers only `{"received": true}` or `{"received": false}`. |
+| `POST`, `GET` | `webhook/{gateway}` | Gateway notifications. No WordPress login: the adapter verifies every request (Stripe: signature; PayPal: verification call to PayPal; GoPay: the notification only names a payment, whose state is queried from GoPay). POST needs a JSON or form body, at most 256 KB; GET (GoPay) carries the payment ID in the query. Invalid requests are rate limited per IP. Answers only `{"received": true}` or `{"received": false}`. |
 
 ## E-mail tags
 
@@ -154,7 +174,25 @@ HTML; text entered by donors is never expanded as a tag.
 `{donor_full_name}`, `{donor_email}`, `{donor_message}`, `{amount}`,
 `{refund_amount}`, `{campaign_title}`, `{donation_date}`, `{donation_id}`,
 `{payment_method}`, `{organization_name}`, `{site_name}`, `{admin_link}`
-(administrator e-mails).
+(administrator e-mails), `{next_payment_date}`, `{manage_link}` (monthly
+donations: signed link to the donor portal, valid for 30 days),
+`{cancel_reason}`, `{login_link}` (portal sign-in e-mail only).
+
+## Donor portal
+
+`[donate_portal]` shows the donor portal: sign-in by a one-time e-mail link
+(30 minutes), donation history, monthly donations with cancellation and
+sign-out. Choose the page in **Settings → Donor portal page**. The page is
+sent with `no-cache` headers and `DONOTCACHEPAGE`. Forms post to
+`admin-post.php?action=dcz_portal`; the session is the HttpOnly cookie
+`dcz_portal`.
+
+## Cron
+
+| Hook | Schedule | Task |
+|---|---|---|
+| `dcz_daily_maintenance` | daily | Log, audit and rate limit retention, expired portal tokens, heartbeat. |
+| `dcz_charge_renewals` | hourly | Charges due monthly payments the plugin collects itself (GoPay). Skipped in safe mode. |
 
 ## JavaScript
 

@@ -18,7 +18,9 @@ use DonateCZ\Security\RateLimiter;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * POST /wp-json/donate-cz/v1/webhook/{gateway} (spec 2.5, 23.3).
+ * POST /wp-json/donate-cz/v1/webhook/{gateway} (spec 2.5, 23.3), and GET for
+ * gateways that notify with a bare payment ID (GoPay); those adapters verify
+ * by querying the payment state.
  *
  * No WordPress authentication: every notification is verified by the
  * gateway adapter (signature or active status query). Responses never echo
@@ -75,7 +77,7 @@ final class WebhookController {
 	 */
 	public function route(): array {
 		return array(
-			'methods'             => 'POST',
+			'methods'             => 'GET, POST',
 			'callback'            => array( $this, 'handle' ),
 			'permission_callback' => array( $this, 'verified_by_gateway' ),
 		);
@@ -110,7 +112,7 @@ final class WebhookController {
 			return self::reply( 413 );
 		}
 		$type = strtolower( trim( explode( ';', (string) $request->get_header( 'content-type' ) )[0] ) );
-		if ( ! in_array( $type, self::CONTENT_TYPES, true ) ) {
+		if ( ( 'GET' !== $request->get_method() || '' !== $request->get_body() ) && ! in_array( $type, self::CONTENT_TYPES, true ) ) {
 			return self::reply( 415 );
 		}
 

@@ -159,7 +159,7 @@ final class FrontendRenderingTest extends WpTestCase {
 		$this->assertStringNotContainsString( '<form', $html );
 	}
 
-	public function test_monthly_option_is_hidden_until_subscriptions_exist(): void {
+	public function test_monthly_option_needs_a_recurring_method(): void {
 		$campaign = $this->f->campaigns->add(
 			23,
 			array(
@@ -168,6 +168,11 @@ final class FrontendRenderingTest extends WpTestCase {
 			)
 		);
 		$html     = $this->renderer()->render( $campaign, $this->renderer()->parse_args( array() ), DonationFlow::NOW );
+		$this->assertStringContainsString( 'value="monthly"', $html, 'The mock gateway supports subscriptions.' );
+		$this->assertStringContainsString( 'data-dcz-monthly', $html );
+
+		$this->f->without_monthly();
+		$html = $this->renderer()->render( $campaign, $this->renderer()->parse_args( array() ), DonationFlow::NOW );
 		$this->assertStringContainsString( 'name="frequency" value="once"', $html );
 		$this->assertStringNotContainsString( 'value="monthly"', $html );
 	}

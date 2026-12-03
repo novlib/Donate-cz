@@ -46,6 +46,7 @@ final class NormalizedEvent {
 	 * @param int|null    $refunded_amount         Total refunded so far, for refunds.
 	 * @param string      $payload_hash            SHA-256 of the raw payload (audit only).
 	 * @param string      $failure_reason          Machine reason for failures.
+	 * @param string|null $subscription_public_id  Our subscription public ID, when the gateway echoes it.
 	 */
 	public function __construct(
 		public readonly string $gateway,
@@ -60,6 +61,7 @@ final class NormalizedEvent {
 		public readonly ?int $refunded_amount = null,
 		public readonly string $payload_hash = '',
 		public readonly string $failure_reason = '',
+		public readonly ?string $subscription_public_id = null,
 	) {
 	}
 

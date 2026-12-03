@@ -12,7 +12,6 @@ namespace DonateCZ\Frontend;
 use DonateCZ\Core\Settings;
 use DonateCZ\Domain\Campaign;
 use DonateCZ\Domain\Money;
-use DonateCZ\Donations\DonationService;
 use DonateCZ\Payments\GatewayRegistry;
 use DonateCZ\Payments\MethodRouting;
 
@@ -116,16 +115,13 @@ final class FormRenderer {
 		$uid         = self::next_id();
 		$amounts     = $this->amounts( $campaign, $args );
 		$preselected = $this->default_amount( $campaign, $args, $amounts );
-		$frequency   = $this->frequencies( $campaign, (string) $args['frequency'] );
-		$methods     = $this->routing->available( $this->gateways );
 		$override    = array_values( array_intersect( (array) $campaign->get( 'methods_override' ), \DonateCZ\Domain\PaymentMethod::ids() ) );
 		$limit       = (array) $args['methods'];
-		$methods     = array_values(
-			array_filter(
-				$methods,
-				static fn( array $m ): bool => ( array() === $override || in_array( $m['id'], $override, true ) ) && ( array() === $limit || in_array( $m['id'], $limit, true ) )
-			)
-		);
+		$allowed     = static fn( array $m ): bool => ( array() === $override || in_array( $m['id'], $override, true ) ) && ( array() === $limit || in_array( $m['id'], $limit, true ) );
+		$once        = array_values( array_filter( $this->routing->available( $this->gateways ), $allowed ) );
+		$monthly     = array_values( array_filter( $this->routing->available( $this->gateways, true ), $allowed ) );
+		$frequency   = $this->frequencies( $campaign, (string) $args['frequency'], array() !== $monthly );
+		$methods     = self::merge_methods( in_array( 'once', $frequency, true ) ? $once : array(), in_array( 'monthly', $frequency, true ) ? $monthly : array() );
 		$accepts     = $campaign->accepts_donations( $now );
 		$stepper     = 'stepper' === $args['layout'];
 
@@ -147,6 +143,8 @@ final class FormRenderer {
 					'feeFixed' => $m['fee_fixed'],
 					'min'      => $m['min'],
 					'max'      => $m['max'],
+					'once'     => $m['once'],
+					'monthly'  => $m['monthly'],
 				),
 				$methods
 			),
@@ -337,17 +335,17 @@ final class FormRenderer {
 	/**
 	 * Step 3: payment method, consents, submit.
 	 *
-	 * @param string                                                                                                   $uid     Instance ID.
-	 * @param list<array{id: string, label: string, gateway: string, min: int, max: int, fee_bp: int, fee_fixed: int}> $methods Methods.
-	 * @param array<string, mixed>                                                                                     $args    Arguments.
-	 * @param bool                                                                                                     $stepper Multi-step layout.
+	 * @param string                                                                                                                              $uid     Instance ID.
+	 * @param list<array{id: string, label: string, gateway: string, min: int, max: int, fee_bp: int, fee_fixed: int, once: bool, monthly: bool}> $methods Methods.
+	 * @param array<string, mixed>                                                                                                                $args    Arguments.
+	 * @param bool                                                                                                                                $stepper Multi-step layout.
 	 */
 	private function step_payment( string $uid, array $methods, array $args, bool $stepper ): string {
 		$html = '<fieldset class="dcz-step" data-dcz-step="3"' . ( $stepper ? ' hidden' : '' ) . '><legend class="dcz-step__title">' . esc_html__( 'Payment', 'donate-cz' ) . '</legend>';
 
 		$html .= '<div class="dcz-methods" role="radiogroup" aria-label="' . esc_attr__( 'Payment method', 'donate-cz' ) . '" aria-describedby="' . esc_attr( $uid ) . '-method-error">';
 		foreach ( $methods as $i => $method ) {
-			$html .= '<label class="dcz-method"><input type="radio" name="method" value="' . esc_attr( $method['id'] ) . '"' . ( 0 === $i ? ' checked' : '' ) . '> <span>' . esc_html( $method['label'] ) . '</span></label>';
+			$html .= '<label class="dcz-method" data-dcz-once="' . ( $method['once'] ? '1' : '0' ) . '" data-dcz-monthly="' . ( $method['monthly'] ? '1' : '0' ) . '"><input type="radio" name="method" value="' . esc_attr( $method['id'] ) . '"' . ( 0 === $i ? ' checked' : '' ) . '> <span>' . esc_html( $method['label'] ) . '</span></label>';
 		}
 		$html .= '</div>' . self::error_slot( $uid, 'method' );
 
@@ -490,15 +488,45 @@ final class FormRenderer {
 	}
 
 	/**
+	 * Methods for one-time and monthly donations in one list, each marked
+	 * with the frequencies it serves (the script hides the others).
+	 *
+	 * @param list<array{id: string, label: string, gateway: string, min: int, max: int, fee_bp: int, fee_fixed: int}> $once    One-time methods.
+	 * @param list<array{id: string, label: string, gateway: string, min: int, max: int, fee_bp: int, fee_fixed: int}> $monthly Monthly methods.
+	 * @return list<array{id: string, label: string, gateway: string, min: int, max: int, fee_bp: int, fee_fixed: int, once: bool, monthly: bool}>
+	 */
+	public static function merge_methods( array $once, array $monthly ): array {
+		$out = array();
+		foreach ( $once as $m ) {
+			$out[ $m['id'] ] = $m + array(
+				'once'    => true,
+				'monthly' => false,
+			);
+		}
+		foreach ( $monthly as $m ) {
+			if ( isset( $out[ $m['id'] ] ) ) {
+				$out[ $m['id'] ]['monthly'] = true;
+			} else {
+				$out[ $m['id'] ] = $m + array(
+					'once'    => false,
+					'monthly' => true,
+				);
+			}
+		}
+		return array_values( $out );
+	}
+
+	/**
 	 * Frequencies offered, the default first.
 	 *
 	 * @param Campaign $campaign  Campaign.
 	 * @param string   $attribute Shortcode "frequency".
+	 * @param bool     $monthly   A payment method for monthly donations is available.
 	 * @return list<string>
 	 */
-	private function frequencies( Campaign $campaign, string $attribute ): array {
+	private function frequencies( Campaign $campaign, string $attribute, bool $monthly ): array {
 		$allowed = $campaign->frequencies();
-		if ( ! DonationService::recurring_available() ) {
+		if ( ! $monthly ) {
 			$allowed = array_values( array_diff( $allowed, array( 'monthly' ) ) );
 		}
 		$wanted = match ( $attribute ) {

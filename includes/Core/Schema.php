@@ -36,6 +36,7 @@ final class Schema {
 		'log',
 		'audit_log',
 		'rate_limits',
+		'tokens',
 	);
 
 	/**
@@ -286,6 +287,21 @@ final class Schema {
   hits int(10) unsigned NOT NULL DEFAULT 0,
   expires_at int(10) unsigned NOT NULL,
   PRIMARY KEY  (bucket_key),
+  KEY expires_at (expires_at)
+) {$c};",
+
+			// Donor portal links and sessions: only SHA-256 hashes are stored (spec 9).
+			'tokens'            => "CREATE TABLE {$t('tokens')} (
+  id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  purpose varchar(20) NOT NULL,
+  token_hash char(64) NOT NULL,
+  donor_id bigint(20) unsigned NOT NULL,
+  expires_at datetime NOT NULL,
+  used_at datetime DEFAULT NULL,
+  created_at datetime NOT NULL,
+  PRIMARY KEY  (id),
+  UNIQUE KEY token_hash (token_hash),
+  KEY donor_id (donor_id),
   KEY expires_at (expires_at)
 ) {$c};",
 		);

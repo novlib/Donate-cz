@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace DonateCZ\Payments;
 
 use DonateCZ\Domain\Donation;
+use DonateCZ\Domain\RenewalMode;
 use DonateCZ\Domain\Subscription;
 
 defined( 'ABSPATH' ) || exit;
@@ -113,15 +114,34 @@ interface GatewayInterface {
 	public function refund( Donation $donation, ?int $amount_halere ): RefundResult;
 
 	/**
-	 * Starts a monthly donation.
-	 *
-	 * @param Subscription   $subscription Stored subscription.
-	 * @param PaymentContext $context      URLs and donor data.
+	 * Who collects the monthly payments (spec 8.2). Only asked of gateways
+	 * with FEATURE_RECURRING.
 	 */
-	public function create_subscription( Subscription $subscription, PaymentContext $context ): PaymentResult;
+	public function renewal_mode(): RenewalMode;
 
 	/**
-	 * Cancels a monthly donation at the gateway.
+	 * Starts a monthly donation: the donor pays the first instalment
+	 * ($initial) and authorizes the following ones.
+	 *
+	 * @param Subscription   $subscription Stored subscription.
+	 * @param Donation       $initial      Stored first payment (type recurring_initial).
+	 * @param PaymentContext $context      URLs and donor data.
+	 */
+	public function create_subscription( Subscription $subscription, Donation $initial, PaymentContext $context ): PaymentResult;
+
+	/**
+	 * Charges one renewal without the donor (RenewalMode::GatewayMerchantInitiated).
+	 * The result only starts the payment: its state arrives as a verified
+	 * notification or status query like any other payment.
+	 *
+	 * @param Subscription $subscription Running subscription.
+	 * @param Donation     $renewal      Stored pending renewal (type recurring_renewal).
+	 */
+	public function charge_renewal( Subscription $subscription, Donation $renewal ): PaymentResult;
+
+	/**
+	 * Cancels a monthly donation at the gateway, so no further payment is
+	 * taken. Returns false when the gateway refused or could not be reached.
 	 *
 	 * @param Subscription $subscription Subscription.
 	 */

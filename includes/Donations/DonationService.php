@@ -17,6 +17,10 @@ use DonateCZ\Domain\Donation;
 use DonateCZ\Domain\DonationStatus;
 use DonateCZ\Domain\DonationType;
 use DonateCZ\Domain\Money;
+use DonateCZ\Domain\MonthlySchedule;
+use DonateCZ\Domain\Subscription;
+use DonateCZ\Domain\SubscriptionStatus;
+use DonateCZ\Portal\PortalAuth;
 use DonateCZ\Payments\GatewayRegistry;
 use DonateCZ\Payments\MethodRouting;
 use DonateCZ\Payments\PaymentContext;
@@ -61,16 +65,6 @@ final class DonationService {
 		private Logger $logger,
 		private \Closure $context_factory,
 	) {
-	}
-
-	/**
-	 * Whether monthly donations can be created.
-	 *
-	 * TODO(donate-cz): subscriptions arrive in M4; until then the form offers
-	 * one-time donations only.
-	 */
-	public static function recurring_available(): bool {
-		return false;
 	}
 
 	/**
@@ -127,7 +121,7 @@ final class DonationService {
 			$campaign,
 			$this->routing->available( $this->gateways, $monthly ),
 			(int) $this->settings->get( 'card_min_amount' ) * 100,
-			self::recurring_available(),
+			array() !== $this->routing->available( $this->gateways, true ),
 			(bool) $this->settings->get( 'marketing_consent' )
 		);
 		if ( ! $validator->validate( $input, $now ) ) {
@@ -181,7 +175,27 @@ final class DonationService {
 			$donation->gateway_extra['redirect'] = $redirect;
 		}
 		$donation->created_at = $utc;
-		$donation->id         = $this->store->insert_donation( $donation );
+
+		// A monthly donation: a pending subscription whose first payment is this donation (spec 8.1).
+		$subscription = null;
+		if ( $monthly ) {
+			$subscription                    = new Subscription( $donation->charged_amount() );
+			$subscription->public_id         = Uuid::v4();
+			$subscription->donor_id          = $donor_id;
+			$subscription->campaign_id       = $campaign->id;
+			$subscription->gateway           = $gateway->id();
+			$subscription->gateway_method    = $donation->gateway_method;
+			$subscription->mode_of_renewal   = $gateway->renewal_mode();
+			$subscription->day_of_month      = MonthlySchedule::day_of( $utc );
+			$subscription->mode              = $donation->mode;
+			$subscription->status            = SubscriptionStatus::Pending;
+			$subscription->created_at        = $utc;
+			$subscription->manage_token_hash = PortalAuth::new_manage_nonce();
+			$subscription->id                = $this->store->insert_subscription( $subscription );
+			$donation->subscription_id       = $subscription->id;
+		}
+
+		$donation->id = $this->store->insert_donation( $donation );
 
 		/**
 		 * Fires after a donation was created (before the payment starts).
@@ -192,7 +206,8 @@ final class DonationService {
 
 		// Payment.
 		try {
-			$result = $gateway->create_payment( $donation, ( $this->context_factory )( $donation, $data ) );
+			$context = ( $this->context_factory )( $donation, $data );
+			$result  = null === $subscription ? $gateway->create_payment( $donation, $context ) : $gateway->create_subscription( $subscription, $donation, $context );
 		} catch ( \Throwable $e ) {
 			$result = PaymentResult::error( 'exception', $e->getMessage() );
 		}
@@ -210,6 +225,10 @@ final class DonationService {
 			$donation->status     = DonationStatus::Failed;
 			$donation->updated_at = $utc;
 			$this->store->update_donation( $donation );
+			if ( null !== $subscription ) {
+				$subscription->status = SubscriptionStatus::Expired;
+				$this->store->update_subscription( $subscription );
+			}
 			return DonationOutcome::error( 502, 'gateway_error', __( 'The payment could not be started. Please try again or choose another payment method.', 'donate-cz' ) );
 		}
 
@@ -217,6 +236,11 @@ final class DonationService {
 			$donation->gateway_payment_id = $result->gateway_payment_id;
 			$donation->updated_at         = $utc;
 			$this->store->update_donation( $donation );
+		}
+		if ( null !== $subscription && ( null !== $result->gateway_subscription_id || null !== $result->gateway_payment_id ) ) {
+			$subscription->gateway_subscription_id    = $result->gateway_subscription_id;
+			$subscription->gateway_initial_payment_id = $result->gateway_payment_id;
+			$this->store->update_subscription( $subscription );
 		}
 
 		return DonationOutcome::success( $donation->public_id, $result );

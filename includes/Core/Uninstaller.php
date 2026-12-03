@@ -12,6 +12,7 @@ namespace DonateCZ\Core;
 use DonateCZ\Campaigns\ProgressService;
 use DonateCZ\Domain\Campaign;
 use DonateCZ\Emails\EmailSettings;
+use DonateCZ\Payments\Gateways\PayPalGateway;
 use DonateCZ\Payments\MethodRouting;
 
 defined( 'ABSPATH' ) || exit;
@@ -36,6 +37,7 @@ final class Uninstaller {
 		Cron::HEARTBEAT_OPTION,
 		MethodRouting::OPTION,
 		EmailSettings::OPTION,
+		PayPalGateway::CATALOG_OPTION,
 	);
 
 	/**

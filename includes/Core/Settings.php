@@ -114,6 +114,10 @@ final class Settings {
 				'type'    => 'page',
 				'default' => 0,
 			),
+			'portal_page'              => array(
+				'type'    => 'page',
+				'default' => 0,
+			),
 			'privacy_page'             => array(
 				'type'    => 'page',
 				'default' => 0,

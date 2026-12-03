@@ -131,6 +131,9 @@
 					custom.value = '';
 				}
 			}
+			if ( 'frequency' === t.name ) {
+				self.applyFrequency();
+			}
 			if ( t.hasAttribute( 'data-dcz-toggle' ) ) {
 				self.toggle( t.getAttribute( 'data-dcz-toggle' ), t.checked );
 			}
@@ -153,7 +156,35 @@
 			e.preventDefault();
 			self.submit();
 		} );
+		this.applyFrequency();
 		this.updateSummary();
+	};
+
+	/* Shows only the payment methods that serve the chosen frequency. */
+	Form.prototype.applyFrequency = function () {
+		var key = 'monthly' === this.value( 'frequency' ) ? 'data-dcz-monthly' : 'data-dcz-once';
+		var first = null;
+		var keep = false;
+		Array.prototype.forEach.call( this.form.querySelectorAll( '.dcz-method' ), function ( label ) {
+			var input = label.querySelector( 'input' );
+			var show = '0' !== label.getAttribute( key );
+			label.hidden = ! show;
+			if ( input ) {
+				input.disabled = ! show;
+				if ( show && ! first ) {
+					first = input;
+				}
+				if ( show && input.checked ) {
+					keep = true;
+				}
+				if ( ! show ) {
+					input.checked = false;
+				}
+			}
+		} );
+		if ( ! keep && first ) {
+			first.checked = true;
+		}
 	};
 
 	Form.prototype.field = function ( name ) {

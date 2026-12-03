@@ -11,6 +11,7 @@ namespace DonateCZ\Payments\Gateways;
 
 use DonateCZ\Domain\Donation;
 use DonateCZ\Domain\Mode;
+use DonateCZ\Domain\RenewalMode;
 use DonateCZ\Domain\Subscription;
 use DonateCZ\Payments\GatewayInterface;
 use DonateCZ\Payments\InvalidNotification;
@@ -32,6 +33,8 @@ defined( 'ABSPATH' ) || exit;
  * Notification format: JSON body
  * {"event_id": "...", "status": "paid|failed|cancelled|refunded", "donation": "<public_id>",
  *  "payment_id": "...", "amount": 50000, "currency": "CZK", "mode": "test"}
+ * Monthly donations: status "renewed|renewal_failed|subscription_cancelled"
+ * with "subscription": "<public_id>" and "subscription_id" instead of "donation".
  * signed in the header X-DCZ-Mock-Signature with HMAC-SHA256(body, secret).
  */
 final class MockGateway implements GatewayInterface {
@@ -40,11 +43,14 @@ final class MockGateway implements GatewayInterface {
 	public const SIGNATURE_HEADER = 'x-dcz-mock-signature';
 
 	private const STATUS_EVENTS = array(
-		'paid'      => NormalizedEvent::PAYMENT_PAID,
-		'pending'   => NormalizedEvent::PAYMENT_PENDING,
-		'failed'    => NormalizedEvent::PAYMENT_FAILED,
-		'cancelled' => NormalizedEvent::PAYMENT_CANCELLED,
-		'refunded'  => NormalizedEvent::PAYMENT_REFUNDED,
+		'paid'                   => NormalizedEvent::PAYMENT_PAID,
+		'pending'                => NormalizedEvent::PAYMENT_PENDING,
+		'failed'                 => NormalizedEvent::PAYMENT_FAILED,
+		'cancelled'              => NormalizedEvent::PAYMENT_CANCELLED,
+		'refunded'               => NormalizedEvent::PAYMENT_REFUNDED,
+		'renewed'                => NormalizedEvent::SUBSCRIPTION_RENEWED,
+		'renewal_failed'         => NormalizedEvent::SUBSCRIPTION_PAYMENT_FAILED,
+		'subscription_cancelled' => NormalizedEvent::SUBSCRIPTION_CANCELLED,
 	);
 
 	/**
@@ -190,6 +196,8 @@ final class MockGateway implements GatewayInterface {
 				mode: Mode::tryFrom( isset( $data['mode'] ) && is_string( $data['mode'] ) ? $data['mode'] : '' ),
 				refunded_amount: isset( $data['refunded_amount'] ) && is_int( $data['refunded_amount'] ) ? $data['refunded_amount'] : null,
 				payload_hash: hash( 'sha256', $body ),
+				gateway_subscription_id: isset( $data['subscription_id'] ) && is_string( $data['subscription_id'] ) ? $data['subscription_id'] : null,
+				subscription_public_id: isset( $data['subscription'] ) && is_string( $data['subscription'] ) ? $data['subscription'] : null,
 			),
 		);
 	}
@@ -230,24 +238,36 @@ final class MockGateway implements GatewayInterface {
 	}
 
 	/**
-	 * Simulates a monthly donation start.
+	 * The simulated gateway collects renewals itself.
+	 */
+	public function renewal_mode(): RenewalMode {
+		return RenewalMode::GatewayNative;
+	}
+
+	/**
+	 * Simulates a monthly donation start: the donor pays the first instalment
+	 * on the simulated payment page.
 	 *
 	 * @param Subscription   $subscription Subscription.
+	 * @param Donation       $initial      First payment.
 	 * @param PaymentContext $context      Context.
 	 */
-	public function create_subscription( Subscription $subscription, PaymentContext $context ): PaymentResult {
-		if ( ! $this->is_configured() ) {
-			return PaymentResult::error( 'mock_disabled', __( 'This payment method is not available.', 'donate-cz' ) );
+	public function create_subscription( Subscription $subscription, Donation $initial, PaymentContext $context ): PaymentResult {
+		$first = $this->create_payment( $initial, $context );
+		if ( $first->is_error() ) {
+			return $first;
 		}
-		$url = $this->checkout_url
-			. ( str_contains( $this->checkout_url, '?' ) ? '&' : '?' )
-			. http_build_query(
-				array(
-					'subscription' => $subscription->public_id,
-					'sig'          => $this->sign( $subscription->public_id ),
-				)
-			);
-		return PaymentResult::redirect( $url, $this->payment_id( $subscription->public_id ) );
+		return PaymentResult::redirect( $first->redirect_url, $first->gateway_payment_id, 'mock_sub_' . substr( hash( 'sha256', $subscription->public_id ), 0, 20 ) );
+	}
+
+	/**
+	 * Renewals are collected by the simulated gateway, not the plugin.
+	 *
+	 * @param Subscription $subscription Subscription.
+	 * @param Donation     $renewal      Renewal.
+	 */
+	public function charge_renewal( Subscription $subscription, Donation $renewal ): PaymentResult {
+		return PaymentResult::error( 'not_supported', __( 'This payment method is not available.', 'donate-cz' ) );
 	}
 
 	/**

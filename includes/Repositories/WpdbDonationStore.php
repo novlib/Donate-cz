@@ -14,6 +14,9 @@ use DonateCZ\Core\Uuid;
 use DonateCZ\Domain\Donation;
 use DonateCZ\Domain\DonationStatus;
 use DonateCZ\Domain\Mode;
+use DonateCZ\Domain\RenewalMode;
+use DonateCZ\Domain\Subscription;
+use DonateCZ\Domain\SubscriptionStatus;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -259,5 +262,187 @@ final class WpdbDonationStore implements DonationStore {
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Whitelisted table name.
 		$row = $this->db->get_row( $this->db->prepare( "SELECT * FROM {$table} WHERE id = %d", $id ), ARRAY_A );
 		return is_array( $row ) ? array_map( static fn( $v ): string => (string) $v, $row ) : null;
+	}
+
+	/**
+	 * Finds a donation by the gateway's payment ID.
+	 *
+	 * @param string $gateway    Gateway ID.
+	 * @param string $payment_id Payment ID at the gateway.
+	 */
+	public function find_donation_by_gateway_payment( string $gateway, string $payment_id ): ?Donation {
+		if ( '' === $payment_id ) {
+			return null;
+		}
+		$table = $this->t( 'donations' );
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Whitelisted table name.
+		$row = $this->db->get_row( $this->db->prepare( "SELECT * FROM {$table} WHERE gateway = %s AND gateway_payment_id = %s ORDER BY id ASC LIMIT 1", $gateway, $payment_id ), ARRAY_A );
+		return is_array( $row ) ? Donation::from_row( $row ) : null;
+	}
+
+	/**
+	 * Donations of a donor, newest first.
+	 *
+	 * @param int $donor_id Donor ID.
+	 * @param int $limit    Maximum rows.
+	 * @return list<Donation>
+	 */
+	public function donor_donations( int $donor_id, int $limit ): array {
+		$table = $this->t( 'donations' );
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Whitelisted table name.
+		$rows = $this->db->get_results( $this->db->prepare( "SELECT * FROM {$table} WHERE donor_id = %d ORDER BY created_at DESC, id DESC LIMIT %d", $donor_id, max( 1, $limit ) ), ARRAY_A );
+		return array_map( static fn( array $row ): Donation => Donation::from_row( $row ), is_array( $rows ) ? $rows : array() );
+	}
+
+	/**
+	 * Active donor ID for an e-mail address.
+	 *
+	 * @param string $email Normalized e-mail.
+	 */
+	public function find_donor_by_email( string $email ): ?int {
+		if ( '' === $email ) {
+			return null;
+		}
+		$table = $this->t( 'donors' );
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Whitelisted table name.
+		$id = $this->db->get_var( $this->db->prepare( "SELECT id FROM {$table} WHERE email = %s AND status = 'active' ORDER BY id ASC LIMIT 1", $email ) );
+		return null === $id ? null : (int) $id;
+	}
+
+	/**
+	 * Inserts a subscription.
+	 *
+	 * @param Subscription $subscription Subscription.
+	 * @throws \RuntimeException On a database error.
+	 */
+	public function insert_subscription( Subscription $subscription ): int {
+		if ( false === $this->db->insert( $this->t( 'subscriptions' ), $subscription->to_row() ) ) {
+			throw new \RuntimeException( 'Subscription could not be saved.' );
+		}
+		return (int) $this->db->insert_id;
+	}
+
+	/**
+	 * Saves a subscription.
+	 *
+	 * @param Subscription $subscription Subscription.
+	 * @throws \RuntimeException On a database error.
+	 */
+	public function update_subscription( Subscription $subscription ): void {
+		if ( false === $this->db->update( $this->t( 'subscriptions' ), $subscription->to_row(), array( 'id' => $subscription->id ) ) ) {
+			throw new \RuntimeException( 'Subscription could not be updated.' );
+		}
+	}
+
+	/**
+	 * Finds a subscription by public ID.
+	 *
+	 * @param string $public_id UUID.
+	 */
+	public function find_subscription( string $public_id ): ?Subscription {
+		if ( ! Uuid::is_valid( $public_id ) ) {
+			return null;
+		}
+		$table = $this->t( 'subscriptions' );
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Whitelisted table name.
+		$row = $this->db->get_row( $this->db->prepare( "SELECT * FROM {$table} WHERE public_id = %s", $public_id ), ARRAY_A );
+		return is_array( $row ) ? Subscription::from_row( $row ) : null;
+	}
+
+	/**
+	 * Finds a subscription by internal ID.
+	 *
+	 * @param int $id ID.
+	 */
+	public function find_subscription_by_id( int $id ): ?Subscription {
+		$table = $this->t( 'subscriptions' );
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Whitelisted table name.
+		$row = $this->db->get_row( $this->db->prepare( "SELECT * FROM {$table} WHERE id = %d", $id ), ARRAY_A );
+		return is_array( $row ) ? Subscription::from_row( $row ) : null;
+	}
+
+	/**
+	 * Finds a subscription by the gateway's subscription ID.
+	 *
+	 * @param string $gateway         Gateway ID.
+	 * @param string $subscription_id Gateway subscription ID.
+	 */
+	public function find_subscription_by_gateway_id( string $gateway, string $subscription_id ): ?Subscription {
+		if ( '' === $subscription_id ) {
+			return null;
+		}
+		$table = $this->t( 'subscriptions' );
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Whitelisted table name.
+		$row = $this->db->get_row( $this->db->prepare( "SELECT * FROM {$table} WHERE gateway = %s AND gateway_subscription_id = %s ORDER BY id ASC LIMIT 1", $gateway, $subscription_id ), ARRAY_A );
+		return is_array( $row ) ? Subscription::from_row( $row ) : null;
+	}
+
+	/**
+	 * Payments of a subscription, newest first.
+	 *
+	 * @param int $subscription_id Subscription ID.
+	 * @return list<Donation>
+	 */
+	public function subscription_donations( int $subscription_id ): array {
+		$table = $this->t( 'donations' );
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Whitelisted table name.
+		$rows = $this->db->get_results( $this->db->prepare( "SELECT * FROM {$table} WHERE subscription_id = %d ORDER BY id DESC LIMIT 240", $subscription_id ), ARRAY_A );
+		return array_map( static fn( array $row ): Donation => Donation::from_row( $row ), is_array( $rows ) ? $rows : array() );
+	}
+
+	/**
+	 * Running subscriptions whose next payment is due.
+	 *
+	 * @param RenewalMode $mode  Renewal mode.
+	 * @param string      $now   UTC datetime.
+	 * @param int         $limit Batch size.
+	 * @return list<Subscription>
+	 */
+	public function due_subscriptions( RenewalMode $mode, string $now, int $limit ): array {
+		$table = $this->t( 'subscriptions' );
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Whitelisted table name.
+		$rows = $this->db->get_results( $this->db->prepare( "SELECT * FROM {$table} WHERE mode_of_renewal = %s AND status IN ('active', 'past_due') AND next_payment_at IS NOT NULL AND next_payment_at <= %s ORDER BY next_payment_at ASC LIMIT %d", $mode->value, $now, max( 1, $limit ) ), ARRAY_A );
+		return array_map( static fn( array $row ): Subscription => Subscription::from_row( $row ), is_array( $rows ) ? $rows : array() );
+	}
+
+	/**
+	 * Subscriptions of a donor, newest first.
+	 *
+	 * @param int $donor_id Donor ID.
+	 * @return list<Subscription>
+	 */
+	public function donor_subscriptions( int $donor_id ): array {
+		$table = $this->t( 'subscriptions' );
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Whitelisted table name.
+		$rows = $this->db->get_results( $this->db->prepare( "SELECT * FROM {$table} WHERE donor_id = %d ORDER BY id DESC LIMIT 100", $donor_id ), ARRAY_A );
+		return array_map( static fn( array $row ): Subscription => Subscription::from_row( $row ), is_array( $rows ) ? $rows : array() );
+	}
+
+	/**
+	 * One page of subscriptions, newest first.
+	 *
+	 * @param string $status   Status filter ('' = all; validated against the enum).
+	 * @param int    $page     Page.
+	 * @param int    $per_page Rows per page.
+	 * @return array{items: list<Subscription>, total: int}
+	 */
+	public function subscription_page( string $status, int $page, int $per_page ): array {
+		$table    = $this->t( 'subscriptions' );
+		$status   = null === SubscriptionStatus::tryFrom( $status ) ? '' : $status;
+		$per_page = max( 1, min( 100, $per_page ) );
+		$offset   = ( max( 1, $page ) - 1 ) * $per_page;
+		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Whitelisted table name.
+		if ( '' === $status ) {
+			$rows  = $this->db->get_results( $this->db->prepare( "SELECT * FROM {$table} ORDER BY id DESC LIMIT %d OFFSET %d", $per_page, $offset ), ARRAY_A );
+			$total = $this->db->get_var( "SELECT COUNT(*) FROM {$table}" );
+		} else {
+			$rows  = $this->db->get_results( $this->db->prepare( "SELECT * FROM {$table} WHERE status = %s ORDER BY id DESC LIMIT %d OFFSET %d", $status, $per_page, $offset ), ARRAY_A );
+			$total = $this->db->get_var( $this->db->prepare( "SELECT COUNT(*) FROM {$table} WHERE status = %s", $status ) );
+		}
+		// phpcs:enable
+		return array(
+			'items' => array_map( static fn( array $row ): Subscription => Subscription::from_row( $row ), is_array( $rows ) ? $rows : array() ),
+			'total' => (int) $total,
+		);
 	}
 }

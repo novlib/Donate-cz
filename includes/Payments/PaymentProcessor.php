@@ -28,7 +28,10 @@ defined( 'ABSPATH' ) || exit;
  * Each donation is locked while an event is applied, so simultaneous
  * notifications (webhook + return + cron) cannot both act on stale data.
  *
- * TODO(donate-cz): subscription events (M4) and receipts (M7).
+ * Subscription events and donations of a subscription are passed to
+ * SubscriptionLifecycle inside the same idempotency and locking.
+ *
+ * TODO(donate-cz): receipts (M7).
  */
 final class PaymentProcessor {
 
@@ -59,6 +62,20 @@ final class PaymentProcessor {
 	private ?\Closure $locks;
 
 	/**
+	 * Subscription state machine.
+	 *
+	 * @var SubscriptionLifecycle
+	 */
+	private SubscriptionLifecycle $subscriptions;
+
+	/**
+	 * UTC datetime of the event being processed.
+	 *
+	 * @var string
+	 */
+	private string $now = '';
+
+	/**
 	 * Constructor.
 	 *
 	 * @param DonationStore                 $store  Storage.
@@ -72,7 +89,56 @@ final class PaymentProcessor {
 		private \Closure $clock,
 		?\Closure $locks = null,
 	) {
-		$this->locks = $locks;
+		$this->locks         = $locks;
+		$this->subscriptions = new SubscriptionLifecycle(
+			$store,
+			function ( Donation $donation, DonationStatus $previous ): void {
+				$this->after_change( $donation, $previous );
+			}
+		);
+	}
+
+	/**
+	 * Subscription state machine (used by the renewal scheduler and cancellations).
+	 */
+	public function subscriptions(): SubscriptionLifecycle {
+		return $this->subscriptions;
+	}
+
+	/**
+	 * Marks a donation whose payment could not even be started as failed
+	 * (the gateway refused to create it). Runs the usual side effects.
+	 *
+	 * @param Donation $donation Pending donation.
+	 */
+	public function fail_unstarted( Donation $donation ): void {
+		if ( ! $donation->status->is_open() ) {
+			return;
+		}
+		$this->now            = gmdate( 'Y-m-d H:i:s', ( $this->clock )() );
+		$previous             = $donation->status;
+		$donation->status     = DonationStatus::Failed;
+		$donation->updated_at = $this->now;
+		$this->store->update_donation( $donation );
+		$this->after_change( $donation, $previous );
+	}
+
+	/**
+	 * Lock name of an event: the donation, else the subscription.
+	 *
+	 * @param NormalizedEvent $event Event.
+	 */
+	private static function lock_name( NormalizedEvent $event ): ?string {
+		if ( null !== $event->donation_public_id ) {
+			return 'donation_' . $event->donation_public_id;
+		}
+		if ( null !== $event->subscription_public_id ) {
+			return 'subscription_' . $event->subscription_public_id;
+		}
+		if ( null !== $event->gateway_subscription_id ) {
+			return 'subscription_' . md5( $event->gateway . '|' . $event->gateway_subscription_id );
+		}
+		return null === $event->gateway_payment_id ? null : 'payment_' . md5( $event->gateway . '|' . $event->gateway_payment_id );
 	}
 
 	/**
@@ -84,13 +150,15 @@ final class PaymentProcessor {
 	 * @throws \Throwable Any storage error, after forgetting the event.
 	 */
 	public function process( NormalizedEvent $event ): string {
-		$now = gmdate( 'Y-m-d H:i:s', ( $this->clock )() );
+		$now       = gmdate( 'Y-m-d H:i:s', ( $this->clock )() );
+		$this->now = $now;
 
 		if ( ! $this->store->record_event( $event->gateway, $event->event_id, $event->type, $event->payload_hash, $now ) ) {
 			return self::DUPLICATE;
 		}
 
-		$lock = null === $this->locks || null === $event->donation_public_id ? null : ( $this->locks )( 'donation_' . $event->donation_public_id );
+		$name = self::lock_name( $event );
+		$lock = null === $this->locks || null === $name ? null : ( $this->locks )( $name );
 		if ( null !== $lock && ! $lock->acquire() ) {
 			// Another request works on this donation: let the gateway retry later.
 			$this->store->forget_event( $event->gateway, $event->event_id );
@@ -121,12 +189,21 @@ final class PaymentProcessor {
 	 * @return array{0: string, 1: string} Result and reason.
 	 */
 	private function apply( NormalizedEvent $event, string $now ): array {
+		if ( in_array( $event->type, array( NormalizedEvent::SUBSCRIPTION_ACTIVATED, NormalizedEvent::SUBSCRIPTION_RENEWED, NormalizedEvent::SUBSCRIPTION_PAYMENT_FAILED, NormalizedEvent::SUBSCRIPTION_CANCELLED ), true ) ) {
+			[ $result, $reason, $this->donation_id ] = $this->subscriptions->apply_event( $event, $now );
+			return array( $result, $reason );
+		}
+
 		$target = self::TARGETS[ $event->type ] ?? null;
 		if ( null === $target && NormalizedEvent::PAYMENT_REFUNDED !== $event->type ) {
 			return array( self::IGNORED, 'unsupported event type' );
 		}
 
 		$donation = null === $event->donation_public_id ? null : $this->store->find_donation( $event->donation_public_id );
+		if ( null === $event->donation_public_id && null !== $event->gateway_payment_id ) {
+			// Gateways that only know their own payment ID (e.g. refunds of subscription payments).
+			$donation = $this->store->find_donation_by_gateway_payment( $event->gateway, $event->gateway_payment_id );
+		}
 		if ( null === $donation ) {
 			return array( self::ERROR, 'unknown donation' );
 		}
@@ -242,6 +319,9 @@ final class PaymentProcessor {
 			 * @param Donation $donation Donation.
 			 */
 			do_action( 'dcz_donation_paid', $donation );
+		}
+		if ( null !== $donation->subscription_id ) {
+			$this->subscriptions->donation_changed( $donation, $previous, '' !== $this->now ? $this->now : gmdate( 'Y-m-d H:i:s', ( $this->clock )() ) );
 		}
 	}
 }

@@ -16,6 +16,7 @@ use DonateCZ\Campaigns\CampaignRepository;
 use DonateCZ\Campaigns\ProgressService;
 use DonateCZ\Domain\Donation;
 use DonateCZ\Domain\Mode;
+use DonateCZ\Domain\Subscription;
 use DonateCZ\Donations\DonationService;
 use DonateCZ\Emails\EmailSettings;
 use DonateCZ\Emails\Mailer;
@@ -27,14 +28,24 @@ use DonateCZ\Frontend\Preview;
 use DonateCZ\Frontend\ProgressRenderer;
 use DonateCZ\Frontend\Shortcodes;
 use DonateCZ\Http\HttpClient;
+use DonateCZ\Http\TokenCache;
+use DonateCZ\Http\TransientTokenCache;
 use DonateCZ\Http\WpHttpClient;
 use DonateCZ\Payments\GatewayRegistry;
+use DonateCZ\Payments\Gateways\GoPayGateway;
 use DonateCZ\Payments\Gateways\MockGateway;
+use DonateCZ\Payments\Gateways\PayPalGateway;
 use DonateCZ\Payments\Gateways\StripeGateway;
 use DonateCZ\Payments\MethodRouting;
 use DonateCZ\Payments\PaymentContext;
 use DonateCZ\Payments\PaymentProcessor;
 use DonateCZ\Payments\RefundService;
+use DonateCZ\Payments\RenewalScheduler;
+use DonateCZ\Payments\SubscriptionService;
+use DonateCZ\Portal\DonorPortal;
+use DonateCZ\Portal\PortalAuth;
+use DonateCZ\Portal\TokenStore;
+use DonateCZ\Portal\WpdbTokenStore;
 use DonateCZ\Repositories\DonationList;
 use DonateCZ\Repositories\DonationStore;
 use DonateCZ\Repositories\WpdbDonationStore;
@@ -155,6 +166,18 @@ final class Plugin {
 			}
 		);
 		$c->set( HttpClient::class, static fn(): HttpClient => new WpHttpClient() );
+		$c->set( TokenCache::class, static fn(): TokenCache => new TransientTokenCache() );
+		$c->set( TokenStore::class, static fn(): TokenStore => new WpdbTokenStore( $wpdb ) );
+		$c->set(
+			PortalAuth::class,
+			static fn( Container $c ): PortalAuth => new PortalAuth(
+				$c->get( TokenStore::class ),
+				$c->get( DonationStore::class ),
+				$c->get( RateLimiter::class ),
+				PortalAuth::wordpress_key(),
+				static fn(): int => time()
+			)
+		);
 		$c->set(
 			PaymentProcessor::class,
 			static fn( Container $c ): PaymentProcessor => new PaymentProcessor(
@@ -162,6 +185,29 @@ final class Plugin {
 				$c->get( Logger::class ),
 				static fn(): int => time(),
 				static fn( string $name ): Lock => new DbLock( $wpdb, $name, 5 )
+			)
+		);
+		$c->set(
+			SubscriptionService::class,
+			static fn( Container $c ): SubscriptionService => new SubscriptionService(
+				$c->get( GatewayRegistry::class ),
+				$c->get( PaymentProcessor::class ),
+				$c->get( DonationStore::class ),
+				$c->get( AuditLog::class ),
+				$c->get( Logger::class ),
+				static fn( string $name ): Lock => new DbLock( $wpdb, $name, 5 ),
+				static fn(): int => time()
+			)
+		);
+		$c->set(
+			RenewalScheduler::class,
+			static fn( Container $c ): RenewalScheduler => new RenewalScheduler(
+				$c->get( DonationStore::class ),
+				$c->get( GatewayRegistry::class ),
+				$c->get( PaymentProcessor::class ),
+				$c->get( Logger::class ),
+				static fn( string $name ): Lock => new DbLock( $wpdb, $name, 0 ),
+				static fn(): int => time()
 			)
 		);
 		$c->set( RefundService::class, static fn( Container $c ): RefundService => new RefundService( $c->get( GatewayRegistry::class ), $c->get( PaymentProcessor::class ), $c->get( AuditLog::class ) ) );
@@ -182,7 +228,8 @@ final class Plugin {
 						return false === $time ? '' : (string) wp_date( (string) get_option( 'date_format' ), $time );
 					},
 					static fn( int $id ): string => DonationsPage::detail_url( $id ),
-					$site
+					$site,
+					static fn( Subscription $subscription ): string => add_query_arg( $c->get( PortalAuth::class )->manage_args( $subscription ), self::portal_url( $c ) )
 				);
 			}
 		);
@@ -205,6 +252,17 @@ final class Plugin {
 		);
 
 		return $c;
+	}
+
+	/**
+	 * URL of the donor portal page (home page when none is set).
+	 *
+	 * @param Container $c Services.
+	 */
+	public static function portal_url( Container $c ): string {
+		$page = (int) $c->get( Settings::class )->get( 'portal_page' );
+		$url  = $page > 0 ? get_permalink( $page ) : false;
+		return is_string( $url ) && '' !== $url ? $url : home_url( '/' );
 	}
 
 	/**
@@ -243,6 +301,26 @@ final class Plugin {
 		$registry->register(
 			new StripeGateway(
 				$c->get( HttpClient::class ),
+				$settings->mode(),
+				static fn( string $name ): string => $settings->get_secret( $name ),
+				static fn(): int => time()
+			)
+		);
+
+		$registry->register(
+			new PayPalGateway(
+				$c->get( HttpClient::class ),
+				$c->get( TokenCache::class ),
+				$c->get( OptionStore::class ),
+				$settings->mode(),
+				static fn( string $name ): string => $settings->get_secret( $name ),
+				(string) $settings->get( 'organization_name' )
+			)
+		);
+		$registry->register(
+			new GoPayGateway(
+				$c->get( HttpClient::class ),
+				$c->get( TokenCache::class ),
 				$settings->mode(),
 				static fn( string $name ): string => $settings->get_secret( $name ),
 				static fn(): int => time()
@@ -390,6 +468,22 @@ final class Plugin {
 		) )->register();
 
 		$c->get( Notifications::class )->register();
+		$c->get( SubscriptionService::class )->register();
+
+		( new DonorPortal(
+			$c->get( PortalAuth::class ),
+			$c->get( DonationStore::class ),
+			$c->get( SubscriptionService::class ),
+			$c->get( Notifications::class ),
+			$c->get( CampaignRepository::class ),
+			static fn(): string => $c->get( ClientIp::class )->hash( ClientIp::detect( $_SERVER, (string) $c->get( Settings::class )->get( 'trusted_ip_header' ) ) ),
+			static fn(): string => self::portal_url( $c ),
+			static function ( string $utc ): string {
+				$time = strtotime( $utc . ' UTC' );
+				return false === $time ? '' : (string) wp_date( (string) get_option( 'date_format' ), $time );
+			},
+			$assets
+		) )->register();
 
 		$mock = $c->get( GatewayRegistry::class )->get( MockGateway::ID );
 		if ( $mock instanceof MockGateway ) {

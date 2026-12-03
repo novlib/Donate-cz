@@ -113,3 +113,44 @@ Seznam věcí, které vyžadují rozhodnutí zadavatele nebo ověření mimo vý
 ### Odchylky od zadání
 
 55. **Refundace se zapisuje dvakrát.** Refundace z administrace se hned zapíše jako událost `refund:{id}`. Následná notifikace `charge.refunded` od Stripe nese stejnou kumulativní částku, a proto se ignoruje. Vrácení v administraci Stripe (mimo plugin) se zpracuje z notifikace. Částka vrácení nikdy nepřesáhne zaplacenou částku. Dárce dostane e-mail o vrácení při každé částečné refundaci.
+
+## M4: Měsíční dary, PayPal, GoPay a dárcovský portál
+
+### Ověřeno v dokumentaci (3. 12. 2026)
+
+56. **Stripe Billing.** Ověřeno: Checkout v režimu `subscription` s `price_data.recurring.interval=month` (bez předem založených produktů), `subscription_data.metadata`, událost `invoice.paid` jako signál k zaplacení, pole `amount_paid`, `billing_reason` a `parent.subscription_details` (API 2025-03-31.basil a novější; pro starší verze plugin čte i dřívější pole `subscription` a `subscription_details`), zrušení `DELETE /v1/subscriptions/{id}` a dohledání platby faktury přes `GET /v1/invoice_payments`. **OVĚŘIT:** souvisí s bodem 45 (verze API účtu). Událost `customer.subscription.updated` plugin nepoužívá: stav řídí faktury a `customer.subscription.deleted`.
+57. **GoPay.** Ověřeno: OAuth2 (`/oauth2/token`, Basic, `scope=payment-all`, platnost 30 min), `POST /payments/payment` (částka v haléřích, `order_number` max. 128 znaků, `target.goid`, `callback`), notifikace HTTP GET jen s `id`, `GET /payments/payment/{id}`, stavy plateb, `recurrence` s `ON_DEMAND`, `create-recurrence`, `void-recurrence` a refundace (form-urlencoded `amount`). **OVĚŘIT:** nejzazší povolené `recurrence_date_to` (plugin posílá +10 let; `TODO(donate-cz)` v `GoPayGateway`).
+58. **PayPal – co ověřit v sandboxu.** Ověřeno: OAuth2, tělo `POST /v2/checkout/orders` včetně `experience_context`, odkaz `payer-action`/`approve`, `PayPal-Request-Id`, produkty, plány s `fixed_price`, předplatné s `custom_id`, zrušení (`/cancel`, odpověď 204), `verify-webhook-signature` (tělo musí zůstat nezměněné) a názvy událostí. **V dokumentaci jsem nenašel, OVĚŘIT první sandbox platbou** (všude `TODO(donate-cz)`):
+    - pole odpovědi capture (`purchase_units[].payments.captures[]` s `status` a `amount`);
+    - obsah `PAYMENT.SALE.COMPLETED` (`id`, `billing_agreement_id`, `custom`, `amount.total`, `amount.currency`);
+    - `custom_id` a `seller_payable_breakdown.total_refunded_amount` v `PAYMENT.CAPTURE.REFUNDED`;
+    - zda PayPal u CZK přijímá dvě desetinná místa (CZK není v seznamu měn bez desetin);
+    - ostrá adresa API `https://api-m.paypal.com` (v dokumentaci jen v ukázkách);
+    - `application_context` u předplatného je označené jako zastaralé, ale dokumentace neuvádí náhradu.
+
+### Rozhodnout
+
+59. **ROZHODNOUT – GoPay „na vyžádání“ místo automatického opakování.** Zadání (kap. 7.4) preferuje automatické opakování, kdy si GoPay strhává sám. Dokumentace ale nepopisuje, jak GoPay oznamuje následné automatické platby (notifikace nese jen `id` a `parent_id`, chybí vazba na konkrétní měsíc a dar). Plugin proto používá `ON_DEMAND`: každou měsíční platbu vytvoří sám jako nový dar (vlastní `order_number`) a stav ověří dotazem. Nevýhody: potřebuje funkční WP-Cron, funguje jen s kartou a GoPay musí opakování v ostrém provozu povolit. Pokud preferujete automatický režim, je potřeba od GoPay zjistit formát notifikací následných plateb.
+60. **ROZHODNOUT – pravidla upomínání.** Brány, které strhávají samy (Stripe, PayPal), si opakování řídí podle svého nastavení (Stripe Smart Retries; PayPal plán s `payment_failure_threshold=3`, pak předplatné pozastaví a plugin ho zruší i v PayPalu). U GoPay plugin opakuje platbu po 3 dnech, nejvýše třikrát, a pak měsíční dar zruší a ukončí opakování v GoPay. Dárce i správce dostanou e-mail jen při první neúspěšné platbě v řadě. Prosím potvrdit.
+61. **Platba po zrušení.** Když brána strhne platbu těsně předtím, než zpracuje zrušení (souběh), plugin ji zapíše jako zaplacený dar, protože peníze skutečně přišly. Měsíční dar ale zůstane zrušený. Případnou refundaci provede správce ručně.
+62. **Plán PayPal pro každou částku.** Zadání zmiňuje plán „podle částky a kampaně“. Plugin vytváří jeden plán pro každou částku a měnu (zvlášť pro testovací a ostrý režim i pro každé Client ID) a ukládá je do volby `dcz_paypal_catalog`. Kampaň určuje `custom_id` předplatného, plán ji znát nemusí. Přepsání ceny při vytvoření předplatného (`plan.billing_cycles[].pricing_scheme`) plugin nepoužívá: podle dokumentace mění cenu i budoucích plateb a jeho chování u nového předplatného není jednoznačně popsané.
+63. **Odkaz pro správu v e-mailech.** Odkaz `{manage_link}` je podepsaný (HMAC), platí 30 dní a otevře portál přihlášený jako daný dárce. Kdo e-mail přepošle, předá i přístup k portálu (vidí dary a může měsíční dar zrušit). Všechny dříve odeslané odkazy jde zneplatnit změnou `manage_token_hash` předplatného, tlačítko pro to v administraci zatím není. Kratší platnost je možná. Prosím potvrdit 30 dní.
+64. **E-maily měsíčních darů.** Za každou měsíční platbu dostane dárce e-mail „Děkujeme za váš měsíční dar“ místo běžného potvrzení o přijetí daru. Správce dostává e-mail jen o novém, neúspěšném a zrušeném měsíčním daru, ne o každé platbě. Každý e-mail lze vypnout kromě přihlašovacího odkazu do portálu.
+
+### Odloženo do dalších milníků
+
+65. **Změna platební karty.** Zadání (kap. 8.4) chce v upomínce odkaz na aktualizaci platební metody. Zákaznický portál Stripe ani změna karty u PayPalu a GoPay zatím napojené nejsou. E-mail o neúspěšné platbě proto nabízí zrušení a založení nového měsíčního daru. Stripe Customer Portal (`POST /v1/billing_portal/sessions`) lze doplnit později.
+66. **Portál: profil, potvrzení, GDPR.** Úprava osobních údajů, stažení potvrzení o daru (M7) a exportéry a mazání osobních údajů pro nástroje GDPR ve WordPressu (kap. 9 a 14.4) v portálu zatím nejsou. Mazání tokenů dárce je připravené (`TokenStore::delete_for_donor`). Volitelné propojení s účtem WordPressu také zatím chybí.
+67. **Počet plateb a datum ukončení.** Datový model zná počet plateb (`installments_total`, po dosažení se měsíční dar dokončí a zruší i v bráně) i datum ukončení (`end_at`). Formulář je zatím nenabízí a datum ukončení se zatím nevyhodnocuje.
+68. **Refundace plateb měsíčních darů PayPal a události `PAYMENT.SALE.REFUNDED` a `.REVERSED`.** Refundaci plateb předplatného PayPal plugin neprovádí (zobrazí hlášku, ať správce vrací v účtu PayPal), protože API pro refundaci „sale“ je ve v1 a v aktuální dokumentaci jsem ho nedohledal. Plugin také zatím nezpracovává události o refundaci a reverzaci těchto plateb.
+69. **Režim připomínky (kap. 8.3) a „čekající platby“ cron (kap. 7.9).** Přijdou s bankovním převodem a QR (M5) a s branami bez vlastního opakování. U měsíčních plateb GoPay se nevyřízená platba už teď ověřuje dotazem na stav, když je měsíční dar znovu splatný (nejpozději za 24 h).
+
+### Neověřeno lokálně
+
+70. **OVĚŘIT – end-to-end měsíčních darů.** Celý tok (založení, obnovení simulovaným webhookem, neúspěšná platba, zrušení z portálu i z administrace) pokrývají unit testy s nahraným HTTP klientem pro Stripe, PayPal i GoPay. Proti sandboxům se zatím nezkoušelo. Ověřit:
+    - Stripe: Test Clock pro posun času a karta `4000 0000 0000 0341`, jejíž platba selže až po založení předplatného;
+    - PayPal: sandbox s Subscriptions;
+    - GoPay: sandbox s povoleným opakováním;
+    - WP-Cron na skutečném webu.
+71. **OVĚŘIT – přerušené stržení.** Když proces spadne mezi uložením měsíční platby a odpovědí GoPay, dar zůstane otevřený bez ID platby. Plugin pak další platbu nespustí a jednou denně zapíše chybu do logu. Správce musí stav ověřit v GoPay a dar ručně uzavřít; nástroj pro to v administraci zatím chybí. Doplnit spolu s „čekajícími platbami“.
+72. **OVĚŘIT – portál za cache a CDN.** Stránka portálu posílá hlavičky `no-cache` a `Referrer-Policy: no-referrer` a nastavuje `DONOTCACHEPAGE`. Ověřit s WP Rocket, LiteSpeed Cache a Cloudflare (APO), že se stránka s přihlášeným dárcem neuloží do cache a že se cookie `dcz_portal` nastaví.

@@ -12,6 +12,7 @@ namespace DonateCZ\Payments\Gateways;
 use DonateCZ\Core\Uuid;
 use DonateCZ\Domain\Donation;
 use DonateCZ\Domain\Mode;
+use DonateCZ\Domain\RenewalMode;
 use DonateCZ\Domain\Subscription;
 use DonateCZ\Http\HttpClient;
 use DonateCZ\Http\HttpError;
@@ -60,9 +61,12 @@ final class StripeGateway implements GatewayInterface {
 	 */
 	public const SESSION_LIFETIME = 3600;
 
-	private const SESSION_ID   = '/^cs_(test|live)_[A-Za-z0-9]{1,200}$/D';
-	private const INTENT_ID    = '/^pi_[A-Za-z0-9]{1,200}$/D';
-	private const METADATA_KEY = 'dcz_donation';
+	private const SESSION_ID       = '/^cs_(test|live)_[A-Za-z0-9]{1,200}$/D';
+	private const INTENT_ID        = '/^pi_[A-Za-z0-9]{1,200}$/D';
+	private const METADATA_KEY     = 'dcz_donation';
+	private const SUBSCRIPTION_KEY = 'dcz_subscription';
+	private const SUBSCRIPTION_ID  = '/^sub_[A-Za-z0-9]{1,200}$/D';
+	private const INVOICE_ID       = '/^in_[A-Za-z0-9]{1,200}$/D';
 
 	/**
 	 * Constructor.
@@ -100,7 +104,7 @@ final class StripeGateway implements GatewayInterface {
 	 * @return list<string>
 	 */
 	public function features(): array {
-		return array( self::FEATURE_ONE_TIME, self::FEATURE_REFUND, self::FEATURE_TEST_MODE );
+		return array( self::FEATURE_ONE_TIME, self::FEATURE_RECURRING, self::FEATURE_REFUND, self::FEATURE_TEST_MODE );
 	}
 
 	/**
@@ -165,7 +169,7 @@ final class StripeGateway implements GatewayInterface {
 				'key'         => $names['webhook'],
 				'type'        => 'secret',
 				'label'       => $is_live ? __( 'Live webhook signing secret', 'donate-cz' ) : __( 'Test webhook signing secret', 'donate-cz' ),
-				'description' => __( 'Starts with whsec_. Create the webhook endpoint in the Stripe dashboard with the URL below and the events checkout.session.completed, checkout.session.async_payment_succeeded, checkout.session.async_payment_failed, checkout.session.expired and charge.refunded.', 'donate-cz' ),
+				'description' => __( 'Starts with whsec_. Create the webhook endpoint in the Stripe dashboard with the URL below and the events checkout.session.completed, checkout.session.async_payment_succeeded, checkout.session.async_payment_failed, checkout.session.expired, invoice.paid, invoice.payment_failed, customer.subscription.deleted and charge.refunded.', 'donate-cz' ),
 			);
 		}
 		return $fields;
@@ -214,8 +218,18 @@ final class StripeGateway implements GatewayInterface {
 			$params['customer_email'] = $context->email;
 		}
 
+		return $this->checkout( $params, 'dcz-checkout-' . $donation->public_id );
+	}
+
+	/**
+	 * Creates a Checkout Session and checks the answer.
+	 *
+	 * @param array<string, mixed> $params          Session parameters.
+	 * @param string               $idempotency_key Idempotency key.
+	 */
+	private function checkout( array $params, string $idempotency_key ): PaymentResult {
 		try {
-			$response = $this->api( 'POST', 'checkout/sessions', $params, 'dcz-checkout-' . $donation->public_id );
+			$response = $this->api( 'POST', 'checkout/sessions', $params, $idempotency_key );
 		} catch ( HttpError $e ) {
 			return PaymentResult::error( 'http_error', $e->getMessage() );
 		}
@@ -327,16 +341,27 @@ final class StripeGateway implements GatewayInterface {
 		if ( 'charge.refunded' === $type ) {
 			$intent    = is_string( $data_object['payment_intent'] ?? null ) ? $data_object['payment_intent'] : '';
 			$public_id = '' === $intent ? '' : $this->donation_of_intent( $intent );
+			// Payments of subscriptions: the donation is identified by its invoice.
+			$invoice = '' === $public_id && '' !== $intent ? $this->invoice_of_intent( $intent ) : '';
 			return new NormalizedEvent(
 				gateway: self::ID,
 				event_id: $event_id,
-				type: '' === $public_id ? NormalizedEvent::UNKNOWN : NormalizedEvent::PAYMENT_REFUNDED,
+				type: '' === $public_id && '' === $invoice ? NormalizedEvent::UNKNOWN : NormalizedEvent::PAYMENT_REFUNDED,
 				donation_public_id: '' === $public_id ? null : $public_id,
+				gateway_payment_id: '' === $invoice ? null : $invoice,
 				currency: is_string( $data_object['currency'] ?? null ) ? strtoupper( $data_object['currency'] ) : null,
 				mode: $mode,
 				refunded_amount: is_int( $data_object['amount_refunded'] ?? null ) ? $data_object['amount_refunded'] : null,
 				payload_hash: $payload_hash,
 			);
+		}
+
+		if ( str_starts_with( $type, 'invoice.' ) || 'customer.subscription.deleted' === $type ) {
+			return $this->billing_event( $event_id, $type, $mode, $data_object, $payload_hash );
+		}
+		if ( 'subscription' === ( $data_object['mode'] ?? null ) && in_array( $type, array( 'checkout.session.completed', 'checkout.session.async_payment_succeeded' ), true ) ) {
+			// Payments of a subscription come only from invoice.paid (also the first one).
+			return $this->subscription_session_event( $event_id, $mode, $data_object, $payload_hash );
 		}
 
 		$normalized = match ( $type ) {
@@ -405,7 +430,11 @@ final class StripeGateway implements GatewayInterface {
 	 */
 	public function fetch_status( Donation $donation ): NormalizedEvent {
 		$session = $this->session( $donation );
-		$state   = match ( true ) {
+		if ( 'subscription' === ( $session['mode'] ?? null ) && 'paid' === ( $session['payment_status'] ?? null ) ) {
+			$mode = true === ( $session['livemode'] ?? null ) ? Mode::Live : Mode::Test;
+			return $this->subscription_session_event( 'status:' . (string) $donation->gateway_payment_id . ':subscription', $mode, $session, '' );
+		}
+		$state = match ( true ) {
 			'paid' === ( $session['payment_status'] ?? null ) => NormalizedEvent::PAYMENT_PAID,
 			'expired' === ( $session['status'] ?? null ) => NormalizedEvent::PAYMENT_EXPIRED,
 			default => NormalizedEvent::PAYMENT_PENDING,
@@ -450,7 +479,7 @@ final class StripeGateway implements GatewayInterface {
 		}
 
 		try {
-			$intent = $this->session( $donation )['payment_intent'] ?? null;
+			$intent = 1 === preg_match( self::INVOICE_ID, (string) $donation->gateway_payment_id ) ? $this->intent_of_invoice( (string) $donation->gateway_payment_id ) : ( $this->session( $donation )['payment_intent'] ?? null );
 			if ( ! is_string( $intent ) || 1 !== preg_match( self::INTENT_ID, $intent ) ) {
 				return RefundResult::failed( __( 'Stripe has no payment for this donation.', 'donate-cz' ) );
 			}
@@ -479,23 +508,222 @@ final class StripeGateway implements GatewayInterface {
 	}
 
 	/**
-	 * Monthly donations follow in M4.
-	 *
-	 * @param Subscription   $subscription Subscription.
-	 * @param PaymentContext $context      Context.
+	 * Stripe Billing collects the monthly payments.
 	 */
-	public function create_subscription( Subscription $subscription, PaymentContext $context ): PaymentResult {
-		return PaymentResult::error( 'not_supported', 'Stripe subscriptions are not implemented yet.' );
+	public function renewal_mode(): RenewalMode {
+		return RenewalMode::GatewayNative;
 	}
 
 	/**
-	 * Monthly donations follow in M4.
+	 * Creates a Checkout Session in subscription mode with an inline monthly
+	 * price (no Price objects to manage), spec 7.1.
+	 *
+	 * @param Subscription   $subscription Subscription (amount = monthly charge).
+	 * @param Donation       $initial      First payment.
+	 * @param PaymentContext $context      URLs and donor data.
+	 */
+	public function create_subscription( Subscription $subscription, Donation $initial, PaymentContext $context ): PaymentResult {
+		if ( ! $this->is_configured() || $subscription->mode !== $this->mode ) {
+			return PaymentResult::error( 'not_configured', 'Stripe is not configured for this mode.' );
+		}
+		if ( $subscription->amount->amount < self::MIN_AMOUNT ) {
+			return PaymentResult::error( 'amount_too_low', 'Below the Stripe minimum.' );
+		}
+		$metadata = array(
+			self::SUBSCRIPTION_KEY => $subscription->public_id,
+			'dcz_campaign'         => (string) $subscription->campaign_id,
+		);
+		$params   = array(
+			'mode'                => 'subscription',
+			'line_items'          => array(
+				array(
+					'quantity'   => 1,
+					'price_data' => array(
+						'currency'     => strtolower( $subscription->amount->currency ),
+						'unit_amount'  => $subscription->amount->amount,
+						'recurring'    => array( 'interval' => 'month' ),
+						'product_data' => array( 'name' => '' !== $context->description ? $context->description : 'Monthly donation' ),
+					),
+				),
+			),
+			'success_url'         => $context->return_url,
+			'cancel_url'          => $context->cancel_url,
+			'client_reference_id' => $initial->public_id,
+			'locale'              => 'cs' === $context->language() ? 'cs' : 'auto',
+			'expires_at'          => ( $this->clock )() + self::SESSION_LIFETIME,
+			'metadata'            => $metadata + array( self::METADATA_KEY => $initial->public_id ),
+			'subscription_data'   => array( 'metadata' => $metadata ),
+		);
+		if ( false !== filter_var( $context->email, FILTER_VALIDATE_EMAIL ) ) {
+			$params['customer_email'] = $context->email;
+		}
+		return $this->checkout( $params, 'dcz-subscription-' . $subscription->public_id );
+	}
+
+	/**
+	 * Stripe collects renewals itself.
+	 *
+	 * @param Subscription $subscription Subscription.
+	 * @param Donation     $renewal      Renewal.
+	 */
+	public function charge_renewal( Subscription $subscription, Donation $renewal ): PaymentResult {
+		return PaymentResult::error( 'not_supported', 'Stripe collects renewals itself.' );
+	}
+
+	/**
+	 * Cancels the subscription immediately (DELETE /v1/subscriptions/{id}).
 	 *
 	 * @param Subscription $subscription Subscription.
 	 */
 	public function cancel_subscription( Subscription $subscription ): bool {
-		return false;
+		$id = (string) $subscription->gateway_subscription_id;
+		if ( ! $this->is_configured() || $subscription->mode !== $this->mode || 1 !== preg_match( self::SUBSCRIPTION_ID, $id ) ) {
+			return false;
+		}
+		try {
+			$response = $this->api( 'DELETE', 'subscriptions/' . $id );
+		} catch ( HttpError $e ) {
+			unset( $e );
+			return false;
+		}
+		$status = $response->json()['status'] ?? '';
+		// Already cancelled at Stripe counts as done.
+		return ( $response->ok() && 'canceled' === $status ) || ( 404 === $response->status );
 	}
+
+	/**
+	 * Event of a completed Checkout Session in subscription mode: links the
+	 * Stripe subscription; the payment itself arrives as invoice.paid.
+	 *
+	 * @param string               $event_id     Event ID.
+	 * @param Mode                 $mode         Mode.
+	 * @param array<string, mixed> $session      Session object.
+	 * @param string               $payload_hash Hash of the raw body.
+	 */
+	private function subscription_session_event( string $event_id, Mode $mode, array $session, string $payload_hash ): NormalizedEvent {
+		$public = $session['metadata'][ self::SUBSCRIPTION_KEY ] ?? '';
+		$sub_id = is_string( $session['subscription'] ?? null ) ? $session['subscription'] : '';
+		$ours   = is_string( $public ) && Uuid::is_valid( $public ) && 1 === preg_match( self::SUBSCRIPTION_ID, $sub_id );
+		return new NormalizedEvent(
+			gateway: self::ID,
+			event_id: $event_id,
+			type: $ours ? NormalizedEvent::SUBSCRIPTION_ACTIVATED : NormalizedEvent::UNKNOWN,
+			gateway_subscription_id: $ours ? $sub_id : null,
+			mode: $mode,
+			payload_hash: $payload_hash,
+			subscription_public_id: $ours ? $public : null,
+		);
+	}
+
+	/**
+	 * Events of Stripe Billing: invoices and the end of a subscription.
+	 *
+	 * The subscription and its metadata are read from
+	 * invoice.parent.subscription_details (API 2025-03-31.basil and later)
+	 * with a fallback to the older top-level fields.
+	 *
+	 * @param string               $event_id     Event ID.
+	 * @param string               $type         Stripe event type.
+	 * @param Mode                 $mode         Mode.
+	 * @param array<string, mixed> $data_object  Invoice or subscription object.
+	 * @param string               $payload_hash Hash of the raw body.
+	 */
+	private function billing_event( string $event_id, string $type, Mode $mode, array $data_object, string $payload_hash ): NormalizedEvent {
+		if ( 'customer.subscription.deleted' === $type ) {
+			$sub_id   = is_string( $data_object['id'] ?? null ) ? $data_object['id'] : '';
+			$metadata = is_array( $data_object['metadata'] ?? null ) ? $data_object['metadata'] : array();
+		} else {
+			$details  = is_array( $data_object['parent']['subscription_details'] ?? null ) ? $data_object['parent']['subscription_details'] : ( is_array( $data_object['subscription_details'] ?? null ) ? $data_object['subscription_details'] : array() );
+			$sub_id   = $details['subscription'] ?? $data_object['subscription'] ?? '';
+			$sub_id   = is_string( $sub_id ) ? $sub_id : ( is_string( $sub_id['id'] ?? null ) ? $sub_id['id'] : '' );
+			$metadata = is_array( $details['metadata'] ?? null ) ? $details['metadata'] : array();
+		}
+		$public = $metadata[ self::SUBSCRIPTION_KEY ] ?? '';
+		$public = is_string( $public ) && Uuid::is_valid( $public ) ? $public : null;
+		$sub_id = 1 === preg_match( self::SUBSCRIPTION_ID, $sub_id ) ? $sub_id : null;
+
+		$normalized = match ( $type ) {
+			'invoice.paid'                  => NormalizedEvent::SUBSCRIPTION_RENEWED,
+			// The first payment failing inside Checkout is not a dunning case.
+			'invoice.payment_failed'        => 'subscription_create' === ( $data_object['billing_reason'] ?? '' ) ? NormalizedEvent::UNKNOWN : NormalizedEvent::SUBSCRIPTION_PAYMENT_FAILED,
+			'customer.subscription.deleted' => NormalizedEvent::SUBSCRIPTION_CANCELLED,
+			default                         => NormalizedEvent::UNKNOWN,
+		};
+		if ( null === $public && null === $sub_id ) {
+			$normalized = NormalizedEvent::UNKNOWN;
+		}
+		if ( NormalizedEvent::SUBSCRIPTION_RENEWED === $normalized && 0 === ( $data_object['amount_paid'] ?? 0 ) ) {
+			$normalized = NormalizedEvent::UNKNOWN;
+		}
+		$invoice = is_string( $data_object['id'] ?? null ) && 1 === preg_match( self::INVOICE_ID, $data_object['id'] ) ? $data_object['id'] : null;
+		return new NormalizedEvent(
+			gateway: self::ID,
+			event_id: $event_id,
+			type: $normalized,
+			gateway_payment_id: str_starts_with( $type, 'invoice.' ) ? $invoice : null,
+			gateway_subscription_id: $sub_id,
+			amount: is_int( $data_object['amount_paid'] ?? null ) ? $data_object['amount_paid'] : null,
+			currency: is_string( $data_object['currency'] ?? null ) ? strtoupper( $data_object['currency'] ) : null,
+			mode: $mode,
+			payload_hash: $payload_hash,
+			failure_reason: 'customer.subscription.deleted' === $type ? 'gateway' : 'payment_failed',
+			subscription_public_id: $public,
+		);
+	}
+
+	/**
+	 * Paid invoice of a payment intent (GET /v1/invoice_payments).
+	 *
+	 * @param string $intent Payment intent ID.
+	 * @throws HttpError When Stripe cannot be reached.
+	 */
+	private function invoice_of_intent( string $intent ): string {
+		if ( 1 !== preg_match( self::INTENT_ID, $intent ) ) {
+			return '';
+		}
+		$response = $this->api(
+			'GET',
+			'invoice_payments',
+			array(
+				'payment' => array(
+					'type'           => 'payment_intent',
+					'payment_intent' => $intent,
+				),
+				'limit'   => 1,
+			)
+		);
+		if ( ! $response->ok() ) {
+			throw new HttpError( 'Stripe returned HTTP ' . $response->status . ' for invoice payments.' );
+		}
+		$invoice = $response->json()['data'][0]['invoice'] ?? '';
+		$invoice = is_array( $invoice ) ? ( $invoice['id'] ?? '' ) : $invoice;
+		return is_string( $invoice ) && 1 === preg_match( self::INVOICE_ID, $invoice ) ? $invoice : '';
+	}
+
+	/**
+	 * Payment intent of a paid invoice (GET /v1/invoice_payments).
+	 *
+	 * @param string $invoice Invoice ID.
+	 * @throws HttpError When Stripe cannot be reached.
+	 */
+	private function intent_of_invoice( string $invoice ): ?string {
+		$response = $this->api(
+			'GET',
+			'invoice_payments',
+			array(
+				'invoice' => $invoice,
+				'status'  => 'paid',
+				'limit'   => 1,
+			)
+		);
+		if ( ! $response->ok() ) {
+			throw new HttpError( 'Stripe returned HTTP ' . $response->status . ' for invoice payments.' );
+		}
+		$intent = $response->json()['data'][0]['payment']['payment_intent'] ?? null;
+		$intent = is_array( $intent ) ? ( $intent['id'] ?? null ) : $intent;
+		return is_string( $intent ) ? $intent : null;
+	}
+
 
 	/**
 	 * Calls the Stripe API.
@@ -513,6 +741,9 @@ final class StripeGateway implements GatewayInterface {
 			'Authorization' => 'Basic ' . base64_encode( $this->api_key() . ':' ), // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- HTTP Basic authentication.
 		);
 		$body    = '';
+		if ( 'POST' !== $method && array() !== $params ) {
+			$path .= '?' . http_build_query( $params, '', '&' );
+		}
 		if ( 'POST' === $method ) {
 			$headers['Content-Type'] = 'application/x-www-form-urlencoded';
 			$body                    = http_build_query( $params, '', '&' );

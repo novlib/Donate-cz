@@ -35,6 +35,7 @@ final class DatabaseMigrations {
 			1 => fn() => $this->create_tables(),
 			2 => fn() => $this->create_tables(), // Adds dcz_rate_limits (M2).
 			3 => fn() => $this->create_tables(), // Adds dcz_events.donation_id (M3).
+			4 => fn() => $this->create_tables(), // Adds dcz_tokens (M4).
 		);
 	}
 

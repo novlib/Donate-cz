@@ -11,6 +11,8 @@ namespace DonateCZ\Tests\Support;
 
 use DonateCZ\Domain\Donation;
 use DonateCZ\Domain\Mode;
+use DonateCZ\Domain\RenewalMode;
+use DonateCZ\Domain\Subscription;
 use DonateCZ\Repositories\DonationStore;
 
 /**
@@ -23,6 +25,9 @@ final class MemoryDonationStore implements DonationStore {
 
 	/** @var array<int, array<string, int|string|null>> Rows by ID. */
 	public array $donations = array();
+
+	/** @var array<int, array<string, int|string|null>> Subscription rows by ID. */
+	public array $subscriptions = array();
 
 	/** @var array<string, array{type: string, status: string, error: string, donation_id: int|null, received_at: string}> */
 	public array $events = array();
@@ -141,5 +146,115 @@ final class MemoryDonationStore implements DonationStore {
 			throw new \LogicException( 'Expected exactly one donation, got ' . count( $this->donations ) . '.' );
 		}
 		return Donation::from_row( (array) reset( $this->donations ) );
+	}
+
+	public function find_donation_by_gateway_payment( string $gateway, string $payment_id ): ?Donation {
+		foreach ( $this->donations as $row ) {
+			if ( '' !== $payment_id && $row['gateway'] === $gateway && $row['gateway_payment_id'] === $payment_id ) {
+				return Donation::from_row( $row );
+			}
+		}
+		return null;
+	}
+
+	public function donor_donations( int $donor_id, int $limit ): array {
+		$out = array();
+		foreach ( array_reverse( $this->donations, true ) as $row ) {
+			if ( (int) $row['donor_id'] === $donor_id ) {
+				$out[] = Donation::from_row( $row );
+			}
+		}
+		return array_slice( $out, 0, $limit );
+	}
+
+	public function find_donor_by_email( string $email ): ?int {
+		foreach ( $this->donors as $id => $row ) {
+			if ( '' !== $email && ( $row['email'] ?? '' ) === $email && 'active' === ( $row['status'] ?? 'active' ) ) {
+				return $id;
+			}
+		}
+		return null;
+	}
+
+	public function insert_subscription( Subscription $subscription ): int {
+		$id                         = count( $this->subscriptions ) + 1;
+		$this->subscriptions[ $id ] = array( 'id' => $id ) + $subscription->to_row();
+		return $id;
+	}
+
+	public function update_subscription( Subscription $subscription ): void {
+		$this->subscriptions[ $subscription->id ] = array( 'id' => $subscription->id ) + $subscription->to_row();
+	}
+
+	public function find_subscription( string $public_id ): ?Subscription {
+		foreach ( $this->subscriptions as $row ) {
+			if ( $row['public_id'] === $public_id ) {
+				return Subscription::from_row( $row );
+			}
+		}
+		return null;
+	}
+
+	public function find_subscription_by_id( int $id ): ?Subscription {
+		return isset( $this->subscriptions[ $id ] ) ? Subscription::from_row( $this->subscriptions[ $id ] ) : null;
+	}
+
+	public function find_subscription_by_gateway_id( string $gateway, string $subscription_id ): ?Subscription {
+		foreach ( $this->subscriptions as $row ) {
+			if ( '' !== $subscription_id && $row['gateway'] === $gateway && $row['gateway_subscription_id'] === $subscription_id ) {
+				return Subscription::from_row( $row );
+			}
+		}
+		return null;
+	}
+
+	public function subscription_donations( int $subscription_id ): array {
+		$out = array();
+		foreach ( array_reverse( $this->donations, true ) as $row ) {
+			if ( (int) $row['subscription_id'] === $subscription_id ) {
+				$out[] = Donation::from_row( $row );
+			}
+		}
+		return $out;
+	}
+
+	public function due_subscriptions( RenewalMode $mode, string $now, int $limit ): array {
+		$out = array();
+		foreach ( $this->subscriptions as $row ) {
+			if ( $row['mode_of_renewal'] === $mode->value && in_array( $row['status'], array( 'active', 'past_due' ), true ) && null !== $row['next_payment_at'] && $row['next_payment_at'] <= $now ) {
+				$out[] = Subscription::from_row( $row );
+			}
+		}
+		return array_slice( $out, 0, $limit );
+	}
+
+	public function donor_subscriptions( int $donor_id ): array {
+		$out = array();
+		foreach ( array_reverse( $this->subscriptions, true ) as $row ) {
+			if ( (int) $row['donor_id'] === $donor_id ) {
+				$out[] = Subscription::from_row( $row );
+			}
+		}
+		return $out;
+	}
+
+	public function subscription_page( string $status, int $page, int $per_page ): array {
+		$rows = array_values( array_filter( array_reverse( $this->subscriptions ), static fn( array $row ): bool => '' === $status || $row['status'] === $status ) );
+		return array(
+			'items' => array_map( static fn( array $row ): Subscription => Subscription::from_row( $row ), array_slice( $rows, ( max( 1, $page ) - 1 ) * $per_page, $per_page ) ),
+			'total' => count( $rows ),
+		);
+	}
+
+	/**
+	 * The only subscription (helper for tests).
+	 *
+	 * @throws \LogicException When there is not exactly one subscription.
+	 */
+	public function only_subscription(): Subscription {
+		if ( 1 !== count( $this->subscriptions ) ) {
+			throw new \LogicException( 'Expected exactly one subscription, got ' . count( $this->subscriptions ) . '.' );
+		}
+		return Subscription::from_row( (array) reset( $this->subscriptions ) );
 	}
 }

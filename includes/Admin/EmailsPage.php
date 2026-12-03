@@ -105,7 +105,11 @@ final class EmailsPage {
 			$stored = $settings['templates'][ $id ];
 			$base   = $name . '[templates][' . $id . ']';
 			echo '<h2>' . esc_html( $definition['label'] ) . '</h2><table class="form-table" role="presentation"><tbody>';
-			echo '<tr><th scope="row">' . esc_html__( 'Enabled', 'donate-cz' ) . '</th><td><input type="hidden" name="' . esc_attr( $base . '[enabled]' ) . '" value="0"><label><input type="checkbox" name="' . esc_attr( $base . '[enabled]' ) . '" value="1"' . checked( $stored['enabled'], true, false ) . '> ' . esc_html__( 'Send this e-mail', 'donate-cz' ) . '</label></td></tr>';
+			if ( in_array( $id, EmailSettings::ALWAYS_SENT, true ) ) {
+				echo '<tr><th scope="row">' . esc_html__( 'Enabled', 'donate-cz' ) . '</th><td>' . esc_html__( 'Always sent: the donor asked for it.', 'donate-cz' ) . '</td></tr>';
+			} else {
+				echo '<tr><th scope="row">' . esc_html__( 'Enabled', 'donate-cz' ) . '</th><td><input type="hidden" name="' . esc_attr( $base . '[enabled]' ) . '" value="0"><label><input type="checkbox" name="' . esc_attr( $base . '[enabled]' ) . '" value="1"' . checked( $stored['enabled'], true, false ) . '> ' . esc_html__( 'Send this e-mail', 'donate-cz' ) . '</label></td></tr>';
+			}
 			$this->text_row( $base . '[subject]', 'dcz-' . $id . '-subject', __( 'Subject', 'donate-cz' ), $stored['subject'], __( 'Empty: the default text.', 'donate-cz' ), 'text', $definition['subject'] );
 			echo '<tr><th scope="row"><label for="dcz-' . esc_attr( $id ) . '-body">' . esc_html__( 'Text', 'donate-cz' ) . '</label></th><td>';
 			echo '<textarea class="large-text" rows="10" id="dcz-' . esc_attr( $id ) . '-body" name="' . esc_attr( $base . '[body]' ) . '" placeholder="' . esc_attr( $definition['body'] ) . '">' . esc_textarea( $stored['body'] ) . '</textarea>';

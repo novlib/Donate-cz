@@ -170,8 +170,15 @@ namespace {
 	function admin_url( string $path = '' ): string {
 		return 'https://example.org/wp-admin/' . ltrim( $path, '/' );
 	}
-	function add_query_arg( string $key, string $value, string $url ): string {
-		return $url . ( str_contains( $url, '?' ) ? '&' : '?' ) . $key . '=' . $value;
+	function add_query_arg( mixed ...$args ): string {
+		if ( is_array( $args[0] ) ) {
+			$url = (string) ( $args[1] ?? '' );
+			foreach ( $args[0] as $key => $value ) {
+				$url = add_query_arg( (string) $key, (string) $value, $url );
+			}
+			return $url;
+		}
+		return $args[2] . ( str_contains( $args[2], '?' ) ? '&' : '?' ) . $args[0] . '=' . $args[1];
 	}
 	function get_role( string $role ): ?DczFakeRole {
 		return DczWpState::$roles[ $role ] ?? null;
@@ -327,5 +334,16 @@ namespace {
 	}
 	function wp_enqueue_script( string $handle ): void {
 		DczWpState::$enqueued[] = 'script:' . $handle;
+	}
+	function wp_nonce_field( string $action = '-1', string $name = '_wpnonce' ): string {
+		$field = '<input type="hidden" name="' . $name . '" value="' . DczWpState::$valid_nonce . ':' . $action . '">';
+		echo $field; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Test shim.
+		return $field;
+	}
+	function wp_date( string $format, ?int $timestamp = null ): string {
+		return gmdate( $format, $timestamp ?? time() );
+	}
+	function paginate_links( array $args = array() ): string {
+		return '';
 	}
 }
