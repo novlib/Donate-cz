@@ -11,10 +11,12 @@ namespace DonateCZ\Admin;
 
 use DonateCZ\Core\AuditLog;
 use DonateCZ\Core\Capabilities;
+use DonateCZ\Core\KeyStore;
 use DonateCZ\Core\Settings;
 use DonateCZ\Payments\GatewayInterface;
 use DonateCZ\Payments\GatewayRegistry;
 use DonateCZ\Rest\RestApi;
+use DonateCZ\Security\RsaKey;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -24,6 +26,11 @@ defined( 'ABSPATH' ) || exit;
  * Secrets are stored encrypted, shown masked and never echoed back; an
  * empty field keeps the stored value, deleting needs an explicit checkbox.
  * Values defined as wp-config.php constants cannot be changed here.
+ *
+ * Field types: "secret" (one token), "key" (a PEM key pasted into a text
+ * area; only its fingerprint is ever shown, a key file named in wp-config.php
+ * wins) and "info" (a read-only value such as a URL to report to the
+ * gateway; the value is the description).
  */
 final class GatewaysPage {
 
@@ -36,12 +43,15 @@ final class GatewaysPage {
 	 * @param Settings                    $settings Secret storage.
 	 * @param \Closure(): GatewayRegistry $gateways Registry factory.
 	 * @param AuditLog                    $audit    Audit log.
+	 * @param KeyStore|null               $keys     Key files and stored keys.
 	 */
 	public function __construct(
 		private Settings $settings,
 		private \Closure $gateways,
 		private AuditLog $audit,
+		private ?KeyStore $keys = null,
 	) {
+		$this->keys ??= new KeyStore( $settings );
 	}
 
 	/**
@@ -117,7 +127,18 @@ final class GatewaysPage {
 	 * @param array{key: string, type: string, label: string, description: string} $field   Field.
 	 */
 	private function render_field( string $gateway, array $field ): void {
-		if ( 'secret' !== $field['type'] || ! self::belongs_to( $gateway, $field['key'] ) ) {
+		if ( ! self::belongs_to( $gateway, $field['key'] ) ) {
+			return;
+		}
+		if ( 'info' === $field['type'] ) {
+			$this->render_info( $field );
+			return;
+		}
+		if ( 'key' === $field['type'] ) {
+			$this->render_key( $field );
+			return;
+		}
+		if ( 'secret' !== $field['type'] ) {
 			return;
 		}
 		$key    = $field['key'];
@@ -133,6 +154,56 @@ final class GatewaysPage {
 			if ( 'database' === $source ) {
 				echo ' <label><input type="checkbox" name="dcz_delete[]" value="' . esc_attr( $key ) . '"> ' . esc_html__( 'Delete', 'donate-cz' ) . '</label>';
 			}
+		}
+		if ( '' !== $field['description'] ) {
+			echo '<p class="description">' . esc_html( $field['description'] ) . '</p>';
+		}
+		echo '</td></tr>';
+	}
+
+	/**
+	 * A read-only value (e.g. a URL the gateway needs to know).
+	 *
+	 * @param array{key: string, type: string, label: string, description: string} $field Field.
+	 */
+	private function render_info( array $field ): void {
+		$id = 'dcz-info-' . $field['key'];
+		echo '<tr><th scope="row"><label for="' . esc_attr( $id ) . '">' . esc_html( $field['label'] ) . '</label></th><td>';
+		echo '<input type="text" class="large-text code" id="' . esc_attr( $id ) . '" value="' . esc_attr( $field['description'] ) . '" readonly> ';
+		echo '<button type="button" class="button" data-dcz-copy="' . esc_attr( $id ) . '" data-dcz-copied="' . esc_attr__( 'Copied', 'donate-cz' ) . '">' . esc_html__( 'Copy', 'donate-cz' ) . '</button>';
+		echo '</td></tr>';
+	}
+
+	/**
+	 * A PEM key: text area to paste a new one, fingerprint of the current one.
+	 *
+	 * @param array{key: string, type: string, label: string, description: string} $field Field.
+	 */
+	private function render_key( array $field ): void {
+		$key         = $field['key'];
+		$id          = 'dcz-key-' . $key;
+		$source      = $this->keys?->source( $key ) ?? 'none';
+		$fingerprint = RsaKey::fingerprint( $this->keys?->get( $key ) ?? '' );
+
+		echo '<tr><th scope="row"><label for="' . esc_attr( $id ) . '">' . esc_html( $field['label'] ) . '</label></th><td>';
+		if ( '' !== $fingerprint ) {
+			/* translators: %s: key fingerprint (hex). */
+			echo '<p><code>' . esc_html( sprintf( __( 'Fingerprint (SHA-256): %s', 'donate-cz' ), $fingerprint ) ) . '</code></p>';
+		} elseif ( 'none' !== $source ) {
+			echo '<p class="description"><strong>' . esc_html__( 'The key cannot be read. Check the file or paste the key again.', 'donate-cz' ) . '</strong></p>';
+		}
+		if ( KeyStore::SOURCE_FILE === $source ) {
+			/* translators: %s: name of a wp-config.php constant. */
+			echo '<p class="description">' . esc_html( sprintf( __( 'Loaded from the file set in wp-config.php (%s).', 'donate-cz' ), KeyStore::file_constant( $key ) ) ) . '</p>';
+		} elseif ( 'constant' === $source ) {
+			echo '<p class="description">' . esc_html__( 'Defined in wp-config.php.', 'donate-cz' ) . '</p>';
+		} else {
+			echo '<textarea class="large-text code" rows="4" id="' . esc_attr( $id ) . '" name="dcz_secrets[' . esc_attr( $key ) . ']" autocomplete="off" spellcheck="false" placeholder="-----BEGIN …-----"></textarea>';
+			if ( 'database' === $source ) {
+				echo '<label><input type="checkbox" name="dcz_delete[]" value="' . esc_attr( $key ) . '"> ' . esc_html__( 'Delete', 'donate-cz' ) . '</label>';
+			}
+			/* translators: %s: name of a wp-config.php constant. */
+			echo '<p class="description">' . esc_html( sprintf( __( 'Paste the key in PEM format; it is stored encrypted. Alternatively set the path to the key file in wp-config.php as %s (preferably outside the web root).', 'donate-cz' ), KeyStore::file_constant( $key ) ) ) . '</p>';
 		}
 		if ( '' !== $field['description'] ) {
 			echo '<p class="description">' . esc_html( $field['description'] ) . '</p>';
@@ -172,7 +243,7 @@ final class GatewaysPage {
 		foreach ( $this->configurable() as $gateway ) {
 			foreach ( $gateway->settings_fields() as $field ) {
 				$key = $field['key'];
-				if ( 'secret' !== $field['type'] || ! self::belongs_to( $gateway->id(), $key ) || 'constant' === $this->settings->secret_source( $key ) ) {
+				if ( ! in_array( $field['type'], array( 'secret', 'key' ), true ) || ! self::belongs_to( $gateway->id(), $key ) || in_array( $this->keys?->source( $key ), array( 'constant', KeyStore::SOURCE_FILE ), true ) ) {
 					continue;
 				}
 				if ( in_array( $key, $delete, true ) ) {
@@ -181,6 +252,13 @@ final class GatewaysPage {
 					continue;
 				}
 				$value = $secrets[ $key ] ?? '';
+				if ( 'key' === $field['type'] ) {
+					// A key is accepted only as one well-formed PEM block.
+					if ( is_string( $value ) && '' !== RsaKey::kind( $value ) && $this->settings->set_secret( $key, RsaKey::normalize( $value ) ) ) {
+						$changed[] = $key;
+					}
+					continue;
+				}
 				// Secrets are single tokens: no whitespace or control characters, bounded length.
 				if ( is_string( $value ) && 1 === preg_match( '/^[\x21-\x7E]{1,500}$/D', trim( $value ) ) && $this->settings->set_secret( $key, trim( $value ) ) ) {
 					$changed[] = $key;

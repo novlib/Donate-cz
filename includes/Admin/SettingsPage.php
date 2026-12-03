@@ -109,6 +109,11 @@ final class SettingsPage {
 		$this->field( 'renewal_max_attempts', __( 'Payment attempts before cancelling', 'donate-cz' ), 'dcz_monthly' );
 		$this->field( 'renewal_retry_days', __( 'Days between attempts', 'donate-cz' ), 'dcz_monthly' );
 		$this->field( 'paypal_price_override', __( 'PayPal: price each monthly donation without a plan per amount', 'donate-cz' ), 'dcz_monthly' );
+		$this->field( 'csob_recurring', __( 'ČSOB: monthly donations (OneClick)', 'donate-cz' ), 'dcz_monthly' );
+		$this->field( 'reminder_days_before', __( 'Reminder: days before the payment date', 'donate-cz' ), 'dcz_monthly' );
+		$this->field( 'reminder_missed_limit', __( 'Reminder: unpaid months before ending', 'donate-cz' ), 'dcz_monthly' );
+		$this->field( 'pending_check_minutes', __( 'Check pending payments every (minutes)', 'donate-cz' ), 'dcz_payments' );
+		$this->field( 'abandon_after_hours', __( 'Mark unpaid donations as abandoned after (hours)', 'donate-cz' ), 'dcz_payments' );
 
 		add_settings_section( 'dcz_antispam', __( 'Protection against abuse', 'donate-cz' ), '__return_null', $page );
 		$this->field( 'card_min_amount', __( 'Minimum card payment (CZK)', 'donate-cz' ), 'dcz_antispam' );
@@ -341,6 +346,11 @@ final class SettingsPage {
 			'trusted_ip_header'        => __( 'Choose a header only if every request passes through that proxy. Otherwise visitors can fake their IP address and bypass the limits.', 'donate-cz' ),
 			'honeypot_min_seconds'     => __( 'Faster submissions are treated as bots.', 'donate-cz' ),
 			'renewal_max_attempts'     => __( 'For monthly payments the plugin charges itself (GoPay) and for new PayPal plans. After this many failed payments in a row the monthly donation is cancelled. Stripe retries according to its own settings (Smart Retries).', 'donate-cz' ),
+			'csob_recurring'           => __( 'Keep off until verified in the ČSOB test environment: the order of the signed fields of oneclick/init is not shown by an example in the ČSOB documentation. When off, ČSOB offers one-time donations only.', 'donate-cz' ),
+			'reminder_days_before'     => __( 'For payment methods without automatic monthly payments (Pays, GP webpay, Fio) the donor gets an e-mail with a payment link before each payment date.', 'donate-cz' ),
+			'reminder_missed_limit'    => __( 'After this many unpaid months in a row the monthly donation ends and the donor is informed.', 'donate-cz' ),
+			'pending_check_minutes'    => __( 'The plugin asks the gateway about payments that have no result yet (between 5 minutes and 48 hours old).', 'donate-cz' ),
+			'abandon_after_hours'      => __( 'Unpaid donations are then marked as abandoned; the donor gets no e-mail. A payment that arrives later is still recorded.', 'donate-cz' ),
 			'paypal_price_override'    => __( 'Experimental, keep off until verified in the PayPal sandbox: PayPal does not document whether the price override applies only to the new subscription. When off, the plugin creates one PayPal plan per amount.', 'donate-cz' ),
 			'renewal_retry_days'       => __( 'For monthly payments the plugin charges itself (GoPay). The donor gets an e-mail after every failed payment.', 'donate-cz' ),
 			'load_assets_everywhere'   => __( 'Turn on when a page builder loads forms in popups or by AJAX and they appear unstyled.', 'donate-cz' ),

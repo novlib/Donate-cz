@@ -295,6 +295,35 @@ final class WpdbDonationStore implements DonationStore {
 	}
 
 	/**
+	 * Pending donations with a gateway payment in a time window.
+	 *
+	 * @param string $created_from UTC datetime.
+	 * @param string $created_to   UTC datetime.
+	 * @param int    $limit        Maximum rows.
+	 * @return list<Donation>
+	 */
+	public function pending_donations( string $created_from, string $created_to, int $limit ): array {
+		$table = $this->t( 'donations' );
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Whitelisted table name.
+		$rows = $this->db->get_results( $this->db->prepare( "SELECT * FROM {$table} WHERE status = 'pending' AND gateway_payment_id IS NOT NULL AND created_at BETWEEN %s AND %s ORDER BY COALESCE(updated_at, created_at) ASC, id ASC LIMIT %d", $created_from, $created_to, max( 1, $limit ) ), ARRAY_A );
+		return array_map( static fn( array $row ): Donation => Donation::from_row( $row ), is_array( $rows ) ? $rows : array() );
+	}
+
+	/**
+	 * Old pending one-time and first monthly payments.
+	 *
+	 * @param string $created_before UTC datetime.
+	 * @param int    $limit          Maximum rows.
+	 * @return list<Donation>
+	 */
+	public function stale_donations( string $created_before, int $limit ): array {
+		$table = $this->t( 'donations' );
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Whitelisted table name.
+		$rows = $this->db->get_results( $this->db->prepare( "SELECT * FROM {$table} WHERE status = 'pending' AND type IN ('one_time', 'recurring_initial') AND created_at < %s ORDER BY created_at ASC, id ASC LIMIT %d", $created_before, max( 1, $limit ) ), ARRAY_A );
+		return array_map( static fn( array $row ): Donation => Donation::from_row( $row ), is_array( $rows ) ? $rows : array() );
+	}
+
+	/**
 	 * Active donor ID for an e-mail address.
 	 *
 	 * @param string $email Normalized e-mail.

@@ -15,6 +15,7 @@ use DonateCZ\Domain\DonationStatus;
 use DonateCZ\Domain\DonationType;
 use DonateCZ\Domain\Money;
 use DonateCZ\Domain\MonthlySchedule;
+use DonateCZ\Domain\RenewalMode;
 use DonateCZ\Domain\Subscription;
 use DonateCZ\Domain\SubscriptionStatus;
 use DonateCZ\Repositories\DonationStore;
@@ -143,7 +144,8 @@ final class SubscriptionLifecycle {
 			$this->store->update_subscription( $subscription );
 			return;
 		}
-		if ( DonationType::RecurringRenewal === $donation->type && $subscription->status->is_running() ) {
+		// Reminder instalments are counted by the ReminderScheduler (a missed month, not a retry).
+		if ( DonationType::RecurringRenewal === $donation->type && $subscription->status->is_running() && RenewalMode::Reminder !== $subscription->mode_of_renewal ) {
 			$this->renewal_failed( $subscription, 'payment_failed', $now );
 		}
 	}

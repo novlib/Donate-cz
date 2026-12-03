@@ -127,6 +127,36 @@ final class PaymentProcessor {
 	}
 
 	/**
+	 * Marks a donation nobody paid as abandoned (spec 7.9), under the
+	 * donation lock and only if it is still pending, so a payment that
+	 * arrives at the same moment wins. Runs the usual side effects (an
+	 * unpaid first monthly payment expires its subscription).
+	 *
+	 * @param string $public_id Donation public ID.
+	 * @return bool Whether it was abandoned.
+	 */
+	public function abandon( string $public_id ): bool {
+		$lock = null === $this->locks ? null : ( $this->locks )( 'donation_' . $public_id );
+		if ( null !== $lock && ! $lock->acquire() ) {
+			return false;
+		}
+		try {
+			$donation = $this->store->find_donation( $public_id );
+			if ( null === $donation || DonationStatus::Pending !== $donation->status ) {
+				return false;
+			}
+			$this->now            = gmdate( 'Y-m-d H:i:s', ( $this->clock )() );
+			$donation->status     = DonationStatus::Abandoned;
+			$donation->updated_at = $this->now;
+			$this->store->update_donation( $donation );
+			$this->after_change( $donation, DonationStatus::Pending );
+			return true;
+		} finally {
+			$lock?->release();
+		}
+	}
+
+	/**
 	 * Lock name of an event: the donation, else the subscription.
 	 *
 	 * @param NormalizedEvent $event Event.

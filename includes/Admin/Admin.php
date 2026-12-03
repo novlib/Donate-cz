@@ -14,6 +14,7 @@ use DonateCZ\Campaigns\ProgressService;
 use DonateCZ\Core\AuditLog;
 use DonateCZ\Core\Capabilities;
 use DonateCZ\Core\Container;
+use DonateCZ\Core\KeyStore;
 use DonateCZ\Core\Migrator;
 use DonateCZ\Core\SafeMode;
 use DonateCZ\Core\Settings;
@@ -96,7 +97,7 @@ final class Admin {
 	 */
 	private function gateways_page(): GatewaysPage {
 		$c = $this->container;
-		return new GatewaysPage( $c->get( Settings::class ), static fn(): GatewayRegistry => $c->get( GatewayRegistry::class ), $c->get( AuditLog::class ) );
+		return new GatewaysPage( $c->get( Settings::class ), static fn(): GatewayRegistry => $c->get( GatewayRegistry::class ), $c->get( AuditLog::class ), $c->get( KeyStore::class ) );
 	}
 
 	/**

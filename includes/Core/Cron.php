@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace DonateCZ\Core;
 
+use DonateCZ\Payments\PendingPayments;
+use DonateCZ\Payments\ReminderScheduler;
 use DonateCZ\Payments\RenewalScheduler;
 use DonateCZ\Payments\SubscriptionService;
 use DonateCZ\Portal\TokenStore;
@@ -26,6 +28,9 @@ final class Cron {
 	public const RENEWALS         = 'dcz_charge_renewals';
 	public const HEARTBEAT_OPTION = 'dcz_cron_heartbeat';
 	public const RENEWALS_OPTION  = 'dcz_renewals_last_run';
+	public const PENDING          = 'dcz_check_pending';
+	public const PENDING_OPTION   = 'dcz_pending_last_run';
+	public const PENDING_SCHEDULE = 'dcz_pending';
 
 	/**
 	 * The hourly renewal task counts as late after this many seconds.
@@ -35,7 +40,7 @@ final class Cron {
 	/**
 	 * Every hook the plugin schedules (cleared on deactivation).
 	 */
-	public const HOOKS = array( self::DAILY, self::RENEWALS );
+	public const HOOKS = array( self::DAILY, self::RENEWALS, self::PENDING );
 
 	/**
 	 * Constructor.
@@ -56,6 +61,11 @@ final class Cron {
 		add_action( self::RENEWALS, array( $this, 'run_renewals' ) );
 		if ( false === wp_next_scheduled( self::RENEWALS ) ) {
 			wp_schedule_event( time() + 300, 'hourly', self::RENEWALS );
+		}
+		add_filter( 'cron_schedules', array( $this, 'add_schedule' ) ); // phpcs:ignore WordPress.WP.CronInterval -- 5 to 15 minutes by setting (spec 7.9).
+		add_action( self::PENDING, array( $this, 'run_pending' ) );
+		if ( false === wp_next_scheduled( self::PENDING ) ) {
+			wp_schedule_event( time() + 120, self::PENDING_SCHEDULE, self::PENDING );
 		}
 	}
 
@@ -81,8 +91,63 @@ final class Cron {
 		}
 		$this->container->get( OptionStore::class )->set( self::RENEWALS_OPTION, time(), false );
 		$this->container->get( RenewalScheduler::class )->run();
+		// Monthly donations paid by hand: reminder e-mails with a payment link (spec 8.3).
+		$this->container->get( ReminderScheduler::class )->run();
 		// Gateways that refused to cancel a replaced or duplicate monthly donation are asked again.
 		$this->container->get( SubscriptionService::class )->retry_cancellations();
+	}
+
+	/**
+	 * The pending-payments interval (setting, 5 to 15 minutes).
+	 *
+	 * @param mixed $schedules Registered schedules.
+	 * @return array<string, array{interval: int, display: string}>
+	 */
+	public function add_schedule( mixed $schedules ): array {
+		$schedules = is_array( $schedules ) ? $schedules : array();
+		$minutes   = max( 5, min( 15, (int) $this->container->get( Settings::class )->get( 'pending_check_minutes' ) ) );
+
+		$schedules[ self::PENDING_SCHEDULE ] = array(
+			'interval' => $minutes * MINUTE_IN_SECONDS,
+			/* translators: %d: number of minutes. */
+			'display'  => sprintf( __( 'Every %d minutes (Donate CZ)', 'donate-cz' ), $minutes ),
+		);
+		return $schedules;
+	}
+
+	/**
+	 * Pending payments: status queries and abandonment (spec 7.9).
+	 */
+	public function run_pending(): void {
+		if ( $this->container->get( SafeMode::class )->is_active() ) {
+			return;
+		}
+		$this->container->get( OptionStore::class )->set( self::PENDING_OPTION, time(), false );
+		$this->container->get( PendingPayments::class )->run();
+	}
+
+	/**
+	 * Health of the pending-payments task for the system status.
+	 *
+	 * @param int|false $next     Next scheduled run.
+	 * @param int       $last_run Last run, 0 = never.
+	 * @param int       $interval Interval in seconds.
+	 * @param int       $now      Unix time.
+	 * @return array{0: string, 1: string}
+	 */
+	public static function pending_health( int|false $next, int $last_run, int $interval, int $now ): array {
+		if ( false === $next ) {
+			return array( 'warning', __( 'The task that checks pending payments is not scheduled. Deactivate and activate the plugin.', 'donate-cz' ) );
+		}
+		$late = max( 1800, 3 * $interval );
+		if ( $next < $now - $late || ( $last_run > 0 && $last_run < $now - $late - $interval ) ) {
+			return array( 'warning', __( 'WP-Cron is late, so payments that are only confirmed by a status query (GP webpay, ČSOB) are recorded late. Set up a system cron job (GATEWAYS.md).', 'donate-cz' ) );
+		}
+		if ( 0 === $last_run ) {
+			return array( 'ok', __( 'Scheduled, not run yet.', 'donate-cz' ) );
+		}
+		/* translators: %s: date and time. */
+		return array( 'ok', sprintf( __( 'Last run: %s', 'donate-cz' ), (string) wp_date( 'j. n. Y H:i', $last_run ) ) );
 	}
 
 	/**

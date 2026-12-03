@@ -24,6 +24,8 @@ require __DIR__ . '/support/MemoryDonationStore.php';
 require __DIR__ . '/support/MemoryCounterStore.php';
 require __DIR__ . '/support/ArrayCampaignSource.php';
 require __DIR__ . '/support/WpTestCase.php';
+require __DIR__ . '/support/TestKeys.php';
+require __DIR__ . '/support/MemoryOrderNumbers.php';
 require __DIR__ . '/support/FakeHttpClient.php';
 require __DIR__ . '/support/MemoryLock.php';
 require __DIR__ . '/support/ArrayTokenCache.php';

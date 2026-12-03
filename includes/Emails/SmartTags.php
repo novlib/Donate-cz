@@ -44,12 +44,13 @@ final class SmartTags {
 		'login_link',
 		'cancel_reason',
 		'attention_reason',
+		'pay_link',
 	);
 
 	/**
 	 * Tags holding URLs (rendered as links in HTML).
 	 */
-	public const LINK_TAGS = array( 'admin_link', 'manage_link', 'login_link' );
+	public const LINK_TAGS = array( 'admin_link', 'manage_link', 'login_link', 'pay_link' );
 
 	/**
 	 * Replaces tags in an HTML template body. Line breaks become paragraphs.

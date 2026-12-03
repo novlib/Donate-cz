@@ -137,6 +137,13 @@ final class ToolsPage {
 			time()
 		);
 		$rows[]   = array( __( 'Monthly payments task (hourly)', 'donate-cz' ), $renewals[0], $renewals[1] );
+		$pending  = Cron::pending_health(
+			wp_next_scheduled( Cron::PENDING ),
+			(int) $this->container->get( OptionStore::class )->get( Cron::PENDING_OPTION, 0 ),
+			max( 5, min( 15, (int) $this->container->get( Settings::class )->get( 'pending_check_minutes' ) ) ) * MINUTE_IN_SECONDS,
+			time()
+		);
+		$rows[]   = array( __( 'Pending payments check', 'donate-cz' ), $pending[0], $pending[1] );
 		$rows[]   = array(
 			__( 'Secret encryption', 'donate-cz' ),
 			defined( 'DCZ_ENCRYPTION_KEY' ) ? 'ok' : 'warning',

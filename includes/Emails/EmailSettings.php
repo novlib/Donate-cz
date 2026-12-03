@@ -31,6 +31,7 @@ final class EmailSettings {
 	public const DONOR_SUBSCRIPTION_RENEWED   = 'donor_subscription_renewed';
 	public const DONOR_SUBSCRIPTION_FAILED    = 'donor_subscription_payment_failed';
 	public const DONOR_SUBSCRIPTION_CANCELLED = 'donor_subscription_cancelled';
+	public const DONOR_SUBSCRIPTION_REMINDER  = 'donor_subscription_reminder';
 	public const DONOR_PORTAL_LINK            = 'donor_portal_link';
 	public const ADMIN_SUBSCRIPTION_NEW       = 'admin_subscription_new';
 	public const ADMIN_SUBSCRIPTION_FAILED    = 'admin_subscription_payment_failed';
@@ -40,7 +41,7 @@ final class EmailSettings {
 	/**
 	 * Templates that cannot be switched off (the donor asked for them).
 	 */
-	public const ALWAYS_SENT = array( self::DONOR_PORTAL_LINK, self::ADMIN_SUBSCRIPTION_ATTENTION );
+	public const ALWAYS_SENT = array( self::DONOR_PORTAL_LINK, self::ADMIN_SUBSCRIPTION_ATTENTION, self::DONOR_SUBSCRIPTION_REMINDER );
 
 	/**
 	 * Cached sanitized option.
@@ -110,6 +111,26 @@ final class EmailSettings {
 				/* translators: Default e-mail body. Words in curly brackets are placeholders, keep them. */
 				'body'      => __( "{donor_salutation}\n\nwe have received your monthly donation of {amount} to {campaign_title} on {donation_date}. The next payment is due on {next_payment_date}.\n\nManage your monthly donation: {manage_link}\n\n{organization_name}", 'donate-cz' ),
 				'tags'      => $subscription_tags,
+			),
+			self::DONOR_SUBSCRIPTION_REMINDER  => array(
+				'recipient' => 'donor',
+				'label'     => __( 'Donor: monthly payment reminder (payment by hand)', 'donate-cz' ),
+				/* translators: Default e-mail subject. {organization_name} is a placeholder, keep it. */
+				'subject'   => __( 'Your monthly donation to {organization_name} is due', 'donate-cz' ),
+				/* translators: Default e-mail body. Words in curly brackets are placeholders, keep them. */
+				'body'      => __(
+					'{donor_salutation}
+
+your monthly donation of {amount} to {campaign_title} is due on {next_payment_date}. This payment method has no automatic monthly payments, so please pay it here:
+
+{pay_link}
+
+To change the amount or stop the monthly donation, use this link: {manage_link}
+
+{organization_name}',
+					'donate-cz'
+				),
+				'tags'      => array_merge( $subscription_tags, array( 'pay_link' ) ),
 			),
 			self::DONOR_SUBSCRIPTION_FAILED    => array(
 				'recipient' => 'donor',

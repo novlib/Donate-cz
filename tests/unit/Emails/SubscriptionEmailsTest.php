@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace DonateCZ\Tests\Unit\Emails;
 
+use DonateCZ\Domain\Donation;
 use DonateCZ\Domain\Subscription;
 use DonateCZ\Domain\SubscriptionStatus;
 use DonateCZ\Emails\EmailSettings;
@@ -59,7 +60,8 @@ final class SubscriptionEmailsTest extends WpTestCase {
 			static fn( string $utc ): string => substr( $utc, 0, 10 ),
 			static fn( int $id ): string => 'https://example.org/wp-admin/?d=' . $id,
 			'Example',
-			static fn( Subscription $s ): string => 'https://example.org/portal/?dcz_manage=' . $s->public_id . '&dcz_sig=abc'
+			static fn( Subscription $s ): string => 'https://example.org/portal/?dcz_manage=' . $s->public_id . '&dcz_sig=abc',
+			static fn( Donation $d ): string => 'https://example.org/wp-json/donate-cz/v1/pay/' . $d->public_id . '?dcz_sig=xyz'
 		);
 		$this->notifications->register();
 	}
@@ -237,6 +239,23 @@ final class SubscriptionEmailsTest extends WpTestCase {
 		$this->clear_sent();
 		$this->f->processor->subscriptions()->cancelled( $sub, SubscriptionService::REASON_DUPLICATE, '2027-01-01 00:00:00' );
 		$this->assertSame( array(), $this->sent );
+	}
+
+	public function test_reminder_e_mail_carries_the_pay_link_and_cannot_be_disabled(): void {
+		$sub = $this->active();
+		$this->clear_sent();
+		$this->emails->save( array( EmailSettings::DONOR_SUBSCRIPTION_REMINDER => array( 'enabled' => false ) ) );
+		$renewal                       = $this->f->processor->subscriptions()->new_renewal( $sub, '2027-02-12 10:00:00' );
+		$renewal->gateway_extra['due'] = '2027-02-15 10:00:00';
+		$renewal->id                   = $this->f->store->insert_donation( $renewal );
+		do_action( 'dcz_subscription_reminder', $sub, $renewal );
+
+		$this->assertCount( 1, $this->sent );
+		$this->assertSame( 'jana@example.org', $this->sent[0]['to'] );
+		$this->assertStringContainsString( 'is due', $this->sent[0]['subject'] );
+		$this->assertStringContainsString( '2027-02-15', $this->sent[0]['text'] );
+		$this->assertStringContainsString( 'https://example.org/wp-json/donate-cz/v1/pay/' . $renewal->public_id . '?dcz_sig=xyz', $this->sent[0]['text'] );
+		$this->assertStringContainsString( '<a href="https://example.org/wp-json/donate-cz/v1/pay/' . $renewal->public_id . '?dcz_sig=xyz">', $this->sent[0]['html'] );
 	}
 
 	public function test_every_template_uses_only_known_tags(): void {

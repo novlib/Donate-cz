@@ -140,4 +140,26 @@ interface DonationStore extends SubscriptionStore {
 	 * @param string $email Normalized e-mail.
 	 */
 	public function find_donor_by_email( string $email ): ?int;
+
+	/**
+	 * Pending donations with a gateway payment, created in a time window,
+	 * least recently touched first (pending-payments check, spec 7.9).
+	 *
+	 * @param string $created_from UTC datetime, inclusive.
+	 * @param string $created_to   UTC datetime, inclusive.
+	 * @param int    $limit        Maximum rows.
+	 * @return list<Donation>
+	 */
+	public function pending_donations( string $created_from, string $created_to, int $limit ): array;
+
+	/**
+	 * Pending one-time and first monthly payments created before a time
+	 * (they are abandoned, spec 7.9). Monthly renewals are left to their
+	 * schedulers.
+	 *
+	 * @param string $created_before UTC datetime, exclusive.
+	 * @param int    $limit          Maximum rows.
+	 * @return list<Donation>
+	 */
+	public function stale_donations( string $created_before, int $limit ): array;
 }

@@ -1,0 +1,4 @@
+# Minimal OpenSSL configuration for generating throwaway test keys.
+[ req ]
+distinguished_name = dn
+[ dn ]

@@ -44,6 +44,7 @@ final class Notifications {
 	 * @param \Closure(int): string               $admin_link  Donation ID → administration URL.
 	 * @param string                              $site_name   Site name.
 	 * @param \Closure(Subscription): string|null $manage_link Subscription → signed management URL.
+	 * @param \Closure(Donation): string|null     $pay_link   Reminder instalment → signed payment URL.
 	 */
 	public function __construct(
 		private EmailSettings $emails,
@@ -55,6 +56,7 @@ final class Notifications {
 		private \Closure $admin_link,
 		private string $site_name,
 		private ?\Closure $manage_link = null,
+		private ?\Closure $pay_link = null,
 	) {
 	}
 
@@ -69,6 +71,7 @@ final class Notifications {
 		add_action( 'dcz_subscription_payment_failed', array( $this, 'subscription_payment_failed' ), 10, 3 );
 		add_action( 'dcz_subscription_cancelled', array( $this, 'subscription_cancelled' ), 10, 2 );
 		add_action( 'dcz_subscription_needs_attention', array( $this, 'subscription_needs_attention' ), 10, 2 );
+		add_action( 'dcz_subscription_reminder', array( $this, 'subscription_reminder' ), 10, 2 );
 	}
 
 	/**
@@ -142,6 +145,23 @@ final class Notifications {
 		$values = $this->subscription_values( $subscription, null );
 		$this->send_template( EmailSettings::DONOR_SUBSCRIPTION_CANCELLED, array( $values['donor_email'] ), $values );
 		$this->send_template( EmailSettings::ADMIN_SUBSCRIPTION_CANCELLED, $this->emails->admin_recipients( $this->admin_fallback() ), $values );
+	}
+
+	/**
+	 * A monthly payment by hand is due (spec 8.3): link to pay it.
+	 *
+	 * @param Subscription $subscription Subscription.
+	 * @param Donation     $renewal      Pending instalment.
+	 */
+	public function subscription_reminder( Subscription $subscription, Donation $renewal ): void {
+		if ( null === $this->pay_link ) {
+			return;
+		}
+		$values                      = $this->subscription_values( $subscription, $renewal );
+		$due                         = is_string( $renewal->gateway_extra['due'] ?? null ) ? $renewal->gateway_extra['due'] : (string) $subscription->next_payment_at;
+		$values['next_payment_date'] = '' === $due ? '' : ( $this->format_date )( $due );
+		$values['pay_link']          = ( $this->pay_link )( $renewal );
+		$this->send_template( EmailSettings::DONOR_SUBSCRIPTION_REMINDER, array( $values['donor_email'] ), $values );
 	}
 
 	/**

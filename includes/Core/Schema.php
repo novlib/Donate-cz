@@ -37,6 +37,7 @@ final class Schema {
 		'audit_log',
 		'rate_limits',
 		'tokens',
+		'order_numbers',
 	);
 
 	/**
@@ -303,6 +304,15 @@ final class Schema {
   UNIQUE KEY token_hash (token_hash),
   KEY donor_id (donor_id),
   KEY expires_at (expires_at)
+) {$c};",
+			// Numeric order numbers for gateways that need them (GP webpay ORDERNUMBER, ČSOB orderNo).
+			'order_numbers'     => "CREATE TABLE {$t('order_numbers')} (
+  id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  donation_id bigint(20) unsigned NOT NULL,
+  gateway varchar(32) NOT NULL,
+  created_at datetime NOT NULL,
+  PRIMARY KEY  (id),
+  KEY donation_id (donation_id)
 ) {$c};",
 		);
 	}

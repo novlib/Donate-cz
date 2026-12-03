@@ -313,6 +313,61 @@ final class DonationService {
 	}
 
 	/**
+	 * Starts the payment of a prepared donation (a monthly instalment from a
+	 * reminder e-mail, spec 8.3) and returns the gateway URL, or null when
+	 * it cannot be paid now. A click within RESTART_REUSE_TTL reuses the
+	 * payment page already started.
+	 *
+	 * @param Donation $donation Pending donation.
+	 * @param int      $now      Unix time.
+	 */
+	public function pay_prepared( Donation $donation, int $now ): ?string {
+		if ( DonationStatus::Pending !== $donation->status || DonationType::RecurringRenewal !== $donation->type || $donation->mode !== $this->settings->mode() ) {
+			return null;
+		}
+		$started = is_int( $donation->gateway_extra['checkout_at'] ?? null ) ? $donation->gateway_extra['checkout_at'] : 0;
+		$url     = is_string( $donation->gateway_extra['checkout_url'] ?? null ) ? $donation->gateway_extra['checkout_url'] : '';
+		if ( '' !== $url && $now - $started < self::RESTART_REUSE_TTL ) {
+			return $url;
+		}
+		$gateway = $this->gateways->get( $donation->gateway );
+		$donor   = null === $donation->donor_id ? null : $this->store->find_donor( $donation->donor_id );
+		if ( null === $gateway || ! $gateway->is_configured() || null === $donor ) {
+			return null;
+		}
+		$data = array(
+			'email'      => (string) ( $donor['email'] ?? '' ),
+			'first_name' => (string) ( $donor['first_name'] ?? '' ),
+			'last_name'  => (string) ( $donor['last_name'] ?? '' ),
+		);
+		try {
+			$result = $gateway->create_payment( $donation, ( $this->context_factory )( $donation, $data ) );
+		} catch ( \Throwable $e ) {
+			$result = PaymentResult::error( 'exception', $e->getMessage() );
+		}
+		if ( $result->is_error() || '' === (string) $result->redirect_url ) {
+			$this->logger->error(
+				'payments',
+				'Payment of a monthly instalment could not be started.',
+				array(
+					'gateway' => $gateway->id(),
+					'code'    => $result->error_code,
+				)
+			);
+			return null;
+		}
+		$fresh = $this->store->find_donation( $donation->public_id ) ?? $donation;
+		if ( null !== $result->gateway_payment_id ) {
+			$fresh->gateway_payment_id = $result->gateway_payment_id;
+		}
+		$fresh->gateway_extra['checkout_url'] = (string) $result->redirect_url;
+		$fresh->gateway_extra['checkout_at']  = $now;
+		$fresh->updated_at                    = gmdate( 'Y-m-d H:i:s', $now );
+		$this->store->update_donation( $fresh );
+		return (string) $result->redirect_url;
+	}
+
+	/**
 	 * Checks a new amount for a monthly donation.
 	 *
 	 * @param Subscription $subscription Monthly donation.

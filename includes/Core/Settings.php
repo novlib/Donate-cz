@@ -165,6 +165,37 @@ final class Settings {
 				'type'    => 'bool',
 				'default' => false,
 			),
+			// Monthly donations paid by hand from a reminder e-mail (spec 8.3).
+			'reminder_days_before'     => array(
+				'type'    => 'int',
+				'default' => 3,
+				'min'     => 1,
+				'max'     => 14,
+			),
+			'reminder_missed_limit'    => array(
+				'type'    => 'int',
+				'default' => 2,
+				'min'     => 1,
+				'max'     => 6,
+			),
+			// ČSOB OneClick monthly donations: off until oneclick/init is verified in the sandbox (OPEN-QUESTIONS).
+			'csob_recurring'           => array(
+				'type'    => 'bool',
+				'default' => false,
+			),
+			// Pending payments check (spec 7.9).
+			'pending_check_minutes'    => array(
+				'type'    => 'int',
+				'default' => 10,
+				'min'     => 5,
+				'max'     => 15,
+			),
+			'abandon_after_hours'      => array(
+				'type'    => 'int',
+				'default' => 24,
+				'min'     => 1,
+				'max'     => 168,
+			),
 			// Anti-abuse (spec 6.2 and 23.2).
 			'honeypot_min_seconds'     => array(
 				'type'    => 'int',

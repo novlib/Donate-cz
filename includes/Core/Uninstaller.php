@@ -14,6 +14,7 @@ use DonateCZ\Domain\Campaign;
 use DonateCZ\Emails\EmailSettings;
 use DonateCZ\Payments\CancellationQueue;
 use DonateCZ\Payments\Gateways\PayPalGateway;
+use DonateCZ\Payments\WpdbOrderNumbers;
 use DonateCZ\Payments\MethodRouting;
 
 defined( 'ABSPATH' ) || exit;
@@ -38,6 +39,8 @@ final class Uninstaller {
 		Cron::HEARTBEAT_OPTION,
 		Cron::RENEWALS_OPTION,
 		CancellationQueue::OPTION,
+		Cron::PENDING_OPTION,
+		WpdbOrderNumbers::BASE_OPTION,
 		MethodRouting::OPTION,
 		EmailSettings::OPTION,
 		PayPalGateway::CATALOG_OPTION,

@@ -1541,3 +1541,66 @@ msgstr "Dárce založil stejný nový měsíční dar dvakrát a oba zaplatil. P
 
 msgid "The gateway refused to cancel it. Cancel it in the gateway administration."
 msgstr "Brána ho odmítla zrušit. Zrušte ho v administraci platební brány."
+
+msgid "After this many unpaid months in a row the monthly donation ends and the donor is informed."
+msgstr "Po tolika nezaplacených měsících po sobě měsíční dar skončí a dárce o tom dostane zprávu."
+
+msgid "Check pending payments every (minutes)"
+msgstr "Kontrolovat nedokončené platby každých (minut)"
+
+msgid "Donor: monthly payment reminder (payment by hand)"
+msgstr "Dárce: připomínka měsíční platby (ruční platba)"
+
+msgid "Every %d minutes (Donate CZ)"
+msgstr "Každých %d minut (Donate CZ)"
+
+msgid "Fingerprint (SHA-256): %s"
+msgstr "Otisk (SHA-256): %s"
+
+msgid "For payment methods without automatic monthly payments (Pays, GP webpay, Fio) the donor gets an e-mail with a payment link before each payment date."
+msgstr "U platebních metod bez automatických měsíčních plateb (Pays, GP webpay, Fio) dostane dárce před každým termínem e-mail s odkazem k platbě."
+
+msgid "Keep off until verified in the ČSOB test environment: the order of the signed fields of oneclick/init is not shown by an example in the ČSOB documentation. When off, ČSOB offers one-time donations only."
+msgstr "Nechte vypnuté do ověření v testovacím prostředí ČSOB: dokumentace ČSOB neukazuje na příkladu pořadí podepisovaných polí oneclick/init. Když je vypnuto, nabízí ČSOB jen jednorázové dary."
+
+msgid "Loaded from the file set in wp-config.php (%s)."
+msgstr "Načteno ze souboru nastaveného ve wp-config.php (%s)."
+
+msgid "Mark unpaid donations as abandoned after (hours)"
+msgstr "Označit nezaplacené dary jako opuštěné po (hodinách)"
+
+msgid "Paste the key in PEM format; it is stored encrypted. Alternatively set the path to the key file in wp-config.php as %s (preferably outside the web root)."
+msgstr "Vložte klíč ve formátu PEM; uloží se zašifrovaně. Případně nastavte cestu k souboru s klíčem ve wp-config.php jako %s (nejlépe mimo kořen webu)."
+
+msgid "Pending payments check"
+msgstr "Kontrola nedokončených plateb"
+
+msgid "Reminder: days before the payment date"
+msgstr "Připomínka: dní před termínem platby"
+
+msgid "Reminder: unpaid months before ending"
+msgstr "Připomínka: nezaplacených měsíců do ukončení"
+
+msgid "The key cannot be read. Check the file or paste the key again."
+msgstr "Klíč nelze načíst. Zkontrolujte soubor nebo klíč vložte znovu."
+
+msgid "The plugin asks the gateway about payments that have no result yet (between 5 minutes and 48 hours old)."
+msgstr "Plugin se ptá brány na platby, které ještě nemají výsledek (staré 5 minut až 48 hodin)."
+
+msgid "The task that checks pending payments is not scheduled. Deactivate and activate the plugin."
+msgstr "Úloha kontroly nedokončených plateb není naplánovaná. Plugin deaktivujte a znovu aktivujte."
+
+msgid "Unpaid donations are then marked as abandoned; the donor gets no e-mail. A payment that arrives later is still recorded."
+msgstr "Nezaplacené dary se pak označí jako opuštěné; dárce nedostane e-mail. Platba, která dorazí později, se přesto zaznamená."
+
+msgid "WP-Cron is late, so payments that are only confirmed by a status query (GP webpay, ČSOB) are recorded late. Set up a system cron job (GATEWAYS.md)."
+msgstr "WP-Cron se zpožďuje, takže platby potvrzované jen dotazem na stav (GP webpay, ČSOB) se zaznamenají pozdě. Nastavte systémový cron (GATEWAYS.md)."
+
+msgid "Your monthly donation to {organization_name} is due"
+msgstr "Blíží se termín vašeho měsíčního daru pro {organization_name}"
+
+msgid "{donor_salutation}\n\nyour monthly donation of {amount} to {campaign_title} is due on {next_payment_date}. This payment method has no automatic monthly payments, so please pay it here:\n\n{pay_link}\n\nTo change the amount or stop the monthly donation, use this link: {manage_link}\n\n{organization_name}"
+msgstr "{donor_salutation}\n\nváš měsíční dar {amount} pro {campaign_title} má termín {next_payment_date}. Tato platební metoda nemá automatické měsíční platby, zaplaťte ho proto prosím zde:\n\n{pay_link}\n\nZměnit částku nebo měsíční dar ukončit můžete tímto odkazem: {manage_link}\n\n{organization_name}"
+
+msgid "ČSOB: monthly donations (OneClick)"
+msgstr "ČSOB: měsíční dary (OneClick)"

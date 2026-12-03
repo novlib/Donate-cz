@@ -167,6 +167,17 @@ final class MemoryDonationStore implements DonationStore {
 		return array_slice( $out, 0, $limit );
 	}
 
+	public function pending_donations( string $created_from, string $created_to, int $limit ): array {
+		$rows = array_filter( $this->donations, static fn( array $r ): bool => 'pending' === $r['status'] && null !== $r['gateway_payment_id'] && $r['created_at'] >= $created_from && $r['created_at'] <= $created_to );
+		usort( $rows, static fn( array $a, array $b ): int => array( $a['updated_at'] ?? $a['created_at'], $a['id'] ) <=> array( $b['updated_at'] ?? $b['created_at'], $b['id'] ) );
+		return array_slice( array_map( static fn( array $r ): Donation => Donation::from_row( $r ), $rows ), 0, $limit );
+	}
+
+	public function stale_donations( string $created_before, int $limit ): array {
+		$rows = array_filter( $this->donations, static fn( array $r ): bool => 'pending' === $r['status'] && in_array( $r['type'], array( 'one_time', 'recurring_initial' ), true ) && $r['created_at'] < $created_before );
+		return array_slice( array_map( static fn( array $r ): Donation => Donation::from_row( $r ), array_values( $rows ) ), 0, $limit );
+	}
+
 	public function find_donor_by_email( string $email ): ?int {
 		foreach ( $this->donors as $id => $row ) {
 			if ( '' !== $email && ( $row['email'] ?? '' ) === $email && 'active' === ( $row['status'] ?? 'active' ) ) {

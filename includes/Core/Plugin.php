@@ -38,11 +38,16 @@ use DonateCZ\Payments\Gateways\MockGateway;
 use DonateCZ\Payments\Gateways\PayPalGateway;
 use DonateCZ\Payments\Gateways\StripeGateway;
 use DonateCZ\Payments\MethodRouting;
+use DonateCZ\Payments\OrderNumbers;
+use DonateCZ\Payments\PayLink;
 use DonateCZ\Payments\PaymentContext;
 use DonateCZ\Payments\PaymentProcessor;
+use DonateCZ\Payments\PendingPayments;
 use DonateCZ\Payments\RefundService;
+use DonateCZ\Payments\ReminderScheduler;
 use DonateCZ\Payments\RenewalScheduler;
 use DonateCZ\Payments\SubscriptionService;
+use DonateCZ\Payments\WpdbOrderNumbers;
 use DonateCZ\Portal\DonorPortal;
 use DonateCZ\Portal\PortalAuth;
 use DonateCZ\Portal\TokenStore;
@@ -50,6 +55,7 @@ use DonateCZ\Portal\WpdbTokenStore;
 use DonateCZ\Repositories\DonationList;
 use DonateCZ\Repositories\DonationStore;
 use DonateCZ\Repositories\WpdbDonationStore;
+use DonateCZ\Rest\PayLinkController;
 use DonateCZ\Rest\RestApi;
 use DonateCZ\Rest\WebhookController;
 use DonateCZ\Security\RateLimiter;
@@ -213,6 +219,31 @@ final class Plugin {
 				static fn(): int => time()
 			)
 		);
+		$c->set(
+			PendingPayments::class,
+			static fn( Container $c ): PendingPayments => new PendingPayments(
+				$c->get( DonationStore::class ),
+				$c->get( GatewayRegistry::class ),
+				$c->get( PaymentProcessor::class ),
+				$c->get( Logger::class ),
+				static fn(): int => (int) $c->get( Settings::class )->get( 'abandon_after_hours' ),
+				static fn(): int => time()
+			)
+		);
+		$c->set(
+			ReminderScheduler::class,
+			static fn( Container $c ): ReminderScheduler => new ReminderScheduler(
+				$c->get( DonationStore::class ),
+				$c->get( PaymentProcessor::class ),
+				$c->get( Logger::class ),
+				static fn( string $name ): Lock => new DbLock( $wpdb, $name, 0 ),
+				static fn(): int => time(),
+				static fn(): array => array( (int) $c->get( Settings::class )->get( 'reminder_days_before' ), (int) $c->get( Settings::class )->get( 'reminder_missed_limit' ) )
+			)
+		);
+		$c->set( PayLink::class, static fn(): PayLink => new PayLink( PayLink::wordpress_key(), rest_url( RestApi::NAMESPACE . '/pay' ), static fn(): int => time() ) );
+		$c->set( KeyStore::class, static fn( Container $c ): KeyStore => new KeyStore( $c->get( Settings::class ) ) );
+		$c->set( OrderNumbers::class, static fn( Container $c ): OrderNumbers => new WpdbOrderNumbers( $wpdb, $c->get( OptionStore::class ), static fn(): int => time() ) );
 		$c->set( RefundService::class, static fn( Container $c ): RefundService => new RefundService( $c->get( GatewayRegistry::class ), $c->get( PaymentProcessor::class ), $c->get( AuditLog::class ) ) );
 		$c->set( DonationList::class, static fn(): DonationList => new DonationList( $wpdb ) );
 		$c->set( EmailSettings::class, static fn( Container $c ): EmailSettings => new EmailSettings( $c->get( OptionStore::class ) ) );
@@ -232,7 +263,8 @@ final class Plugin {
 					},
 					static fn( int $id ): string => DonationsPage::detail_url( $id ),
 					$site,
-					static fn( Subscription $subscription ): string => add_query_arg( $c->get( PortalAuth::class )->manage_args( $subscription ), self::portal_url( $c ) )
+					static fn( Subscription $subscription ): string => add_query_arg( $c->get( PortalAuth::class )->manage_args( $subscription ), self::portal_url( $c ) ),
+					static fn( Donation $renewal ): string => $c->get( PayLink::class )->url( $renewal )
 				);
 			}
 		);
@@ -470,6 +502,16 @@ final class Plugin {
 			$c->get( RateLimiter::class ),
 			static fn(): string => $c->get( ClientIp::class )->hash( ClientIp::detect( $_SERVER, (string) $c->get( Settings::class )->get( 'trusted_ip_header' ) ) ),
 			$clock
+		) )->register();
+
+		( new PayLinkController(
+			$c->get( PayLink::class ),
+			$c->get( DonationStore::class ),
+			$c->get( DonationService::class ),
+			$c->get( RateLimiter::class ),
+			static fn(): string => $c->get( ClientIp::class )->hash( ClientIp::detect( $_SERVER, (string) $c->get( Settings::class )->get( 'trusted_ip_header' ) ) ),
+			$clock,
+			home_url( '/' )
 		) )->register();
 
 		$c->get( Notifications::class )->register();
