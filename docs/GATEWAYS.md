@@ -200,14 +200,27 @@ Platba kartou přes **platební bránu ČSOB** (eAPI 1.9).
 - Refundace: platbu, kterou ČSOB ještě nezúčtovala (obvykle do konce dne), lze jen celou stornovat. Po zúčtování funguje celá i částečná refundace.
 - **Měsíční dar (OneClick)** je připravený, ale ve výchozím stavu vypnutý, dokud se neověří v testovacím prostředí ČSOB. Zapíná se v **Nastavení → Měsíční dary → ČSOB: měsíční dary (OneClick)**. Pak první platba uloží šablonu OneClick a další platby strhává plugin. OneClick musí pro obchod povolit ČSOB.
 
-## ThePay (odloženo)
+## ThePay
 
-Adaptér ThePay zatím v pluginu není (rozhodnutí 3. 12. 2026). K jeho stavbě je potřeba:
+Platba kartou a online bankovním převodem přes **ThePay** (REST API). Plugin je napsaný podle oficiální specifikace OpenAPI (`docs/vendor/thepay/openapi.yaml`), ne podle SDK.
 
-- oficiální dokumentace **ThePay REST API** (verze 1, včetně podpisu požadavků, notifikací a opakovaných plateb);
-- **demo účet** (merchant ID, project ID a heslo pro API) pro ověření celého toku.
+### 1. Údaje
 
-Do té doby lze ThePay nahradit jinou bránou (Comgate, GoPay).
+1. Založte si účet v **demo administraci** (`https://demo.admin.thepay.eu/`) a pro ostrý provoz v administraci `https://admin.thepay.eu/`.
+2. V sekci **Implementace** najdete **Merchant ID**, **ID projektu** a **heslo pro API**. Vložte je do **Donate CZ → Platební brány → ThePay** (testovací režim pluginu = demo ThePay), nebo je nastavte konstantami `DCZ_THEPAY_TEST_MERCHANT_ID`, `DCZ_THEPAY_TEST_PROJECT_ID`, `DCZ_THEPAY_TEST_PASSWORD` (a `…_LIVE_…`).
+3. **Povolte IP adresu serveru.** ThePay přijímá volání API jen z povolených IP adres (sekce **Implementace**). Bez toho každé volání skončí chybou 403. Hvězdičku (`*`, povolení odkudkoli) používejte jen v demu.
+4. **Přesné hodiny serveru.** Každý požadavek je podepsaný aktuálním časem (`SignatureDate`) a ThePay ho přijme jen s odchylkou nejvýše 20 sekund. Server musí mít čas synchronizovaný přes NTP. Jinak ThePay odpovídá chybou 401 (neplatný podpis).
+5. V **Nastavení → Způsoby platby** přiřaďte bráně ThePay způsoby „Karta“ a „Online bankovní převod“.
+
+### 2. Jak to funguje
+
+- ID platby u ThePay (`uid`) je veřejné ID daru. Opakované založení stejné platby vrátí tutéž platbu.
+- **Platební metody** plugin načítá z ThePay (`/methods`, mezipaměť 12 hodin) a podle jejich štítků je řadí do skupin: karta (`card`) a online bankovní převod (`bank_transfer` + `online`). Dárce na stránce ThePay může metodu změnit.
+- **Notifikace** posílá ThePay jako GET na `https://vas-web.cz/wp-json/donate-cz/v1/webhook/thepay` (plugin adresu posílá s každou platbou, v administraci ji nastavovat nemusíte). Notifikace nic nedokazuje: plugin zkontroluje ID projektu a stav platby si vždy načte z ThePay. Návrat dárce na web stav nemění. Když notifikace nedorazí, ověří stav úloha „Kontrola nedokončených plateb“.
+- **Refundace** (celá i částečná) z detailu daru. Plugin se nejdřív zeptá, kolik lze vrátit. Když metoda automatické vracení nepodporuje, vraťte peníze v administraci ThePay.
+- **Měsíční dar:** první platba založí pravidelné předplatné (`subscription.type = regular`, nejkratší interval 28 dní) jen s metodou, která má štítek `recurring_payments`. Další platby strhává plugin přes endpoint v2. Výsledek přijde notifikací (odpověď 202 = čeká na potvrzení banky). Když ThePay oznámí, že další platby už nejsou možné (`recurring_payments_available = false`), plugin měsíční dar ukončí. Částku pravidelného předplatného nelze změnit: změna částky založí nový měsíční dar, který starý nahradí.
+- Když ThePay u některého endpointu pošle hlavičku `Deprecated`, plugin to zapíše do logu (**Nástroje → Log**) jako varování. Znamená to, že plugin bude potřebovat aktualizaci.
+- ThePay při údržbě odpovídá 503. Platbu pak nelze založit a dárce dostane obecnou chybu.
 
 ## Měsíční dary placené ručně (režim připomínky)
 

@@ -41,6 +41,7 @@ use DonateCZ\Payments\Gateways\MockGateway;
 use DonateCZ\Payments\Gateways\PayPalGateway;
 use DonateCZ\Payments\Gateways\PaysGateway;
 use DonateCZ\Payments\Gateways\StripeGateway;
+use DonateCZ\Payments\Gateways\ThePayGateway;
 use DonateCZ\Payments\MethodRouting;
 use DonateCZ\Payments\OrderNumbers;
 use DonateCZ\Payments\PayLink;
@@ -400,6 +401,21 @@ final class Plugin {
 				static fn( string $name ): string => $settings->get_secret( $name ),
 				static fn(): int => time(),
 				(bool) $settings->get( 'csob_recurring' )
+			)
+		);
+		$registry->register(
+			new ThePayGateway(
+				$c->get( HttpClient::class ),
+				$c->get( Logger::class ),
+				$settings->mode(),
+				static fn( string $name ): string => $settings->get_secret( $name ),
+				static fn(): int => time(),
+				rest_url( RestApi::NAMESPACE . '/webhook/' . ThePayGateway::ID ),
+				static function ( string $public_id ) use ( $c ): ?string {
+					$store    = $c->get( DonationStore::class );
+					$donation = $store->find_donation( $public_id );
+					return null === $donation || null === $donation->subscription_id ? null : $store->find_subscription_by_id( $donation->subscription_id )?->public_id;
+				}
 			)
 		);
 		$registry->register(

@@ -51,6 +51,7 @@ a projekt používá [sémantické verzování](https://semver.org/lang/cs/).
 - Opakované „Zaplatit jinou kartou“ nebo „Obnovit“ do hodiny se stejnou částkou použije rozpracovanou platební stránku. Druhý zaplacený nový měsíční dar plugin sám zruší a pošle správci e-mail.
 - Když brána odmítne zrušit nahrazený měsíční dar, plugin to zkusí ještě třikrát během 6 hodin. Pak pošle správci e-mail (nelze vypnout), zobrazí upozornění v administraci a dar v **Měsíční dary** označí „Vyžaduje zásah“. Měsíční dar GoPay zruší rovnou. Nová akce `dcz_subscription_needs_attention`.
 - Platební brány GP webpay a Fio banka (platba kartou přes GP webpay, podpis RSA vlastním klíčem, stav a refundace přes WS API) a ČSOB (eAPI 1.9, stav, storno nezúčtované platby i celá a částečná refundace). Měsíční dary přes GP webpay a Fio fungují v režimu připomínky. U ČSOB je OneClick připravený, ale vypnutý do ověření (přepínač v **Nastavení → Měsíční dary**). Návod je v `docs/GATEWAYS.md`.
+- Platební brána ThePay (podle oficiální specifikace OpenAPI): karta a online bankovní převod s metodami načítanými z ThePay, notifikace s ověřením detailu platby, celá i částečná refundace a měsíční dary přes pravidelné předplatné, které strhává plugin. Návod včetně povolení IP adresy serveru a požadavku na přesné hodiny je v `docs/GATEWAYS.md`.
 - Pole pro soukromé klíče na stránce bran: klíč se uloží šifrovaně, nebo se načte ze souboru (konstanta `DCZ_<NÁZEV>_FILE`). Stránka ukazuje jen otisk klíče.
 
 ### Changed

@@ -1727,3 +1727,36 @@ msgstr "ČSOB není nastavená pro režim tohoto daru."
 
 msgid "ČSOB refused the refund (%s)."
 msgstr "ČSOB vrácení odmítla (%s)."
+
+msgid "API password (demo)"
+msgstr "Heslo pro API (demo)"
+
+msgid "From the ThePay demo administration (demo.admin.thepay.eu), under Implementation."
+msgstr "Z demo administrace ThePay (demo.admin.thepay.eu), v sekci Implementace."
+
+msgid "In the ThePay administration under Implementation."
+msgstr "V administraci ThePay v sekci Implementace."
+
+msgid "Merchant ID (demo)"
+msgstr "Merchant ID (demo)"
+
+msgid "Project ID (demo)"
+msgstr "ID projektu (demo)"
+
+msgid "Project ID (live)"
+msgstr "ID projektu (ostré)"
+
+msgid "ThePay accepts API calls only from allowed IP addresses: add the IP address of your server in the ThePay administration under Implementation."
+msgstr "ThePay přijímá volání API jen z povolených IP adres: přidejte IP adresu svého serveru v administraci ThePay v sekci Implementace."
+
+msgid "ThePay can refund at most %s of this payment now. The payment method may not support automatic refunds: return the money in the ThePay administration."
+msgstr "ThePay teď u této platby může vrátit nejvýše %s. Platební metoda možná nepodporuje automatické vracení: vraťte peníze v administraci ThePay."
+
+msgid "ThePay could not be reached. Please try again later."
+msgstr "ThePay není dostupná. Zkuste to prosím později."
+
+msgid "ThePay is not configured for the mode of this donation."
+msgstr "ThePay není nastavená pro režim tohoto daru."
+
+msgid "ThePay refused the refund (%s)."
+msgstr "ThePay vrácení odmítla (%s)."
