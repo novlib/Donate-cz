@@ -121,7 +121,7 @@ final class RestApi {
 				),
 			),
 			'/return/(?P<gateway>[a-z][a-z0-9_]{1,31})' => array(
-				'methods'             => 'GET',
+				'methods'             => array( 'GET', 'POST' ), // GP webpay may return by POST.
 				'callback'            => array( $this, 'payment_return' ),
 				'permission_callback' => array( $this, 'public_access' ),
 			),
@@ -235,7 +235,7 @@ final class RestApi {
 	}
 
 	/**
-	 * GET /return/{gateway}: the donor comes back from the gateway.
+	 * GET or POST /return/{gateway}: the donor comes back from the gateway.
 	 *
 	 * The URL never changes the payment state by itself; the state is
 	 * confirmed by an active status query (spec 6.1, 23.3).

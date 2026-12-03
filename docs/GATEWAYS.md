@@ -166,6 +166,49 @@ Platba kartou a bankovním převodem přes **Pays** (pays.cz). Způsob platby si
 - Stav 1 („čeká se na potvrzení offline platby“) ponechá dar čekající. Dar, který se do nastavené doby (výchozí 24 h) nezaplatí, se označí jako opuštěný; pozdější potvrzení se přesto zapíše jako zaplacení.
 - **Měsíční dar** funguje v režimu připomínky (viz níže): Pays opakované platby nenabízí.
 
+## GP webpay a Fio banka
+
+Platba kartou přes **GP webpay** (Global Payments Europe). Stejnou bránu používají Komerční banka, ČSOB, Fio banka a další banky. Fio banka má v pluginu samostatnou položku „Fio banka (GP webpay)“ s vlastními údaji, ostatní banky používají položku „GP webpay“.
+
+### 1. Údaje a klíče
+
+1. Od banky dostanete **číslo obchodníka** (10 číslic) a přístup do portálu GP webpay. **ID poskytovatele** (4 číslice, např. `0100` Komerční banka, `0300` ČSOB, `0880` Global Payments) vám sdělí banka.
+2. V portálu GP webpay vygenerujte **soukromý klíč** a nahrajte do portálu odpovídající veřejný klíč. Soukromý klíč vložte do **Donate CZ → Platební brány** (uloží se šifrovaně a stránka ukazuje jen otisk), nebo uložte soubor mimo webový adresář a cestu nastavte konstantou, např. `define( 'DCZ_GPWEBPAY_LIVE_PRIVATE_KEY_FILE', '/home/web/keys/gpwebpay.pem' );`. Heslo ke klíči vložte do pole „Heslo k soukromému klíči“.
+3. Z portálu stáhněte **veřejný klíč GPE** (`gpe.signing_test.cer` / `gpe.signing_prod.cer`) a vložte ho ve formátu PEM (text začínající `-----BEGIN CERTIFICATE-----`). Binární soubor `.cer` převeďte příkazem `openssl x509 -inform der -in gpe.signing_prod.cer -out gpe.pem`.
+4. Návratová adresa je `https://vas-web.cz/wp-json/donate-cz/v1/return/gpwebpay` (u Fio `…/return/fio`). Plugin ji posílá s každou platbou, v portálu ji nastavovat nemusíte.
+
+### 2. Jak to funguje
+
+- Dárce zaplatí na stránce GP webpay a vrátí se na web. Návrat s platným podpisem GPE jen určí dar; stav plugin vždy ověří dotazem `getPaymentStatus` (WS API) a řídí se jen podepsanou odpovědí. GP webpay neposílá notifikace na pozadí. Když dárce stránku zavře, stav ověří úloha „Kontrola nedokončených plateb“.
+- Číslo objednávky je číselné a slouží i jako variabilní symbol.
+- Refundace (celá i částečná) funguje z detailu daru přes `processRefund`.
+- **Měsíční dar** funguje v režimu připomínky (viz níže).
+
+## ČSOB
+
+Platba kartou přes **platební bránu ČSOB** (eAPI 1.9).
+
+### 1. Údaje a klíče
+
+1. V obchodnickém portálu ČSOB (generátor klíčů) zjistěte **Merchant ID** a vygenerujte **soukromý klíč**. Veřejný klíč nahrajte do portálu.
+2. Merchant ID a soukromý klíč vložte do **Donate CZ → Platební brány → ČSOB** (klíč se uloží šifrovaně, stránka ukazuje jen otisk), nebo nastavte konstanty `DCZ_CSOB_TEST_MERCHANT_ID` a `DCZ_CSOB_TEST_PRIVATE_KEY_FILE` (a `…_LIVE_…`).
+3. Veřejné klíče ČSOB (testovací i ostrý) jsou součástí pluginu, stažené z oficiálního repozitáře `github.com/csob/paymentgateway`.
+
+### 2. Jak to funguje
+
+- Plugin založí platbu (`payment/init`) a pošle dárce na stránku ČSOB. Návrat s platným podpisem ČSOB jen určí dar; stav plugin vždy ověří dotazem `payment/status`. ČSOB neposílá notifikace na pozadí, nedokončené platby ověřuje úloha „Kontrola nedokončených plateb“.
+- Refundace: platbu, kterou ČSOB ještě nezúčtovala (obvykle do konce dne), lze jen celou stornovat. Po zúčtování funguje celá i částečná refundace.
+- **Měsíční dar (OneClick)** je připravený, ale ve výchozím stavu vypnutý, dokud se neověří v testovacím prostředí ČSOB. Zapíná se v **Nastavení → Měsíční dary → ČSOB: měsíční dary (OneClick)**. Pak první platba uloží šablonu OneClick a další platby strhává plugin. OneClick musí pro obchod povolit ČSOB.
+
+## ThePay (odloženo)
+
+Adaptér ThePay zatím v pluginu není (rozhodnutí 3. 12. 2026). K jeho stavbě je potřeba:
+
+- oficiální dokumentace **ThePay REST API** (verze 1, včetně podpisu požadavků, notifikací a opakovaných plateb);
+- **demo účet** (merchant ID, project ID a heslo pro API) pro ověření celého toku.
+
+Do té doby lze ThePay nahradit jinou bránou (Comgate, GoPay).
+
 ## Měsíční dary placené ručně (režim připomínky)
 
 Brány bez automatických opakovaných plateb (Pays, GP webpay, Fio) nabízejí měsíční dar v **režimu připomínky** (zadání kap. 8.3):

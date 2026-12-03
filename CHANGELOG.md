@@ -50,6 +50,8 @@ a projekt používá [sémantické verzování](https://semver.org/lang/cs/).
 - Měsíční částka přes PayPal se zaokrouhluje na celé desítky Kč a formulář to dárci předem ukáže. Přepsání ceny plánu PayPal je připravené, ale vypnuté do ověření v sandboxu (přepínač v **Nastavení → Měsíční dary**, výchozí vypnuto).
 - Opakované „Zaplatit jinou kartou“ nebo „Obnovit“ do hodiny se stejnou částkou použije rozpracovanou platební stránku. Druhý zaplacený nový měsíční dar plugin sám zruší a pošle správci e-mail.
 - Když brána odmítne zrušit nahrazený měsíční dar, plugin to zkusí ještě třikrát během 6 hodin. Pak pošle správci e-mail (nelze vypnout), zobrazí upozornění v administraci a dar v **Měsíční dary** označí „Vyžaduje zásah“. Měsíční dar GoPay zruší rovnou. Nová akce `dcz_subscription_needs_attention`.
+- Platební brány GP webpay a Fio banka (platba kartou přes GP webpay, podpis RSA vlastním klíčem, stav a refundace přes WS API) a ČSOB (eAPI 1.9, stav, storno nezúčtované platby i celá a částečná refundace). Měsíční dary přes GP webpay a Fio fungují v režimu připomínky. U ČSOB je OneClick připravený, ale vypnutý do ověření (přepínač v **Nastavení → Měsíční dary**). Návod je v `docs/GATEWAYS.md`.
+- Pole pro soukromé klíče na stránce bran: klíč se uloží šifrovaně, nebo se načte ze souboru (konstanta `DCZ_<NÁZEV>_FILE`). Stránka ukazuje jen otisk klíče.
 
 ### Changed
 
@@ -81,6 +83,7 @@ a projekt používá [sémantické verzování](https://semver.org/lang/cs/).
 - Souběžné notifikace k jednomu daru se zpracují postupně (zámek v databázi). Chyba při zpracování vrátí bráně kód 500, aby notifikaci zopakovala.
 - Komunikace se Stripe jen přes HTTPS bez přesměrování. Přesměrování dárce jen na `checkout.stripe.com`. Chybové zprávy Stripe se do logu ani k dárci nedostanou s tajnými údaji.
 - E-maily: hodnoty od dárců se escapují, hlavičky (předmět, odesílatel, příjemce) nelze rozšířit o další řádky ani příjemce. E-mail se posílá jen po ověřené platbě, nikdy přímo z formuláře.
+- Odpovědi GP webpay a ČSOB se přijímají jen s platným podpisem RSA (veřejné klíče ČSOB jsou součástí pluginu). Návrat dárce jen určí dar, stav potvrdí vždy dotaz na bránu. XML odpovědi GP webpay se čtou bez DTD a externích entit (ochrana proti XXE) a s limitem velikosti.
 - Refundace vyžaduje oprávnění `dcz_refund`, nonce a výslovné potvrzení a zapisuje se do auditního logu. Změny klíčů bran se do auditního logu zapisují bez hodnot.
 
 ## [0.1.3] - 2026-12-02

@@ -25,6 +25,13 @@ final class FakeHttpClient implements HttpClient {
 	public array $requests = array();
 
 	/**
+	 * Answers requests when the queue is empty (responses that depend on the request body).
+	 *
+	 * @var (\Closure(string): HttpResponse)|null
+	 */
+	public ?\Closure $responder = null;
+
+	/**
 	 * Queues a JSON response.
 	 *
 	 * @param array<string, mixed> $body   Body.
@@ -51,6 +58,9 @@ final class FakeHttpClient implements HttpClient {
 			'body'    => $body,
 		);
 		$next             = array_shift( $this->queue );
+		if ( null === $next && null !== $this->responder ) {
+			return ( $this->responder )( $body );
+		}
 		if ( null === $next ) {
 			throw new \LogicException( 'No scripted response for ' . $method . ' ' . $url );
 		}

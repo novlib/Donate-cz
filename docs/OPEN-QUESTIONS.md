@@ -185,6 +185,13 @@ Seznam věcí, které vyžadují rozhodnutí zadavatele nebo ověření mimo vý
     - maximální délku `refId` (dokumentace ji neuvádí; plugin posílá číslo nejvýše 10 číslic);
     - zda je povolení IP adres u obchodu povinné pro volání API.
 
+84. **GP webpay a Fio.** Ověřeno podle dokumentace GP webpay (HTTP API a WS API): pořadí polí pro `DIGEST` a `DIGEST1` (test s řetězci z příkladu v dokumentaci), podpis SHA-1 RSA, `getPaymentStatus` a `processRefund` (podepsaný text `messageId|provider|merchantNumber|paymentNumber[|amount]`, odpověď `messageId|state|status|subStatus`), chyby jako SOAP Fault. **OVĚŘIT** (`TODO(donate-cz)` v `GpWebpayGateway`):
+    - **ID poskytovatele Fio banky** – seznam ve WS API ho neuvádí; správce ho zadává ručně podle údajů od Fio;
+    - odpověď `getPaymentStatus` neobsahuje částku; plugin bere částku z daru (podepsal ji ve `CREATE_ORDER`) – ověřit, že GP webpay nepovolí zaplatit jinou částku;
+    - veřejný klíč GPE se vkládá jako PEM; ověřit, zda portál nabízí PEM přímo, nebo jen binární `.cer` (návod na převod je v `docs/GATEWAYS.md`).
+85. **ČSOB.** Ověřeno podle wiki eAPI 1.9 (github.com/csob/paymentgateway): SHA256withRSA, pořadí polí `payment/init` (test s řetězcem z příkladu), odpovědi, `payment/process`, `payment/status`, `reverse` a `refund`, návrat `returnMethod`, stavy 4, 7 a 8 = zaplaceno. Veřejné klíče ČSOB jsou součástí pluginu. **OVĚŘIT** (`TODO(donate-cz)` v `CsobGateway`):
+    - **pořadí podepsaných polí `oneclick/init`** – dokumentace nemá příklad; proto je OneClick vypnutý (přepínač `csob_recurring`, rozhodnutí 77);
+    - kde je v podpisu odpovědi `payment/status` pole `statusDetail` (plugin zkouší obě varianty).
 ### Neověřeno lokálně
 
-83. **OVĚŘIT – Pays a Comgate end-to-end.** Toky pokrývají unit testy s nahraným HTTP klientem a podepsanými notifikacemi. Ověřit v testovacím obchodě: platbu kartou, zrušenou platbu, opakované doručení notifikace, refundaci (Comgate), u Comgate první a další měsíční platbu (testovací e-mail `recurring.cancelled@comgate.cz` vrací zrušenou opakovanou platbu).
+83. **OVĚŘIT – Pays, Comgate, GP webpay, Fio a ČSOB end-to-end.** Toky pokrývají unit testy s nahraným HTTP klientem a podepsanými notifikacemi. Ověřit v testovacím obchodě: platbu kartou, zrušenou platbu, opakované doručení notifikace, refundaci (Comgate), u Comgate první a další měsíční platbu (testovací e-mail `recurring.cancelled@comgate.cz` vrací zrušenou opakovanou platbu). U GP webpay, Fio a ČSOB: platbu kartou v testovacím prostředí, zrušenou platbu, ověření stavu po návratu i bez něj (úloha kontroly), storno a částečnou refundaci, u ČSOB po zapnutí přepínače OneClick.

@@ -34,7 +34,9 @@ use DonateCZ\Http\WpHttpClient;
 use DonateCZ\Payments\CancellationQueue;
 use DonateCZ\Payments\GatewayRegistry;
 use DonateCZ\Payments\Gateways\ComgateGateway;
+use DonateCZ\Payments\Gateways\CsobGateway;
 use DonateCZ\Payments\Gateways\GoPayGateway;
+use DonateCZ\Payments\Gateways\GpWebpayGateway;
 use DonateCZ\Payments\Gateways\MockGateway;
 use DonateCZ\Payments\Gateways\PayPalGateway;
 use DonateCZ\Payments\Gateways\PaysGateway;
@@ -374,6 +376,30 @@ final class Plugin {
 				$settings->mode(),
 				static fn( string $name ): string => $settings->get_secret( $name ),
 				static fn(): int => time()
+			)
+		);
+		foreach ( array( GpWebpayGateway::ID, GpWebpayGateway::ID_FIO ) as $profile ) {
+			$registry->register(
+				new GpWebpayGateway(
+					$c->get( HttpClient::class ),
+					$c->get( KeyStore::class ),
+					$c->get( OrderNumbers::class ),
+					$settings->mode(),
+					static fn( string $name ): string => $settings->get_secret( $name ),
+					static fn(): int => time(),
+					$profile
+				)
+			);
+		}
+		$registry->register(
+			new CsobGateway(
+				$c->get( HttpClient::class ),
+				$c->get( KeyStore::class ),
+				$c->get( OrderNumbers::class ),
+				$settings->mode(),
+				static fn( string $name ): string => $settings->get_secret( $name ),
+				static fn(): int => time(),
+				(bool) $settings->get( 'csob_recurring' )
 			)
 		);
 		$registry->register(

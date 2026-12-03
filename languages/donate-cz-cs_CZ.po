@@ -1667,3 +1667,63 @@ msgstr "Adresa pro úspěšnou platbu"
 
 msgid "Test payments are sent to the same Comgate shop with the test flag."
 msgstr "Testovací platby se posílají do stejného obchodu Comgate s příznakem test."
+
+msgid "Four digits from the GP webpay WS API list, for example 0100 (Komerční banka), 0300 (ČSOB), 0880 (Global Payments). Ask your bank if unsure."
+msgstr "Čtyři číslice ze seznamu WS API GP webpay, například 0100 (Komerční banka), 0300 (ČSOB), 0880 (Global Payments). Pokud si nejste jistí, zeptejte se své banky."
+
+msgid "GP webpay is not configured for the mode of this donation."
+msgstr "GP webpay není nastavený pro režim tohoto daru."
+
+msgid "GP webpay refused the refund (%s)."
+msgstr "GP webpay vrácení odmítl (%s)."
+
+msgid "GPE public key (live)"
+msgstr "Veřejný klíč GPE (ostrý)"
+
+msgid "GPE public key (test)"
+msgstr "Veřejný klíč GPE (test)"
+
+msgid "Merchant number (live)"
+msgstr "Číslo obchodníka (ostré)"
+
+msgid "Merchant number (test)"
+msgstr "Číslo obchodníka (test)"
+
+msgid "Private key password (live)"
+msgstr "Heslo k soukromému klíči (ostré)"
+
+msgid "Private key password (test)"
+msgstr "Heslo k soukromému klíči (test)"
+
+msgid "Provider ID (live)"
+msgstr "ID poskytovatele (ostré)"
+
+msgid "Provider ID (test)"
+msgstr "ID poskytovatele (test)"
+
+msgid "The GPE certificate from the GP webpay portal (gpe.signing_prod.cer or gpe.signing_test.cer) in PEM format."
+msgstr "Certifikát GPE z portálu GP webpay (gpe.signing_prod.cer nebo gpe.signing_test.cer) ve formátu PEM."
+
+msgid "The ID from the ČSOB merchant portal (keys generator)."
+msgstr "ID z obchodnického portálu ČSOB (generátor klíčů)."
+
+msgid "The key you generated in the GP webpay portal."
+msgstr "Klíč, který jste vygenerovali v portálu GP webpay."
+
+msgid "The private key generated in the ČSOB keys generator. The ČSOB public key is included in the plugin."
+msgstr "Soukromý klíč vygenerovaný v generátoru klíčů ČSOB. Veřejný klíč ČSOB je součástí pluginu."
+
+msgid "Your private key (live)"
+msgstr "Váš soukromý klíč (ostrý)"
+
+msgid "Your private key (test)"
+msgstr "Váš soukromý klíč (test)"
+
+msgid "ČSOB has not settled this payment yet, so only the full amount can be returned now. Try a partial refund after the settlement (usually the next working day)."
+msgstr "ČSOB tuto platbu ještě nezúčtovala, proto teď lze vrátit jen celou částku. Částečné vrácení zkuste po zúčtování (obvykle další pracovní den)."
+
+msgid "ČSOB is not configured for the mode of this donation."
+msgstr "ČSOB není nastavená pro režim tohoto daru."
+
+msgid "ČSOB refused the refund (%s)."
+msgstr "ČSOB vrácení odmítla (%s)."
