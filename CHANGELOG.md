@@ -28,6 +28,13 @@ a projekt používá [sémantické verzování](https://semver.org/lang/cs/).
 - Testovací platební stránka pro bránu `MockGateway` (simulace úspěšné a neúspěšné platby).
 - Nastavení: výchozí kampaň, stránky poděkování, podmínek a zásad ochrany osobních údajů, rozvržení formuláře, texty souhlasů, ochrana proti zneužití a načítání skriptů na všech stránkách.
 - Tabulka `dcz_rate_limits` (migrace databáze na verzi 2).
+- Platby kartou přes Stripe (milník M3): jednorázové dary přes hostovanou stránku Stripe Checkout (Apple Pay a Google Pay podle nastavení účtu). Nastavení klíčů pro testovací i ostrý režim je v nové stránce „Platební brány“ s adresou webhooku ke zkopírování. Návod je v `docs/GATEWAYS.md`.
+- Endpoint `POST /wp-json/donate-cz/v1/webhook/{brána}` pro notifikace plateb.
+- Seznam darů v administraci s filtrováním podle stavu, režimu, kampaně a hledáním, s řazením a stránkováním. Detail daru ukazuje platební události.
+- Refundace celé platby nebo její části z detailu daru. Vrácení provedená přímo ve Stripe se do pluginu propíšou. Nová akce `dcz_donation_refunded`.
+- E-maily: poděkování dárci po zaplacení, oznámení o vrácení platby a upozornění správci na nový dar. Šablony s proměnnými (např. `{amount}`, `{campaign_title}`) a nastavení odesílatele jsou na stránce „E-maily“, kde je i odeslání testovacího e-mailu.
+- Upozornění „Testovací režim“ ve formuláři pro správce a označení testovacích darů v seznamu.
+- Migrace databáze na verzi 3 (sloupec `donation_id` v `dcz_events`).
 
 ### Changed
 
@@ -51,6 +58,11 @@ a projekt používá [sémantické verzování](https://semver.org/lang/cs/).
 - Přesměrování po platbě jen na vlastní web (nebo hostitele z filtru `allowed_redirect_hosts`).
 - Veřejný endpoint stavu daru nevrací osobní údaje; dary se v URL identifikují jen náhodným UUID.
 - Volitelná důvěryhodná hlavička s IP adresou pro weby za Cloudflare nebo reverzní proxy (výchozí stav vypnuto).
+- Notifikace Stripe se přijímají jen s platným podpisem a čerstvým časovým razítkem. Opakované neplatné pokusy z jedné IP se blokují. Částka, měna, režim i ID platby se porovnávají s darem na serveru.
+- Souběžné notifikace k jednomu daru se zpracují postupně (zámek v databázi). Chyba při zpracování vrátí bráně kód 500, aby notifikaci zopakovala.
+- Komunikace se Stripe jen přes HTTPS bez přesměrování. Přesměrování dárce jen na `checkout.stripe.com`. Chybové zprávy Stripe se do logu ani k dárci nedostanou s tajnými údaji.
+- E-maily: hodnoty od dárců se escapují, hlavičky (předmět, odesílatel, příjemce) nelze rozšířit o další řádky ani příjemce. E-mail se posílá jen po ověřené platbě, nikdy přímo z formuláře.
+- Refundace vyžaduje oprávnění `dcz_refund`, nonce a výslovné potvrzení a zapisuje se do auditního logu. Změny klíčů bran se do auditního logu zapisují bez hodnot.
 
 ## [0.1.3] - 2026-12-02
 

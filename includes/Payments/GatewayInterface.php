@@ -66,7 +66,10 @@ interface GatewayInterface {
 	/**
 	 * Settings fields for automatic rendering.
 	 *
-	 * @return array<string, array<string, mixed>>
+	 * Supported types: "secret" (stored encrypted, see GatewaysPage). Keys
+	 * must start with the gateway ID and an underscore.
+	 *
+	 * @return list<array{key: string, type: string, label: string, description: string}>
 	 */
 	public function settings_fields(): array;
 

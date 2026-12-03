@@ -67,13 +67,46 @@ interface DonationStore {
 	/**
 	 * Stores the outcome of an event.
 	 *
+	 * @param string   $gateway  Gateway ID.
+	 * @param string   $event_id Gateway event ID.
+	 * @param string   $status   processed|ignored|error.
+	 * @param string   $error       Error (redacted, short).
+	 * @param string   $now         UTC datetime.
+	 * @param int|null $donation_id Donation the event belongs to.
+	 */
+	public function finish_event( string $gateway, string $event_id, string $status, string $error, string $now, ?int $donation_id = null ): void;
+
+	/**
+	 * Removes a recorded event so that a redelivery is processed again
+	 * (used when the event could not be applied for a temporary reason).
+	 *
 	 * @param string $gateway  Gateway ID.
 	 * @param string $event_id Gateway event ID.
-	 * @param string $status   processed|ignored|error.
-	 * @param string $error    Error (redacted, short).
-	 * @param string $now      UTC datetime.
 	 */
-	public function finish_event( string $gateway, string $event_id, string $status, string $error, string $now ): void;
+	public function forget_event( string $gateway, string $event_id ): void;
+
+	/**
+	 * Events of a donation, newest first.
+	 *
+	 * @param int $donation_id Donation ID.
+	 * @return list<array{gateway: string, event_id: string, event_type: string, status: string, error: string, received_at: string}>
+	 */
+	public function donation_events( int $donation_id ): array;
+
+	/**
+	 * Finds a donation by its internal ID (administration only).
+	 *
+	 * @param int $id Donation ID.
+	 */
+	public function find_donation_by_id( int $id ): ?Donation;
+
+	/**
+	 * Donor fields.
+	 *
+	 * @param int $id Donor ID.
+	 * @return array<string, string>|null
+	 */
+	public function find_donor( int $id ): ?array;
 
 	/**
 	 * Paid totals of a campaign.

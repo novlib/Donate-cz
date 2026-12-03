@@ -24,7 +24,7 @@ final class MemoryDonationStore implements DonationStore {
 	/** @var array<int, array<string, int|string|null>> Rows by ID. */
 	public array $donations = array();
 
-	/** @var array<string, array{type: string, status: string, error: string}> */
+	/** @var array<string, array{type: string, status: string, error: string, donation_id: int|null, received_at: string}> */
 	public array $events = array();
 
 	public function find_or_create_donor( array $donor, string $now ): int {
@@ -68,16 +68,49 @@ final class MemoryDonationStore implements DonationStore {
 			return false;
 		}
 		$this->events[ $key ] = array(
-			'type'   => $type,
-			'status' => 'received',
-			'error'  => '',
+			'type'        => $type,
+			'status'      => 'received',
+			'error'       => '',
+			'donation_id' => null,
+			'received_at' => $now,
 		);
 		return true;
 	}
 
-	public function finish_event( string $gateway, string $event_id, string $status, string $error, string $now ): void {
-		$this->events[ $gateway . '|' . $event_id ]['status'] = $status;
-		$this->events[ $gateway . '|' . $event_id ]['error']  = $error;
+	public function finish_event( string $gateway, string $event_id, string $status, string $error, string $now, ?int $donation_id = null ): void {
+		$this->events[ $gateway . '|' . $event_id ]['status']      = $status;
+		$this->events[ $gateway . '|' . $event_id ]['error']       = $error;
+		$this->events[ $gateway . '|' . $event_id ]['donation_id'] = $donation_id;
+	}
+
+	public function forget_event( string $gateway, string $event_id ): void {
+		unset( $this->events[ $gateway . '|' . $event_id ] );
+	}
+
+	public function donation_events( int $donation_id ): array {
+		$out = array();
+		foreach ( array_reverse( $this->events, true ) as $key => $event ) {
+			if ( $donation_id === $event['donation_id'] ) {
+				[ $gateway, $id ] = explode( '|', $key, 2 );
+				$out[]            = array(
+					'gateway'     => $gateway,
+					'event_id'    => $id,
+					'event_type'  => $event['type'],
+					'status'      => $event['status'],
+					'error'       => $event['error'],
+					'received_at' => $event['received_at'],
+				);
+			}
+		}
+		return $out;
+	}
+
+	public function find_donation_by_id( int $id ): ?Donation {
+		return isset( $this->donations[ $id ] ) ? Donation::from_row( $this->donations[ $id ] ) : null;
+	}
+
+	public function find_donor( int $id ): ?array {
+		return isset( $this->donors[ $id ] ) ? $this->donors[ $id ] : null;
 	}
 
 	public function campaign_totals( int $campaign_id, Mode $mode ): array {
@@ -86,7 +119,7 @@ final class MemoryDonationStore implements DonationStore {
 		$donors = array();
 		foreach ( $this->donations as $row ) {
 			if ( (int) $row['campaign_id'] === $campaign_id && $row['mode'] === $mode->value && in_array( $row['status'], array( 'paid', 'partially_refunded' ), true ) ) {
-				$amount += (int) $row['amount'] - (int) $row['refunded_amount'];
+				$amount += min( (int) $row['amount'], max( 0, (int) $row['amount'] + (int) $row['fee_covered_amount'] - (int) $row['refunded_amount'] ) );
 				++$count;
 				$donors[ $row['donor_id'] ] = true;
 			}

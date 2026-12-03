@@ -10,25 +10,36 @@ declare(strict_types=1);
 namespace DonateCZ\Core;
 
 use DonateCZ\Admin\Admin;
+use DonateCZ\Admin\DonationsPage;
 use DonateCZ\Campaigns\CampaignPostType;
 use DonateCZ\Campaigns\CampaignRepository;
 use DonateCZ\Campaigns\ProgressService;
 use DonateCZ\Domain\Donation;
+use DonateCZ\Domain\Mode;
 use DonateCZ\Donations\DonationService;
+use DonateCZ\Emails\EmailSettings;
+use DonateCZ\Emails\Mailer;
+use DonateCZ\Emails\Notifications;
 use DonateCZ\Frontend\Assets;
 use DonateCZ\Frontend\FormRenderer;
 use DonateCZ\Frontend\MockCheckout;
 use DonateCZ\Frontend\Preview;
 use DonateCZ\Frontend\ProgressRenderer;
 use DonateCZ\Frontend\Shortcodes;
+use DonateCZ\Http\HttpClient;
+use DonateCZ\Http\WpHttpClient;
 use DonateCZ\Payments\GatewayRegistry;
 use DonateCZ\Payments\Gateways\MockGateway;
+use DonateCZ\Payments\Gateways\StripeGateway;
 use DonateCZ\Payments\MethodRouting;
 use DonateCZ\Payments\PaymentContext;
 use DonateCZ\Payments\PaymentProcessor;
+use DonateCZ\Payments\RefundService;
+use DonateCZ\Repositories\DonationList;
 use DonateCZ\Repositories\DonationStore;
 use DonateCZ\Repositories\WpdbDonationStore;
 use DonateCZ\Rest\RestApi;
+use DonateCZ\Rest\WebhookController;
 use DonateCZ\Security\RateLimiter;
 use DonateCZ\Security\RedirectGuard;
 use DonateCZ\Security\SessionToken;
@@ -143,7 +154,38 @@ final class Plugin {
 				return new RateLimiter( new WpdbCounterStore( $wpdb ), (string) $c->get( OptionStore::class )->get( ClientIp::SALT_OPTION, '' ) );
 			}
 		);
-		$c->set( PaymentProcessor::class, static fn( Container $c ): PaymentProcessor => new PaymentProcessor( $c->get( DonationStore::class ), $c->get( Logger::class ), static fn(): int => time() ) );
+		$c->set( HttpClient::class, static fn(): HttpClient => new WpHttpClient() );
+		$c->set(
+			PaymentProcessor::class,
+			static fn( Container $c ): PaymentProcessor => new PaymentProcessor(
+				$c->get( DonationStore::class ),
+				$c->get( Logger::class ),
+				static fn(): int => time(),
+				static fn( string $name ): Lock => new DbLock( $wpdb, $name, 5 )
+			)
+		);
+		$c->set( RefundService::class, static fn( Container $c ): RefundService => new RefundService( $c->get( GatewayRegistry::class ), $c->get( PaymentProcessor::class ), $c->get( AuditLog::class ) ) );
+		$c->set( DonationList::class, static fn(): DonationList => new DonationList( $wpdb ) );
+		$c->set( EmailSettings::class, static fn( Container $c ): EmailSettings => new EmailSettings( $c->get( OptionStore::class ) ) );
+		$c->set(
+			Notifications::class,
+			static function ( Container $c ): Notifications {
+				$site = wp_specialchars_decode( (string) get_bloginfo( 'name' ), ENT_QUOTES );
+				return new Notifications(
+					$c->get( EmailSettings::class ),
+					new Mailer( $c->get( EmailSettings::class ), $c->get( Logger::class ), Mailer::wp_mail_transport(), $site ),
+					$c->get( DonationStore::class ),
+					$c->get( CampaignRepository::class ),
+					$c->get( Settings::class ),
+					static function ( string $utc ): string {
+						$time = strtotime( $utc . ' UTC' );
+						return false === $time ? '' : (string) wp_date( (string) get_option( 'date_format' ), $time );
+					},
+					static fn( int $id ): string => DonationsPage::detail_url( $id ),
+					$site
+				);
+			}
+		);
 		$c->set(
 			DonationService::class,
 			static function ( Container $c ): DonationService {
@@ -197,6 +239,15 @@ final class Plugin {
 	private static function create_gateways( Container $c ): GatewayRegistry {
 		$registry = new GatewayRegistry();
 		$settings = $c->get( Settings::class );
+
+		$registry->register(
+			new StripeGateway(
+				$c->get( HttpClient::class ),
+				$settings->mode(),
+				static fn( string $name ): string => $settings->get_secret( $name ),
+				static fn(): int => time()
+			)
+		);
 
 		if ( self::mock_gateway_enabled() ) {
 			$secret = $settings->get_secret( 'mock_webhook_secret' );
@@ -271,8 +322,8 @@ final class Plugin {
 		( new CampaignPostType() )->register();
 
 		if ( $this->container->get( SafeMode::class )->is_active() ) {
-			// Safe mode: no new features until migrations succeed. Webhooks are
-			// still queued (registered by the REST layer from M3 on).
+			// Safe mode: no new features until migrations succeed. Gateways retry
+			// webhooks for days; a queue for safe mode follows in M10.
 			return;
 		}
 
@@ -301,7 +352,8 @@ final class Plugin {
 		add_action(
 			'init',
 			static function () use ( $c, $clock, $api, $assets, $progress ): void {
-				$form = new FormRenderer( $c->get( Settings::class ), $c->get( MethodRouting::class ), $c->get( GatewayRegistry::class ), $progress, $api, Preview::is_active() );
+				$badge = Mode::Test === $c->get( Settings::class )->mode() && current_user_can( Capabilities::MANAGE_SETTINGS );
+				$form  = new FormRenderer( $c->get( Settings::class ), $c->get( MethodRouting::class ), $c->get( GatewayRegistry::class ), $progress, $api, Preview::is_active(), $badge );
 				( new Shortcodes( $c->get( Settings::class ), $c->get( CampaignRepository::class ), $form, $progress, $assets, $clock ) )->register();
 			}
 		);
@@ -327,6 +379,17 @@ final class Plugin {
 				ProgressService::invalidate( $donation->campaign_id );
 			}
 		);
+
+		( new WebhookController(
+			$c->get( GatewayRegistry::class ),
+			$c->get( PaymentProcessor::class ),
+			$c->get( Logger::class ),
+			$c->get( RateLimiter::class ),
+			static fn(): string => $c->get( ClientIp::class )->hash( ClientIp::detect( $_SERVER, (string) $c->get( Settings::class )->get( 'trusted_ip_header' ) ) ),
+			$clock
+		) )->register();
+
+		$c->get( Notifications::class )->register();
 
 		$mock = $c->get( GatewayRegistry::class )->get( MockGateway::ID );
 		if ( $mock instanceof MockGateway ) {

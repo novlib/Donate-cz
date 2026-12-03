@@ -110,7 +110,7 @@ final class MockGateway implements GatewayInterface {
 	/**
 	 * No settings: the secret is generated automatically.
 	 *
-	 * @return array<string, array<string, mixed>>
+	 * @return list<array{key: string, type: string, label: string, description: string}>
 	 */
 	public function settings_fields(): array {
 		return array();

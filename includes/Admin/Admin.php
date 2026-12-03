@@ -9,16 +9,21 @@ declare(strict_types=1);
 
 namespace DonateCZ\Admin;
 
+use DonateCZ\Campaigns\CampaignRepository;
+use DonateCZ\Campaigns\ProgressService;
 use DonateCZ\Core\AuditLog;
 use DonateCZ\Core\Capabilities;
 use DonateCZ\Core\Container;
 use DonateCZ\Core\Migrator;
 use DonateCZ\Core\SafeMode;
 use DonateCZ\Core\Settings;
-use DonateCZ\Campaigns\CampaignRepository;
-use DonateCZ\Campaigns\ProgressService;
+use DonateCZ\Emails\EmailSettings;
+use DonateCZ\Emails\Notifications;
 use DonateCZ\Payments\GatewayRegistry;
 use DonateCZ\Payments\MethodRouting;
+use DonateCZ\Payments\RefundService;
+use DonateCZ\Repositories\DonationList;
+use DonateCZ\Repositories\DonationStore;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -48,7 +53,12 @@ final class Admin {
 		$this->settings_page()->register();
 		( new CampaignEditor( $this->container->get( CampaignRepository::class ), $this->container->get( ProgressService::class ), $this->container->get( AuditLog::class ) ) )->register();
 
+		$this->donations_page()->register();
+		$this->gateways_page()->register();
+		$this->emails_page()->register();
+
 		add_action( 'admin_menu', array( $this, 'add_menu' ) );
+		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_assets' ) );
 		add_action( 'admin_notices', array( $this, 'safe_mode_notice' ) );
 		add_action( 'admin_post_' . self::RETRY_ACTION, array( $this, 'handle_retry_migrations' ) );
 		add_action( 'update_option_' . Settings::OPTION, array( $this, 'audit_settings_change' ), 10, 2 );
@@ -63,12 +73,60 @@ final class Admin {
 	}
 
 	/**
+	 * Donations page.
+	 */
+	private function donations_page(): DonationsPage {
+		$c = $this->container;
+		return new DonationsPage( static fn(): DonationList => $c->get( DonationList::class ), $c->get( DonationStore::class ), $c->get( CampaignRepository::class ), $c->get( RefundService::class ) );
+	}
+
+	/**
+	 * Gateway credentials page.
+	 */
+	private function gateways_page(): GatewaysPage {
+		$c = $this->container;
+		return new GatewaysPage( $c->get( Settings::class ), static fn(): GatewayRegistry => $c->get( GatewayRegistry::class ), $c->get( AuditLog::class ) );
+	}
+
+	/**
+	 * E-mail settings page.
+	 */
+	private function emails_page(): EmailsPage {
+		$c = $this->container;
+		return new EmailsPage( $c->get( EmailSettings::class ), static fn(): Notifications => $c->get( Notifications::class ), $c->get( AuditLog::class ) );
+	}
+
+	/**
+	 * Styles and scripts on the plugin's own screens only.
+	 *
+	 * @param string $hook_suffix Current screen.
+	 */
+	public function enqueue_assets( string $hook_suffix ): void {
+		if ( ! str_contains( $hook_suffix, 'donate-cz' ) ) {
+			return;
+		}
+		wp_enqueue_style( 'dcz-admin', DCZ_URL . 'assets/css/admin.css', array(), DCZ_VERSION );
+		wp_enqueue_script(
+			'dcz-admin',
+			DCZ_URL . 'assets/js/admin.js',
+			array(),
+			DCZ_VERSION,
+			array(
+				'in_footer' => true,
+				'strategy'  => 'defer',
+			)
+		);
+	}
+	/**
 	 * Adds menu pages. Every page has its own capability.
 	 */
 	public function add_menu(): void {
 		$overview = new OverviewPage( $this->container );
 		$settings = $this->settings_page();
 		$tools    = new ToolsPage( $this->container );
+		$donation = $this->donations_page();
+		$gateways = $this->gateways_page();
+		$emails   = $this->emails_page();
 
 		add_menu_page(
 			__( 'Donate CZ', 'donate-cz' ),
@@ -80,7 +138,10 @@ final class Admin {
 			26
 		);
 		add_submenu_page( self::MENU_SLUG, __( 'Overview', 'donate-cz' ), __( 'Overview', 'donate-cz' ), Capabilities::VIEW_DONATIONS, self::MENU_SLUG, array( $overview, 'render' ) );
+		add_submenu_page( self::MENU_SLUG, __( 'Donations', 'donate-cz' ), __( 'Donations', 'donate-cz' ), Capabilities::VIEW_DONATIONS, DonationsPage::SLUG, array( $donation, 'render' ) );
 		add_submenu_page( self::MENU_SLUG, __( 'Settings', 'donate-cz' ), __( 'Settings', 'donate-cz' ), Capabilities::MANAGE_SETTINGS, self::SETTINGS_SLUG, array( $settings, 'render' ) );
+		add_submenu_page( self::MENU_SLUG, __( 'Payment gateways', 'donate-cz' ), __( 'Payment gateways', 'donate-cz' ), Capabilities::MANAGE_SETTINGS, GatewaysPage::SLUG, array( $gateways, 'render' ) );
+		add_submenu_page( self::MENU_SLUG, __( 'E-mails', 'donate-cz' ), __( 'E-mails', 'donate-cz' ), Capabilities::MANAGE_SETTINGS, EmailsPage::SLUG, array( $emails, 'render' ) );
 		add_submenu_page( self::MENU_SLUG, __( 'Tools', 'donate-cz' ), __( 'Tools', 'donate-cz' ), Capabilities::MANAGE_SETTINGS, self::TOOLS_SLUG, array( $tools, 'render' ) );
 	}
 

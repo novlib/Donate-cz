@@ -19,6 +19,7 @@ use DonateCZ\Payments\GatewayRegistry;
 use DonateCZ\Payments\Gateways\MockGateway;
 use DonateCZ\Payments\MethodRouting;
 use DonateCZ\Payments\PaymentContext;
+use DonateCZ\Payments\Gateways\StripeGateway;
 use DonateCZ\Payments\PaymentProcessor;
 use DonateCZ\Security\RateLimiter;
 use DonateCZ\Security\SessionToken;
@@ -44,6 +45,11 @@ final class DonationFlow {
 	public Logger $logger;
 	public DonationService $service;
 	public PaymentProcessor $processor;
+	public FakeHttpClient $http;
+
+	/** Stripe test credentials (fake values, split so secret scanners stay quiet). */
+	public const STRIPE_KEY     = 'sk_' . 'test_' . 'abcdefghijklmnop';
+	public const STRIPE_WEBHOOK = 'whsec_' . 'testsigningsecret';
 
 	public function __construct( Mode $mode = Mode::Test ) {
 		$this->options  = new ArrayOptionStore();
@@ -55,14 +61,17 @@ final class DonationFlow {
 		$this->gateways = new GatewayRegistry();
 		$this->mock     = new MockGateway( str_repeat( 's', 64 ), 'https://example.org/?dcz_mock_checkout=1', $mode );
 		$this->gateways->register( $this->mock );
-		$this->store     = new MemoryDonationStore();
-		$this->tokens    = new SessionToken( str_repeat( 'k', 32 ) );
-		$this->counters  = new MemoryCounterStore();
-		$this->limiter   = new RateLimiter( $this->counters, 'salt' );
-		$this->log       = new MemoryTableWriter();
-		$this->logger    = new Logger( $this->log, Logger::DEBUG, static fn(): int => self::NOW );
-		$this->processor = new PaymentProcessor( $this->store, $this->logger, static fn(): int => self::NOW );
-		$this->service   = new DonationService(
+		$this->store       = new MemoryDonationStore();
+		$this->tokens      = new SessionToken( str_repeat( 'k', 32 ) );
+		$this->counters    = new MemoryCounterStore();
+		$this->limiter     = new RateLimiter( $this->counters, 'salt' );
+		$this->log         = new MemoryTableWriter();
+		$this->logger      = new Logger( $this->log, Logger::DEBUG, static fn(): int => self::NOW );
+		$this->http        = new FakeHttpClient();
+		MemoryLock::$held  = array();
+		MemoryLock::$taken = array();
+		$this->processor   = new PaymentProcessor( $this->store, $this->logger, static fn(): int => self::NOW, static fn( string $name ): MemoryLock => new MemoryLock( $name ) );
+		$this->service     = new DonationService(
 			$this->settings,
 			$this->campaigns,
 			$this->routing,
@@ -104,5 +113,92 @@ final class DonationFlow {
 			),
 			$overrides
 		);
+	}
+	/**
+	 * Registers a configured Stripe gateway and routes cards to it.
+	 *
+	 * @param Mode $mode Gateway mode.
+	 */
+	public function with_stripe( Mode $mode = Mode::Test ): StripeGateway {
+		$names = StripeGateway::secret_names( $mode );
+		$this->settings->set_secret( $names['key'], Mode::Live === $mode ? str_replace( '_test_', '_live_', self::STRIPE_KEY ) : self::STRIPE_KEY );
+		$this->settings->set_secret( $names['webhook'], self::STRIPE_WEBHOOK );
+		$settings = $this->settings;
+		$stripe   = new StripeGateway( $this->http, $mode, static fn( string $name ): string => $settings->get_secret( $name ), static fn(): int => self::NOW );
+		$this->gateways->register( $stripe );
+		$this->routing->save( array( 'card' => array( 'gateway' => StripeGateway::ID ) ) );
+		return $stripe;
+	}
+
+	/**
+	 * A signed Stripe webhook request.
+	 *
+	 * @param array<string, mixed> $event  Event.
+	 * @param string               $secret Signing secret.
+	 * @param int|null             $time   Signature time.
+	 */
+	public static function stripe_request( array $event, string $secret = self::STRIPE_WEBHOOK, ?int $time = null ): \WP_REST_Request {
+		$body    = (string) json_encode( $event );
+		$time  ??= self::NOW;
+		$request = new \WP_REST_Request( 'POST', '/donate-cz/v1/webhook/stripe' );
+		$request->set_param( 'gateway', 'stripe' );
+		$request->set_header( 'content-type', 'application/json; charset=utf-8' );
+		$request->set_header( 'stripe-signature', 't=' . $time . ',v1=' . hash_hmac( 'sha256', $time . '.' . $body, $secret ) );
+		$request->set_body( $body );
+		return $request;
+	}
+
+	/**
+	 * A Stripe Checkout Session event.
+	 *
+	 * @param string               $type      Event type.
+	 * @param string               $public_id Donation public ID.
+	 * @param array<string, mixed> $session   Session field overrides.
+	 * @param string               $event_id  Event ID.
+	 * @return array<string, mixed>
+	 */
+	public static function stripe_event( string $type, string $public_id, array $session = array(), string $event_id = 'evt_1' ): array {
+		return array(
+			'id'       => $event_id,
+			'type'     => $type,
+			'livemode' => false,
+			'data'     => array(
+				'object' => array_merge(
+					array(
+						'id'                  => 'cs_test_abc123',
+						'object'              => 'checkout.session',
+						'client_reference_id' => $public_id,
+						'amount_total'        => 50000,
+						'currency'            => 'czk',
+						'payment_status'      => 'paid',
+						'status'              => 'complete',
+						'livemode'            => false,
+						'payment_intent'      => 'pi_123',
+					),
+					$session
+				),
+			),
+		);
+	}
+
+	/**
+	 * Creates a pending Stripe donation (scripts the Checkout Session reply).
+	 *
+	 * @param array<string, mixed> $overrides Input overrides.
+	 * @throws \LogicException When the donation is refused.
+	 */
+	public function stripe_donation( array $overrides = array() ): Donation {
+		$this->http->reply(
+			array(
+				'id'       => 'cs_test_abc123',
+				'url'      => 'https://checkout.stripe.com/c/pay/cs_test_abc123',
+				'livemode' => false,
+			)
+		);
+		$outcome = $this->service->create( $this->input( $overrides ), str_repeat( 'a', 64 ), 'cs_CZ', self::NOW );
+		if ( 200 !== $outcome->status ) {
+			throw new \LogicException( 'Donation failed: ' . (string) json_encode( $outcome->body ) );
+		}
+		return $this->store->only();
 	}
 }

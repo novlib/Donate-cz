@@ -932,3 +932,285 @@ msgstr "— Výchozí z nastavení —"
 
 msgid "— None —"
 msgstr "— Žádná —"
+
+msgid "A new donation has been paid.\n\nDonor: {donor_full_name} ({donor_email})\nAmount: {amount}\nCampaign: {campaign_title}\nPayment method: {payment_method}\nMessage: {donor_message}\n\nDetails: {admin_link}"
+msgstr "Byl zaplacen nový dar.\n\nDárce: {donor_full_name} ({donor_email})\nČástka: {amount}\nKampaň: {campaign_title}\nZpůsob platby: {payment_method}\nVzkaz: {donor_message}\n\nPodrobnosti: {admin_link}"
+
+msgid "Administrator notifications to"
+msgstr "Upozornění pro správce posílat na"
+
+msgid "Administrator: new donation"
+msgstr "Správce: nový dar"
+
+msgid "All statuses"
+msgstr "Všechny stavy"
+
+msgid "Anonymous"
+msgstr "Anonymní"
+
+msgid "Charged"
+msgstr "Zaplaceno celkem"
+
+msgid "Comma separated. Empty: the contact e-mail from the general settings."
+msgstr "Oddělte čárkou. Prázdné: kontaktní e-mail z obecného nastavení."
+
+msgid "Company ID %s"
+msgstr "IČO %s"
+
+msgid "Copied"
+msgstr "Zkopírováno"
+
+msgid "Copy"
+msgstr "Kopírovat"
+
+msgid "Covered fee"
+msgstr "Uhrazený poplatek"
+
+msgid "Created"
+msgstr "Vytvořeno"
+
+msgid "Current payment mode: %s. Keys of the other mode are kept for later."
+msgstr "Aktuální platební režim: %s. Klíče druhého režimu zůstávají uložené pro pozdější použití."
+
+msgid "Date"
+msgstr "Datum"
+
+msgid "Dedication"
+msgstr "Věnování"
+
+msgid "Defaults to the site name."
+msgstr "Výchozí je název webu."
+
+msgid "Defined in wp-config.php."
+msgstr "Nastaveno ve wp-config.php."
+
+msgid "Delete"
+msgstr "Smazat"
+
+msgid "Donation"
+msgstr "Dar"
+
+msgid "Donor"
+msgstr "Dárce"
+
+msgid "Donor: donation received"
+msgstr "Dárce: dar přijat"
+
+msgid "Donor: payment refunded"
+msgstr "Dárce: platba vrácena"
+
+msgid "E-mail, name or ID"
+msgstr "E-mail, jméno nebo ID"
+
+msgid "E-mails"
+msgstr "E-maily"
+
+msgid "Empty: the default text."
+msgstr "Prázdné: výchozí text."
+
+msgid "Empty: the default text. Available tags:"
+msgstr "Prázdné: výchozí text. Dostupné značky:"
+
+msgid "Event"
+msgstr "Událost"
+
+msgid "Gateway payment ID"
+msgstr "ID platby v bráně"
+
+msgid "Good luck!"
+msgstr "Ať se daří!"
+
+msgid "Hello,"
+msgstr "Dobrý den,"
+
+msgid "I confirm the refund. The money will be returned to the donor and this cannot be undone."
+msgstr "Potvrzuji vrácení platby. Peníze se vrátí dárci a akci nelze vzít zpět."
+
+msgid "Leave empty to refund everything that is left (%s)."
+msgstr "Nechte prázdné pro vrácení celé zbývající částky (%s)."
+
+msgid "Live secret key"
+msgstr "Tajný klíč (ostrý režim)"
+
+msgid "Live webhook signing secret"
+msgstr "Podpisový klíč webhooku (ostrý režim)"
+
+msgid "Mode"
+msgstr "Režim"
+
+msgid "New donation: {amount} for {campaign_title}"
+msgstr "Nový dar: {amount} pro {campaign_title}"
+
+msgid "No"
+msgstr "Ne"
+
+msgid "No donations found."
+msgstr "Žádné dary nenalezeny."
+
+msgid "No events yet."
+msgstr "Zatím žádné události."
+
+msgid "No gateway with settings is available."
+msgstr "Žádná brána s nastavením není k dispozici."
+
+msgid "Not configured"
+msgstr "Nenastaveno"
+
+msgid "Only paid donations can be refunded."
+msgstr "Vrátit lze jen zaplacené dary."
+
+msgid "Payment events"
+msgstr "Platební události"
+
+msgid "Payment gateways"
+msgstr "Platební brány"
+
+msgid "Please confirm the refund."
+msgstr "Potvrďte prosím vrácení platby."
+
+msgid "Ready"
+msgstr "Připraveno"
+
+msgid "Received"
+msgstr "Přijato"
+
+msgid "Refund"
+msgstr "Vrátit platbu"
+
+msgid "Refunded %s."
+msgstr "Vráceno %s."
+
+msgid "Reply-To"
+msgstr "Adresa pro odpověď (Reply-To)"
+
+msgid "Requested"
+msgstr "Požadováno"
+
+msgid "Result"
+msgstr "Výsledek"
+
+msgid "Sample campaign"
+msgstr "Ukázková kampaň"
+
+msgid "Search"
+msgstr "Hledat"
+
+msgid "Search donations"
+msgstr "Hledat dary"
+
+msgid "Secrets are stored encrypted. Leave a field empty to keep the stored value. Values can also be defined in wp-config.php as constants (for example DCZ_STRIPE_LIVE_SECRET_KEY); a constant wins."
+msgstr "Tajné údaje se ukládají šifrovaně. Prázdné pole uloženou hodnotu zachová. Hodnoty lze nastavit i konstantami ve wp-config.php (např. DCZ_STRIPE_LIVE_SECRET_KEY); konstanta má přednost."
+
+msgid "Send this e-mail"
+msgstr "Posílat tento e-mail"
+
+msgid "Send to my e-mail"
+msgstr "Poslat na můj e-mail"
+
+msgid "Sender"
+msgstr "Odesílatel"
+
+msgid "Sender e-mail"
+msgstr "E-mail odesílatele"
+
+msgid "Sender name"
+msgstr "Jméno odesílatele"
+
+msgid "Settings saved."
+msgstr "Nastavení uloženo."
+
+msgid "Starts with rk_live_ or sk_live_. A restricted key with write access to Checkout Sessions and Refunds is recommended."
+msgstr "Začíná rk_live_ nebo sk_live_. Doporučujeme omezený klíč (restricted key) s právem zápisu jen pro Checkout Sessions a Refunds."
+
+msgid "Starts with rk_test_ or sk_test_."
+msgstr "Začíná rk_test_ nebo sk_test_."
+
+msgid "Starts with whsec_. Create the webhook endpoint in the Stripe dashboard with the URL below and the events checkout.session.completed, checkout.session.async_payment_succeeded, checkout.session.async_payment_failed, checkout.session.expired and charge.refunded."
+msgstr "Začíná whsec_. V administraci Stripe vytvořte webhook s adresou výše a událostmi checkout.session.completed, checkout.session.async_payment_succeeded, checkout.session.async_payment_failed, checkout.session.expired a charge.refunded."
+
+msgid "Stripe could not be reached. Please try again later."
+msgstr "Stripe není dostupný. Zkuste to prosím později."
+
+msgid "Stripe has no payment for this donation."
+msgstr "Stripe k tomuto daru nemá žádnou platbu."
+
+msgid "Stripe is not configured for the mode of this donation."
+msgstr "Stripe není nastavený pro režim tohoto daru."
+
+msgid "Stripe refused the refund (%s)."
+msgstr "Stripe vrácení platby odmítl (%s)."
+
+msgid "Subject"
+msgstr "Předmět"
+
+msgid "Tax receipt"
+msgstr "Potvrzení o daru"
+
+msgid "Template"
+msgstr "Šablona"
+
+msgid "Test and live"
+msgstr "Testovací i ostré"
+
+msgid "Test e-mail"
+msgstr "Testovací e-mail"
+
+msgid "Test mode: no real payments are made."
+msgstr "Testovací režim: neprobíhají skutečné platby."
+
+msgid "Test secret key"
+msgstr "Tajný klíč (testovací režim)"
+
+msgid "Test webhook signing secret"
+msgstr "Podpisový klíč webhooku (testovací režim)"
+
+msgid "Text"
+msgstr "Text"
+
+msgid "Thank you for your donation to {organization_name}"
+msgstr "Děkujeme za váš dar pro {organization_name}"
+
+msgid "The donation does not exist."
+msgstr "Dar neexistuje."
+
+msgid "The gateway could not be reached. Please try again later."
+msgstr "Platební brána není dostupná. Zkuste to prosím později."
+
+msgid "The gateway reported an unexpected refund amount. Check the payment in the gateway."
+msgstr "Brána vrátila neočekávanou částku. Zkontrolujte platbu v administraci brány."
+
+msgid "The test e-mail could not be sent. Check the log and your e-mail settings (an SMTP plugin is recommended)."
+msgstr "Testovací e-mail se nepodařilo odeslat. Zkontrolujte log a nastavení e-mailu (doporučujeme SMTP plugin)."
+
+msgid "The test e-mail was sent to your address."
+msgstr "Testovací e-mail byl odeslán na vaši adresu."
+
+msgid "This payment cannot be refunded online. Refund it in the gateway or by bank transfer."
+msgstr "Tuto platbu nelze vrátit online. Vraťte ji v administraci brány nebo převodem."
+
+msgid "Use an address of your domain so that messages are not marked as spam. Empty: the WordPress default."
+msgstr "Použijte adresu na vaší doméně, aby zprávy nekončily ve spamu. Prázdné: výchozí adresa WordPressu."
+
+msgid "Uses sample data. Save your changes first."
+msgstr "Použijí se ukázková data. Nejdříve uložte změny."
+
+msgid "Webhook URL"
+msgstr "URL webhooku"
+
+msgid "Yes"
+msgstr "Ano"
+
+msgid "Your donation has been refunded"
+msgstr "Váš dar byl vrácen"
+
+msgid "refunded %s"
+msgstr "vráceno %s"
+
+msgid "{donor_salutation}\n\nthank you for your donation of {amount} to {campaign_title}. We have received your payment on {donation_date}.\n\nYour support means a lot to us.\n\n{organization_name}"
+msgstr "{donor_salutation}\n\nděkujeme za váš dar {amount} pro {campaign_title}. Platbu jsme přijali {donation_date}.\n\nVaší podpory si velmi vážíme.\n\n{organization_name}"
+
+msgid "{donor_salutation}\n\nwe have refunded {refund_amount} of your donation to {campaign_title}. Depending on your bank, the money will be back in your account within a few days.\n\n{organization_name}"
+msgstr "{donor_salutation}\n\nvrátili jsme vám {refund_amount} z vašeho daru pro {campaign_title}. Podle vaší banky budou peníze na účtu během několika dní.\n\n{organization_name}"
+
+msgid "← Back to donations"
+msgstr "← Zpět na dary"

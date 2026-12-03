@@ -187,9 +187,11 @@ final class Schema {
   error text DEFAULT NULL,
   received_at datetime NOT NULL,
   processed_at datetime DEFAULT NULL,
+  donation_id bigint(20) unsigned DEFAULT NULL,
   PRIMARY KEY  (id),
   UNIQUE KEY gateway_event (gateway,event_id),
-  KEY received_at (received_at)
+  KEY received_at (received_at),
+  KEY donation_id (donation_id)
 ) {$c};",
 
 			'receipts'          => "CREATE TABLE {$t('receipts')} (

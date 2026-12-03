@@ -147,19 +147,21 @@ final class WpdbDonationStore implements DonationStore {
 	/**
 	 * Stores the outcome of an event.
 	 *
-	 * @param string $gateway  Gateway.
-	 * @param string $event_id Event ID.
-	 * @param string $status   Status.
-	 * @param string $error    Error.
-	 * @param string $now      UTC datetime.
+	 * @param string   $gateway  Gateway.
+	 * @param string   $event_id Event ID.
+	 * @param string   $status   Status.
+	 * @param string   $error       Error.
+	 * @param string   $now         UTC datetime.
+	 * @param int|null $donation_id Donation.
 	 */
-	public function finish_event( string $gateway, string $event_id, string $status, string $error, string $now ): void {
+	public function finish_event( string $gateway, string $event_id, string $status, string $error, string $now, ?int $donation_id = null ): void {
 		$this->db->update(
 			$this->t( 'events' ),
 			array(
 				'status'       => $status,
 				'error'        => mb_substr( $error, 0, 500 ),
 				'processed_at' => $now,
+				'donation_id'  => $donation_id,
 			),
 			array(
 				'gateway'  => $gateway,
@@ -182,7 +184,7 @@ final class WpdbDonationStore implements DonationStore {
 		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- Whitelisted table name; one placeholder per status.
 		$row = $this->db->get_row(
 			$this->db->prepare(
-				"SELECT COALESCE(SUM(amount - refunded_amount), 0) AS amount, COUNT(*) AS cnt, COUNT(DISTINCT donor_id) AS donors FROM {$table} WHERE campaign_id = %d AND mode = %s AND status IN ({$in})",
+				"SELECT COALESCE(SUM(LEAST(CAST(amount AS SIGNED), GREATEST(CAST(amount AS SIGNED) + CAST(fee_covered_amount AS SIGNED) - CAST(refunded_amount AS SIGNED), 0))), 0) AS amount, COUNT(*) AS cnt, COUNT(DISTINCT donor_id) AS donors FROM {$table} WHERE campaign_id = %d AND mode = %s AND status IN ({$in})",
 				array_merge( array( $campaign_id, $mode->value ), $statuses )
 			),
 			ARRAY_A
@@ -193,5 +195,69 @@ final class WpdbDonationStore implements DonationStore {
 			'count'  => (int) ( $row['cnt'] ?? 0 ),
 			'donors' => (int) ( $row['donors'] ?? 0 ),
 		);
+	}
+	/**
+	 * Removes a recorded event.
+	 *
+	 * @param string $gateway  Gateway.
+	 * @param string $event_id Event ID.
+	 */
+	public function forget_event( string $gateway, string $event_id ): void {
+		$this->db->delete(
+			$this->t( 'events' ),
+			array(
+				'gateway'  => $gateway,
+				'event_id' => $event_id,
+			)
+		);
+	}
+
+	/**
+	 * Events of a donation, newest first.
+	 *
+	 * @param int $donation_id Donation ID.
+	 * @return list<array{gateway: string, event_id: string, event_type: string, status: string, error: string, received_at: string}>
+	 */
+	public function donation_events( int $donation_id ): array {
+		$table = $this->t( 'events' );
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Whitelisted table name.
+		$rows = $this->db->get_results( $this->db->prepare( "SELECT gateway, event_id, event_type, status, error, received_at FROM {$table} WHERE donation_id = %d ORDER BY id DESC LIMIT 100", $donation_id ), ARRAY_A );
+		$out  = array();
+		foreach ( is_array( $rows ) ? $rows : array() as $row ) {
+			$out[] = array(
+				'gateway'     => (string) $row['gateway'],
+				'event_id'    => (string) $row['event_id'],
+				'event_type'  => (string) $row['event_type'],
+				'status'      => (string) $row['status'],
+				'error'       => (string) $row['error'],
+				'received_at' => (string) $row['received_at'],
+			);
+		}
+		return $out;
+	}
+
+	/**
+	 * Finds a donation by internal ID.
+	 *
+	 * @param int $id Donation ID.
+	 */
+	public function find_donation_by_id( int $id ): ?Donation {
+		$table = $this->t( 'donations' );
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Whitelisted table name.
+		$row = $this->db->get_row( $this->db->prepare( "SELECT * FROM {$table} WHERE id = %d", $id ), ARRAY_A );
+		return is_array( $row ) ? Donation::from_row( $row ) : null;
+	}
+
+	/**
+	 * Donor fields.
+	 *
+	 * @param int $id Donor ID.
+	 * @return array<string, string>|null
+	 */
+	public function find_donor( int $id ): ?array {
+		$table = $this->t( 'donors' );
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Whitelisted table name.
+		$row = $this->db->get_row( $this->db->prepare( "SELECT * FROM {$table} WHERE id = %d", $id ), ARRAY_A );
+		return is_array( $row ) ? array_map( static fn( $v ): string => (string) $v, $row ) : null;
 	}
 }

@@ -1,0 +1,124 @@
+<?php
+/**
+ * Sends e-mails through wp_mail().
+ *
+ * @package DonateCZ
+ */
+
+declare(strict_types=1);
+
+namespace DonateCZ\Emails;
+
+use DonateCZ\Core\Logger;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Builds safe headers and an HTML message with a plain-text alternative.
+ *
+ * Every header value is reduced to one line and validated, so no value from
+ * a donor can add headers or recipients (spec 23.1, header injection).
+ */
+final class Mailer {
+
+	/**
+	 * Constructor.
+	 *
+	 * @param EmailSettings                                                $settings Sender settings.
+	 * @param Logger                                                       $logger   Log (addresses are masked by the logger).
+	 * @param \Closure(string, string, string, list<string>, string): bool $transport Sends one message: to, subject, html, headers, text.
+	 * @param string                                                       $site_name Fallback sender name.
+	 */
+	public function __construct(
+		private EmailSettings $settings,
+		private Logger $logger,
+		private \Closure $transport,
+		private string $site_name = '',
+	) {
+	}
+
+	/**
+	 * Transport over wp_mail() with the text alternative set on PHPMailer.
+	 *
+	 * @return \Closure(string, string, string, list<string>, string): bool
+	 */
+	public static function wp_mail_transport(): \Closure {
+		return static function ( string $to, string $subject, string $html, array $headers, string $text ): bool {
+			$alt = static function ( $phpmailer ) use ( $text ): void {
+				if ( is_object( $phpmailer ) && property_exists( $phpmailer, 'AltBody' ) ) {
+					$phpmailer->AltBody = $text; // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- PHPMailer property.
+				}
+			};
+			add_action( 'phpmailer_init', $alt );
+			try {
+				return wp_mail( $to, $subject, $html, $headers );
+			} finally {
+				remove_action( 'phpmailer_init', $alt );
+			}
+		};
+	}
+
+	/**
+	 * Sends one message.
+	 *
+	 * @param string $to       Recipient.
+	 * @param string $subject  Subject (one line).
+	 * @param string $html     Full HTML document.
+	 * @param string $text     Plain-text alternative.
+	 * @param string $template Template ID (for the log).
+	 */
+	public function send( string $to, string $subject, string $html, string $text, string $template ): bool {
+		$to = trim( $to );
+		if ( false === filter_var( $to, FILTER_VALIDATE_EMAIL ) || 1 === preg_match( '/[\r\n,;]/', $to ) ) {
+			$this->logger->warning( 'email', 'E-mail not sent: invalid recipient.', array( 'template' => $template ) );
+			return false;
+		}
+
+		try {
+			$sent = ( $this->transport )( $to, EmailSettings::line( $subject, 250 ), $html, $this->headers(), $text );
+		} catch ( \Throwable $e ) {
+			$sent = false;
+			unset( $e );
+		}
+
+		if ( $sent ) {
+			$this->logger->info(
+				'email',
+				'E-mail sent.',
+				array(
+					'template' => $template,
+					'to'       => $to,
+				)
+			);
+		} else {
+			$this->logger->error(
+				'email',
+				'E-mail could not be sent.',
+				array(
+					'template' => $template,
+					'to'       => $to,
+				)
+			);
+		}
+		return $sent;
+	}
+
+	/**
+	 * Message headers.
+	 *
+	 * @return list<string>
+	 */
+	public function headers(): array {
+		$settings = $this->settings->all();
+		$headers  = array( 'Content-Type: text/html; charset=UTF-8' );
+		if ( '' !== $settings['from_email'] ) {
+			$name      = EmailSettings::line( '' !== $settings['from_name'] ? $settings['from_name'] : $this->site_name, 100 );
+			$name      = str_replace( array( '"', '\\', '<', '>' ), '', $name );
+			$headers[] = 'From: ' . ( '' !== $name ? '"' . $name . '" ' : '' ) . '<' . $settings['from_email'] . '>';
+		}
+		if ( '' !== $settings['reply_to'] ) {
+			$headers[] = 'Reply-To: ' . $settings['reply_to'];
+		}
+		return $headers;
+	}
+}

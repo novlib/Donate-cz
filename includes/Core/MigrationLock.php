@@ -12,17 +12,7 @@ namespace DonateCZ\Core;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Mutual exclusion between simultaneous requests.
+ * Mutual exclusion between simultaneous migrations.
  */
-interface MigrationLock {
-
-	/**
-	 * Tries to take the lock without waiting.
-	 */
-	public function acquire(): bool;
-
-	/**
-	 * Releases the lock.
-	 */
-	public function release(): void;
+interface MigrationLock extends Lock {
 }

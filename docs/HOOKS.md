@@ -58,6 +58,19 @@ add_action( 'dcz_donation_paid', function ( \DonateCZ\Domain\Donation $donation 
 } );
 ```
 
+### `dcz_donation_refunded`
+
+Fires when a refund of a paid donation is recorded, from the administration or
+from a gateway notification. `$amount` is the newly refunded part in haléře; the
+cumulative total is `$donation->refunded_amount`. A repeated notification with
+the same total does not fire it again.
+
+```php
+add_action( 'dcz_donation_refunded', function ( \DonateCZ\Domain\Donation $donation, int $amount ) {
+	// ...
+}, 10, 2 );
+```
+
 ### `dcz_before_form`, `dcz_after_form`
 
 Fire inside the donation form markup, before the first step and after the
@@ -130,6 +143,18 @@ by this core WordPress filter.
 | `GET` | `donations/{uuid}/status` | Status, amount and a message only. No personal data. |
 | `GET` | `campaigns/{id}/progress` | Public progress of a published campaign (cacheable for 60 s). |
 | `GET` | `return/{gateway}` | Donor's return from the gateway. Asks the gateway for the status, then redirects to the thank-you page. |
+| `POST` | `webhook/{gateway}` | Gateway notifications. No WordPress login: the adapter verifies every request (Stripe: signature). JSON or form body, at most 256 KB; invalid requests are rate limited per IP. Answers only `{"received": true}` or `{"received": false}`. |
+
+## E-mail tags
+
+Templates in **Donate CZ → E-mails** accept these tags. Values are escaped in
+HTML; text entered by donors is never expanded as a tag.
+
+`{donor_salutation}`, `{donor_first_name}`, `{donor_last_name}`,
+`{donor_full_name}`, `{donor_email}`, `{donor_message}`, `{amount}`,
+`{refund_amount}`, `{campaign_title}`, `{donation_date}`, `{donation_id}`,
+`{payment_method}`, `{organization_name}`, `{site_name}`, `{admin_link}`
+(administrator e-mails).
 
 ## JavaScript
 

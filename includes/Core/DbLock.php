@@ -28,17 +28,18 @@ final class DbLock implements MigrationLock {
 	 *
 	 * @param \wpdb  $db      Database.
 	 * @param string $purpose Lock purpose, e.g. "migrate".
+	 * @param int    $timeout Seconds to wait for the lock (0 = do not wait).
 	 */
-	public function __construct( private \wpdb $db, string $purpose ) {
-		// MySQL limits lock names to 64 characters.
-		$this->name = substr( 'dcz_' . $purpose . '_' . md5( $db->prefix . DB_NAME ), 0, 64 );
+	public function __construct( private \wpdb $db, string $purpose, private int $timeout = 0 ) {
+		// MySQL limits lock names to 64 characters; hashing keeps long purposes unique.
+		$this->name = 'dcz_' . md5( $purpose . '|' . $db->prefix . DB_NAME );
 	}
 
 	/**
-	 * Tries to take the lock without waiting.
+	 * Tries to take the lock, waiting at most the configured timeout.
 	 */
 	public function acquire(): bool {
-		return '1' === (string) $this->db->get_var( $this->db->prepare( 'SELECT GET_LOCK(%s, 0)', $this->name ) );
+		return '1' === (string) $this->db->get_var( $this->db->prepare( 'SELECT GET_LOCK(%s, %d)', $this->name, $this->timeout ) );
 	}
 
 	/**

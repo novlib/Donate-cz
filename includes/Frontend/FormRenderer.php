@@ -43,6 +43,7 @@ final class FormRenderer {
 	 * @param ProgressRenderer $progress Progress bar.
 	 * @param string           $api_base REST base URL (…/wp-json/donate-cz/v1/).
 	 * @param bool             $preview  Editor preview (no submissions).
+	 * @param bool             $test_badge Show the test mode label (administrators only).
 	 */
 	public function __construct(
 		private Settings $settings,
@@ -51,6 +52,7 @@ final class FormRenderer {
 		private ProgressRenderer $progress,
 		private string $api_base,
 		private bool $preview,
+		private bool $test_badge = false,
 	) {
 	}
 
@@ -155,6 +157,10 @@ final class FormRenderer {
 
 		$html  = '<div class="' . esc_attr( $classes ) . '" id="' . esc_attr( $uid ) . '" data-dcz-form data-dcz-api="' . esc_url( $this->api_base ) . '" data-dcz-config="' . esc_attr( (string) wp_json_encode( $config ) ) . '">';
 		$html .= self::critical_css();
+		if ( $this->test_badge ) {
+			// Only rendered for administrators (logged-in pages are not cached), spec 2.5.
+			$html .= '<p class="dcz-test-badge">' . esc_html__( 'Test mode: no real payments are made.', 'donate-cz' ) . '</p>';
+		}
 
 		ob_start();
 		/**

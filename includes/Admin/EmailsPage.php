@@ -1,0 +1,164 @@
+<?php
+/**
+ * E-mail settings page.
+ *
+ * @package DonateCZ
+ */
+
+declare(strict_types=1);
+
+namespace DonateCZ\Admin;
+
+use DonateCZ\Core\AuditLog;
+use DonateCZ\Core\Capabilities;
+use DonateCZ\Emails\EmailSettings;
+use DonateCZ\Emails\Notifications;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Sender, templates with smart tags and a test send (spec 14.3).
+ */
+final class EmailsPage {
+
+	public const SLUG        = 'donate-cz-emails';
+	public const GROUP       = 'dcz_emails_group';
+	public const TEST_ACTION = 'dcz_test_email';
+
+	/**
+	 * Constructor.
+	 *
+	 * @param EmailSettings             $emails        Templates.
+	 * @param \Closure(): Notifications $notifications Sender factory (built only when needed).
+	 * @param AuditLog                  $audit         Audit log.
+	 */
+	public function __construct(
+		private EmailSettings $emails,
+		private \Closure $notifications,
+		private AuditLog $audit,
+	) {
+	}
+
+	/**
+	 * Hooks.
+	 */
+	public function register(): void {
+		add_action( 'admin_init', array( $this, 'register_settings' ) );
+		add_filter( 'option_page_capability_' . self::GROUP, array( SettingsPage::class, 'capability' ) );
+		add_action( 'admin_post_' . self::TEST_ACTION, array( $this, 'handle_test' ) );
+		add_action( 'update_option_' . EmailSettings::OPTION, array( $this, 'audit_change' ) );
+	}
+
+	/**
+	 * Registers the option.
+	 */
+	public function register_settings(): void {
+		register_setting(
+			self::GROUP,
+			EmailSettings::OPTION,
+			array(
+				'type'              => 'array',
+				'sanitize_callback' => array( EmailSettings::class, 'sanitize' ),
+				'default'           => EmailSettings::defaults(),
+				'show_in_rest'      => false,
+			)
+		);
+	}
+
+	/**
+	 * Audit entry without values.
+	 */
+	public function audit_change(): void {
+		$this->audit->record( 'emails.updated', 'settings' );
+	}
+
+	/**
+	 * Renders the page.
+	 */
+	public function render(): void {
+		if ( ! current_user_can( Capabilities::MANAGE_SETTINGS ) ) {
+			wp_die( esc_html__( 'You are not allowed to access this page.', 'donate-cz' ), '', array( 'response' => 403 ) );
+		}
+		$settings = $this->emails->all();
+		$name     = EmailSettings::OPTION;
+
+		echo '<div class="wrap"><h1>' . esc_html__( 'E-mails', 'donate-cz' ) . '</h1>';
+		settings_errors();
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Display flag only.
+		$test = isset( $_GET['dcz_test'] ) ? sanitize_key( wp_unslash( $_GET['dcz_test'] ) ) : '';
+		if ( 'sent' === $test ) {
+			echo '<div class="notice notice-success"><p>' . esc_html__( 'The test e-mail was sent to your address.', 'donate-cz' ) . '</p></div>';
+		} elseif ( 'failed' === $test ) {
+			echo '<div class="notice notice-error"><p>' . esc_html__( 'The test e-mail could not be sent. Check the log and your e-mail settings (an SMTP plugin is recommended).', 'donate-cz' ) . '</p></div>';
+		}
+
+		echo '<form method="post" action="options.php">';
+		settings_fields( self::GROUP );
+		echo '<h2>' . esc_html__( 'Sender', 'donate-cz' ) . '</h2><table class="form-table" role="presentation"><tbody>';
+		$this->text_row( $name . '[from_name]', 'dcz-from-name', __( 'Sender name', 'donate-cz' ), $settings['from_name'], __( 'Defaults to the site name.', 'donate-cz' ) );
+		$this->text_row( $name . '[from_email]', 'dcz-from-email', __( 'Sender e-mail', 'donate-cz' ), $settings['from_email'], __( 'Use an address of your domain so that messages are not marked as spam. Empty: the WordPress default.', 'donate-cz' ), 'email' );
+		$this->text_row( $name . '[reply_to]', 'dcz-reply-to', __( 'Reply-To', 'donate-cz' ), $settings['reply_to'], '', 'email' );
+		$this->text_row( $name . '[admin_recipients]', 'dcz-admin-recipients', __( 'Administrator notifications to', 'donate-cz' ), $settings['admin_recipients'], __( 'Comma separated. Empty: the contact e-mail from the general settings.', 'donate-cz' ) );
+		echo '</tbody></table>';
+
+		foreach ( EmailSettings::definitions() as $id => $definition ) {
+			$stored = $settings['templates'][ $id ];
+			$base   = $name . '[templates][' . $id . ']';
+			echo '<h2>' . esc_html( $definition['label'] ) . '</h2><table class="form-table" role="presentation"><tbody>';
+			echo '<tr><th scope="row">' . esc_html__( 'Enabled', 'donate-cz' ) . '</th><td><input type="hidden" name="' . esc_attr( $base . '[enabled]' ) . '" value="0"><label><input type="checkbox" name="' . esc_attr( $base . '[enabled]' ) . '" value="1"' . checked( $stored['enabled'], true, false ) . '> ' . esc_html__( 'Send this e-mail', 'donate-cz' ) . '</label></td></tr>';
+			$this->text_row( $base . '[subject]', 'dcz-' . $id . '-subject', __( 'Subject', 'donate-cz' ), $stored['subject'], __( 'Empty: the default text.', 'donate-cz' ), 'text', $definition['subject'] );
+			echo '<tr><th scope="row"><label for="dcz-' . esc_attr( $id ) . '-body">' . esc_html__( 'Text', 'donate-cz' ) . '</label></th><td>';
+			echo '<textarea class="large-text" rows="10" id="dcz-' . esc_attr( $id ) . '-body" name="' . esc_attr( $base . '[body]' ) . '" placeholder="' . esc_attr( $definition['body'] ) . '">' . esc_textarea( $stored['body'] ) . '</textarea>';
+			echo '<p class="description">' . esc_html__( 'Empty: the default text. Available tags:', 'donate-cz' ) . ' <code>' . esc_html( '{' . implode( '} {', $definition['tags'] ) . '}' ) . '</code></p></td></tr>';
+			echo '</tbody></table>';
+		}
+		submit_button();
+		echo '</form>';
+
+		echo '<h2>' . esc_html__( 'Test e-mail', 'donate-cz' ) . '</h2><form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
+		echo '<input type="hidden" name="action" value="' . esc_attr( self::TEST_ACTION ) . '">';
+		wp_nonce_field( self::TEST_ACTION );
+		echo '<p><label for="dcz-test-template">' . esc_html__( 'Template', 'donate-cz' ) . '</label> <select id="dcz-test-template" name="template">';
+		foreach ( EmailSettings::definitions() as $id => $definition ) {
+			echo '<option value="' . esc_attr( $id ) . '">' . esc_html( $definition['label'] ) . '</option>';
+		}
+		echo '</select> ';
+		submit_button( __( 'Send to my e-mail', 'donate-cz' ), 'secondary', 'submit', false );
+		echo '</p><p class="description">' . esc_html__( 'Uses sample data. Save your changes first.', 'donate-cz' ) . '</p></form></div>';
+	}
+
+	/**
+	 * Text input row.
+	 *
+	 * @param string $name        Field name.
+	 * @param string $id          Element ID.
+	 * @param string $label       Label.
+	 * @param string $value       Value.
+	 * @param string $description Help text.
+	 * @param string $type        Input type.
+	 * @param string $placeholder Placeholder.
+	 */
+	private function text_row( string $name, string $id, string $label, string $value, string $description = '', string $type = 'text', string $placeholder = '' ): void {
+		echo '<tr><th scope="row"><label for="' . esc_attr( $id ) . '">' . esc_html( $label ) . '</label></th><td>';
+		echo '<input type="' . esc_attr( $type ) . '" class="regular-text" id="' . esc_attr( $id ) . '" name="' . esc_attr( $name ) . '" value="' . esc_attr( $value ) . '" placeholder="' . esc_attr( $placeholder ) . '">';
+		if ( '' !== $description ) {
+			echo '<p class="description">' . esc_html( $description ) . '</p>';
+		}
+		echo '</td></tr>';
+	}
+
+	/**
+	 * Sends a test e-mail to the current user.
+	 */
+	public function handle_test(): void {
+		check_admin_referer( self::TEST_ACTION );
+		if ( ! current_user_can( Capabilities::MANAGE_SETTINGS ) ) {
+			wp_die( esc_html__( 'You are not allowed to do this.', 'donate-cz' ), '', array( 'response' => 403 ) );
+		}
+		$template = isset( $_POST['template'] ) ? sanitize_key( wp_unslash( $_POST['template'] ) ) : '';
+		$sent     = isset( EmailSettings::definitions()[ $template ] )
+			&& ( $this->notifications )()->send_test( $template, (string) wp_get_current_user()->user_email );
+		wp_safe_redirect( admin_url( 'admin.php?page=' . self::SLUG . '&dcz_test=' . ( $sent ? 'sent' : 'failed' ) ) );
+		exit;
+	}
+}

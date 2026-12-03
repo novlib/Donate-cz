@@ -543,3 +543,14 @@ html.dcz-scroll-lock {
 		outline: 3px solid Highlight;
 	}
 }
+
+.dcz-test-badge {
+	display: inline-block;
+	margin: 0 0 var(--dcz-gap);
+	padding: 0.2rem 0.6rem;
+	border-radius: var(--dcz-radius);
+	background: #fcf0c3;
+	color: #5c4400;
+	font-size: 0.875em;
+	font-weight: 600;
+}

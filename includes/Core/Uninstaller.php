@@ -11,6 +11,7 @@ namespace DonateCZ\Core;
 
 use DonateCZ\Campaigns\ProgressService;
 use DonateCZ\Domain\Campaign;
+use DonateCZ\Emails\EmailSettings;
 use DonateCZ\Payments\MethodRouting;
 
 defined( 'ABSPATH' ) || exit;
@@ -34,6 +35,7 @@ final class Uninstaller {
 		ClientIp::SALT_OPTION,
 		Cron::HEARTBEAT_OPTION,
 		MethodRouting::OPTION,
+		EmailSettings::OPTION,
 	);
 
 	/**

@@ -86,3 +86,30 @@ Seznam věcí, které vyžadují rozhodnutí zadavatele nebo ověření mimo vý
 40. **Název `methods_override`.** Zadání u kampaně uvádí `payment_gateways_override`. Protože dárce vybírá způsob platby (ne bránu, kap. 5), se pole jmenuje `methods_override` a obsahuje ID způsobů platby (`card`, `bank_button`, `qr`, …). Prosím potvrdit.
 41. **Platnost tokenu formuláře.** Token relace platí 2 hodiny (tolerance hodin 60 s). Po vypršení formulář token potichu obnoví a odeslání zopakuje, dárce nic nevyplňuje znovu.
 42. **Výchozí limity pokusů.** 10 pokusů z jedné IP a 3 na jeden e-mail za 10 minut, 60 na celý web za hodinu, minimální doba vyplnění 3 s. Hodnoty lze změnit v nastavení. Prosím potvrdit, že vyhovují i při kampaních s náhlým přívalem dárců (např. sbírka po katastrofě); limit celého webu lze zvýšit.
+
+## M3: Stripe a zpracování plateb
+
+### Ověřeno v dokumentaci Stripe (3. 12. 2026)
+
+43. **OVĚŘIT – klíč pro podpis webhooku.** Podpis `Stripe-Signature` se ověřuje jako HMAC-SHA256 nad `časové_razítko.surové_tělo`, tolerance 300 s, a přijme se kterýkoli záznam `v1`. Ověřené jsou také parametry Checkout Session (`mode`, `line_items.price_data`, `client_reference_id`, `metadata`, `payment_intent_data.metadata`, `locale`, `expires_at`), objekty Session a Charge, Refunds API, autentizace HTTP Basic, hlavička `Idempotency-Key` a minimální platba 15,00 Kč. Dokumentace ale výslovně neříká, jestli je klíčem HMAC celý řetězec včetně předpony `whsec_`. Oficiální knihovny ho předávají celý a plugin to dělá stejně. Ověřit první skutečnou notifikací v testovacím režimu (na webu bez chyb „Refused an invalid notification“ v logu).
+44. **OVĚŘIT – oprávnění omezeného klíče.** Nápověda doporučuje omezený klíč (`rk_live_…`) s právem zápisu pro Checkout Sessions a Refunds. Plugin také čte Payment Intents (u refundace a u události `charge.refunded`). Přesné názvy oprávnění v administraci Stripe jsem v dokumentaci nedohledal. Ověřit při nastavení, případně upravit text nápovědy.
+45. **OVĚŘIT – verze API.** Plugin neposílá hlavičku `Stripe-Version`, takže platí výchozí verze účtu. Používá jen stabilní pole (`payment_status`, `amount_total`, `amount_refunded`, `metadata`). Rozhodnout, zda verzi pevně nastavit. Doporučuji ano, a to na verzi platnou v době prvního ostrého nasazení.
+
+### Odloženo do dalších milníků
+
+46. **Fronta a opakování e-mailů (M10).** E-maily se posílají hned po zaplacení přes `wp_mail()`. Při chybě se zapíše do logu, ale znovu se neposílají. Opakování přes frontu přijde s bezpečným režimem a frontou webhooků v M10. Doporučuji SMTP plugin.
+47. **Vzhled e-mailů (M8).** Šablona má jednoduché neutrální rozvržení. Logo a barvy organizace se doplní spolu se vzhledem v M8.
+48. **Fronta webhooků v bezpečném režimu (M10).** Když selže migrace databáze, endpoint webhooku se nezaregistruje (odpověď 404) a Stripe notifikaci až 3 dny opakuje. Ukládání do fronty doplní M10.
+49. **Souhrny dárců.** Sloupce dárce „celkem darováno“ a „počet darů“ se zatím nepřepočítávají. Seznam darů a plnění kampaní počítají přímo z darů (vrácené částky se odečítají). Přepočet souhrnů doplní M9 (export a statistiky).
+50. **Platba přímo na stránce (Payment Element).** M3 používá hostovanou stránku Stripe Checkout (SAQ A, data karty se webu nedotknou). Platba přímo ve formuláři a Apple Pay / Google Pay bez přesměrování mohou přijít později, pokud o ně bude zájem.
+51. **Měsíční dary přes Stripe (M4).** Adaptér zatím umí jen jednorázové platby. `create_subscription` vrací chybu a `cancel_subscription` vrací `false`.
+
+### Neověřeno lokálně
+
+52. **OVĚŘIT – end-to-end proti testovacímu prostředí Stripe.** Vývojové prostředí nemá síť do Stripe ani WordPress. Celý tok (vytvoření Checkout Session, notifikace `checkout.session.completed`, duplicitní notifikace, podvržená částka, refundace a událost `charge.refunded`) je pokrytý unit testy s nahraným HTTP klientem a podepsanými notifikacemi. Ručně ověřit v testovacím režimu: karta `4242 4242 4242 4242`, zamítnutá karta, 3-D Secure, refundace z administrace i ze Stripe, opakované doručení události (Stripe CLI `stripe events resend`).
+53. **OVĚŘIT – doručování e-mailů.** HTML e-mail s textovou alternativou je otestovaný jen na úrovni generovaného obsahu. Ověřit zobrazení v Gmailu, Seznamu a Outlooku a hodnocení SPF/DKIM s adresou odesílatele na doméně webu.
+54. **OVĚŘIT – zámek daru.** Souběžné notifikace ke stejnému daru se serializují přes MySQL `GET_LOCK` (čekání 5 s). Pokud se zámek nepodaří získat, webhook odpoví 500 a Stripe notifikaci zopakuje. Pod skutečnou souběžnou zátěží zatím neověřeno.
+
+### Odchylky od zadání
+
+55. **Refundace se zapisuje dvakrát.** Refundace z administrace se hned zapíše jako událost `refund:{id}`. Následná notifikace `charge.refunded` od Stripe nese stejnou kumulativní částku, a proto se ignoruje. Vrácení v administraci Stripe (mimo plugin) se zpracuje z notifikace. Částka vrácení nikdy nepřesáhne zaplacenou částku. Dárce dostane e-mail o vrácení při každé částečné refundaci.
