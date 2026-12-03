@@ -17,6 +17,7 @@ namespace DonateCZ\Tests\Unit\Payments;
 use DonateCZ\Domain\Donation;
 use DonateCZ\Domain\DonationStatus;
 use DonateCZ\Domain\DonationType;
+use DonateCZ\Domain\Money;
 use DonateCZ\Domain\MonthlySchedule;
 use DonateCZ\Domain\Subscription;
 use DonateCZ\Domain\SubscriptionStatus;
@@ -471,6 +472,30 @@ final class GoPayGatewayTest extends WpTestCase {
 
 		$this->f->http->reply( array( 'errors' => array() ), 409 );
 		$this->assertFalse( $this->gopay->cancel_subscription( $sub ) );
+	}
+
+	public function test_changed_amount_is_charged_from_the_next_renewal(): void {
+		$sub      = $this->active_subscription();
+		$requests = count( $this->f->http->requests );
+		$this->assertTrue( $this->gopay->change_subscription_amount( $sub, Money::of( 80000 ) ) );
+		$this->assertCount( $requests, $this->f->http->requests, 'Nothing to tell GoPay: the plugin sets the amount of each charge.' );
+		$sub->amount = Money::of( 80000 );
+		$this->f->store->update_subscription( $sub );
+
+		$this->f->http->reply(
+			array(
+				'id'    => 3000007000,
+				'state' => 'CREATED',
+			)
+		);
+		$this->assertSame( 1, $this->scheduler()->run() );
+		$body = json_decode( end( $this->f->http->requests )['body'], true );
+		$this->assertSame( 80000, $body['amount'] );
+
+		$this->f->http->reply( self::payment( $this->renewal(), 'PAID' ) );
+		$this->f->processor->process( $this->gopay->handle_webhook( self::notification( '3000007000' ) )[0] );
+		$this->assertSame( DonationStatus::Paid, $this->renewal()->status );
+		$this->assertSame( 80000, $this->renewal()->amount->amount );
 	}
 
 	public function test_live_mode_uses_the_production_api(): void {

@@ -28,7 +28,10 @@ defined( 'ABSPATH' ) || exit;
  *   foreign site knows neither.
  * - The management link in e-mails is an HMAC over the subscription, an
  *   expiry and its per-subscription nonce (manage_token_hash); replacing
- *   the nonce revokes all links sent before.
+ *   the nonce revokes all links sent before. It never opens a session:
+ *   it only allows cancelling, changing the amount and paying anew for
+ *   that one monthly donation (owner decision, OPEN-QUESTIONS 63). Every
+ *   e-mail carries a freshly signed link.
  */
 final class PortalAuth {
 
@@ -43,6 +46,10 @@ final class PortalAuth {
 	public const LIMIT_IP_WINDOW   = 900;
 	public const LIMIT_MAIL        = 3;
 	public const LIMIT_MAIL_WINDOW = 3600;
+
+	public const LIMIT_MANAGE        = 10;
+	public const LIMIT_MANAGE_IP     = 30;
+	public const LIMIT_MANAGE_WINDOW = 3600;
 
 	private const TOKEN = '/^[0-9a-f]{64}$/D';
 
@@ -123,14 +130,51 @@ final class PortalAuth {
 	}
 
 	/**
-	 * Opens a session from a signed management link.
+	 * Sends a sign-in link to the donor of a monthly donation (from the
+	 * management page, without revealing the address). Same limits as
+	 * request_link().
+	 *
+	 * @param Subscription $subscription Subscription.
+	 * @param string       $ip_hash      Hashed client IP.
+	 * @return array{donor_id: int, token: string}|null
+	 */
+	public function link_for_subscription( Subscription $subscription, string $ip_hash ): ?array {
+		$now = ( $this->clock )();
+		if ( ! $this->limiter->hit( 'portal_ip', $ip_hash, self::LIMIT_IP, self::LIMIT_IP_WINDOW, $now ) ) {
+			return null;
+		}
+		if ( ! $this->limiter->hit( 'portal_donor', (string) $subscription->donor_id, self::LIMIT_MAIL, self::LIMIT_MAIL_WINDOW, $now ) ) {
+			return null;
+		}
+		$token = self::random();
+		$this->tokens->insert( self::PURPOSE_LOGIN, self::hash( $token ), $subscription->donor_id, self::utc( $now + self::LINK_TTL ), self::utc( $now ) );
+		return array(
+			'donor_id' => $subscription->donor_id,
+			'token'    => $token,
+		);
+	}
+
+	/**
+	 * Counts an action on the management page (per subscription and IP).
+	 *
+	 * @param Subscription $subscription Subscription.
+	 * @param string       $ip_hash      Hashed client IP.
+	 * @return bool False when the limit is reached.
+	 */
+	public function manage_hit( Subscription $subscription, string $ip_hash ): bool {
+		$now = ( $this->clock )();
+		return $this->limiter->hit( 'portal_manage_ip', $ip_hash, self::LIMIT_MANAGE_IP, self::LIMIT_MANAGE_WINDOW, $now )
+			&& $this->limiter->hit( 'portal_manage', $subscription->public_id, self::LIMIT_MANAGE, self::LIMIT_MANAGE_WINDOW, $now );
+	}
+
+	/**
+	 * The monthly donation a signed management link is for, or null.
 	 *
 	 * @param mixed $subscription_id Subscription public ID.
 	 * @param mixed $expires         Expiry (Unix time).
 	 * @param mixed $signature       Signature.
-	 * @return string|null Raw session token, or null.
 	 */
-	public function login_with_manage_link( mixed $subscription_id, mixed $expires, mixed $signature ): ?string {
+	public function managed_subscription( mixed $subscription_id, mixed $expires, mixed $signature ): ?Subscription {
 		if ( ! is_string( $subscription_id ) || ! is_string( $signature ) || ! is_scalar( $expires ) || 1 !== preg_match( '/^\d{1,12}$/D', (string) $expires ) ) {
 			return null;
 		}
@@ -144,7 +188,7 @@ final class PortalAuth {
 		if ( ! hash_equals( $this->manage_signature( $subscription, (int) $expires ), $signature ) ) {
 			return null;
 		}
-		return $this->start_session( $subscription->donor_id );
+		return $subscription;
 	}
 
 	/**

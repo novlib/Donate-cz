@@ -173,15 +173,17 @@ final class DonationFlow {
 	/**
 	 * Registers a configured PayPal gateway.
 	 *
-	 * @param Mode $mode Gateway mode.
+	 * @param Mode $mode              Gateway mode.
+	 * @param int  $failure_threshold Failed payments before PayPal suspends.
+	 * @param bool $price_override    Plan override instead of a plan per amount.
 	 */
-	public function with_paypal( Mode $mode = Mode::Test ): PayPalGateway {
+	public function with_paypal( Mode $mode = Mode::Test, int $failure_threshold = 3, bool $price_override = false ): PayPalGateway {
 		$names = PayPalGateway::secret_names( $mode );
 		$this->settings->set_secret( $names['client_id'], 'paypal-client' );
 		$this->settings->set_secret( $names['client_secret'], 'paypal-' . 'secret' );
 		$this->settings->set_secret( $names['webhook_id'], 'WH-1AB23456CD789012E-34F56789GH012345J' );
 		$settings = $this->settings;
-		$paypal   = new PayPalGateway( $this->http, $this->token_cache, $this->options, $mode, static fn( string $name ): string => $settings->get_secret( $name ), 'Spolek' );
+		$paypal   = new PayPalGateway( $this->http, $this->token_cache, $this->options, $mode, static fn( string $name ): string => $settings->get_secret( $name ), 'Spolek', $failure_threshold, $price_override );
 		$this->gateways->register( $paypal );
 		$this->routing->save( array( 'paypal' => array( 'gateway' => PayPalGateway::ID ) ) );
 		return $paypal;

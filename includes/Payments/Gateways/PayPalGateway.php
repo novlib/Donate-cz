@@ -14,6 +14,7 @@ use DonateCZ\Core\Uuid;
 use DonateCZ\Domain\Donation;
 use DonateCZ\Domain\DonationType;
 use DonateCZ\Domain\Mode;
+use DonateCZ\Domain\Money;
 use DonateCZ\Domain\RenewalMode;
 use DonateCZ\Domain\Subscription;
 use DonateCZ\Http\HttpClient;
@@ -73,6 +74,8 @@ final class PayPalGateway implements GatewayInterface {
 	 * @param Mode                     $mode    Site payment mode.
 	 * @param \Closure(string): string $secret  Secret reader (Settings::get_secret).
 	 * @param string                   $brand   Brand name shown at PayPal (organization).
+	 * @param int                      $failure_threshold Failed payments after which PayPal suspends (new plans).
+	 * @param bool                     $price_override    Price each subscription with a plan override instead of a plan per amount (DCZ_PAYPAL_PRICE_OVERRIDE).
 	 */
 	public function __construct(
 		private HttpClient $http,
@@ -81,7 +84,10 @@ final class PayPalGateway implements GatewayInterface {
 		private Mode $mode,
 		private \Closure $secret,
 		private string $brand = '',
+		private int $failure_threshold = 3,
+		private bool $price_override = false,
 	) {
+		$this->failure_threshold = max( 1, min( 10, $failure_threshold ) );
 	}
 
 	/**
@@ -245,8 +251,9 @@ final class PayPalGateway implements GatewayInterface {
 			return PaymentResult::error( 'not_configured', 'PayPal is not configured for this mode.' );
 		}
 		try {
-			$plan = $this->plan( $subscription->amount->amount, $subscription->amount->currency );
-			$body = array(
+			$override = $this->price_override;
+			$plan     = $override ? $this->plan( 0, $subscription->amount->currency, $subscription->amount->amount ) : $this->plan( $subscription->amount->amount, $subscription->amount->currency );
+			$body     = array(
 				'plan_id'             => $plan,
 				'custom_id'           => $subscription->public_id,
 				// TODO(donate-cz): OVĚŘIT – application_context is marked deprecated without a documented replacement (OPEN-QUESTIONS).
@@ -264,7 +271,32 @@ final class PayPalGateway implements GatewayInterface {
 			if ( false !== filter_var( $context->email, FILTER_VALIDATE_EMAIL ) ) {
 				$body['subscriber'] = array( 'email_address' => $context->email );
 			}
+			if ( $override ) {
+				// One plan per currency, priced per subscription (owner decision, OPEN-QUESTIONS 62).
+				// TODO(donate-cz): OVĚŘIT in the sandbox that a create-time plan override prices only
+				// this subscription; until then DCZ_PAYPAL_PRICE_OVERRIDE stays off (OPEN-QUESTIONS).
+				$body['plan'] = array(
+					'billing_cycles' => array(
+						array(
+							'sequence'       => 1,
+							'total_cycles'   => 0,
+							'pricing_scheme' => array(
+								'fixed_price' => array(
+									'value'         => self::value( $subscription->amount->amount ),
+									'currency_code' => $subscription->amount->currency,
+								),
+							),
+						),
+					),
+				);
+			}
 			$response = $this->api( 'POST', '/v1/billing/subscriptions', $body, 'dcz-subscription-' . $subscription->public_id );
+			if ( $override && $response->status >= 400 && $response->status < 500 ) {
+				// Refused override: fall back to a plan for this amount.
+				unset( $body['plan'] );
+				$body['plan_id'] = $this->plan( $subscription->amount->amount, $subscription->amount->currency );
+				$response        = $this->api( 'POST', '/v1/billing/subscriptions', $body, 'dcz-subscription-' . $subscription->public_id . '-plan' );
+			}
 		} catch ( HttpError $e ) {
 			return PaymentResult::error( 'http_error', $e->getMessage() );
 		}
@@ -288,6 +320,19 @@ final class PayPalGateway implements GatewayInterface {
 	 */
 	public function charge_renewal( Subscription $subscription, Donation $renewal ): PaymentResult {
 		return PaymentResult::error( 'not_supported', 'PayPal collects renewals itself.' );
+	}
+
+	/**
+	 * Not done in place: a revision needs the payer's consent at PayPal.
+	 *
+	 * @param Subscription $subscription Subscription.
+	 * @param Money        $amount       New monthly amount.
+	 */
+	public function change_subscription_amount( Subscription $subscription, Money $amount ): ?bool {
+		// A revision needs the payer's consent at PayPal; the plugin starts a
+		// new subscription instead, which the donor approves the usual way.
+		unset( $subscription, $amount );
+		return null;
 	}
 
 	/**
@@ -628,17 +673,22 @@ final class PayPalGateway implements GatewayInterface {
 	}
 
 	/**
-	 * Plan for a monthly amount: created once, then reused (spec 7.2).
+	 * Plan for a monthly amount: created once, then reused (spec 7.2). With
+	 * $amount 0 the base plan of the currency for price overrides, created
+	 * with $price as its own price. The failure threshold is part of the key,
+	 * so a changed setting applies to plans created afterwards.
 	 *
-	 * @param int    $amount   Amount in haléře.
+	 * @param int    $amount   Amount in haléře (0 = base plan).
 	 * @param string $currency Currency.
+	 * @param int    $price    Price of a new base plan in haléře.
 	 * @throws HttpError When the product or plan cannot be created.
 	 */
-	private function plan( int $amount, string $currency ): string {
+	private function plan( int $amount, string $currency, int $price = 0 ): string {
 		$catalog = $this->options->get( self::CATALOG_OPTION, array() );
 		$catalog = is_array( $catalog ) ? $catalog : array();
 		$scope   = $this->mode->value . '|' . hash( 'sha256', $this->credential( 'client_id' ) );
-		$key     = $currency . ':' . $amount;
+		$key     = $currency . ':' . ( 0 === $amount ? 'base' : (string) $amount ) . ( 3 === $this->failure_threshold ? '' : ':f' . $this->failure_threshold );
+		$amount  = 0 === $amount ? $price : $amount;
 		$plan    = $catalog[ $scope ]['plans'][ $key ] ?? '';
 		if ( is_string( $plan ) && 1 === preg_match( '/^P-[A-Z0-9]{1,40}$/D', $plan ) ) {
 			return $plan;
@@ -689,7 +739,7 @@ final class PayPalGateway implements GatewayInterface {
 				),
 				'payment_preferences' => array(
 					'auto_bill_outstanding'     => true,
-					'payment_failure_threshold' => 3,
+					'payment_failure_threshold' => $this->failure_threshold,
 				),
 			),
 			'dcz-plan-' . substr( hash( 'sha256', $scope . '|' . $key ), 0, 32 )

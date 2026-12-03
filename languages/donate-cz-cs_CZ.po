@@ -1419,17 +1419,89 @@ msgstr "Váš přihlašovací odkaz – {organization_name}"
 msgid "monthly"
 msgstr "měsíční"
 
-msgid "{donor_salutation}\n\nthank you for your monthly donation of {amount} to {campaign_title}. We have received the first payment. The next one is due on {next_payment_date}.\n\nYou can see your donations or cancel the monthly donation at any time here: {manage_link}\n\n{organization_name}"
-msgstr "{donor_salutation}\n\nděkujeme za váš měsíční dar {amount} pro {campaign_title}. První platbu jsme přijali, další proběhne {next_payment_date}.\n\nSvé dary si můžete prohlédnout nebo měsíční dar kdykoli zrušit zde: {manage_link}\n\n{organization_name}"
-
-msgid "{donor_salutation}\n\nthe payment of your monthly donation of {amount} to {campaign_title} did not go through. We will try again in a few days. If your card has changed, you can cancel the monthly donation and start a new one: {manage_link}\n\n{organization_name}"
-msgstr "{donor_salutation}\n\nplatba vašeho měsíčního daru {amount} pro {campaign_title} neprošla. Za několik dní to zkusíme znovu. Pokud se vaše karta změnila, můžete měsíční dar zrušit a založit nový: {manage_link}\n\n{organization_name}"
-
 msgid "{donor_salutation}\n\nuse this link to see your donations and manage your monthly donations. It works once and expires in 30 minutes: {login_link}\n\nIf you did not ask for it, you can ignore this e-mail.\n\n{organization_name}"
 msgstr "{donor_salutation}\n\npřes tento odkaz si prohlédnete své dary a spravujete měsíční dary. Funguje jednou a platí 30 minut: {login_link}\n\nPokud jste o něj nežádali, e-mail můžete ignorovat.\n\n{organization_name}"
 
 msgid "{donor_salutation}\n\nwe have received your monthly donation of {amount} to {campaign_title} on {donation_date}. The next payment is due on {next_payment_date}.\n\nManage your monthly donation: {manage_link}\n\n{organization_name}"
 msgstr "{donor_salutation}\n\n{donation_date} jsme přijali váš měsíční dar {amount} pro {campaign_title}. Další platba proběhne {next_payment_date}.\n\nSpráva měsíčního daru: {manage_link}\n\n{organization_name}"
 
-msgid "{donor_salutation}\n\nyour monthly donation of {amount} to {campaign_title} has been cancelled and no further payments will be made. Thank you for your support so far.\n\n{organization_name}"
-msgstr "{donor_salutation}\n\nváš měsíční dar {amount} pro {campaign_title} byl zrušen a žádné další platby nebudou strženy. Děkujeme za dosavadní podporu.\n\n{organization_name}"
+msgid "Change amount"
+msgstr "Změnit částku"
+
+msgid "DISABLE_WP_CRON is set, but the system cron job does not seem to run."
+msgstr "Je nastavené DISABLE_WP_CRON, ale systémový cron zřejmě neběží."
+
+msgid "Days between attempts"
+msgstr "Dní mezi pokusy"
+
+msgid "For monthly payments the plugin charges itself (GoPay) and for new PayPal plans. After this many failed payments in a row the monthly donation is cancelled. Stripe retries according to its own settings (Smart Retries)."
+msgstr "Pro měsíční platby, které strhává sám plugin (GoPay), a pro nové plány PayPal. Po tolika neúspěšných platbách po sobě se měsíční dar zruší. Stripe opakuje platby podle svého nastavení (Smart Retries)."
+
+msgid "For monthly payments the plugin charges itself (GoPay). The donor gets an e-mail after every failed payment."
+msgstr "Pro měsíční platby, které strhává sám plugin (GoPay). Dárce dostane e-mail po každé neúspěšné platbě."
+
+msgid "Manage"
+msgstr "Spravovat"
+
+msgid "Monthly PayPal donations are rounded to whole tens of crowns: you will give %s every month."
+msgstr "Měsíční dary přes PayPal se zaokrouhlují na celé desítky korun: budete darovat %s měsíčně."
+
+msgid "Monthly amount (CZK)"
+msgstr "Měsíční částka (Kč)"
+
+msgid "Monthly payments task (hourly)"
+msgstr "Úloha měsíčních plateb (každou hodinu)"
+
+msgid "Pay with another card"
+msgstr "Zaplatit jinou kartou"
+
+msgid "PayPal asks you to approve the new amount, and monthly PayPal amounts are rounded to whole tens of crowns."
+msgstr "PayPal vás požádá o schválení nové částky. Měsíční částky přes PayPal se zaokrouhlují na celé desítky korun."
+
+msgid "Payment attempts before cancelling"
+msgstr "Pokusů o platbu před zrušením"
+
+msgid "Renew monthly donation"
+msgstr "Obnovit měsíční dar"
+
+msgid "Scheduled, not run yet."
+msgstr "Naplánováno, zatím neproběhlo."
+
+msgid "Send me a sign-in link"
+msgstr "Poslat přihlašovací odkaz"
+
+msgid "The amount could not be changed. Please try again later or contact us."
+msgstr "Částku se nepodařilo změnit. Zkuste to prosím později nebo nás kontaktujte."
+
+msgid "The hourly task that charges monthly payments is not scheduled. Deactivate and activate the plugin."
+msgstr "Hodinová úloha, která strhává měsíční platby, není naplánovaná. Deaktivujte a znovu aktivujte plugin."
+
+msgid "The last payment did not go through. You can start the monthly donation again with another card; the current one ends once the new one is paid."
+msgstr "Poslední platba neprošla. Měsíční dar můžete založit znovu s jinou kartou; současný skončí, jakmile bude nový zaplacen."
+
+msgid "The monthly amount has been changed. The new amount applies from the next payment."
+msgstr "Měsíční částka byla změněna. Nová částka platí od další platby."
+
+msgid "This amount is not possible for this monthly donation. Please choose another one."
+msgstr "Tuto částku u tohoto měsíčního daru nelze použít. Zvolte prosím jinou."
+
+msgid "This monthly donation cannot be started again online. Please use the donation form."
+msgstr "Tento měsíční dar nelze znovu založit online. Použijte prosím darovací formulář."
+
+msgid "WP-Cron is late, so monthly payments the plugin charges itself (GoPay) are delayed. Set up a system cron job as described in the plugin documentation (GATEWAYS.md)."
+msgstr "WP-Cron se zpožďuje, a proto se opožďují měsíční platby, které strhává sám plugin (GoPay). Nastavte systémový cron podle dokumentace pluginu (GATEWAYS.md)."
+
+msgid "Your monthly donation"
+msgstr "Váš měsíční dar"
+
+msgid "Your other donations and personal details are shown after you sign in with a link we send to your e-mail."
+msgstr "Ostatní dary a osobní údaje uvidíte po přihlášení odkazem, který vám pošleme e-mailem."
+
+msgid "{donor_salutation}\n\nthank you for your monthly donation of {amount} to {campaign_title}. We have received the first payment. The next one is due on {next_payment_date}.\n\nYou can change the amount or cancel the monthly donation at any time here: {manage_link}\n\n{organization_name}"
+msgstr "{donor_salutation}\n\nděkujeme za váš měsíční dar {amount} pro {campaign_title}. První platbu jsme přijali, další proběhne {next_payment_date}.\n\nČástku můžete kdykoli změnit nebo měsíční dar zrušit zde: {manage_link}\n\n{organization_name}"
+
+msgid "{donor_salutation}\n\nthe payment of your monthly donation of {amount} to {campaign_title} did not go through. We will try again in a few days. To pay with another card, change the amount or cancel the monthly donation, use this link: {manage_link}\n\n{organization_name}"
+msgstr "{donor_salutation}\n\nplatba vašeho měsíčního daru {amount} pro {campaign_title} neprošla. Za několik dní to zkusíme znovu. Pokud chcete zaplatit jinou kartou, změnit částku nebo měsíční dar zrušit, použijte tento odkaz: {manage_link}\n\n{organization_name}"
+
+msgid "{donor_salutation}\n\nyour monthly donation of {amount} to {campaign_title} has been cancelled and no further payments will be made. Thank you for your support so far.\n\nIf you would like to give monthly again, you can renew it here: {manage_link}\n\n{organization_name}"
+msgstr "{donor_salutation}\n\nváš měsíční dar {amount} pro {campaign_title} byl zrušen a žádné další platby nebudou strženy. Děkujeme za dosavadní podporu.\n\nPokud budete chtít znovu přispívat každý měsíc, můžete ho obnovit zde: {manage_link}\n\n{organization_name}"

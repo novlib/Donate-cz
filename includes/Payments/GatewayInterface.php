@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace DonateCZ\Payments;
 
 use DonateCZ\Domain\Donation;
+use DonateCZ\Domain\Money;
 use DonateCZ\Domain\RenewalMode;
 use DonateCZ\Domain\Subscription;
 
@@ -146,4 +147,16 @@ interface GatewayInterface {
 	 * @param Subscription $subscription Subscription.
 	 */
 	public function cancel_subscription( Subscription $subscription ): bool;
+
+	/**
+	 * Changes the monthly amount from the next payment on, without asking
+	 * the donor again. Returns true when the gateway accepted it (or the
+	 * plugin charges the amount itself), false when it failed, and null
+	 * when the gateway cannot do it: the plugin then starts a new monthly
+	 * donation that replaces this one.
+	 *
+	 * @param Subscription $subscription Running subscription.
+	 * @param Money        $amount       New monthly amount.
+	 */
+	public function change_subscription_amount( Subscription $subscription, Money $amount ): ?bool;
 }

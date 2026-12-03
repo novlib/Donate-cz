@@ -147,6 +147,19 @@ final class Settings {
 				'default'    => '',
 				'max_length' => 300,
 			),
+			// Monthly donations (spec 8.4): retries of payments the plugin collects itself.
+			'renewal_max_attempts'     => array(
+				'type'    => 'int',
+				'default' => 3,
+				'min'     => 1,
+				'max'     => 10,
+			),
+			'renewal_retry_days'       => array(
+				'type'    => 'int',
+				'default' => 3,
+				'min'     => 1,
+				'max'     => 14,
+			),
 			// Anti-abuse (spec 6.2 and 23.2).
 			'honeypot_min_seconds'     => array(
 				'type'    => 'int',

@@ -12,7 +12,9 @@ namespace DonateCZ\Frontend;
 use DonateCZ\Core\Settings;
 use DonateCZ\Domain\Campaign;
 use DonateCZ\Domain\Money;
+use DonateCZ\Donations\DonationService;
 use DonateCZ\Payments\GatewayRegistry;
+use DonateCZ\Payments\Gateways\PayPalGateway;
 use DonateCZ\Payments\MethodRouting;
 
 defined( 'ABSPATH' ) || exit;
@@ -112,18 +114,19 @@ final class FormRenderer {
 				: '';
 		}
 
-		$uid         = self::next_id();
-		$amounts     = $this->amounts( $campaign, $args );
-		$preselected = $this->default_amount( $campaign, $args, $amounts );
-		$override    = array_values( array_intersect( (array) $campaign->get( 'methods_override' ), \DonateCZ\Domain\PaymentMethod::ids() ) );
-		$limit       = (array) $args['methods'];
-		$allowed     = static fn( array $m ): bool => ( array() === $override || in_array( $m['id'], $override, true ) ) && ( array() === $limit || in_array( $m['id'], $limit, true ) );
-		$once        = array_values( array_filter( $this->routing->available( $this->gateways ), $allowed ) );
-		$monthly     = array_values( array_filter( $this->routing->available( $this->gateways, true ), $allowed ) );
-		$frequency   = $this->frequencies( $campaign, (string) $args['frequency'], array() !== $monthly );
-		$methods     = self::merge_methods( in_array( 'once', $frequency, true ) ? $once : array(), in_array( 'monthly', $frequency, true ) ? $monthly : array() );
-		$accepts     = $campaign->accepts_donations( $now );
-		$stepper     = 'stepper' === $args['layout'];
+		$uid            = self::next_id();
+		$amounts        = $this->amounts( $campaign, $args );
+		$preselected    = $this->default_amount( $campaign, $args, $amounts );
+		$override       = array_values( array_intersect( (array) $campaign->get( 'methods_override' ), \DonateCZ\Domain\PaymentMethod::ids() ) );
+		$limit          = (array) $args['methods'];
+		$allowed        = static fn( array $m ): bool => ( array() === $override || in_array( $m['id'], $override, true ) ) && ( array() === $limit || in_array( $m['id'], $limit, true ) );
+		$once           = array_values( array_filter( $this->routing->available( $this->gateways ), $allowed ) );
+		$monthly        = array_values( array_filter( $this->routing->available( $this->gateways, true ), $allowed ) );
+		$frequency      = $this->frequencies( $campaign, (string) $args['frequency'], array() !== $monthly );
+		$paypal_monthly = array_column( array_filter( $monthly, static fn( array $m ): bool => PayPalGateway::ID === $m['gateway'] ), 'id' );
+		$methods        = self::merge_methods( in_array( 'once', $frequency, true ) ? $once : array(), in_array( 'monthly', $frequency, true ) ? $monthly : array() );
+		$accepts        = $campaign->accepts_donations( $now );
+		$stepper        = 'stepper' === $args['layout'];
 
 		$config = array(
 			'campaign'   => $campaign->id,
@@ -138,13 +141,15 @@ final class FormRenderer {
 			'sourcePage' => (int) get_queried_object_id(),
 			'methods'    => array_map(
 				static fn( array $m ): array => array(
-					'id'       => $m['id'],
-					'feeBp'    => $m['fee_bp'],
-					'feeFixed' => $m['fee_fixed'],
-					'min'      => $m['min'],
-					'max'      => $m['max'],
-					'once'     => $m['once'],
-					'monthly'  => $m['monthly'],
+					'id'          => $m['id'],
+					'feeBp'       => $m['fee_bp'],
+					'feeFixed'    => $m['fee_fixed'],
+					'min'         => $m['min'],
+					'max'         => $m['max'],
+					'once'        => $m['once'],
+					'monthly'     => $m['monthly'],
+					// Display only: the server rounds monthly PayPal amounts itself.
+					'monthlyStep' => in_array( $m['id'], $paypal_monthly, true ) ? DonationService::PAYPAL_MONTHLY_STEP : 0,
 				),
 				$methods
 			),
@@ -564,6 +569,8 @@ final class FormRenderer {
 			'summaryMonth' => __( 'You are giving %s every month.', 'donate-cz' ),
 			/* translators: %s: amount including the fee. */
 			'summaryFee'   => __( 'Including the fee: %s.', 'donate-cz' ),
+			/* translators: %s: rounded monthly amount, e.g. "260 Kč". */
+			'summaryRound' => __( 'Monthly PayPal donations are rounded to whole tens of crowns: you will give %s every month.', 'donate-cz' ),
 			'sending'      => __( 'Submitting…', 'donate-cz' ),
 			'redirecting'  => __( 'Redirecting to the payment…', 'donate-cz' ),
 			'network'      => __( 'The connection failed. Please check your internet connection and try again.', 'donate-cz' ),

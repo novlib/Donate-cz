@@ -13,6 +13,7 @@ use DonateCZ\Core\Uuid;
 use DonateCZ\Domain\Donation;
 use DonateCZ\Domain\DonationStatus;
 use DonateCZ\Domain\DonationType;
+use DonateCZ\Domain\Money;
 use DonateCZ\Domain\MonthlySchedule;
 use DonateCZ\Domain\Subscription;
 use DonateCZ\Domain\SubscriptionStatus;
@@ -30,30 +31,51 @@ defined( 'ABSPATH' ) || exit;
  *   by the plugin (gateway_merchant_initiated, see RenewalScheduler).
  * - Failed payments move the subscription to past_due; the gateway retries
  *   for native subscriptions, the plugin retries merchant-initiated ones
- *   RETRY_DAYS later and cancels after MAX_FAILED_ATTEMPTS.
+ *   after the configured number of days and cancels after the configured
+ *   number of attempts (defaults MAX_FAILED_ATTEMPTS and RETRY_DAYS).
  */
 final class SubscriptionLifecycle {
 
 	/**
-	 * Failed renewals after which a plugin-charged subscription is cancelled.
+	 * Default number of failed renewals after which a plugin-charged subscription is cancelled.
 	 */
 	public const MAX_FAILED_ATTEMPTS = 3;
 
 	/**
-	 * Days between retries of a failed plugin-charged renewal.
+	 * Default number of days between retries of a failed plugin-charged renewal.
 	 */
 	public const RETRY_DAYS = 3;
+
+	/**
+	 * Retry policy: attempts and days between them.
+	 *
+	 * @var \Closure(): array{0: int, 1: int}
+	 */
+	private \Closure $retry_policy;
 
 	/**
 	 * Constructor.
 	 *
 	 * @param DonationStore                            $store        Storage.
 	 * @param \Closure(Donation, DonationStatus): void $after_change Donation side effects (hooks) of PaymentProcessor.
+	 * @param (\Closure(): array{0: int, 1: int})|null $retry_policy Attempts and days between them (settings).
 	 */
 	public function __construct(
 		private DonationStore $store,
 		private \Closure $after_change,
+		?\Closure $retry_policy = null,
 	) {
+		$this->retry_policy = $retry_policy ?? static fn(): array => array( self::MAX_FAILED_ATTEMPTS, self::RETRY_DAYS );
+	}
+
+	/**
+	 * Attempts and days between them, clamped to sane values.
+	 *
+	 * @return array{0: int, 1: int}
+	 */
+	public function retry_policy(): array {
+		list( $attempts, $days ) = ( $this->retry_policy )();
+		return array( max( 1, min( 10, $attempts ) ), max( 1, min( 14, $days ) ) );
 	}
 
 	/**
@@ -147,7 +169,7 @@ final class SubscriptionLifecycle {
 	 * @return array{0: string, 1: string, 2: int|null}
 	 */
 	private function renewed( Subscription $subscription, NormalizedEvent $event, string $now ): array {
-		if ( null === $event->amount || $event->amount !== $subscription->amount->amount || null === $event->currency || strtoupper( $event->currency ) !== $subscription->amount->currency ) {
+		if ( null === $event->amount || null === $event->currency || strtoupper( $event->currency ) !== $subscription->amount->currency || ! in_array( $event->amount, $this->accepted_amounts( $subscription ), true ) ) {
 			return array( PaymentProcessor::ERROR, 'amount or currency mismatch', null );
 		}
 		if ( null === $event->gateway_payment_id || '' === $event->gateway_payment_id ) {
@@ -176,12 +198,33 @@ final class SubscriptionLifecycle {
 		}
 
 		$renewal                     = $this->new_renewal( $subscription, $now );
+		$renewal->amount             = Money::of( $event->amount, $subscription->amount->currency );
 		$renewal->gateway_payment_id = $event->gateway_payment_id;
 		$renewal->status             = DonationStatus::Paid;
 		$renewal->paid_at            = $now;
 		$renewal->id                 = $this->store->insert_donation( $renewal );
 		( $this->after_change )( $renewal, DonationStatus::Pending );
 		return array( PaymentProcessor::PROCESSED, '', $renewal->id );
+	}
+
+	/**
+	 * Amounts a gateway-collected payment may have: the current monthly
+	 * amount and, after a change, the amount of the last paid instalment
+	 * (the gateway may have prepared that payment before the change).
+	 *
+	 * @param Subscription $subscription Subscription.
+	 * @return list<int>
+	 */
+	private function accepted_amounts( Subscription $subscription ): array {
+		$amounts = array( $subscription->amount->amount );
+		// Newest first.
+		foreach ( $this->store->subscription_donations( $subscription->id ) as $donation ) {
+			if ( $donation->status->counts_as_income() ) {
+				$amounts[] = $donation->charged_amount()->amount;
+				break;
+			}
+		}
+		return $amounts;
 	}
 
 	/**
@@ -285,9 +328,7 @@ final class SubscriptionLifecycle {
 		++$subscription->failed_attempts;
 		$subscription->status = SubscriptionStatus::PastDue;
 		$this->store->update_subscription( $subscription );
-		if ( SubscriptionStatus::Active === $previous ) {
-			$this->announce_failure( $subscription, '' !== $event->failure_reason ? $event->failure_reason : 'payment_failed' );
-		}
+		$this->announce_failure( $subscription, '' !== $event->failure_reason ? $event->failure_reason : 'payment_failed', SubscriptionStatus::Active === $previous );
 		return array( PaymentProcessor::PROCESSED, '', null );
 	}
 
@@ -301,16 +342,15 @@ final class SubscriptionLifecycle {
 	public function renewal_failed( Subscription $subscription, string $reason, string $now ): void {
 		$previous = $subscription->status;
 		++$subscription->failed_attempts;
-		if ( $subscription->failed_attempts >= self::MAX_FAILED_ATTEMPTS ) {
+		list( $attempts, $days ) = $this->retry_policy();
+		if ( $subscription->failed_attempts >= $attempts ) {
 			$this->cancelled( $subscription, 'payment_failed', $now );
 			return;
 		}
 		$subscription->status          = SubscriptionStatus::PastDue;
-		$subscription->next_payment_at = gmdate( 'Y-m-d H:i:s', (int) strtotime( $now . ' UTC' ) + self::RETRY_DAYS * 86400 );
+		$subscription->next_payment_at = gmdate( 'Y-m-d H:i:s', (int) strtotime( $now . ' UTC' ) + $days * 86400 );
 		$this->store->update_subscription( $subscription );
-		if ( SubscriptionStatus::Active === $previous ) {
-			$this->announce_failure( $subscription, $reason );
-		}
+		$this->announce_failure( $subscription, $reason, SubscriptionStatus::Active === $previous );
 	}
 
 	/**
@@ -347,14 +387,17 @@ final class SubscriptionLifecycle {
 	 *
 	 * @param Subscription $subscription Subscription.
 	 * @param string       $reason       Machine reason.
+	 * @param bool         $first        First failure in a row.
 	 */
-	private function announce_failure( Subscription $subscription, string $reason ): void {
+	private function announce_failure( Subscription $subscription, string $reason, bool $first ): void {
 		/**
-		 * Fires when a monthly payment failed for the first time in a row.
+		 * Fires after every failed monthly payment (the subscription is now
+		 * past_due; $subscription->failed_attempts counts the failures in a row).
 		 *
-		 * @param Subscription $subscription Subscription (now past_due).
+		 * @param Subscription $subscription Subscription.
 		 * @param string       $reason       Machine reason.
+		 * @param bool         $first        Whether this is the first failure in a row.
 		 */
-		do_action( 'dcz_subscription_payment_failed', $subscription, $reason );
+		do_action( 'dcz_subscription_payment_failed', $subscription, $reason, $first );
 	}
 }

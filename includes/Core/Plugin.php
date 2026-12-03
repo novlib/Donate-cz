@@ -184,7 +184,8 @@ final class Plugin {
 				$c->get( DonationStore::class ),
 				$c->get( Logger::class ),
 				static fn(): int => time(),
-				static fn( string $name ): Lock => new DbLock( $wpdb, $name, 5 )
+				static fn( string $name ): Lock => new DbLock( $wpdb, $name, 5 ),
+				static fn(): array => array( (int) $c->get( Settings::class )->get( 'renewal_max_attempts' ), (int) $c->get( Settings::class )->get( 'renewal_retry_days' ) )
 			)
 		);
 		$c->set(
@@ -314,7 +315,9 @@ final class Plugin {
 				$c->get( OptionStore::class ),
 				$settings->mode(),
 				static fn( string $name ): string => $settings->get_secret( $name ),
-				(string) $settings->get( 'organization_name' )
+				(string) $settings->get( 'organization_name' ),
+				(int) $settings->get( 'renewal_max_attempts' ),
+				defined( 'DCZ_PAYPAL_PRICE_OVERRIDE' ) && true === constant( 'DCZ_PAYPAL_PRICE_OVERRIDE' )
 			)
 		);
 		$registry->register(
@@ -474,6 +477,7 @@ final class Plugin {
 			$c->get( PortalAuth::class ),
 			$c->get( DonationStore::class ),
 			$c->get( SubscriptionService::class ),
+			$c->get( DonationService::class ),
 			$c->get( Notifications::class ),
 			$c->get( CampaignRepository::class ),
 			static fn(): string => $c->get( ClientIp::class )->hash( ClientIp::detect( $_SERVER, (string) $c->get( Settings::class )->get( 'trusted_ip_header' ) ) ),
@@ -482,6 +486,7 @@ final class Plugin {
 				$time = strtotime( $utc . ' UTC' );
 				return false === $time ? '' : (string) wp_date( (string) get_option( 'date_format' ), $time );
 			},
+			static fn(): int => time(),
 			$assets
 		) )->register();
 

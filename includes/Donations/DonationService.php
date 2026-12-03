@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace DonateCZ\Donations;
 
 use DonateCZ\Campaigns\CampaignSource;
+use DonateCZ\Domain\Campaign;
 use DonateCZ\Core\Logger;
 use DonateCZ\Core\Settings;
 use DonateCZ\Core\Uuid;
@@ -18,13 +19,16 @@ use DonateCZ\Domain\DonationStatus;
 use DonateCZ\Domain\DonationType;
 use DonateCZ\Domain\Money;
 use DonateCZ\Domain\MonthlySchedule;
+use DonateCZ\Domain\PaymentMethod;
 use DonateCZ\Domain\Subscription;
 use DonateCZ\Domain\SubscriptionStatus;
-use DonateCZ\Portal\PortalAuth;
+use DonateCZ\Payments\GatewayInterface;
 use DonateCZ\Payments\GatewayRegistry;
+use DonateCZ\Payments\Gateways\PayPalGateway;
 use DonateCZ\Payments\MethodRouting;
 use DonateCZ\Payments\PaymentContext;
 use DonateCZ\Payments\PaymentResult;
+use DonateCZ\Portal\PortalAuth;
 use DonateCZ\Repositories\DonationStore;
 use DonateCZ\Security\RateLimiter;
 use DonateCZ\Security\SessionToken;
@@ -40,6 +44,11 @@ final class DonationService {
 
 	public const WINDOW_SHORT = 600;
 	public const WINDOW_LONG  = 3600;
+
+	/**
+	 * Monthly PayPal amounts are whole tens of crowns (OPEN-QUESTIONS 62).
+	 */
+	public const PAYPAL_MONTHLY_STEP = 1000;
 
 	/**
 	 * Constructor.
@@ -132,6 +141,9 @@ final class DonationService {
 		if ( null === $gateway ) {
 			return DonationOutcome::error( 422, 'invalid', __( 'Choose a payment method.', 'donate-cz' ), array( 'method' => __( 'Choose a payment method.', 'donate-cz' ) ) );
 		}
+		if ( $monthly && PayPalGateway::ID === $gateway->id() ) {
+			$data = $this->round_for_paypal( $data, $campaign );
+		}
 
 		// Persist.
 		$utc      = gmdate( 'Y-m-d H:i:s', $now );
@@ -176,13 +188,221 @@ final class DonationService {
 		}
 		$donation->created_at = $utc;
 
+		return $this->start( $donation, $gateway, $data, $utc );
+	}
+
+	/**
+	 * Starts a new monthly donation from the management page: after a failed
+	 * payment (another card), to change the amount where the gateway needs
+	 * the donor's approval (PayPal), or to renew a cancelled one. Donor,
+	 * campaign and payment method are taken from the old monthly donation;
+	 * when the new one is paid, a running old one is cancelled
+	 * (SubscriptionService). The caller verifies the signed link and limits
+	 * the attempts.
+	 *
+	 * @param Subscription $old    Monthly donation to replace or renew.
+	 * @param int|null     $amount New monthly amount in haléře (null = the same).
+	 * @param string       $ip_hash Hashed client IP.
+	 * @param string       $locale Site locale.
+	 * @param int          $now    Unix time.
+	 */
+	public function restart( Subscription $old, ?int $amount, string $ip_hash, string $locale, int $now ): DonationOutcome {
+		list( $campaign, $method ) = $this->monthly_context( $old );
+		$donor                     = $this->store->find_donor( $old->donor_id );
+		$gateway                   = null === $method ? null : $this->gateways->get( $method['gateway'] );
+		if ( null === $campaign || null === $donor || null === $method || null === $gateway ) {
+			return DonationOutcome::error( 422, 'unavailable', __( 'This monthly donation cannot be started again online. Please use the donation form.', 'donate-cz' ) );
+		}
+
+		$amount = $amount ?? $old->amount->amount;
+		$error  = $this->amount_error( $campaign, $method, $amount );
+		if ( null !== $error ) {
+			return DonationOutcome::error( 422, 'invalid', $error, array( 'amount' => $error ) );
+		}
+		if ( PayPalGateway::ID === $gateway->id() ) {
+			$amount = self::round_to_tens( $amount, $this->minimum( $campaign, $method ), (int) $campaign->get( 'max_amount' ) );
+		}
+
+		$utc      = gmdate( 'Y-m-d H:i:s', $now );
+		$previous = null;
+		foreach ( $this->store->subscription_donations( $old->id ) as $candidate ) {
+			if ( DonationType::RecurringInitial === $candidate->type ) {
+				$previous = $candidate;
+			}
+		}
+		$donation                 = new Donation( Money::of( $amount, $old->amount->currency ) );
+		$donation->public_id      = Uuid::v4();
+		$donation->campaign_id    = $campaign->id;
+		$donation->donor_id       = $old->donor_id;
+		$donation->status         = DonationStatus::Pending;
+		$donation->type           = DonationType::RecurringInitial;
+		$donation->gateway        = $gateway->id();
+		$donation->gateway_method = $old->gateway_method;
+		$donation->mode           = $this->settings->mode();
+		$donation->ip_hash        = $ip_hash;
+		$donation->locale         = $locale;
+		$donation->created_at     = $utc;
+		if ( null !== $previous ) {
+			$donation->is_anonymous          = $previous->is_anonymous;
+			$donation->tax_receipt_requested = $previous->tax_receipt_requested;
+			$donation->dedication_type       = $previous->dedication_type;
+			$donation->dedication_name       = $previous->dedication_name;
+		}
+		if ( $old->status->is_running() ) {
+			$donation->gateway_extra['replaces'] = $old->public_id;
+		}
+
+		return $this->start(
+			$donation,
+			$gateway,
+			array(
+				'email'      => (string) ( $donor['email'] ?? '' ),
+				'first_name' => (string) ( $donor['first_name'] ?? '' ),
+				'last_name'  => (string) ( $donor['last_name'] ?? '' ),
+			),
+			$utc
+		);
+	}
+
+	/**
+	 * Checks a new amount for a monthly donation.
+	 *
+	 * @param Subscription $subscription Monthly donation.
+	 * @param int          $amount       Amount in haléře.
+	 * @return string|null Error message, or null.
+	 */
+	public function monthly_amount_error( Subscription $subscription, int $amount ): ?string {
+		list( $campaign, $method ) = $this->monthly_context( $subscription );
+		if ( null === $campaign || null === $method ) {
+			return __( 'This monthly donation cannot be started again online. Please use the donation form.', 'donate-cz' );
+		}
+		return $this->amount_error( $campaign, $method, $amount );
+	}
+
+	/**
+	 * Campaign and monthly payment method of a monthly donation, as they are
+	 * configured now (either may be null when no longer available).
+	 *
+	 * @param Subscription $subscription Monthly donation.
+	 * @return array{0: Campaign|null, 1: array{id: string, label: string, gateway: string, min: int, max: int, fee_bp: int, fee_fixed: int}|null}
+	 */
+	private function monthly_context( Subscription $subscription ): array {
+		$method = null;
+		foreach ( $this->routing->available( $this->gateways, true ) as $candidate ) {
+			if ( $candidate['id'] === $subscription->gateway_method ) {
+				$method = $candidate;
+			}
+		}
+		return array( $this->campaigns->find( $subscription->campaign_id ), $method );
+	}
+
+	/**
+	 * Checks a monthly amount entered on the management page against the
+	 * campaign, the payment method and the card minimum.
+	 *
+	 * @param Campaign                                                                                           $campaign Campaign.
+	 * @param array{id: string, label: string, gateway: string, min: int, max: int, fee_bp: int, fee_fixed: int} $method Method.
+	 * @param int                                                                                                $amount Amount in haléře.
+	 * @return string|null Error message, or null.
+	 */
+	public function amount_error( Campaign $campaign, array $method, int $amount ): ?string {
+		$max = (int) $campaign->get( 'max_amount' );
+		if ( $method['max'] > 0 ) {
+			$max = $max > 0 ? min( $max, $method['max'] ) : $method['max'];
+		}
+		$min = $this->minimum( $campaign, $method );
+		if ( $amount <= 0 || $amount > Money::MAX_AMOUNT ) {
+			return __( 'Enter the amount you want to give.', 'donate-cz' );
+		}
+		if ( 0 !== $amount % 100 ) {
+			return __( 'Enter the amount in whole crowns.', 'donate-cz' );
+		}
+		if ( $amount < $min ) {
+			/* translators: %s: minimum amount, e.g. "100 Kč". */
+			return sprintf( __( 'The minimum donation is %s.', 'donate-cz' ), Money::of( $min )->format() );
+		}
+		if ( $max > 0 && $amount > $max ) {
+			/* translators: %s: maximum amount, e.g. "100 000 Kč". */
+			return sprintf( __( 'The maximum donation is %s.', 'donate-cz' ), Money::of( $max )->format() );
+		}
+		return null;
+	}
+
+	/**
+	 * Lowest amount allowed for a campaign and method.
+	 *
+	 * @param Campaign                                                                                           $campaign Campaign.
+	 * @param array{id: string, label: string, gateway: string, min: int, max: int, fee_bp: int, fee_fixed: int} $method Method.
+	 */
+	private function minimum( Campaign $campaign, array $method ): int {
+		$min = max( (int) $campaign->get( 'min_amount' ), $method['min'] );
+		if ( PaymentMethod::is_card( $method['id'] ) ) {
+			$min = max( $min, (int) $this->settings->get( 'card_min_amount' ) * 100 );
+		}
+		return $min;
+	}
+
+	/**
+	 * Rounds a monthly PayPal amount to whole tens of crowns (owner decision,
+	 * OPEN-QUESTIONS 62), half up, staying within the limits.
+	 *
+	 * @param int $amount Amount in haléře.
+	 * @param int $min    Minimum in haléře (0 = none).
+	 * @param int $max    Maximum in haléře (0 = none).
+	 */
+	public static function round_to_tens( int $amount, int $min, int $max ): int {
+		$step    = self::PAYPAL_MONTHLY_STEP;
+		$rounded = intdiv( $amount + intdiv( $step, 2 ), $step ) * $step;
+		if ( $rounded < $min ) {
+			$rounded = intdiv( $min + $step - 1, $step ) * $step;
+		}
+		if ( $max > 0 && $rounded > $max ) {
+			$rounded = intdiv( $max, $step ) * $step;
+		}
+		return max( $step, $rounded );
+	}
+
+	/**
+	 * Rounds the validated amount of a monthly PayPal donation to whole tens.
+	 * A covered fee is raised so that the charged total is a whole ten too.
+	 *
+	 * @param array<string, mixed> $data     Validated data.
+	 * @param Campaign             $campaign Campaign.
+	 * @return array<string, mixed>
+	 */
+	private function round_for_paypal( array $data, Campaign $campaign ): array {
+		$min = (int) $campaign->get( 'min_amount' );
+		foreach ( $this->routing->available( $this->gateways, true ) as $method ) {
+			if ( $method['id'] === $data['method'] ) {
+				$min = $this->minimum( $campaign, $method );
+			}
+		}
+		$data['amount'] = self::round_to_tens( (int) $data['amount'], $min, (int) $campaign->get( 'max_amount' ) );
+		$fee            = (int) $data['fee'];
+		if ( $fee > 0 ) {
+			$total       = $data['amount'] + $fee;
+			$data['fee'] = $fee + ( intdiv( $total + self::PAYPAL_MONTHLY_STEP - 1, self::PAYPAL_MONTHLY_STEP ) * self::PAYPAL_MONTHLY_STEP - $total );
+		}
+		return $data;
+	}
+
+	/**
+	 * Stores the donation (and for a monthly one its subscription) and starts
+	 * the payment at the gateway.
+	 *
+	 * @param Donation             $donation Donation, not stored yet.
+	 * @param GatewayInterface     $gateway  Gateway.
+	 * @param array<string, mixed> $data     Donor data for the gateway (email, first_name, last_name).
+	 * @param string               $utc      UTC datetime.
+	 */
+	private function start( Donation $donation, GatewayInterface $gateway, array $data, string $utc ): DonationOutcome {
 		// A monthly donation: a pending subscription whose first payment is this donation (spec 8.1).
 		$subscription = null;
-		if ( $monthly ) {
+		if ( DonationType::RecurringInitial === $donation->type ) {
 			$subscription                    = new Subscription( $donation->charged_amount() );
 			$subscription->public_id         = Uuid::v4();
-			$subscription->donor_id          = $donor_id;
-			$subscription->campaign_id       = $campaign->id;
+			$subscription->donor_id          = $donation->donor_id;
+			$subscription->campaign_id       = $donation->campaign_id;
 			$subscription->gateway           = $gateway->id();
 			$subscription->gateway_method    = $donation->gateway_method;
 			$subscription->mode_of_renewal   = $gateway->renewal_mode();

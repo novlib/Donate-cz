@@ -17,6 +17,8 @@ namespace DonateCZ\Tests\Unit\Payments;
 use DonateCZ\Domain\Donation;
 use DonateCZ\Domain\DonationStatus;
 use DonateCZ\Domain\DonationType;
+use DonateCZ\Domain\Mode;
+use DonateCZ\Domain\Money;
 use DonateCZ\Domain\SubscriptionStatus;
 use DonateCZ\Payments\Gateways\PayPalGateway;
 use DonateCZ\Payments\InvalidNotification;
@@ -284,7 +286,13 @@ final class PayPalGatewayTest extends WpTestCase {
 	/**
 	 * Creates a monthly PayPal donation (scripts product, plan and subscription).
 	 */
-	private function subscribe( bool $catalog_cached = false ): void {
+	/**
+	 * Starts a monthly PayPal donation with scripted PayPal answers.
+	 *
+	 * @param bool                 $catalog_cached Product and plan already known.
+	 * @param array<string, mixed> $overrides      Form field overrides.
+	 */
+	private function subscribe( bool $catalog_cached = false, array $overrides = array() ): void {
 		$this->token();
 		if ( ! $catalog_cached ) {
 			$this->f->http->reply( array( 'id' => 'PROD-5FD60555F23244316' ), 201 );
@@ -311,6 +319,100 @@ final class PayPalGatewayTest extends WpTestCase {
 		);
 		$out = $this->f->service->create(
 			$this->f->input(
+				array_merge(
+					array(
+						'method'    => 'paypal',
+						'frequency' => 'monthly',
+					),
+					$overrides
+				)
+			),
+			str_repeat( 'a', 64 ),
+			'cs_CZ',
+			DonationFlow::NOW
+		);
+		$this->assertSame( 200, $out->status, (string) json_encode( $out->body ) );
+	}
+
+	public function test_monthly_amount_is_rounded_to_whole_tens(): void {
+		$this->subscribe( false, array( 'amount' => 25500 ) );
+		$this->assertSame( 26000, $this->f->store->only_subscription()->amount->amount );
+		$this->assertSame( 26000, $this->f->store->only()->amount->amount );
+		$plan = json_decode( $this->f->http->requests[2]['body'], true );
+		$this->assertSame( '260.00', $plan['billing_cycles'][0]['pricing_scheme']['fixed_price']['value'] );
+		$this->assertSame( 3, $plan['payment_preferences']['payment_failure_threshold'] );
+	}
+
+	public function test_one_time_amount_is_not_rounded(): void {
+		$this->token();
+		$this->f->http->reply(
+			array(
+				'id'    => '5O190127TN364715T',
+				'links' => array(
+					array(
+						'href' => 'https://www.sandbox.paypal.com/checkoutnow?token=5O190127TN364715T',
+						'rel'  => 'payer-action',
+					),
+				),
+			),
+			201
+		);
+		$out = $this->f->service->create(
+			$this->f->input(
+				array(
+					'method' => 'paypal',
+					'amount' => 25500,
+				)
+			),
+			str_repeat( 'a', 64 ),
+			'cs_CZ',
+			DonationFlow::NOW
+		);
+		$this->assertSame( 200, $out->status );
+		$this->assertSame( 25500, $this->f->store->only()->amount->amount );
+	}
+
+	public function test_price_override_uses_one_base_plan_and_the_failure_threshold(): void {
+		$this->f      = new DonationFlow();
+		$this->paypal = $this->f->with_paypal( Mode::Test, 5, true );
+		$this->subscribe();
+		$plan   = json_decode( $this->f->http->requests[2]['body'], true );
+		$create = json_decode( $this->f->http->requests[3]['body'], true );
+		$this->assertSame( 5, $plan['payment_preferences']['payment_failure_threshold'] );
+		$this->assertSame( 'P-5ML4271244454362WXNWU5NQ', $create['plan_id'] );
+		$this->assertSame( '500.00', $create['plan']['billing_cycles'][0]['pricing_scheme']['fixed_price']['value'] );
+		$this->assertSame( 1, $create['plan']['billing_cycles'][0]['sequence'] );
+
+		// Another amount reuses the base plan.
+		$this->subscribe( true, array( 'amount' => 70000 ) );
+		$this->assertCount( 5, $this->f->http->requests );
+		$again = json_decode( $this->f->http->requests[4]['body'], true );
+		$this->assertSame( 'P-5ML4271244454362WXNWU5NQ', $again['plan_id'] );
+		$this->assertSame( '700.00', $again['plan']['billing_cycles'][0]['pricing_scheme']['fixed_price']['value'] );
+	}
+
+	public function test_refused_price_override_falls_back_to_a_plan_per_amount(): void {
+		$this->f      = new DonationFlow();
+		$this->paypal = $this->f->with_paypal( Mode::Test, 3, true );
+		$this->token();
+		$this->f->http->reply( array( 'id' => 'PROD-5FD60555F23244316' ), 201 );
+		$this->f->http->reply( array( 'id' => 'P-BASE4271244454362WXNWU5NQ' ), 201 );
+		$this->f->http->reply( array( 'name' => 'UNPROCESSABLE_ENTITY' ), 422 );
+		$this->f->http->reply( array( 'id' => 'P-AMOUNT271244454362WXNWU5NQ' ), 201 );
+		$this->f->http->reply(
+			array(
+				'id'    => 'I-BW452GLLEP1G',
+				'links' => array(
+					array(
+						'href' => 'https://www.sandbox.paypal.com/webapps/billing/subscriptions?ba_token=BA-2M539689T3856352J',
+						'rel'  => 'approve',
+					),
+				),
+			),
+			201
+		);
+		$out = $this->f->service->create(
+			$this->f->input(
 				array(
 					'method'    => 'paypal',
 					'frequency' => 'monthly',
@@ -321,6 +423,17 @@ final class PayPalGatewayTest extends WpTestCase {
 			DonationFlow::NOW
 		);
 		$this->assertSame( 200, $out->status, (string) json_encode( $out->body ) );
+		$fallback = json_decode( $this->f->http->requests[5]['body'], true );
+		$this->assertSame( 'P-AMOUNT271244454362WXNWU5NQ', $fallback['plan_id'] );
+		$this->assertArrayNotHasKey( 'plan', $fallback );
+		$this->assertSame( 'I-BW452GLLEP1G', $this->f->store->only_subscription()->gateway_subscription_id );
+	}
+
+	public function test_amount_is_never_changed_in_place(): void {
+		$this->subscribe();
+		$requests = count( $this->f->http->requests );
+		$this->assertNull( $this->paypal->change_subscription_amount( $this->f->store->only_subscription(), Money::of( 80000 ) ) );
+		$this->assertCount( $requests, $this->f->http->requests, 'A new monthly donation is started instead.' );
 	}
 
 	public function test_monthly_donation_uses_a_cached_plan_per_amount(): void {

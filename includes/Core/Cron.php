@@ -24,6 +24,12 @@ final class Cron {
 	public const DAILY            = 'dcz_daily_maintenance';
 	public const RENEWALS         = 'dcz_charge_renewals';
 	public const HEARTBEAT_OPTION = 'dcz_cron_heartbeat';
+	public const RENEWALS_OPTION  = 'dcz_renewals_last_run';
+
+	/**
+	 * The hourly renewal task counts as late after this many seconds.
+	 */
+	public const RENEWALS_LATE = 7200;
 
 	/**
 	 * Every hook the plugin schedules (cleared on deactivation).
@@ -72,7 +78,38 @@ final class Cron {
 		if ( $this->container->get( SafeMode::class )->is_active() ) {
 			return;
 		}
+		$this->container->get( OptionStore::class )->set( self::RENEWALS_OPTION, time(), false );
 		$this->container->get( RenewalScheduler::class )->run();
+	}
+
+	/**
+	 * Health of the hourly renewal task for the system status (owner
+	 * decision, OPEN-QUESTIONS 59): monthly GoPay payments are charged only
+	 * when WP-Cron runs.
+	 *
+	 * @param int|false $next     Next scheduled run (wp_next_scheduled()).
+	 * @param int       $last_run Last run, 0 = never.
+	 * @param bool      $disabled Whether DISABLE_WP_CRON is set.
+	 * @param int       $now      Unix time.
+	 * @return array{0: string, 1: string} Status (ok, warning) and message.
+	 */
+	public static function renewals_health( int|false $next, int $last_run, bool $disabled, int $now ): array {
+		if ( false === $next ) {
+			return array( 'warning', __( 'The hourly task that charges monthly payments is not scheduled. Deactivate and activate the plugin.', 'donate-cz' ) );
+		}
+		$late = $next < $now - self::RENEWALS_LATE || ( $last_run > 0 && $last_run < $now - self::RENEWALS_LATE - HOUR_IN_SECONDS );
+		if ( $late ) {
+			$message = __( 'WP-Cron is late, so monthly payments the plugin charges itself (GoPay) are delayed. Set up a system cron job as described in the plugin documentation (GATEWAYS.md).', 'donate-cz' );
+			if ( $disabled ) {
+				$message .= ' ' . __( 'DISABLE_WP_CRON is set, but the system cron job does not seem to run.', 'donate-cz' );
+			}
+			return array( 'warning', $message );
+		}
+		if ( 0 === $last_run ) {
+			return array( 'ok', __( 'Scheduled, not run yet.', 'donate-cz' ) );
+		}
+		/* translators: %s: date and time. */
+		return array( 'ok', sprintf( __( 'Last run: %s', 'donate-cz' ), (string) wp_date( 'j. n. Y H:i', $last_run ) ) );
 	}
 
 	/**

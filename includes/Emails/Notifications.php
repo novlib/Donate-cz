@@ -16,6 +16,7 @@ use DonateCZ\Domain\Money;
 use DonateCZ\Domain\PaymentMethod;
 use DonateCZ\Domain\Subscription;
 use DonateCZ\Domain\SubscriptionStatus;
+use DonateCZ\Payments\SubscriptionService;
 use DonateCZ\Repositories\DonationStore;
 
 defined( 'ABSPATH' ) || exit;
@@ -65,7 +66,7 @@ final class Notifications {
 		add_action( 'dcz_donation_refunded', array( $this, 'donation_refunded' ), 10, 2 );
 		add_action( 'dcz_subscription_activated', array( $this, 'subscription_activated' ), 10, 2 );
 		add_action( 'dcz_subscription_renewed', array( $this, 'subscription_renewed' ), 10, 2 );
-		add_action( 'dcz_subscription_payment_failed', array( $this, 'subscription_payment_failed' ) );
+		add_action( 'dcz_subscription_payment_failed', array( $this, 'subscription_payment_failed' ), 10, 3 );
 		add_action( 'dcz_subscription_cancelled', array( $this, 'subscription_cancelled' ), 10, 2 );
 	}
 
@@ -107,25 +108,34 @@ final class Notifications {
 	}
 
 	/**
-	 * A monthly payment failed (first failure in a row, spec 8.4).
+	 * A monthly payment failed (spec 8.4). The donor is told after every
+	 * failure (with a link to pay another way), the administrator only
+	 * after the first one in a row.
 	 *
 	 * @param Subscription $subscription Subscription.
+	 * @param string       $reason       Machine reason.
+	 * @param bool         $first        First failure in a row.
 	 */
-	public function subscription_payment_failed( Subscription $subscription ): void {
+	public function subscription_payment_failed( Subscription $subscription, string $reason = '', bool $first = true ): void {
+		unset( $reason );
 		$values = $this->subscription_values( $subscription, null );
 		$this->send_template( EmailSettings::DONOR_SUBSCRIPTION_FAILED, array( $values['donor_email'] ), $values );
-		$this->send_template( EmailSettings::ADMIN_SUBSCRIPTION_FAILED, $this->emails->admin_recipients( $this->admin_fallback() ), $values );
+		if ( $first ) {
+			$this->send_template( EmailSettings::ADMIN_SUBSCRIPTION_FAILED, $this->emails->admin_recipients( $this->admin_fallback() ), $values );
+		}
 	}
 
 	/**
 	 * A monthly donation was cancelled. Nothing is sent for one that never
-	 * started (the donor left the payment page).
+	 * started (the donor left the payment page) or one replaced by a new
+	 * monthly donation (another card or amount). The donor's e-mail links
+	 * to the management page, where the donation can be renewed.
 	 *
 	 * @param Subscription       $subscription Subscription.
 	 * @param SubscriptionStatus $previous     Previous state.
 	 */
 	public function subscription_cancelled( Subscription $subscription, SubscriptionStatus $previous ): void {
-		if ( SubscriptionStatus::Pending === $previous ) {
+		if ( SubscriptionStatus::Pending === $previous || SubscriptionService::REASON_REPLACED === $subscription->cancel_reason ) {
 			return;
 		}
 		$values = $this->subscription_values( $subscription, null );

@@ -18,6 +18,7 @@ use DonateCZ\Emails\EmailSettings;
 use DonateCZ\Emails\Mailer;
 use DonateCZ\Emails\Notifications;
 use DonateCZ\Emails\SmartTags;
+use DonateCZ\Payments\SubscriptionService;
 use DonateCZ\Tests\Support\DonationFlow;
 use DonateCZ\Tests\Support\WpTestCase;
 
@@ -147,7 +148,19 @@ final class SubscriptionEmailsTest extends WpTestCase {
 			),
 			$this->subjects()
 		);
-		$this->assertStringContainsString( 'dcz_manage=', $this->sent[0]['text'], 'The donor gets a link to manage the donation.' );
+		$this->assertStringContainsString( 'dcz_manage=', $this->sent[0]['text'], 'The donor gets a link to pay another way.' );
+
+		// Every further failure: the donor again (with a link), the administrator not.
+		$this->clear_sent();
+		$this->deliver(
+			array(
+				'event_id'        => 'evt_3b',
+				'status'          => 'renewal_failed',
+				'subscription_id' => $sub->gateway_subscription_id,
+			)
+		);
+		$this->assertSame( array( 'jana@example.org: Your monthly donation could not be paid' ), $this->subjects() );
+		$this->assertStringContainsString( 'dcz_manage=', $this->sent[0]['text'] );
 
 		$this->clear_sent();
 		$this->deliver(
@@ -164,7 +177,15 @@ final class SubscriptionEmailsTest extends WpTestCase {
 			),
 			$this->subjects()
 		);
+		$this->assertStringContainsString( 'dcz_manage=' . $sub->public_id, $this->sent[0]['text'], 'A link to renew it.' );
 		$this->assertSame( SubscriptionStatus::Cancelled, $this->f->store->only_subscription()->status );
+	}
+
+	public function test_replaced_monthly_donation_is_not_announced_as_cancelled(): void {
+		$sub = $this->active();
+		$this->clear_sent();
+		$this->f->processor->subscriptions()->cancelled( $sub, SubscriptionService::REASON_REPLACED, '2027-01-01 00:00:00' );
+		$this->assertSame( array(), $this->sent );
 	}
 
 	public function test_abandoned_monthly_donation_sends_nothing(): void {

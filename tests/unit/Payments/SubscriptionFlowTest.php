@@ -14,11 +14,14 @@ declare(strict_types=1);
 namespace DonateCZ\Tests\Unit\Payments;
 
 use DonateCZ\Core\AuditLog;
+use DonateCZ\Donations\DonationService;
 use DonateCZ\Domain\Donation;
 use DonateCZ\Domain\DonationStatus;
 use DonateCZ\Domain\DonationType;
+use DonateCZ\Domain\Money;
 use DonateCZ\Domain\Subscription;
 use DonateCZ\Domain\SubscriptionStatus;
+use DonateCZ\Payments\NormalizedEvent;
 use DonateCZ\Payments\PaymentProcessor;
 use DonateCZ\Payments\SubscriptionLifecycle;
 use DonateCZ\Payments\SubscriptionService;
@@ -221,7 +224,7 @@ final class SubscriptionFlowTest extends WpTestCase {
 		$this->assertSame( SubscriptionStatus::Active, $this->reload( $sub )->status );
 	}
 
-	public function test_failed_payments_lead_to_past_due_with_one_dunning_notice(): void {
+	public function test_failed_payments_lead_to_past_due_with_a_notice_each_time(): void {
 		$sub  = $this->pay_initial();
 		$fail = fn( string $id ): string => $this->deliver(
 			array(
@@ -235,7 +238,7 @@ final class SubscriptionFlowTest extends WpTestCase {
 		$this->assertSame( 1, $this->reload( $sub )->failed_attempts );
 		$fail( 'evt_f2' );
 		$this->assertSame( 2, $this->reload( $sub )->failed_attempts );
-		$this->assertSame( 1, count( array_keys( $this->hooks, 'dcz_subscription_payment_failed', true ) ), 'The gateway retries itself: one notice only.' );
+		$this->assertSame( 2, count( array_keys( $this->hooks, 'dcz_subscription_payment_failed', true ) ), 'The donor is told after every failure (owner decision).' );
 
 		// A later successful payment brings it back.
 		$this->renew( $this->reload( $sub ), 'evt_r1', 'mock_pay_2' );
@@ -307,5 +310,141 @@ final class SubscriptionFlowTest extends WpTestCase {
 		$sub = $this->reload( $sub );
 		$this->assertSame( SubscriptionStatus::Cancelled, $sub->status );
 		$this->assertSame( 'payment_failed', $sub->cancel_reason );
+	}
+
+	public function test_amount_change_applies_from_the_next_payment(): void {
+		$sub = $this->pay_initial();
+		$old = $sub->amount->amount;
+		$this->assertSame( SubscriptionService::AMOUNT_CHANGED, $this->service->change_amount( $sub, Money::of( 80000 ), SubscriptionService::REASON_DONOR ) );
+		$this->assertSame( 80000, $this->reload( $sub )->amount->amount );
+		$this->assertSame( 'subscription.amount_changed', $this->audit_rows->rows['audit_log'][0]['action'] );
+		$this->assertSame( SubscriptionService::AMOUNT_UNCHANGED, $this->service->change_amount( $this->reload( $sub ), Money::of( 80000 ), SubscriptionService::REASON_DONOR ) );
+
+		// A payment the gateway prepared before the change still has the old amount.
+		$this->assertSame( PaymentProcessor::PROCESSED, $this->renew( $this->reload( $sub ), 'evt_r1', 'mock_pay_2', $old ) );
+		$this->assertSame( PaymentProcessor::PROCESSED, $this->renew( $this->reload( $sub ), 'evt_r2', 'mock_pay_3', 80000 ) );
+		$this->assertSame( PaymentProcessor::ERROR, $this->renew( $this->reload( $sub ), 'evt_r3', 'mock_pay_4', 12300 ), 'Any other amount.' );
+		$amounts = array_map( static fn( Donation $d ): int => $d->amount->amount, $this->f->store->subscription_donations( $sub->id ) );
+		$this->assertSame( array( 80000, $old, $old ), $amounts, 'Newest first; each renewal records what was paid.' );
+	}
+
+	public function test_amount_of_an_ended_subscription_cannot_change(): void {
+		$sub = $this->pay_initial();
+		$this->service->cancel( $sub, SubscriptionService::REASON_ADMIN );
+		$this->assertSame( SubscriptionService::AMOUNT_FAILED, $this->service->change_amount( $sub, Money::of( 80000 ), SubscriptionService::REASON_DONOR ) );
+		$this->assertSame( $sub->amount->amount, $this->reload( $sub )->amount->amount );
+	}
+
+	public function test_replacing_donation_cancels_the_old_one_only_when_paid(): void {
+		$old         = $this->pay_initial();
+		$old->status = SubscriptionStatus::PastDue;
+		$this->f->store->update_subscription( $old );
+
+		$out = $this->f->service->restart( $old, 70000, 'iphash', 'cs_CZ', DonationFlow::NOW );
+		$this->assertSame( 200, $out->status, (string) json_encode( $out->body ) );
+		$this->assertNotSame( '', $out->body['redirect'] );
+		$new = $this->f->store->find_donation( (string) $out->body['donation'] );
+		$this->assertNotNull( $new );
+		$this->assertSame( $old->public_id, $new->gateway_extra['replaces'] ?? null );
+		$this->assertSame( DonationType::RecurringInitial, $new->type );
+		$this->assertSame( 70000, $new->amount->amount );
+		$this->assertSame( SubscriptionStatus::PastDue, $this->reload( $old )->status, 'Not cancelled before the new one is paid.' );
+
+		$this->deliver(
+			array(
+				'event_id'   => 'evt_new',
+				'status'     => 'paid',
+				'donation'   => $new->public_id,
+				'payment_id' => $new->gateway_payment_id,
+				'amount'     => 70000,
+				'currency'   => 'CZK',
+			)
+		);
+		$old = $this->reload( $old );
+		$this->assertSame( SubscriptionStatus::Cancelled, $old->status );
+		$this->assertSame( SubscriptionService::REASON_REPLACED, $old->cancel_reason );
+		$this->assertSame( 'subscription.cancelled', $this->audit_rows->rows['audit_log'][0]['action'] );
+	}
+
+	public function test_renewing_a_cancelled_donation_replaces_nothing(): void {
+		$old = $this->pay_initial();
+		$this->service->cancel( $old, SubscriptionService::REASON_DONOR );
+		$out = $this->f->service->restart( $this->reload( $old ), null, 'iphash', 'cs_CZ', DonationFlow::NOW );
+		$this->assertSame( 200, $out->status );
+		$new = $this->f->store->find_donation( (string) $out->body['donation'] );
+		$this->assertNotNull( $new );
+		$this->assertArrayNotHasKey( 'replaces', $new->gateway_extra );
+		$this->assertSame( $old->amount->amount, $new->amount->amount );
+		$this->assertSame( $old->donor_id, $new->donor_id );
+	}
+
+	/**
+	 * @return array<string, array{0: int}>
+	 */
+	public static function bad_amounts(): array {
+		return array(
+			'not whole crowns' => array( 50050 ),
+			'below minimum'    => array( 100 ),
+			'above maximum'    => array( Money::MAX_AMOUNT + 100 ),
+			'zero'             => array( 0 ),
+		);
+	}
+
+	/**
+	 * @dataProvider bad_amounts
+	 */
+	public function test_restart_refuses_amounts_outside_the_limits( int $amount ): void {
+		$old = $this->pay_initial();
+		$this->service->cancel( $old, SubscriptionService::REASON_DONOR );
+		$out = $this->f->service->restart( $this->reload( $old ), $amount, 'iphash', 'cs_CZ', DonationFlow::NOW );
+		$this->assertSame( 422, $out->status );
+		$this->assertCount( 1, $this->f->store->subscriptions, 'Nothing created.' );
+	}
+
+	public function test_replacement_for_another_donor_is_ignored(): void {
+		$sub      = $this->pay_initial();
+		$donation = new Donation( $sub->amount );
+		$other    = clone $sub;
+
+		$other->public_id                    = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+		$other->donor_id                     = 999;
+		$donation->gateway_extra['replaces'] = $sub->public_id;
+		$this->service->replace_previous( $other, $donation );
+		$this->assertSame( SubscriptionStatus::Active, $this->reload( $sub )->status );
+	}
+
+	public function test_retry_policy_comes_from_the_settings(): void {
+		$processor = new PaymentProcessor( $this->f->store, $this->f->logger, static fn(): int => DonationFlow::NOW, null, static fn(): array => array( 2, 5 ) );
+		$sub       = $this->pay_initial();
+		$processor->subscriptions()->renewal_failed( $this->reload( $sub ), 'payment_failed', '2027-01-01 00:00:00' );
+		$sub = $this->reload( $sub );
+		$this->assertSame( SubscriptionStatus::PastDue, $sub->status );
+		$this->assertSame( '2027-01-06 00:00:00', $sub->next_payment_at, 'Five days later.' );
+		$processor->subscriptions()->renewal_failed( $sub, 'payment_failed', '2027-01-06 00:00:00' );
+		$this->assertSame( SubscriptionStatus::Cancelled, $this->reload( $sub )->status, 'After two attempts.' );
+
+		$odd = new PaymentProcessor( $this->f->store, $this->f->logger, static fn(): int => 0, null, static fn(): array => array( 0, 99 ) );
+		$this->assertSame( array( 1, 14 ), $odd->subscriptions()->retry_policy(), 'Clamped.' );
+	}
+
+	/**
+	 * @return array<string, array{0: int, 1: int, 2: int, 3: int}>
+	 */
+	public static function roundings(): array {
+		return array(
+			'down'          => array( 25400, 0, 0, 25000 ),
+			'half up'       => array( 25500, 0, 0, 26000 ),
+			'already tens'  => array( 30000, 0, 0, 30000 ),
+			'up to minimum' => array( 10400, 10500, 0, 11000 ),
+			'down to max'   => array( 99900, 0, 99500, 99000 ),
+			'at least 10'   => array( 100, 0, 0, 1000 ),
+		);
+	}
+
+	/**
+	 * @dataProvider roundings
+	 */
+	public function test_monthly_paypal_amounts_are_rounded_to_tens( int $amount, int $min, int $max, int $expected ): void {
+		$this->assertSame( $expected, DonationService::round_to_tens( $amount, $min, $max ) );
 	}
 }

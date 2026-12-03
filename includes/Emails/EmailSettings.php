@@ -98,7 +98,7 @@ final class EmailSettings {
 				/* translators: Default e-mail subject. {organization_name} is a placeholder, keep it. */
 				'subject'   => __( 'Thank you for supporting {organization_name} every month', 'donate-cz' ),
 				/* translators: Default e-mail body. Words in curly brackets are placeholders, keep them. */
-				'body'      => __( "{donor_salutation}\n\nthank you for your monthly donation of {amount} to {campaign_title}. We have received the first payment. The next one is due on {next_payment_date}.\n\nYou can see your donations or cancel the monthly donation at any time here: {manage_link}\n\n{organization_name}", 'donate-cz' ),
+				'body'      => __( "{donor_salutation}\n\nthank you for your monthly donation of {amount} to {campaign_title}. We have received the first payment. The next one is due on {next_payment_date}.\n\nYou can change the amount or cancel the monthly donation at any time here: {manage_link}\n\n{organization_name}", 'donate-cz' ),
 				'tags'      => $subscription_tags,
 			),
 			self::DONOR_SUBSCRIPTION_RENEWED   => array(
@@ -116,7 +116,7 @@ final class EmailSettings {
 				/* translators: Default e-mail subject. */
 				'subject'   => __( 'Your monthly donation could not be paid', 'donate-cz' ),
 				/* translators: Default e-mail body. Words in curly brackets are placeholders, keep them. */
-				'body'      => __( "{donor_salutation}\n\nthe payment of your monthly donation of {amount} to {campaign_title} did not go through. We will try again in a few days. If your card has changed, you can cancel the monthly donation and start a new one: {manage_link}\n\n{organization_name}", 'donate-cz' ),
+				'body'      => __( "{donor_salutation}\n\nthe payment of your monthly donation of {amount} to {campaign_title} did not go through. We will try again in a few days. To pay with another card, change the amount or cancel the monthly donation, use this link: {manage_link}\n\n{organization_name}", 'donate-cz' ),
 				'tags'      => $subscription_tags,
 			),
 			self::DONOR_SUBSCRIPTION_CANCELLED => array(
@@ -125,8 +125,8 @@ final class EmailSettings {
 				/* translators: Default e-mail subject. */
 				'subject'   => __( 'Your monthly donation has been cancelled', 'donate-cz' ),
 				/* translators: Default e-mail body. Words in curly brackets are placeholders, keep them. */
-				'body'      => __( "{donor_salutation}\n\nyour monthly donation of {amount} to {campaign_title} has been cancelled and no further payments will be made. Thank you for your support so far.\n\n{organization_name}", 'donate-cz' ),
-				'tags'      => $donation_tags,
+				'body'      => __( "{donor_salutation}\n\nyour monthly donation of {amount} to {campaign_title} has been cancelled and no further payments will be made. Thank you for your support so far.\n\nIf you would like to give monthly again, you can renew it here: {manage_link}\n\n{organization_name}", 'donate-cz' ),
+				'tags'      => array_merge( $donation_tags, array( 'manage_link' ) ),
 			),
 			self::DONOR_PORTAL_LINK            => array(
 				'recipient' => 'donor',

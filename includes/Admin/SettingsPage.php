@@ -105,6 +105,10 @@ final class SettingsPage {
 		$this->field( 'marketing_consent', __( 'Offer a marketing consent', 'donate-cz' ), 'dcz_form' );
 		$this->field( 'marketing_text', __( 'Marketing consent text', 'donate-cz' ), 'dcz_form' );
 
+		add_settings_section( 'dcz_monthly', __( 'Monthly donations', 'donate-cz' ), '__return_null', $page );
+		$this->field( 'renewal_max_attempts', __( 'Payment attempts before cancelling', 'donate-cz' ), 'dcz_monthly' );
+		$this->field( 'renewal_retry_days', __( 'Days between attempts', 'donate-cz' ), 'dcz_monthly' );
+
 		add_settings_section( 'dcz_antispam', __( 'Protection against abuse', 'donate-cz' ), '__return_null', $page );
 		$this->field( 'card_min_amount', __( 'Minimum card payment (CZK)', 'donate-cz' ), 'dcz_antispam' );
 		$this->field( 'rate_limit_ip', __( 'Attempts per IP address in 10 minutes', 'donate-cz' ), 'dcz_antispam' );
@@ -335,6 +339,8 @@ final class SettingsPage {
 			'card_min_amount'          => __( 'Card testing bots use small amounts. Lower this value only if you understand the risk (default 100 CZK).', 'donate-cz' ),
 			'trusted_ip_header'        => __( 'Choose a header only if every request passes through that proxy. Otherwise visitors can fake their IP address and bypass the limits.', 'donate-cz' ),
 			'honeypot_min_seconds'     => __( 'Faster submissions are treated as bots.', 'donate-cz' ),
+			'renewal_max_attempts'     => __( 'For monthly payments the plugin charges itself (GoPay) and for new PayPal plans. After this many failed payments in a row the monthly donation is cancelled. Stripe retries according to its own settings (Smart Retries).', 'donate-cz' ),
+			'renewal_retry_days'       => __( 'For monthly payments the plugin charges itself (GoPay). The donor gets an e-mail after every failed payment.', 'donate-cz' ),
 			'load_assets_everywhere'   => __( 'Turn on when a page builder loads forms in popups or by AJAX and they appear unstyled.', 'donate-cz' ),
 			'consent_text'             => __( 'Leave empty for the default text. Links to the privacy policy and terms pages are added automatically.', 'donate-cz' ),
 			'consent_version'          => __( 'Change it whenever you change the consent text; it is stored with each donor.', 'donate-cz' ),

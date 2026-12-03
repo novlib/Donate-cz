@@ -5,7 +5,9 @@
  * Threat model rows (spec 23.1): account takeover by a guessed or reused
  * link, token leakage from the database (hashes only), e-mail enumeration
  * (neutral answer), e-mail bombing (rate limits), CSRF, IDOR (foreign
- * subscription), XSS in the portal, forged management links.
+ * subscription), XSS in the portal, forged management links, management
+ * link limited to one monthly donation without personal data (owner
+ * decision, OPEN-QUESTIONS 63), abuse of management actions (rate limits).
  *
  * @package DonateCZ
  */
@@ -17,6 +19,7 @@ namespace DonateCZ\Tests\Unit\Portal;
 use DonateCZ\Core\AuditLog;
 use DonateCZ\Domain\Subscription;
 use DonateCZ\Domain\SubscriptionStatus;
+use DonateCZ\Payments\Gateways\MockGateway;
 use DonateCZ\Emails\EmailSettings;
 use DonateCZ\Emails\Mailer;
 use DonateCZ\Emails\Notifications;
@@ -37,6 +40,7 @@ final class PortalTest extends WpTestCase {
 	private MemoryTokenStore $tokens;
 	private PortalAuth $auth;
 	private DonorPortal $portal;
+	private SubscriptionService $service;
 	private int $now = DonationFlow::NOW;
 
 	/** @var list<array{to: string, subject: string, text: string}> */
@@ -67,7 +71,7 @@ final class PortalTest extends WpTestCase {
 			'Example',
 			fn( Subscription $s ): string => add_query_arg( $this->auth->manage_args( $s ), self::PORTAL )
 		);
-		$service       = new SubscriptionService(
+		$this->service = new SubscriptionService(
 			$this->f->gateways,
 			$this->f->processor,
 			$this->f->store,
@@ -79,12 +83,14 @@ final class PortalTest extends WpTestCase {
 		$this->portal  = new DonorPortal(
 			$this->auth,
 			$this->f->store,
-			$service,
+			$this->service,
+			$this->f->service,
 			$notifications,
 			$this->f->campaigns,
 			static fn(): string => 'iphash',
 			static fn(): string => self::PORTAL,
-			static fn( string $utc ): string => substr( $utc, 0, 10 )
+			static fn( string $utc ): string => substr( $utc, 0, 10 ),
+			fn(): int => $this->now
 		);
 	}
 
@@ -157,20 +163,15 @@ final class PortalTest extends WpTestCase {
 	public function test_session_expires_and_ends_on_logout(): void {
 		$this->subscription();
 		$session = (string) $this->auth->login( $this->link_from_email() );
-		$this->assertSame(
+		$forged  = $this->portal->process(
 			array(
-				'notice'       => 'denied',
-				'clear_cookie' => false,
+				'dcz_do'   => 'logout',
+				'dcz_csrf' => 'forged',
 			),
-			$this->portal->process(
-				array(
-					'dcz_do'   => 'logout',
-					'dcz_csrf' => 'forged',
-				),
-				$session
-			),
-			'Logout needs the CSRF token.'
+			$session
 		);
+		$this->assertSame( 'denied', $forged['notice'], 'Logout needs the CSRF token.' );
+		$this->assertFalse( $forged['clear_cookie'] );
 		$result = $this->portal->process(
 			array(
 				'dcz_do'   => 'logout',
@@ -333,20 +334,21 @@ final class PortalTest extends WpTestCase {
 	public function test_management_link_is_signed_expires_and_can_be_revoked(): void {
 		$sub  = $this->subscription();
 		$args = $this->auth->manage_args( $sub );
-		$this->assertNotNull( $this->auth->login_with_manage_link( $args['dcz_manage'], $args['dcz_exp'], $args['dcz_sig'] ) );
+		$this->assertSame( $sub->public_id, $this->auth->managed_subscription( $args['dcz_manage'], $args['dcz_exp'], $args['dcz_sig'] )?->public_id );
+		$this->assertSame( array(), $this->tokens->rows, 'The link never opens a portal session.' );
 
-		$this->assertNull( $this->auth->login_with_manage_link( $args['dcz_manage'], (string) ( (int) $args['dcz_exp'] + 1 ), $args['dcz_sig'] ), 'Extended expiry.' );
-		$this->assertNull( $this->auth->login_with_manage_link( $args['dcz_manage'], $args['dcz_exp'], str_repeat( '0', 64 ) ), 'Forged signature.' );
+		$this->assertNull( $this->auth->managed_subscription( $args['dcz_manage'], (string) ( (int) $args['dcz_exp'] + 1 ), $args['dcz_sig'] ), 'Extended expiry.' );
+		$this->assertNull( $this->auth->managed_subscription( $args['dcz_manage'], $args['dcz_exp'], str_repeat( '0', 64 ) ), 'Forged signature.' );
 		$other = $this->subscription( 'petr@example.org' );
-		$this->assertNull( $this->auth->login_with_manage_link( $other->public_id, $args['dcz_exp'], $args['dcz_sig'] ), 'Signature of another subscription.' );
+		$this->assertNull( $this->auth->managed_subscription( $other->public_id, $args['dcz_exp'], $args['dcz_sig'] ), 'Signature of another subscription.' );
 
 		$this->now = (int) $args['dcz_exp'] + 1;
-		$this->assertNull( $this->auth->login_with_manage_link( $args['dcz_manage'], $args['dcz_exp'], $args['dcz_sig'] ), 'Expired.' );
+		$this->assertNull( $this->auth->managed_subscription( $args['dcz_manage'], $args['dcz_exp'], $args['dcz_sig'] ), 'Expired.' );
 
 		$this->now              = DonationFlow::NOW;
 		$sub->manage_token_hash = PortalAuth::new_manage_nonce();
 		$this->f->store->update_subscription( $sub );
-		$this->assertNull( $this->auth->login_with_manage_link( $args['dcz_manage'], $args['dcz_exp'], $args['dcz_sig'] ), 'Revoked by a new nonce.' );
+		$this->assertNull( $this->auth->managed_subscription( $args['dcz_manage'], $args['dcz_exp'], $args['dcz_sig'] ), 'Revoked by a new nonce.' );
 	}
 
 	public function test_portal_lists_only_own_data_and_escapes_it(): void {
@@ -387,5 +389,115 @@ final class PortalTest extends WpTestCase {
 		$this->link_from_email();
 		$this->assertSame( 1, $this->tokens->prune( gmdate( 'Y-m-d H:i:s', $this->now ) ), 'The used link.' );
 		$this->assertSame( 2, $this->tokens->prune( gmdate( 'Y-m-d H:i:s', $this->now + PortalAuth::SESSION_TTL ) ) );
+	}
+
+	/**
+	 * A management action with the signed link of a subscription.
+	 *
+	 * @param Subscription         $sub    Subscription.
+	 * @param string               $action Action.
+	 * @param array<string, mixed> $extra  More fields.
+	 * @return array{notice: string, clear_cookie: bool, manage: array<string, string>, redirect: string}
+	 */
+	private function manage( Subscription $sub, string $action, array $extra = array() ): array {
+		return $this->portal->process( array( 'dcz_do' => $action ) + $this->auth->manage_args( $sub ) + $extra, null );
+	}
+
+	public function test_management_page_shows_one_donation_without_personal_data(): void {
+		$sub      = $this->subscription();
+		$campaign = $this->f->campaigns->find( 7 );
+		$this->assertNotNull( $campaign );
+		$campaign->title = '<img src=x onerror=alert(1)>';
+		$html            = $this->portal->render_manage( $this->auth->manage_args( $sub ), 'amount_changed' );
+		$this->assertStringContainsString( $sub->amount->format(), $html );
+		$this->assertStringContainsString( '&lt;img src=x onerror=alert(1)&gt;', $html );
+		$this->assertStringContainsString( 'value="m_cancel"', $html );
+		$this->assertStringContainsString( 'value="m_amount"', $html );
+		$this->assertStringContainsString( 'value="m_login"', $html );
+		$this->assertStringContainsString( 'The monthly amount has been changed.', $html );
+		foreach ( array( 'jana@example.org', 'Jana', 'Nováková', 'Your donations', '<img src=x' ) as $private ) {
+			$this->assertStringNotContainsString( $private, $html );
+		}
+
+		$forged            = $this->auth->manage_args( $sub );
+		$forged['dcz_sig'] = str_repeat( '0', 64 );
+		$html              = $this->portal->render_manage( $forged, '' );
+		$this->assertStringContainsString( 'The link is invalid', $html );
+		$this->assertStringNotContainsString( 'm_cancel', $html );
+	}
+
+	public function test_management_link_cancels_and_offers_renewal(): void {
+		$sub = $this->subscription();
+
+		$forged            = array( 'dcz_do' => 'm_cancel' ) + $this->auth->manage_args( $sub );
+		$forged['dcz_sig'] = str_repeat( '0', 64 );
+		$this->assertSame( 'invalid_link', $this->portal->process( $forged, null )['notice'] );
+		$this->assertSame( SubscriptionStatus::Active, $this->f->store->find_subscription( $sub->public_id )?->status );
+
+		$result = $this->manage( $sub, 'm_cancel' );
+		$this->assertSame( 'cancelled', $result['notice'] );
+		$this->assertSame( $sub->public_id, $result['manage']['dcz_manage'], 'Back to the management page.' );
+		$cancelled = $this->f->store->find_subscription( $sub->public_id );
+		$this->assertNotNull( $cancelled );
+		$this->assertSame( SubscriptionStatus::Cancelled, $cancelled->status );
+
+		$html = $this->portal->render_manage( $this->auth->manage_args( $cancelled ), '' );
+		$this->assertStringContainsString( 'Renew monthly donation', $html );
+		$this->assertStringNotContainsString( 'value="m_cancel"', $html );
+		$this->assertSame( 'denied', $this->manage( $cancelled, 'm_cancel' )['notice'] );
+	}
+
+	public function test_management_link_changes_the_amount_within_the_limits(): void {
+		$sub = $this->subscription();
+		$this->assertSame( 'amount_invalid', $this->manage( $sub, 'm_amount', array( 'amount' => '1' ) )['notice'], 'Below the minimum.' );
+		$this->assertSame( 'amount_invalid', $this->manage( $sub, 'm_amount', array( 'amount' => '12.5' ) )['notice'] );
+		$this->assertSame( 'amount_invalid', $this->manage( $sub, 'm_amount', array( 'amount' => array( '800' ) ) )['notice'] );
+		$this->assertSame( $sub->amount->amount, $this->f->store->find_subscription( $sub->public_id )?->amount->amount );
+
+		$this->assertSame( 'amount_changed', $this->manage( $sub, 'm_amount', array( 'amount' => '800' ) )['notice'] );
+		$this->assertSame( 80000, $this->f->store->find_subscription( $sub->public_id )?->amount->amount );
+	}
+
+	public function test_management_link_pays_a_past_due_donation_with_another_card(): void {
+		$sub         = $this->subscription();
+		$sub->status = SubscriptionStatus::PastDue;
+		$this->f->store->update_subscription( $sub );
+		$this->assertStringContainsString( 'Pay with another card', $this->portal->render_manage( $this->auth->manage_args( $sub ), '' ) );
+
+		$result = $this->manage( $sub, 'm_restart' );
+		$this->assertStringStartsWith( 'https://example.org/?dcz_mock_checkout=1', $result['redirect'] );
+		$this->assertCount( 2, $this->f->store->subscriptions );
+		$this->assertSame( SubscriptionStatus::PastDue, $this->f->store->find_subscription( $sub->public_id )?->status, 'Ends only when the new one is paid.' );
+
+		$active         = $this->subscription();
+		$active->status = SubscriptionStatus::Active;
+		$this->f->store->update_subscription( $active );
+		$this->assertSame( 'denied', $this->manage( $active, 'm_restart' )['notice'], 'Nothing to restart while it runs.' );
+	}
+
+	public function test_management_link_sends_a_sign_in_link_to_the_donor_only(): void {
+		$sub = $this->subscription();
+		$this->clear_sent();
+		$this->assertSame( 'sent', $this->manage( $sub, 'm_login' )['notice'] );
+		$this->assertCount( 1, $this->sent );
+		$this->assertSame( 'jana@example.org', $this->sent[0]['to'] );
+		$this->assertSame( 1, preg_match( '/dcz_login=([0-9a-f]{64})/', $this->sent[0]['text'], $m ) );
+		$this->assertSame( $sub->donor_id, $this->auth->donor( $this->auth->login( $m[1] ) ) );
+	}
+
+	public function test_management_actions_are_rate_limited(): void {
+		$sub = $this->subscription();
+		for ( $i = 0; $i < PortalAuth::LIMIT_MANAGE; $i++ ) {
+			$this->assertSame( 'amount_invalid', $this->manage( $sub, 'm_amount', array( 'amount' => 'x' ) )['notice'] );
+		}
+		$this->assertSame( 'limited', $this->manage( $sub, 'm_cancel' )['notice'] );
+		$this->assertSame( SubscriptionStatus::Active, $this->f->store->find_subscription( $sub->public_id )?->status );
+	}
+
+	public function test_portal_links_each_monthly_donation_to_its_management_page(): void {
+		$sub     = $this->subscription();
+		$session = (string) $this->auth->login( $this->link_from_email() );
+		$this->assertStringContainsString( 'dcz_manage=' . $sub->public_id, $this->portal->render( $session, '' ) );
+		$this->assertSame( MockGateway::ID, $sub->gateway );
 	}
 }

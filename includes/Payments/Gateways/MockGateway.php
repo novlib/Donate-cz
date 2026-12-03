@@ -11,6 +11,7 @@ namespace DonateCZ\Payments\Gateways;
 
 use DonateCZ\Domain\Donation;
 use DonateCZ\Domain\Mode;
+use DonateCZ\Domain\Money;
 use DonateCZ\Domain\RenewalMode;
 use DonateCZ\Domain\Subscription;
 use DonateCZ\Payments\GatewayInterface;
@@ -276,6 +277,17 @@ final class MockGateway implements GatewayInterface {
 	 * @param Subscription $subscription Subscription.
 	 */
 	public function cancel_subscription( Subscription $subscription ): bool {
+		return $this->is_configured();
+	}
+
+	/**
+	 * {@inheritDoc}
+	 *
+	 * @param Subscription $subscription Subscription.
+	 * @param Money        $amount       New amount.
+	 */
+	public function change_subscription_amount( Subscription $subscription, Money $amount ): bool {
+		unset( $subscription, $amount );
 		return $this->is_configured();
 	}
 

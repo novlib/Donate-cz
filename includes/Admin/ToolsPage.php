@@ -96,9 +96,9 @@ final class ToolsPage {
 		foreach ( $warnings as $warning ) {
 			$rows[] = array( __( 'Recommendation', 'donate-cz' ), 'warning', $warning );
 		}
-		$rows[]  = array( __( 'PHP version', 'donate-cz' ), 'ok', PHP_VERSION );
-		$rows[]  = array( __( 'Plugin version', 'donate-cz' ), 'ok', DCZ_VERSION );
-		$rows[]  = array(
+		$rows[]   = array( __( 'PHP version', 'donate-cz' ), 'ok', PHP_VERSION );
+		$rows[]   = array( __( 'Plugin version', 'donate-cz' ), 'ok', DCZ_VERSION );
+		$rows[]   = array(
 			__( 'Database schema', 'donate-cz' ),
 			$migrator->is_pending() ? 'warning' : 'ok',
 			sprintf(
@@ -108,18 +108,18 @@ final class ToolsPage {
 				$migrator->target_version()
 			),
 		);
-		$rows[]  = array(
+		$rows[]   = array(
 			__( 'Safe mode', 'donate-cz' ),
 			null === $safe_mode ? 'ok' : 'error',
 			null === $safe_mode ? __( 'Off', 'donate-cz' ) : $safe_mode['message'],
 		);
-		$rows[]  = array(
+		$rows[]   = array(
 			__( 'HTTPS', 'donate-cz' ),
 			str_starts_with( home_url(), 'https://' ) ? 'ok' : 'error',
 			str_starts_with( home_url(), 'https://' ) ? __( 'The site uses HTTPS.', 'donate-cz' ) : __( 'The site does not use HTTPS. Payment gateways require it.', 'donate-cz' ),
 		);
-		$cron_ok = $heartbeat > time() - 2 * DAY_IN_SECONDS;
-		$rows[]  = array(
+		$cron_ok  = $heartbeat > time() - 2 * DAY_IN_SECONDS;
+		$rows[]   = array(
 			__( 'Scheduled tasks (cron)', 'donate-cz' ),
 			$cron_ok ? 'ok' : 'warning',
 			$cron_ok
@@ -130,7 +130,14 @@ final class ToolsPage {
 				)
 				: __( 'Scheduled tasks have not run in the last two days. Check WP-Cron or set up a system cron job.', 'donate-cz' ),
 		);
-		$rows[]  = array(
+		$renewals = Cron::renewals_health(
+			wp_next_scheduled( Cron::RENEWALS ),
+			(int) $this->container->get( OptionStore::class )->get( Cron::RENEWALS_OPTION, 0 ),
+			defined( 'DISABLE_WP_CRON' ) && (bool) constant( 'DISABLE_WP_CRON' ),
+			time()
+		);
+		$rows[]   = array( __( 'Monthly payments task (hourly)', 'donate-cz' ), $renewals[0], $renewals[1] );
+		$rows[]   = array(
 			__( 'Secret encryption', 'donate-cz' ),
 			defined( 'DCZ_ENCRYPTION_KEY' ) ? 'ok' : 'warning',
 			( Crypto::sodium_available() ? 'libsodium' : 'OpenSSL AES-256-GCM' ) . '. '

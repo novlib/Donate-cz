@@ -12,6 +12,7 @@ namespace DonateCZ\Payments\Gateways;
 use DonateCZ\Core\Uuid;
 use DonateCZ\Domain\Donation;
 use DonateCZ\Domain\Mode;
+use DonateCZ\Domain\Money;
 use DonateCZ\Domain\RenewalMode;
 use DonateCZ\Domain\Subscription;
 use DonateCZ\Http\HttpClient;
@@ -568,6 +569,58 @@ final class StripeGateway implements GatewayInterface {
 	 */
 	public function charge_renewal( Subscription $subscription, Donation $renewal ): PaymentResult {
 		return PaymentResult::error( 'not_supported', 'Stripe collects renewals itself.' );
+	}
+
+	/**
+	 * Changes the price of the only subscription item (POST /v1/subscriptions/{id}, no proration).
+	 *
+	 * @param Subscription $subscription Subscription.
+	 * @param Money        $amount       New monthly amount.
+	 */
+	public function change_subscription_amount( Subscription $subscription, Money $amount ): bool {
+		$id = (string) $subscription->gateway_subscription_id;
+		if ( ! $this->is_configured() || $subscription->mode !== $this->mode || 1 !== preg_match( self::SUBSCRIPTION_ID, $id ) ) {
+			return false;
+		}
+		try {
+			$current = $this->api( 'GET', 'subscriptions/' . $id );
+			$items   = $current->json()['items']['data'] ?? null;
+			// Plugin subscriptions have exactly one item.
+			if ( ! $current->ok() || ! is_array( $items ) || 1 !== count( $items ) || ! is_array( $items[0] ) ) {
+				return false;
+			}
+			$item    = (string) ( $items[0]['id'] ?? '' );
+			$product = $items[0]['price']['product'] ?? '';
+			$product = is_array( $product ) ? (string) ( $product['id'] ?? '' ) : (string) $product;
+			if ( 1 !== preg_match( '/^si_[A-Za-z0-9]{1,250}$/D', $item ) || 1 !== preg_match( '/^prod_[A-Za-z0-9]{1,250}$/D', $product ) ) {
+				return false;
+			}
+			// No proration: the new amount applies from the next invoice.
+			$response = $this->api(
+				'POST',
+				'subscriptions/' . $id,
+				array(
+					'items'              => array(
+						array(
+							'id'         => $item,
+							'price_data' => array(
+								'currency'    => strtolower( $amount->currency ),
+								'product'     => $product,
+								'unit_amount' => (string) $amount->amount,
+								'recurring'   => array( 'interval' => 'month' ),
+							),
+						),
+					),
+					'proration_behavior' => 'none',
+				),
+				// A fresh key: a later change back to an earlier amount must run again.
+				'dcz-amount-' . $subscription->public_id . '-' . bin2hex( random_bytes( 8 ) )
+			);
+		} catch ( HttpError $e ) {
+			unset( $e );
+			return false;
+		}
+		return $response->ok() && ( $response->json()['id'] ?? '' ) === $id;
 	}
 
 	/**

@@ -78,23 +78,26 @@ final class PaymentProcessor {
 	/**
 	 * Constructor.
 	 *
-	 * @param DonationStore                 $store  Storage.
-	 * @param Logger                        $logger Log.
-	 * @param \Closure(): int               $clock  Unix time.
-	 * @param (\Closure(string): Lock)|null $locks  Lock per donation (null = no locking, tests).
+	 * @param DonationStore                            $store  Storage.
+	 * @param Logger                                   $logger Log.
+	 * @param \Closure(): int                          $clock  Unix time.
+	 * @param (\Closure(string): Lock)|null            $locks  Lock per donation (null = no locking, tests).
+	 * @param (\Closure(): array{0: int, 1: int})|null $retry_policy Renewal attempts and days between them.
 	 */
 	public function __construct(
 		private DonationStore $store,
 		private Logger $logger,
 		private \Closure $clock,
 		?\Closure $locks = null,
+		?\Closure $retry_policy = null,
 	) {
 		$this->locks         = $locks;
 		$this->subscriptions = new SubscriptionLifecycle(
 			$store,
 			function ( Donation $donation, DonationStatus $previous ): void {
 				$this->after_change( $donation, $previous );
-			}
+			},
+			$retry_policy
 		);
 	}
 

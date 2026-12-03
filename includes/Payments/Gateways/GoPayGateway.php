@@ -12,6 +12,7 @@ namespace DonateCZ\Payments\Gateways;
 use DonateCZ\Core\Uuid;
 use DonateCZ\Domain\Donation;
 use DonateCZ\Domain\Mode;
+use DonateCZ\Domain\Money;
 use DonateCZ\Domain\RenewalMode;
 use DonateCZ\Domain\Subscription;
 use DonateCZ\Http\HttpClient;
@@ -426,6 +427,19 @@ final class GoPayGateway implements GatewayInterface {
 			return PaymentResult::error( 'gopay_' . self::error_code( $payment ), 'GoPay refused the recurring payment (HTTP ' . $response->status . ').' );
 		}
 		return PaymentResult::started( $id );
+	}
+
+	/**
+	 * Changes the amount of the next charges (the plugin charges them itself).
+	 *
+	 * @param Subscription $subscription Subscription.
+	 * @param Money        $amount       New monthly amount.
+	 */
+	public function change_subscription_amount( Subscription $subscription, Money $amount ): bool {
+		// The plugin charges every instalment with create-recurrence and its own
+		// amount; GoPay documents that ON_DEMAND charges may change the amount.
+		unset( $amount );
+		return $subscription->mode === $this->mode;
 	}
 
 	/**

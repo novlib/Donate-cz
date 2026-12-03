@@ -251,6 +251,16 @@
 			if ( fee > 0 ) {
 				text += ' ' + sprintf( this.i18n.summaryFee, formatMoney( amount + fee, this.config.currency ) );
 			}
+			/* Display only: the server rounds monthly PayPal amounts (and raises a covered fee). */
+			var m = this.method();
+			var step = m && 'monthly' === this.value( 'frequency' ) ? m.monthlyStep || 0 : 0;
+			if ( step > 0 ) {
+				var rounded = Math.max( step, Math.floor( ( amount + step / 2 ) / step ) * step );
+				var total = fee > 0 ? Math.ceil( ( rounded + fee ) / step ) * step : rounded;
+				if ( total !== amount + fee ) {
+					text += ' ' + sprintf( this.i18n.summaryRound, formatMoney( total, this.config.currency ) );
+				}
+			}
 		}
 		Array.prototype.forEach.call( this.root.querySelectorAll( '[data-dcz-summary]' ), function ( el ) {
 			if ( el.textContent !== text ) {

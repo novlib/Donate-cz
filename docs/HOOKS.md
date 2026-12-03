@@ -81,8 +81,9 @@ actions of the donor or an administrator.
 |---|---|---|
 | `dcz_subscription_activated` | `Subscription $subscription, Donation $donation` | The first payment was received. |
 | `dcz_subscription_renewed` | `Subscription $subscription, Donation $donation` | A further monthly payment was received (`$subscription->next_payment_at` already moved on). |
-| `dcz_subscription_payment_failed` | `Subscription $subscription, string $reason` | A payment failed for the first time in a row (now `past_due`). Repeated failures do not fire it again. |
-| `dcz_subscription_cancelled` | `Subscription $subscription, SubscriptionStatus $previous` | Cancelled by the donor, an administrator, the gateway or after failed payments (`$subscription->cancel_reason`: `donor`, `admin`, `gateway`, `payment_failed`). |
+| `dcz_subscription_payment_failed` | `Subscription $subscription, string $reason, bool $first` | After every failed payment (now `past_due`; `$subscription->failed_attempts` counts the failures in a row). `$first` is true for the first one in a row. |
+| `dcz_subscription_amount_changed` | `Subscription $subscription, Money $previous` | The monthly amount was changed in place (Stripe, GoPay); it applies from the next payment. |
+| `dcz_subscription_cancelled` | `Subscription $subscription, SubscriptionStatus $previous` | Cancelled by the donor, an administrator, the gateway or after failed payments (`$subscription->cancel_reason`: `donor`, `admin`, `gateway`, `payment_failed`, `replaced` when a new monthly donation of the same donor took its place). |
 | `dcz_subscription_completed` | `Subscription $subscription` | The agreed number of payments was reached. |
 
 ```php
@@ -178,11 +179,20 @@ HTML; text entered by donors is never expanded as a tag.
 donations: signed link to the donor portal, valid for 30 days),
 `{cancel_reason}`, `{login_link}` (portal sign-in e-mail only).
 
+## wp-config.php: PayPal price override
+
+`define( 'DCZ_PAYPAL_PRICE_OVERRIDE', true );` prices each PayPal
+subscription with a plan override (one base plan per currency) instead of a
+plan per amount. Off until verified in the sandbox (OPEN-QUESTIONS).
+
 ## Donor portal
 
 `[donate_portal]` shows the donor portal: sign-in by a one-time e-mail link
 (30 minutes), donation history, monthly donations with cancellation and
-sign-out. Choose the page in **Settings → Donor portal page**. The page is
+sign-out. With the signed `{manage_link}` (`dcz_manage`, `dcz_exp`,
+`dcz_sig`; 30 days) it shows a page for one monthly donation without
+personal data: cancel, change the amount, pay with another card (past due)
+or renew (cancelled). That link never signs the donor in. Choose the page in **Settings → Donor portal page**. The page is
 sent with `no-cache` headers and `DONOTCACHEPAGE`. Forms post to
 `admin-post.php?action=dcz_portal`; the session is the HttpOnly cookie
 `dcz_portal`.

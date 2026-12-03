@@ -65,9 +65,10 @@ Na detailu daru v **Donate CZ → Dary** lze vrátit celou platbu nebo její č�
 Měsíční dar se zakládá také přes Stripe Checkout (režim předplatného, Stripe Billing). Částku stanoví plugin, v administraci Stripe není potřeba zakládat produkty ani ceny. Stripe pak strhává platby sám, každý měsíc ve stejný den.
 
 - Každá zaplacená faktura (`invoice.paid`) se v pluginu zapíše jako nový dar. První faktura zaplatí první dar.
-- Neúspěšnou platbu (`invoice.payment_failed`) Stripe opakuje podle nastavení **Billing → Revenue recovery → Retries** (Smart Retries). Plugin předplatné označí „po splatnosti“ a jednou pošle dárci i správci e-mail. Vlastní opakování nepřidává.
+- Neúspěšnou platbu (`invoice.payment_failed`) Stripe opakuje podle nastavení **Billing → Revenue recovery → Retries** (Smart Retries). Plugin předplatné označí „po splatnosti“. Dárce dostane e-mail po každém neúspěšném pokusu, správce jen po prvním. Vlastní opakování plugin nepřidává.
 - Když Stripe po vyčerpání pokusů předplatné zruší (`customer.subscription.deleted`), zruší se i v pluginu. V nastavení Retries doporučujeme na konci zvolit **zrušit předplatné**.
 - Zrušení z pluginu (dárce v portálu, správce v **Donate CZ → Měsíční dary**) předplatné zruší i ve Stripe.
+- Změna částky z odkazu pro správu upraví cenu předplatného ve Stripe bez poměrného doúčtování (`proration_behavior=none`). Nová částka platí od další platby a dárce nic neschvaluje.
 - Refundace platby měsíčního daru funguje stejně jako u jednorázového daru.
 
 ### Řešení potíží
@@ -98,8 +99,11 @@ Bez Webhook ID se PayPal nepovažuje za nastavený: každou notifikaci plugin ov
 
 - Plugin vytvoří objednávku v CZK. Po schválení dárcem ji dokončí ze serveru (z notifikace `CHECKOUT.ORDER.APPROVED`, nebo když se dárce vrátí na web). Z prohlížeče se platba nikdy nedokončuje.
 - Pro měsíční dary plugin při prvním použití vytvoří v PayPalu produkt a pro každou částku jeden plán. ID si pamatuje, takže pro stejnou částku se plán znovu nevytváří.
+- Měsíční částku přes PayPal plugin zaokrouhlí na celé desítky Kč (polovina nahoru, vždy v mezích kampaně). Formulář dárci zaokrouhlenou částku ukáže předem.
+- **Přepsání ceny (zatím vypnuté).** PayPal umožňuje při vytvoření předplatného přepsat cenu plánu. Pak stačí jeden plán pro měnu. Dokumentace ale neříká, jestli se přepsání týká jen daného předplatného. Proto je vypnuté, dokud se to neověří v sandboxu (viz `OPEN-QUESTIONS.md`). Zapíná se konstantou ve `wp-config.php`: `define( 'DCZ_PAYPAL_PRICE_OVERRIDE', true );`. Když PayPal přepsání odmítne, plugin použije plán pro danou částku.
+- Změnu částky musí dárce v PayPalu schválit. Odkaz pro správu proto založí nový měsíční dar s novou částkou a starý zruší, až PayPal zaplatí první platbu nového.
 - Každá platba předplatného (`PAYMENT.SALE.COMPLETED`) se zapíše jako dar. První platba zaplatí první dar.
-- Neúspěšné platby PayPal opakuje sám. Po třech neúspěšných pokusech předplatné pozastaví a plugin ho zruší.
+- Neúspěšné platby PayPal opakuje sám. Po počtu neúspěšných pokusů z **Nastavení → Měsíční dary** (výchozí 3; platí pro plány vytvořené po změně nastavení) předplatné pozastaví a plugin ho zruší.
 - Refundace jednorázového daru funguje z detailu daru. Platby měsíčních darů vracejte v účtu PayPal (viz `OPEN-QUESTIONS.md`).
 
 ## GoPay
@@ -118,7 +122,8 @@ Notifikační adresu GoPay není potřeba nikde zadávat: plugin ji posílá s k
 
 - GoPay posílá notifikaci jen s ID platby a bez podpisu. Plugin proto na každou notifikaci stav platby ověří dotazem na GoPay a podle odpovědi rozhodne. Platby jiného e-shopu (jiné GoID) odmítne.
 - Měsíční dar funguje **jen s kartou**. První platba založí opakování „na vyžádání“ (ON_DEMAND). Další platby strhává plugin sám jednou za hodinu (WP-Cron), vždy v den splatnosti.
-- Neúspěšnou platbu plugin zopakuje po 3 dnech, nejvýše třikrát. Pak měsíční dar zruší a v GoPay ukončí opakování.
+- Neúspěšnou platbu plugin zopakuje podle **Nastavení → Měsíční dary** (výchozí: po 3 dnech, nejvýše 3 pokusy). Pak měsíční dar zruší a v GoPay ukončí opakování. Dárce dostane e-mail po každé neúspěšné platbě.
+- Změna částky z odkazu pro správu platí od další platby. GoPay u opakování na vyžádání dovoluje částku měnit u každé platby.
 - **Opakované platby musí v ostrém provozu povolit GoPay.** Před spuštěním měsíčních darů napište podpoře GoPay. Dokud nejsou povolené, GoPay další platbu odmítne a plugin dárci i správci pošle e-mail o neúspěšné platbě.
 - Refundace (celá i částečná) funguje z detailu daru.
 
@@ -126,6 +131,20 @@ Notifikační adresu GoPay není potřeba nikde zadávat: plugin ji posílá s k
 
 - Měsíční dar nabízí formulář jen tehdy, když je pro daný způsob platby nastavená brána s opakovanými platbami (Stripe, PayPal, GoPay s kartou) a v **Nastavení → Způsoby platby** je u něj povolený měsíční dar.
 - Přehled měsíčních darů a jejich zrušení najdete v **Donate CZ → Měsíční dary**.
-- **Dárcovský portál:** vytvořte stránku se shortcodem `[donate_portal]` a vyberte ji v **Nastavení → Stránka dárcovského portálu**. Dárce zadá e-mail a dostane jednorázový přihlašovací odkaz (platí 30 minut). V portálu vidí své dary a měsíční dary a může je zrušit. E-maily k měsíčnímu daru obsahují odkaz přímo do portálu (platí 30 dní).
+- **Dárcovský portál:** vytvořte stránku se shortcodem `[donate_portal]` a vyberte ji v **Nastavení → Stránka dárcovského portálu**. Dárce zadá e-mail a dostane jednorázový přihlašovací odkaz (platí 30 minut). V portálu vidí své dary a měsíční dary a může je zrušit.
+- **Odkaz pro správu** v e-mailech k měsíčnímu daru platí 30 dní a každý e-mail nese nový. Otevře stránku jen pro jeden měsíční dar, bez osobních údajů. Dárce tam může měsíční dar zrušit, změnit částku a po neúspěšné platbě zaplatit jinou kartou. Zrušený dar může obnovit. Ostatní dary a osobní údaje se zobrazí až po přihlášení jednorázovým odkazem.
+- „Zaplatit jinou kartou“ a „Obnovit“ založí nový měsíční dar se stejnou kampaní a stejným způsobem platby a pošlou dárce na platební stránku brány. Původní měsíční dar se zruší až po zaplacení nového. Když dárce platbu nedokončí, nic se nemění.
+- Počet pokusů a rozestup opakování nastavíte v **Nastavení → Měsíční dary**.
 - Stránku portálu vyřaďte z cache stránek. Plugin to stránce sám nastaví (hlavičky `no-cache` a konstanta `DONOTCACHEPAGE`), ale některé CDN je ignorují.
-- Na webu musí běžet WP-Cron, ideálně spouštěný systémovým cronem. Bez něj se nestrhávají měsíční platby GoPay.
+- Na webu musí běžet WP-Cron, ideálně spouštěný systémovým cronem (viz níže). Bez něj se nestrhávají měsíční platby GoPay. **Donate CZ → Nástroje → Stav systému** upozorní, když se hodinová úloha zpožďuje o více než 2 hodiny.
+
+## Systémový cron
+
+WP-Cron se spouští jen při návštěvě webu. Na webu s malou návštěvností se proto měsíční platby GoPay mohou strhnout pozdě. Spolehlivější je systémový cron:
+
+1. Do `wp-config.php` přidejte `define( 'DISABLE_WP_CRON', true );`.
+2. Na serveru nastavte úlohu, která se spustí každých 5–15 minut. Vyberte jednu z možností:
+   - s WP-CLI (doporučeno): `*/5 * * * * cd /cesta/k/webu && wp cron event run --due-now --quiet`
+   - bez WP-CLI: `*/5 * * * * curl -fsS -o /dev/null https://vas-web.cz/wp-cron.php?doing_wp_cron`
+3. Na hostingu bez přístupu k crontabu použijte plánovač úloh v administraci hostingu (většina českých hostingů ho má) nebo externí službu, která adresu `https://vas-web.cz/wp-cron.php?doing_wp_cron` volá každých 5–15 minut.
+4. Po hodině zkontrolujte **Donate CZ → Nástroje → Stav systému**: řádek „Úloha měsíčních plateb“ má být v pořádku a ukazovat čas posledního běhu.

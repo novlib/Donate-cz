@@ -35,6 +35,7 @@ final class Uninstaller {
 		SafeMode::OPTION,
 		ClientIp::SALT_OPTION,
 		Cron::HEARTBEAT_OPTION,
+		Cron::RENEWALS_OPTION,
 		MethodRouting::OPTION,
 		EmailSettings::OPTION,
 		PayPalGateway::CATALOG_OPTION,

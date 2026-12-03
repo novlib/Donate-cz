@@ -14,6 +14,7 @@ namespace DonateCZ\Tests\Unit\Payments;
 
 use DonateCZ\Domain\DonationStatus;
 use DonateCZ\Domain\DonationType;
+use DonateCZ\Domain\Money;
 use DonateCZ\Domain\SubscriptionStatus;
 use DonateCZ\Payments\Gateways\StripeGateway;
 use DonateCZ\Payments\NormalizedEvent;
@@ -207,6 +208,57 @@ final class StripeBillingTest extends WpTestCase {
 		$request = end( $this->f->http->requests );
 		$this->assertSame( 'DELETE', $request['method'] );
 		$this->assertSame( 'https://api.stripe.com/v1/subscriptions/sub_1MowQVLkdIwHu7ix', $request['url'] );
+	}
+
+	public function test_amount_change_updates_the_price_without_proration(): void {
+		$this->subscribe();
+		$this->invoice_event( 'invoice.paid', 'evt_in1', array( 'billing_reason' => 'subscription_create' ) );
+		$sub = $this->f->store->only_subscription();
+		$this->f->http->reply(
+			array(
+				'id'    => 'sub_1MowQVLkdIwHu7ix',
+				'items' => array(
+					'data' => array(
+						array(
+							'id'    => 'si_Na6dzxczY5fwHx',
+							'price' => array(
+								'id'      => 'price_1MowQULkdIwHu7ixraBm864M',
+								'product' => 'prod_Na6dGcTsmU0I4R',
+							),
+						),
+					),
+				),
+			)
+		);
+		$this->f->http->reply( array( 'id' => 'sub_1MowQVLkdIwHu7ix' ) );
+		$this->assertTrue( $this->stripe->change_subscription_amount( $sub, Money::of( 80000 ) ) );
+
+		$get = $this->f->http->requests[1];
+		$this->assertSame( 'GET', $get['method'] );
+		$this->assertSame( 'https://api.stripe.com/v1/subscriptions/sub_1MowQVLkdIwHu7ix', $get['url'] );
+		$form = $this->f->http->form( 2 );
+		$this->assertSame( 'si_Na6dzxczY5fwHx', $form['items'][0]['id'] );
+		$this->assertSame( 'prod_Na6dGcTsmU0I4R', $form['items'][0]['price_data']['product'] );
+		$this->assertSame( '80000', $form['items'][0]['price_data']['unit_amount'] );
+		$this->assertSame( 'czk', $form['items'][0]['price_data']['currency'] );
+		$this->assertSame( 'month', $form['items'][0]['price_data']['recurring']['interval'] );
+		$this->assertSame( 'none', $form['proration_behavior'] );
+		$this->assertStringStartsWith( 'dcz-amount-' . $sub->public_id . '-', $this->f->http->requests[2]['headers']['Idempotency-Key'] );
+	}
+
+	public function test_amount_change_is_refused_for_unexpected_subscriptions(): void {
+		$this->subscribe();
+		$this->invoice_event( 'invoice.paid', 'evt_in1', array( 'billing_reason' => 'subscription_create' ) );
+		$sub = $this->f->store->only_subscription();
+		$this->f->http->reply( array( 'items' => array( 'data' => array( array( 'id' => 'si_A' ), array( 'id' => 'si_B' ) ) ) ) );
+		$this->assertFalse( $this->stripe->change_subscription_amount( $sub, Money::of( 80000 ) ), 'Two items.' );
+		$this->f->http->reply( array( 'error' => array( 'code' => 'resource_missing' ) ), 404 );
+		$this->assertFalse( $this->stripe->change_subscription_amount( $sub, Money::of( 80000 ) ) );
+		$this->assertCount( 3, $this->f->http->requests, 'No update was sent.' );
+
+		$sub->gateway_subscription_id = 'sub_../../customers';
+		$this->assertFalse( $this->stripe->change_subscription_amount( $sub, Money::of( 80000 ) ) );
+		$this->assertCount( 3, $this->f->http->requests );
 	}
 
 	public function test_refund_of_a_subscription_payment_uses_the_invoice_intent(): void {
