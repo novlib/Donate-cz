@@ -177,6 +177,18 @@ final class FrontendRenderingTest extends WpTestCase {
 		$this->assertStringNotContainsString( 'value="monthly"', $html );
 	}
 
+	public function test_reminder_methods_tell_the_donor_before_choosing(): void {
+		$campaign = $this->f->campaigns->add( 24, array( 'recurring' => 'optional' ) );
+		$html     = $this->renderer()->render( $campaign, $this->renderer()->parse_args( array() ), DonationFlow::NOW );
+		$this->assertStringNotContainsString( 'data-dcz-reminder', $html, 'The mock gateway charges monthly donations itself.' );
+
+		$this->f->with_pays();
+		$html = $this->renderer()->render( $campaign, $this->renderer()->parse_args( array() ), DonationFlow::NOW );
+		$this->assertStringContainsString( 'value="monthly"', $html );
+		$this->assertStringContainsString( '<small class="dcz-method__note" data-dcz-reminder hidden>', $html );
+		$this->assertStringContainsString( 'e-mail with a payment link', $html );
+	}
+
 	public function test_preview_mode_disables_submission(): void {
 		$html = $this->renderer( true )->render( $this->f->campaigns->find( 7 ), $this->renderer( true )->parse_args( array() ), DonationFlow::NOW );
 		$this->assertMatchesRegularExpression( '/data-dcz-submit disabled/', $html );

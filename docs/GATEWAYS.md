@@ -127,6 +127,54 @@ Notifikační adresu GoPay není potřeba nikde zadávat: plugin ji posílá s k
 - **Opakované platby musí v ostrém provozu povolit GoPay.** Před spuštěním měsíčních darů napište podpoře GoPay. Dokud nejsou povolené, GoPay další platbu odmítne a plugin dárci i správci pošle e-mail o neúspěšné platbě.
 - Refundace (celá i částečná) funguje z detailu daru.
 
+## Comgate
+
+Platba kartou a bankovním tlačítkem přes **Comgate REST API v2.0**. Způsob platby si dárce vybere na stránce Comgate.
+
+### 1. Údaje
+
+1. V klientském portálu Comgate v části **Nastavení obchodů → Propojení obchodu** zjistěte **ID obchodu** (merchant) a **heslo**.
+2. Vložte je do **Donate CZ → Platební brány → Comgate**, nebo je nastavte konstantami `DCZ_COMGATE_TEST_MERCHANT`, `DCZ_COMGATE_TEST_SECRET` (a `…_LIVE_…`). Testovací i ostré platby jdou do stejného obchodu Comgate, testovací s příznakem `test`. Můžete tedy zadat stejné údaje do obou režimů.
+3. V portálu Comgate nastavte **URL pro předání výsledku** (push) na `https://vas-web.cz/wp-json/donate-cz/v1/webhook/comgate`. Pokud Comgate u obchodu vyžaduje povolené IP adresy, přidejte IP adresu svého serveru.
+4. V **Nastavení → Způsoby platby** přiřaďte bráně Comgate způsoby „Karta“ a „Online bankovní převod“.
+
+### 2. Jak to funguje
+
+- Notifikace (push) nese heslo obchodu. Plugin heslo zkontroluje, a pak se na stav platby vždy zeptá Comgate a řídí se jen odpovědí. Platbu druhého režimu (testovací × ostrá) odmítne.
+- Číslo objednávky (`refId`) je číselné, nejvýše 10 číslic, jako variabilní symbol.
+- Návrat dárce na web stav daru nemění. Když push nedorazí, ověří stav úloha „Kontrola nedokončených plateb“ (každých 5–15 minut).
+- **Měsíční dar:** první platba se založí jako iniciační (`initRecurring`). Další platby strhává plugin jednou za hodinu (WP-Cron) přes `recurring.json`, nejméně 10 Kč. Opakované platby musí pro obchod povolit Comgate. Comgate nemá sérii plateb, kterou by bylo třeba rušit: po zrušení měsíčního daru plugin prostě další platbu nestrhne.
+- Refundace (celá i částečná) funguje z detailu daru.
+
+## Pays
+
+Platba kartou a bankovním převodem přes **Pays** (pays.cz). Způsob platby si dárce vybere na stránce Pays.
+
+### 1. Údaje
+
+1. Po podpisu smlouvy dostanete **ID obchodníka** (Merchant) a **ID obchodu** (Shop). **Heslo pro API** najdete v administraci Pays v **Nastavení → Komunikační adresy**.
+2. Vložte je do **Donate CZ → Platební brány → Pays**, nebo je nastavte konstantami `DCZ_PAYS_TEST_MERCHANT`, `DCZ_PAYS_TEST_SHOP`, `DCZ_PAYS_TEST_API_PASSWORD` (a `…_LIVE_…`).
+3. Pays vyžaduje, abyste jejím administrátorům poslali tři **komunikační adresy**. Plugin je zobrazuje na stránce brány (tlačítko Kopírovat):
+   - úspěšná platba a chybná platba: `https://vas-web.cz/wp-json/donate-cz/v1/return/pays`;
+   - potvrzení na pozadí: `https://vas-web.cz/wp-json/donate-cz/v1/webhook/pays`.
+4. Pays nemá samostatné testovací prostředí. Pro testovací režim použijte svůj obchod s testovací platební metodou, kterou Pays zpřístupní po registraci.
+
+### 2. Jak to funguje
+
+- Jediný důvěryhodný zdroj je **potvrzení na pozadí**, podepsané HMAC-MD5 heslem pro API. Plugin podpis ověří, zkontroluje částku a měnu a odpoví HTTP 200 (Pays bere 202 i 200). Návrat dárce na web je jen informativní.
+- Pays nemá API pro dotaz na stav ani pro refundace. **Platbu vracejte v administraci Pays.** Plugin to správci při pokusu o refundaci oznámí.
+- Stav 1 („čeká se na potvrzení offline platby“) ponechá dar čekající. Dar, který se do nastavené doby (výchozí 24 h) nezaplatí, se označí jako opuštěný; pozdější potvrzení se přesto zapíše jako zaplacení.
+- **Měsíční dar** funguje v režimu připomínky (viz níže): Pays opakované platby nenabízí.
+
+## Měsíční dary placené ručně (režim připomínky)
+
+Brány bez automatických opakovaných plateb (Pays, GP webpay, Fio) nabízejí měsíční dar v **režimu připomínky** (zadání kap. 8.3):
+
+- Formulář u takové platební metody dárci předem napíše, že se platba nestrhává automaticky.
+- Několik dní před každým termínem (**Nastavení → Měsíční dary → Připomínka: dní před termínem platby**, výchozí 3) plugin připraví čekající platbu a pošle dárci e-mail s odkazem k zaplacení. Odkaz je podepsaný, platí přibližně 40 dní a vede jen na platbu této jedné splátky. Šablonu e-mailu nelze vypnout.
+- Splátka, která není zaplacená, když přijde čas připomínky za další měsíc, se počítá jako zmeškaná. Po nastaveném počtu zmeškaných měsíců za sebou (výchozí 2) měsíční dar skončí a dárce dostane e-mail o zrušení.
+- Připomínky rozesílá hodinová úloha WP-Cron (stejná jako u měsíčních plateb GoPay a Comgate).
+
 ## Měsíční dary a dárcovský portál
 
 - Měsíční dar nabízí formulář jen tehdy, když je pro daný způsob platby nastavená brána s opakovanými platbami (Stripe, PayPal, GoPay s kartou) a v **Nastavení → Způsoby platby** je u něj povolený měsíční dar.
@@ -148,4 +196,6 @@ WP-Cron se spouští jen při návštěvě webu. Na webu s malou návštěvnost�
    - s WP-CLI (doporučeno): `*/5 * * * * cd /cesta/k/webu && wp cron event run --due-now --quiet`
    - bez WP-CLI: `*/5 * * * * curl -fsS -o /dev/null https://vas-web.cz/wp-cron.php?doing_wp_cron`
 3. Na hostingu bez přístupu k crontabu použijte plánovač úloh v administraci hostingu (většina českých hostingů ho má) nebo externí službu, která adresu `https://vas-web.cz/wp-cron.php?doing_wp_cron` volá každých 5–15 minut.
-4. Po hodině zkontrolujte **Donate CZ → Nástroje → Stav systému**: řádek „Úloha měsíčních plateb“ má být v pořádku a ukazovat čas posledního běhu.
+4. Po hodině zkontrolujte **Donate CZ → Nástroje → Stav systému**: řádky „Úloha měsíčních plateb“ a „Kontrola nedokončených plateb“ mají být v pořádku a ukazovat čas posledního běhu.
+
+Úloha **Kontrola nedokončených plateb** běží každých 5–15 minut (**Nastavení → Způsoby platby**). U plateb starších 5 minut a mladších 48 hodin se zeptá brány na stav. Pro GP webpay a ČSOB je nezbytná, protože tyto brány výsledek jinak hlásí jen přes prohlížeč dárce. Dary, které se do nastavené doby (výchozí 24 h) nezaplatí, označí jako opuštěné.

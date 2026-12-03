@@ -167,6 +167,22 @@
 	font-weight: 400;
 }
 
+.dcz-method__note {
+	display: block;
+	flex-basis: 100%;
+	margin-top: 0.25rem;
+	font-size: 0.85em;
+	opacity: 0.85;
+}
+
+.dcz-method__note[hidden] {
+	display: none;
+}
+
+.dcz-method:has(.dcz-method__note) {
+	flex-wrap: wrap;
+}
+
 .dcz-chip input,
 .dcz-amount input {
 	position: absolute;

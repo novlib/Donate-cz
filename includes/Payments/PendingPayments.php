@@ -92,6 +92,9 @@ final class PendingPayments {
 			try {
 				$this->processor->process( $gateway->fetch_status( $donation ) );
 				++$checked;
+			} catch ( StatusUnavailable $e ) {
+				// The gateway reports only by its notification (Pays).
+				unset( $e );
 			} catch ( HttpError | InvalidNotification $e ) {
 				$this->logger->warning(
 					'payments',

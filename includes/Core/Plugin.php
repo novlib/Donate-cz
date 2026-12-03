@@ -33,9 +33,11 @@ use DonateCZ\Http\TransientTokenCache;
 use DonateCZ\Http\WpHttpClient;
 use DonateCZ\Payments\CancellationQueue;
 use DonateCZ\Payments\GatewayRegistry;
+use DonateCZ\Payments\Gateways\ComgateGateway;
 use DonateCZ\Payments\Gateways\GoPayGateway;
 use DonateCZ\Payments\Gateways\MockGateway;
 use DonateCZ\Payments\Gateways\PayPalGateway;
+use DonateCZ\Payments\Gateways\PaysGateway;
 use DonateCZ\Payments\Gateways\StripeGateway;
 use DonateCZ\Payments\MethodRouting;
 use DonateCZ\Payments\OrderNumbers;
@@ -361,6 +363,25 @@ final class Plugin {
 				$settings->mode(),
 				static fn( string $name ): string => $settings->get_secret( $name ),
 				static fn(): int => time()
+			)
+		);
+
+		$registry->register(
+			new ComgateGateway(
+				$c->get( HttpClient::class ),
+				$c->get( OrderNumbers::class ),
+				static fn( int $id ): ?string => $c->get( DonationStore::class )->find_donation_by_id( $id )?->public_id,
+				$settings->mode(),
+				static fn( string $name ): string => $settings->get_secret( $name ),
+				static fn(): int => time()
+			)
+		);
+		$registry->register(
+			new PaysGateway(
+				$settings->mode(),
+				static fn( string $name ): string => $settings->get_secret( $name ),
+				rest_url( RestApi::NAMESPACE . '/return/' . PaysGateway::ID ),
+				rest_url( RestApi::NAMESPACE . '/webhook/' . PaysGateway::ID )
 			)
 		);
 

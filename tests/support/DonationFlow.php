@@ -17,9 +17,11 @@ use DonateCZ\Domain\Mode;
 use DonateCZ\Domain\PaymentMethod;
 use DonateCZ\Donations\DonationService;
 use DonateCZ\Payments\GatewayRegistry;
+use DonateCZ\Payments\Gateways\ComgateGateway;
 use DonateCZ\Payments\Gateways\GoPayGateway;
 use DonateCZ\Payments\Gateways\MockGateway;
 use DonateCZ\Payments\Gateways\PayPalGateway;
+use DonateCZ\Payments\Gateways\PaysGateway;
 use DonateCZ\Payments\MethodRouting;
 use DonateCZ\Payments\PaymentContext;
 use DonateCZ\Payments\Gateways\StripeGateway;
@@ -92,7 +94,9 @@ final class DonationFlow {
 				'https://example.org/wp-json/donate-cz/v1/return/mock?cancelled=1',
 				'https://example.org/wp-json/donate-cz/v1/webhook/mock',
 				'Donation',
-				(string) $data['email']
+				(string) $data['email'],
+				(string) ( $data['first_name'] ?? '' ),
+				(string) ( $data['last_name'] ?? '' )
 			)
 		);
 	}
@@ -168,6 +172,63 @@ final class DonationFlow {
 			)
 		);
 		return $gopay;
+	}
+
+	public const PAYS_PASSWORD  = 'pays-' . 'api-password';
+	public const COMGATE_SECRET = 'comgate-' . 'secret-value';
+
+	public MemoryOrderNumbers $order_numbers;
+
+	/**
+	 * Registers a configured Pays gateway for cards and bank buttons.
+	 *
+	 * @param Mode $mode Gateway mode.
+	 */
+	public function with_pays( Mode $mode = Mode::Test ): PaysGateway {
+		$names = PaysGateway::secret_names( $mode );
+		$this->settings->set_secret( $names['merchant'], '111111' );
+		$this->settings->set_secret( $names['shop'], '222222' );
+		$this->settings->set_secret( $names['password'], self::PAYS_PASSWORD );
+		$settings = $this->settings;
+		$pays     = new PaysGateway( $mode, static fn( string $name ): string => $settings->get_secret( $name ), 'https://example.org/wp-json/donate-cz/v1/return/pays', 'https://example.org/wp-json/donate-cz/v1/webhook/pays' );
+		$this->gateways->register( $pays );
+		$this->routing->save(
+			array(
+				'card'        => array( 'gateway' => PaysGateway::ID ),
+				'bank_button' => array( 'gateway' => PaysGateway::ID ),
+			)
+		);
+		return $pays;
+	}
+
+	/**
+	 * Registers a configured Comgate gateway for cards and bank buttons.
+	 *
+	 * @param Mode $mode Gateway mode.
+	 */
+	public function with_comgate( Mode $mode = Mode::Test ): ComgateGateway {
+		$names = ComgateGateway::secret_names( $mode );
+		$this->settings->set_secret( $names['merchant'], '123456' );
+		$this->settings->set_secret( $names['secret'], self::COMGATE_SECRET );
+		$settings            = $this->settings;
+		$store               = $this->store;
+		$this->order_numbers = new MemoryOrderNumbers();
+		$comgate             = new ComgateGateway(
+			$this->http,
+			$this->order_numbers,
+			static fn( int $id ): ?string => $store->find_donation_by_id( $id )?->public_id,
+			$mode,
+			static fn( string $name ): string => $settings->get_secret( $name ),
+			static fn(): int => self::NOW
+		);
+		$this->gateways->register( $comgate );
+		$this->routing->save(
+			array(
+				'card'        => array( 'gateway' => ComgateGateway::ID ),
+				'bank_button' => array( 'gateway' => ComgateGateway::ID ),
+			)
+		);
+		return $comgate;
 	}
 
 	/**

@@ -1604,3 +1604,66 @@ msgstr "{donor_salutation}\n\nváš měsíční dar {amount} pro {campaign_title
 
 msgid "ČSOB: monthly donations (OneClick)"
 msgstr "ČSOB: měsíční dary (OneClick)"
+
+msgid "API password (live)"
+msgstr "Heslo pro API (ostré)"
+
+msgid "API password (test)"
+msgstr "Heslo pro API (test)"
+
+msgid "Background confirmation address"
+msgstr "Adresa pro potvrzení na pozadí"
+
+msgid "Comgate could not be reached. Please try again later."
+msgstr "Comgate je nedostupný. Zkuste to prosím později."
+
+msgid "Comgate is not configured for the mode of this donation."
+msgstr "Comgate není nastavený pro režim tohoto daru."
+
+msgid "Comgate refused the refund (%s)."
+msgstr "Comgate vrácení odmítl (%s)."
+
+msgid "Failed payment address"
+msgstr "Adresa pro chybnou platbu"
+
+msgid "In the Comgate client portal under Shop settings, Shop connection."
+msgstr "V klientském portálu Comgate v části Nastavení obchodů, Propojení obchodu."
+
+msgid "In the Pays administration under Settings, Communication addresses, API password."
+msgstr "V administraci Pays v Nastavení, Komunikační adresy, Heslo pro API."
+
+msgid "Merchant ID (live)"
+msgstr "ID obchodníka (ostré)"
+
+msgid "Merchant ID (test)"
+msgstr "ID obchodníka (test)"
+
+msgid "Monthly donations by this method are not charged automatically: before each payment date you get an e-mail with a payment link."
+msgstr "Měsíční dary touto metodou se nestrhávají automaticky: před každým termínem platby dostanete e-mail s odkazem k platbě."
+
+msgid "Monthly donations need recurring payments enabled by Comgate."
+msgstr "Měsíční dary vyžadují opakované platby povolené společností Comgate."
+
+msgid "Password (live)"
+msgstr "Heslo (ostré)"
+
+msgid "Password (test)"
+msgstr "Heslo (test)"
+
+msgid "Pays has no refund interface. Refund the payment in the Pays administration."
+msgstr "Pays nemá rozhraní pro vrácení plateb. Platbu vraťte v administraci Pays."
+
+msgid "Pays has no separate test environment: use your shop with the test payment method that Pays enables after registration."
+msgstr "Pays nemá samostatné testovací prostředí: použijte svůj obchod s testovací platební metodou, kterou Pays zpřístupní po registraci."
+
+msgid "Shop ID (live)"
+msgstr "ID obchodu (ostré)"
+
+msgid "Shop ID (test)"
+msgstr "ID obchodu (test)"
+
+msgid "Successful payment address"
+msgstr "Adresa pro úspěšnou platbu"
+
+msgid "Test payments are sent to the same Comgate shop with the test flag."
+msgstr "Testovací platby se posílají do stejného obchodu Comgate s příznakem test."

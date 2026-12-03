@@ -162,13 +162,18 @@
 
 	/* Shows only the payment methods that serve the chosen frequency. */
 	Form.prototype.applyFrequency = function () {
-		var key = 'monthly' === this.value( 'frequency' ) ? 'data-dcz-monthly' : 'data-dcz-once';
+		var monthly = 'monthly' === this.value( 'frequency' );
+		var key = monthly ? 'data-dcz-monthly' : 'data-dcz-once';
 		var first = null;
 		var keep = false;
 		Array.prototype.forEach.call( this.form.querySelectorAll( '.dcz-method' ), function ( label ) {
 			var input = label.querySelector( 'input' );
 			var show = '0' !== label.getAttribute( key );
+			var note = label.querySelector( '[data-dcz-reminder]' );
 			label.hidden = ! show;
+			if ( note ) {
+				note.hidden = ! monthly;
+			}
 			if ( input ) {
 				input.disabled = ! show;
 				if ( show && ! first ) {

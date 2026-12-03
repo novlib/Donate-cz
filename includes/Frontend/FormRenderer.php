@@ -12,6 +12,7 @@ namespace DonateCZ\Frontend;
 use DonateCZ\Core\Settings;
 use DonateCZ\Domain\Campaign;
 use DonateCZ\Domain\Money;
+use DonateCZ\Domain\RenewalMode;
 use DonateCZ\Donations\DonationService;
 use DonateCZ\Payments\GatewayRegistry;
 use DonateCZ\Payments\Gateways\PayPalGateway;
@@ -124,9 +125,20 @@ final class FormRenderer {
 		$monthly        = array_values( array_filter( $this->routing->available( $this->gateways, true ), $allowed ) );
 		$frequency      = $this->frequencies( $campaign, (string) $args['frequency'], array() !== $monthly );
 		$paypal_monthly = array_column( array_filter( $monthly, static fn( array $m ): bool => PayPalGateway::ID === $m['gateway'] ), 'id' );
-		$methods        = self::merge_methods( in_array( 'once', $frequency, true ) ? $once : array(), in_array( 'monthly', $frequency, true ) ? $monthly : array() );
-		$accepts        = $campaign->accepts_donations( $now );
-		$stepper        = 'stepper' === $args['layout'];
+		// Monthly donations paid by hand: the donor is told before choosing (spec 8.3).
+		$reminder = array_column(
+			array_filter(
+				$monthly,
+				function ( array $m ): bool {
+					$gateway = $this->gateways->get( $m['gateway'] );
+					return null !== $gateway && RenewalMode::Reminder === $gateway->renewal_mode();
+				}
+			),
+			'id'
+		);
+		$methods  = self::merge_methods( in_array( 'once', $frequency, true ) ? $once : array(), in_array( 'monthly', $frequency, true ) ? $monthly : array() );
+		$accepts  = $campaign->accepts_donations( $now );
+		$stepper  = 'stepper' === $args['layout'];
 
 		$config = array(
 			'campaign'   => $campaign->id,
@@ -207,7 +219,7 @@ final class FormRenderer {
 
 		$html .= $this->step_amount( $uid, $campaign, $amounts, $preselected, $frequency, $stepper );
 		$html .= $this->step_donor( $uid, $campaign, $stepper );
-		$html .= $this->step_payment( $uid, $methods, $args, $stepper );
+		$html .= $this->step_payment( $uid, $methods, $args, $stepper, $reminder );
 
 		$html .= '<p class="dcz-status" id="' . esc_attr( $uid ) . '-status" role="alert" data-dcz-status></p>';
 		$html .= '</form>';
@@ -344,13 +356,16 @@ final class FormRenderer {
 	 * @param list<array{id: string, label: string, gateway: string, min: int, max: int, fee_bp: int, fee_fixed: int, once: bool, monthly: bool}> $methods Methods.
 	 * @param array<string, mixed>                                                                                                                $args    Arguments.
 	 * @param bool                                                                                                                                $stepper Multi-step layout.
+	 * @param list<string>                                                                                                                        $reminder Methods whose monthly donations are paid by hand.
 	 */
-	private function step_payment( string $uid, array $methods, array $args, bool $stepper ): string {
+	private function step_payment( string $uid, array $methods, array $args, bool $stepper, array $reminder = array() ): string {
 		$html = '<fieldset class="dcz-step" data-dcz-step="3"' . ( $stepper ? ' hidden' : '' ) . '><legend class="dcz-step__title">' . esc_html__( 'Payment', 'donate-cz' ) . '</legend>';
 
 		$html .= '<div class="dcz-methods" role="radiogroup" aria-label="' . esc_attr__( 'Payment method', 'donate-cz' ) . '" aria-describedby="' . esc_attr( $uid ) . '-method-error">';
 		foreach ( $methods as $i => $method ) {
-			$html .= '<label class="dcz-method" data-dcz-once="' . ( $method['once'] ? '1' : '0' ) . '" data-dcz-monthly="' . ( $method['monthly'] ? '1' : '0' ) . '"><input type="radio" name="method" value="' . esc_attr( $method['id'] ) . '"' . ( 0 === $i ? ' checked' : '' ) . '> <span>' . esc_html( $method['label'] ) . '</span></label>';
+			$html .= '<label class="dcz-method" data-dcz-once="' . ( $method['once'] ? '1' : '0' ) . '" data-dcz-monthly="' . ( $method['monthly'] ? '1' : '0' ) . '"><input type="radio" name="method" value="' . esc_attr( $method['id'] ) . '"' . ( 0 === $i ? ' checked' : '' ) . '> <span>' . esc_html( $method['label'] ) . '</span>'
+				. ( $method['monthly'] && in_array( $method['id'], $reminder, true ) ? ' <small class="dcz-method__note" data-dcz-reminder hidden>' . esc_html__( 'Monthly donations by this method are not charged automatically: before each payment date you get an e-mail with a payment link.', 'donate-cz' ) . '</small>' : '' )
+				. '</label>';
 		}
 		$html .= '</div>' . self::error_slot( $uid, 'method' );
 
