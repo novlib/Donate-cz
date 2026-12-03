@@ -68,6 +68,7 @@ final class Notifications {
 		add_action( 'dcz_subscription_renewed', array( $this, 'subscription_renewed' ), 10, 2 );
 		add_action( 'dcz_subscription_payment_failed', array( $this, 'subscription_payment_failed' ), 10, 3 );
 		add_action( 'dcz_subscription_cancelled', array( $this, 'subscription_cancelled' ), 10, 2 );
+		add_action( 'dcz_subscription_needs_attention', array( $this, 'subscription_needs_attention' ), 10, 2 );
 	}
 
 	/**
@@ -135,12 +136,27 @@ final class Notifications {
 	 * @param SubscriptionStatus $previous     Previous state.
 	 */
 	public function subscription_cancelled( Subscription $subscription, SubscriptionStatus $previous ): void {
-		if ( SubscriptionStatus::Pending === $previous || SubscriptionService::REASON_REPLACED === $subscription->cancel_reason ) {
+		if ( SubscriptionStatus::Pending === $previous || in_array( $subscription->cancel_reason, array( SubscriptionService::REASON_REPLACED, SubscriptionService::REASON_DUPLICATE ), true ) ) {
 			return;
 		}
 		$values = $this->subscription_values( $subscription, null );
 		$this->send_template( EmailSettings::DONOR_SUBSCRIPTION_CANCELLED, array( $values['donor_email'] ), $values );
 		$this->send_template( EmailSettings::ADMIN_SUBSCRIPTION_CANCELLED, $this->emails->admin_recipients( $this->admin_fallback() ), $values );
+	}
+
+	/**
+	 * A monthly donation requires the administrator (always sent).
+	 *
+	 * @param Subscription $subscription Subscription.
+	 * @param string       $code         SubscriptionService::ATTENTION_* constant.
+	 */
+	public function subscription_needs_attention( Subscription $subscription, string $code ): void {
+		$values                     = $this->subscription_values( $subscription, null );
+		$values['admin_link']       = admin_url( 'admin.php?page=donate-cz-subscriptions' );
+		$values['attention_reason'] = SubscriptionService::ATTENTION_DUPLICATE === $code
+			? __( 'The donor started the same new monthly donation twice and paid both. The plugin cancelled the second one; consider refunding its first payment.', 'donate-cz' )
+			: __( 'A newer monthly donation replaced this one, but the gateway refused to cancel it several times. Cancel it in the gateway administration, otherwise the donor is charged twice.', 'donate-cz' );
+		$this->send_template( EmailSettings::ADMIN_SUBSCRIPTION_ATTENTION, $this->emails->admin_recipients( $this->admin_fallback() ), $values );
 	}
 
 	/**

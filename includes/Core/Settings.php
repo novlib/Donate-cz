@@ -160,6 +160,11 @@ final class Settings {
 				'min'     => 1,
 				'max'     => 14,
 			),
+			// PayPal plan price override: off until verified in the sandbox (OPEN-QUESTIONS 73).
+			'paypal_price_override'    => array(
+				'type'    => 'bool',
+				'default' => false,
+			),
 			// Anti-abuse (spec 6.2 and 23.2).
 			'honeypot_min_seconds'     => array(
 				'type'    => 'int',

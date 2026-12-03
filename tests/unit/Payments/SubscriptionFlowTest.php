@@ -19,12 +19,18 @@ use DonateCZ\Domain\Donation;
 use DonateCZ\Domain\DonationStatus;
 use DonateCZ\Domain\DonationType;
 use DonateCZ\Domain\Money;
+use DonateCZ\Domain\Mode;
+use DonateCZ\Domain\RenewalMode;
 use DonateCZ\Domain\Subscription;
 use DonateCZ\Domain\SubscriptionStatus;
+use DonateCZ\Payments\CancellationQueue;
+use DonateCZ\Payments\GatewayRegistry;
+use DonateCZ\Payments\Gateways\MockGateway;
 use DonateCZ\Payments\NormalizedEvent;
 use DonateCZ\Payments\PaymentProcessor;
 use DonateCZ\Payments\SubscriptionLifecycle;
 use DonateCZ\Payments\SubscriptionService;
+use DonateCZ\Tests\Support\ArrayOptionStore;
 use DonateCZ\Tests\Support\DonationFlow;
 use DonateCZ\Tests\Support\MemoryLock;
 use DonateCZ\Tests\Support\MemoryTableWriter;
@@ -53,7 +59,7 @@ final class SubscriptionFlowTest extends WpTestCase {
 			static fn(): int => DonationFlow::NOW
 		);
 		$this->service->register();
-		foreach ( array( 'dcz_subscription_activated', 'dcz_subscription_renewed', 'dcz_subscription_payment_failed', 'dcz_subscription_cancelled', 'dcz_subscription_completed' ) as $hook ) {
+		foreach ( array( 'dcz_subscription_activated', 'dcz_subscription_renewed', 'dcz_subscription_payment_failed', 'dcz_subscription_cancelled', 'dcz_subscription_completed', 'dcz_subscription_needs_attention' ) as $hook ) {
 			add_action(
 				$hook,
 				function () use ( $hook ): void {
@@ -406,9 +412,10 @@ final class SubscriptionFlowTest extends WpTestCase {
 		$donation = new Donation( $sub->amount );
 		$other    = clone $sub;
 
-		$other->public_id                    = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
-		$other->donor_id                     = 999;
-		$donation->gateway_extra['replaces'] = $sub->public_id;
+		$other->public_id                      = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+		$other->donor_id                       = 999;
+		$donation->gateway_extra['replaces']   = $sub->public_id;
+		$donation->gateway_extra['restart_of'] = $sub->public_id;
 		$this->service->replace_previous( $other, $donation );
 		$this->assertSame( SubscriptionStatus::Active, $this->reload( $sub )->status );
 	}
@@ -446,5 +453,194 @@ final class SubscriptionFlowTest extends WpTestCase {
 	 */
 	public function test_monthly_paypal_amounts_are_rounded_to_tens( int $amount, int $min, int $max, int $expected ): void {
 		$this->assertSame( $expected, DonationService::round_to_tens( $amount, $min, $max ) );
+	}
+
+	/**
+	 * Pays the first payment of a donation created by restart().
+	 *
+	 * @param string $public_id Donation public ID.
+	 * @param string $event_id  Event ID.
+	 */
+	private function pay_restart( string $public_id, string $event_id ): Subscription {
+		$donation = $this->f->store->find_donation( $public_id );
+		$this->assertNotNull( $donation );
+		$this->assertSame(
+			PaymentProcessor::PROCESSED,
+			$this->deliver(
+				array(
+					'event_id'   => $event_id,
+					'status'     => 'paid',
+					'donation'   => $donation->public_id,
+					'payment_id' => $donation->gateway_payment_id,
+					'amount'     => $donation->charged_amount()->amount,
+					'currency'   => 'CZK',
+				)
+			)
+		);
+		$this->assertNotNull( $donation->subscription_id );
+		$sub = $this->f->store->find_subscription_by_id( $donation->subscription_id );
+		$this->assertNotNull( $sub );
+		return $sub;
+	}
+
+	/**
+	 * A service whose gateway refuses every cancellation (mock without a
+	 * valid secret), sharing the store and the queue.
+	 *
+	 * @param CancellationQueue $queue Queue.
+	 * @param \Closure(): int   $clock Clock.
+	 * @param bool              $works Whether the gateway accepts cancellations.
+	 */
+	private function service_with( CancellationQueue $queue, \Closure $clock, bool $works ): SubscriptionService {
+		$registry = new GatewayRegistry();
+		$registry->register( $works ? $this->f->mock : new MockGateway( 'short', 'https://example.org/', Mode::Test ) );
+		return new SubscriptionService(
+			$registry,
+			$this->f->processor,
+			$this->f->store,
+			new AuditLog( $this->audit_rows, static fn(): int => 0, static fn(): string => 'ip', static fn(): int => DonationFlow::NOW ),
+			$this->f->logger,
+			static fn( string $name ): MemoryLock => new MemoryLock( $name ),
+			$clock,
+			$queue
+		);
+	}
+
+	/**
+	 * The replacing donation is unpaid, the old one still running.
+	 *
+	 * @return array{0: Subscription, 1: Subscription, 2: Donation}
+	 */
+	private function pending_replacement(): array {
+		$old = $this->pay_initial();
+		$out = $this->f->service->restart( $old, 70000, 'iphash', 'cs_CZ', DonationFlow::NOW );
+		$this->assertSame( 200, $out->status );
+		$donation = $this->f->store->find_donation( (string) $out->body['donation'] );
+		$this->assertNotNull( $donation );
+		$this->assertNotNull( $donation->subscription_id );
+		$new = $this->f->store->find_subscription_by_id( $donation->subscription_id );
+		$this->assertNotNull( $new );
+		return array( $old, $new, $donation );
+	}
+
+	public function test_repeated_restart_reuses_the_unfinished_payment_page(): void {
+		$old   = $this->pay_initial();
+		$first = $this->f->service->restart( $old, 70000, 'iphash', 'cs_CZ', DonationFlow::NOW );
+		$again = $this->f->service->restart( $this->reload( $old ), 70000, 'iphash', 'cs_CZ', DonationFlow::NOW + 600 );
+		$this->assertSame( 200, $again->status );
+		$this->assertSame( $first->body['donation'], $again->body['donation'], 'The same unfinished donation.' );
+		$this->assertSame( $first->body['redirect'], $again->body['redirect'], 'The same payment page.' );
+		$this->assertCount( 2, $this->f->store->donor_subscriptions( $old->donor_id ), 'No third monthly donation.' );
+
+		$other = $this->f->service->restart( $this->reload( $old ), 80000, 'iphash', 'cs_CZ', DonationFlow::NOW + 700 );
+		$this->assertNotSame( $first->body['donation'], $other->body['donation'], 'Another amount is another donation.' );
+
+		$late = $this->f->service->restart( $this->reload( $old ), 70000, 'iphash', 'cs_CZ', DonationFlow::NOW + DonationService::RESTART_REUSE_TTL + 1 );
+		$this->assertNotSame( $first->body['donation'], $late->body['donation'], 'An old payment page is not reused.' );
+
+		$this->pay_restart( (string) $first->body['donation'], 'evt_paid' );
+		$after = $this->f->service->restart( $this->reload( $old ), 70000, 'iphash', 'cs_CZ', DonationFlow::NOW + 800 );
+		$this->assertNotSame( $first->body['donation'], $after->body['donation'], 'A paid one is never offered again.' );
+	}
+
+	public function test_second_paid_replacement_is_cancelled_and_reported(): void {
+		$old    = $this->pay_initial();
+		$first  = $this->f->service->restart( $old, 70000, 'iphash', 'cs_CZ', DonationFlow::NOW );
+		$second = $this->f->service->restart( $this->reload( $old ), 80000, 'iphash', 'cs_CZ', DonationFlow::NOW );
+
+		$kept = $this->pay_restart( (string) $first->body['donation'], 'evt_a' );
+		$this->assertSame( SubscriptionService::REASON_REPLACED, $this->reload( $old )->cancel_reason );
+		$this->hooks = array();
+
+		$extra = $this->pay_restart( (string) $second->body['donation'], 'evt_b' );
+		$extra = $this->reload( $extra );
+		$this->assertSame( SubscriptionStatus::Cancelled, $extra->status );
+		$this->assertSame( SubscriptionService::REASON_DUPLICATE, $extra->cancel_reason );
+		$this->assertSame( SubscriptionStatus::Active, $this->reload( $kept )->status, 'The first one stays.' );
+		$this->assertContains( 'dcz_subscription_needs_attention', $this->hooks, 'The administrator is told.' );
+		$actions = array_column( $this->audit_rows->rows['audit_log'], 'action' );
+		$this->assertContains( 'subscription.needs_attention', $actions );
+	}
+
+	public function test_refused_cancellation_is_retried_then_needs_attention(): void {
+		list( $old, $new, $donation ) = $this->pending_replacement();
+		$queue                        = new CancellationQueue( new ArrayOptionStore() );
+		$now                          = DonationFlow::NOW;
+		$clock                        = static function () use ( &$now ): int {
+			return $now;
+		};
+		$refusing                     = $this->service_with( $queue, $clock, false );
+
+		$refusing->replace_previous( $new, $donation );
+		$this->assertSame( SubscriptionStatus::Active, $this->reload( $old )->status, 'Gateway-collected: stays until the gateway stops it.' );
+		$this->assertArrayHasKey( $old->public_id, $queue->all() );
+		$this->assertFalse( $refusing->needs_attention( $this->reload( $old ) ) );
+
+		$this->assertSame( 0, $refusing->retry_cancellations(), 'Not due yet.' );
+		$this->assertSame( 0, $queue->all()[ $old->public_id ]['retries'] );
+
+		foreach ( CancellationQueue::DELAYS as $i => $delay ) {
+			$this->assertNotContains( 'dcz_subscription_needs_attention', $this->hooks, 'Retry ' . $i . ' still to come.' );
+			$now += $delay;
+			$refusing->retry_cancellations();
+		}
+		$this->assertSame( 3, $queue->all()[ $old->public_id ]['retries'], 'Three retries over several hours.' );
+		$this->assertTrue( $refusing->needs_attention( $this->reload( $old ) ) );
+		$this->assertSame( 1, $refusing->attention_count() );
+		$this->assertSame( array( 'dcz_subscription_needs_attention' ), array_values( array_intersect( $this->hooks, array( 'dcz_subscription_needs_attention' ) ) ) );
+
+		$now += 86400;
+		$refusing->retry_cancellations();
+		$this->assertCount( 1, array_keys( $this->hooks, 'dcz_subscription_needs_attention', true ), 'Alerted once, not every hour.' );
+
+		// The administrator cancels it; the mark goes away.
+		$this->service_with( $queue, $clock, true )->cancel( $this->reload( $old ), SubscriptionService::REASON_ADMIN );
+		$this->assertSame( array(), $queue->all() );
+	}
+
+	public function test_refused_cancellation_succeeds_on_a_retry(): void {
+		list( $old, $new, $donation ) = $this->pending_replacement();
+		$queue                        = new CancellationQueue( new ArrayOptionStore() );
+		$now                          = DonationFlow::NOW;
+		$clock                        = static function () use ( &$now ): int {
+			return $now;
+		};
+		$this->service_with( $queue, $clock, false )->replace_previous( $new, $donation );
+
+		$now += CancellationQueue::DELAYS[0];
+		$this->assertSame( 1, $this->service_with( $queue, $clock, true )->retry_cancellations() );
+		$old = $this->reload( $old );
+		$this->assertSame( SubscriptionStatus::Cancelled, $old->status );
+		$this->assertSame( SubscriptionService::REASON_REPLACED, $old->cancel_reason );
+		$this->assertSame( array(), $queue->all() );
+		$this->assertNotContains( 'dcz_subscription_needs_attention', $this->hooks );
+	}
+
+	public function test_plugin_charged_donation_is_cancelled_locally_when_the_gateway_refuses(): void {
+		list( $old, $new, $donation ) = $this->pending_replacement();
+		$old->mode_of_renewal         = RenewalMode::GatewayMerchantInitiated;
+		$this->f->store->update_subscription( $old );
+		$queue = new CancellationQueue( new ArrayOptionStore() );
+
+		$this->service_with( $queue, static fn(): int => DonationFlow::NOW, false )->replace_previous( $new, $donation );
+		$old = $this->reload( $old );
+		$this->assertSame( SubscriptionStatus::Cancelled, $old->status, 'GoPay: the plugin charges it, so nothing more is charged.' );
+		$this->assertNull( $old->next_payment_at );
+		$this->assertSame( array(), $queue->all(), 'No retries needed.' );
+	}
+
+	public function test_queue_ignores_bad_entries(): void {
+		$options = new ArrayOptionStore();
+		$options->set(
+			CancellationQueue::OPTION,
+			array(
+				'not-an-id' => array( 'reason' => 'x' ),
+				5           => 'junk',
+			)
+		);
+		$queue = new CancellationQueue( $options );
+		$this->assertSame( array(), $queue->all() );
+		$queue->add( 'not-an-id', 'replaced', 0 );
+		$this->assertSame( array(), $queue->all() );
 	}
 }

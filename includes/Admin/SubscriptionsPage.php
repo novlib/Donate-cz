@@ -44,6 +44,32 @@ final class SubscriptionsPage {
 	}
 
 	/**
+	 * Admin notice while monthly donations need action (OPEN-QUESTIONS 76).
+	 */
+	public function attention_notice(): void {
+		if ( ! current_user_can( Capabilities::MANAGE_DONATIONS ) ) {
+			return;
+		}
+		$count = $this->subscriptions->attention_count();
+		if ( 0 === $count ) {
+			return;
+		}
+		printf(
+			'<div class="notice notice-error"><p><strong>%1$s</strong> %2$s <a href="%3$s">%4$s</a></p></div>',
+			esc_html(
+				sprintf(
+					/* translators: %d: number of monthly donations. */
+					_n( '%d monthly donation requires action.', '%d monthly donations require action.', $count, 'donate-cz' ),
+					$count
+				)
+			),
+			esc_html__( 'A newer monthly donation replaced it, but the gateway refused to cancel it, so the donor may be charged twice. Cancel it in the gateway administration.', 'donate-cz' ),
+			esc_url( admin_url( 'admin.php?page=' . self::SLUG ) ),
+			esc_html__( 'Monthly donations', 'donate-cz' )
+		);
+	}
+
+	/**
 	 * Hooks.
 	 */
 	public function register(): void {
@@ -140,7 +166,11 @@ final class SubscriptionsPage {
 		echo '<td>' . esc_html( $subscription->amount->format() ) . '</td>';
 		echo '<td>' . esc_html( null === $campaign ? '' : $campaign->title ) . '</td>';
 		echo '<td>' . esc_html( $subscription->gateway ) . '<br><code>' . esc_html( (string) $subscription->gateway_subscription_id ) . '</code></td>';
-		echo '<td>' . esc_html( $subscription->status->label() ) . ( '' !== $subscription->cancel_reason ? '<br><span class="description">' . esc_html( $subscription->cancel_reason ) . '</span>' : '' ) . '</td>';
+		echo '<td>' . esc_html( $subscription->status->label() ) . ( '' !== $subscription->cancel_reason ? '<br><span class="description">' . esc_html( $subscription->cancel_reason ) . '</span>' : '' );
+		if ( $this->subscriptions->needs_attention( $subscription ) ) {
+			echo '<br><strong class="dcz-attention">' . esc_html__( 'Requires action', 'donate-cz' ) . '</strong> <span class="description">' . esc_html__( 'The gateway refused to cancel it. Cancel it in the gateway administration.', 'donate-cz' ) . '</span>';
+		}
+		echo '</td>';
 		echo '<td>' . esc_html( $subscription->installments_paid . $total ) . ( $subscription->failed_attempts > 0 ? '<br><span class="description">' . esc_html( sprintf( /* translators: %d: number of failed payments. */ _n( '%d failed', '%d failed', $subscription->failed_attempts, 'donate-cz' ), $subscription->failed_attempts ) ) . '</span>' : '' ) . '</td>';
 		echo '<td>' . esc_html( null === $subscription->next_payment_at ? '–' : self::local_date( $subscription->next_payment_at ) ) . '</td>';
 		echo '<td>' . esc_html( self::local_date( $subscription->created_at ) ) . '</td><td>';

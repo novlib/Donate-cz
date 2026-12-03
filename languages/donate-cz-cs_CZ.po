@@ -1505,3 +1505,39 @@ msgstr "{donor_salutation}\n\nplatba vašeho měsíčního daru {amount} pro {ca
 
 msgid "{donor_salutation}\n\nyour monthly donation of {amount} to {campaign_title} has been cancelled and no further payments will be made. Thank you for your support so far.\n\nIf you would like to give monthly again, you can renew it here: {manage_link}\n\n{organization_name}"
 msgstr "{donor_salutation}\n\nváš měsíční dar {amount} pro {campaign_title} byl zrušen a žádné další platby nebudou strženy. Děkujeme za dosavadní podporu.\n\nPokud budete chtít znovu přispívat každý měsíc, můžete ho obnovit zde: {manage_link}\n\n{organization_name}"
+
+msgid "%d monthly donation requires action."
+msgid_plural "%d monthly donations require action."
+msgstr[0] "%d měsíční dar vyžaduje zásah."
+msgstr[1] "%d měsíční dary vyžadují zásah."
+msgstr[2] "%d měsíčních darů vyžaduje zásah."
+
+msgid "A monthly donation requires your action.\n\n{attention_reason}\n\nDonor: {donor_full_name} ({donor_email})\nAmount: {amount} per month\nCampaign: {campaign_title}\n\nMonthly donations: {admin_link}"
+msgstr "Měsíční dar vyžaduje váš zásah.\n\n{attention_reason}\n\nDárce: {donor_full_name} ({donor_email})\nČástka: {amount} měsíčně\nKampaň: {campaign_title}\n\nMěsíční dary: {admin_link}"
+
+msgid "A newer monthly donation replaced it, but the gateway refused to cancel it, so the donor may be charged twice. Cancel it in the gateway administration."
+msgstr "Nahradil ho novější měsíční dar, ale brána ho odmítla zrušit, takže dárci se může strhávat dvakrát. Zrušte ho v administraci platební brány."
+
+msgid "A newer monthly donation replaced this one, but the gateway refused to cancel it several times. Cancel it in the gateway administration, otherwise the donor is charged twice."
+msgstr "Tento měsíční dar nahradil novější, ale brána ho opakovaně odmítla zrušit. Zrušte ho v administraci platební brány, jinak se dárci bude strhávat dvakrát."
+
+msgid "Administrator: monthly donation requires action"
+msgstr "Správce: měsíční dar vyžaduje zásah"
+
+msgid "Experimental, keep off until verified in the PayPal sandbox: PayPal does not document whether the price override applies only to the new subscription. When off, the plugin creates one PayPal plan per amount."
+msgstr "Experimentální, nechte vypnuté do ověření v sandboxu PayPal: PayPal neuvádí, zda přepsání ceny platí jen pro nové předplatné. Když je vypnuto, plugin vytvoří plán PayPal pro každou částku."
+
+msgid "Monthly donation requires action: {donor_full_name}"
+msgstr "Měsíční dar vyžaduje zásah: {donor_full_name}"
+
+msgid "PayPal: price each monthly donation without a plan per amount"
+msgstr "PayPal: cena měsíčního daru bez plánu pro každou částku"
+
+msgid "Requires action"
+msgstr "Vyžaduje zásah"
+
+msgid "The donor started the same new monthly donation twice and paid both. The plugin cancelled the second one; consider refunding its first payment."
+msgstr "Dárce založil stejný nový měsíční dar dvakrát a oba zaplatil. Plugin druhý zrušil; zvažte vrácení jeho první platby."
+
+msgid "The gateway refused to cancel it. Cancel it in the gateway administration."
+msgstr "Brána ho odmítla zrušit. Zrušte ho v administraci platební brány."

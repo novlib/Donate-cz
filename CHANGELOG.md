@@ -47,7 +47,9 @@ a projekt používá [sémantické verzování](https://semver.org/lang/cs/).
 - Odkaz pro správu měsíčního daru v e-mailech (platí 30 dní, každý e-mail má nový) otevře stránku jen pro tento dar: zrušení, změna částky, platba jinou kartou po neúspěšné platbě a obnovení zrušeného daru. Nový měsíční dar nahradí starý až po zaplacení. Změna částky ve Stripe a GoPay platí od další platby, v PayPalu se schvaluje jako nový měsíční dar. Nová akce `dcz_subscription_amount_changed`.
 - Nastavení „Měsíční dary“: počet pokusů o platbu a rozestup mezi nimi.
 - Stav systému hlídá hodinovou úlohu měsíčních plateb a upozorní na zpožděný WP-Cron. Návod na systémový cron je v `docs/GATEWAYS.md`.
-- Měsíční částka přes PayPal se zaokrouhluje na celé desítky Kč a formulář to dárci předem ukáže. Přepsání ceny plánu PayPal je připravené, ale vypnuté do ověření (konstanta `DCZ_PAYPAL_PRICE_OVERRIDE`).
+- Měsíční částka přes PayPal se zaokrouhluje na celé desítky Kč a formulář to dárci předem ukáže. Přepsání ceny plánu PayPal je připravené, ale vypnuté do ověření v sandboxu (přepínač v **Nastavení → Měsíční dary**, výchozí vypnuto).
+- Opakované „Zaplatit jinou kartou“ nebo „Obnovit“ do hodiny se stejnou částkou použije rozpracovanou platební stránku. Druhý zaplacený nový měsíční dar plugin sám zruší a pošle správci e-mail.
+- Když brána odmítne zrušit nahrazený měsíční dar, plugin to zkusí ještě třikrát během 6 hodin. Pak pošle správci e-mail (nelze vypnout), zobrazí upozornění v administraci a dar v **Měsíční dary** označí „Vyžaduje zásah“. Měsíční dar GoPay zruší rovnou. Nová akce `dcz_subscription_needs_attention`.
 
 ### Changed
 

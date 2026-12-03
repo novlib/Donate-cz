@@ -211,6 +211,34 @@ final class SubscriptionEmailsTest extends WpTestCase {
 		$this->assertFalse( $this->notifications->send_portal_link( 99, 'https://example.org/' ), 'Unknown donor.' );
 	}
 
+	public function test_needs_attention_always_e_mails_the_administrator(): void {
+		$sub = $this->active();
+		$this->clear_sent();
+		$this->emails->save(
+			array(
+				'templates' => array(
+					EmailSettings::ADMIN_SUBSCRIPTION_ATTENTION => array( 'enabled' => '0' ),
+				),
+			)
+		);
+		do_action( 'dcz_subscription_needs_attention', $sub, SubscriptionService::ATTENTION_CANCEL_FAILED );
+		$this->assertSame( array( 'office@example.org: Monthly donation requires action: Jana Nováková' ), $this->subjects(), 'Cannot be switched off.' );
+		$this->assertStringContainsString( 'refused to cancel it several times', $this->sent[0]['text'] );
+		$this->assertStringContainsString( 'page=donate-cz-subscriptions', $this->sent[0]['text'] );
+
+		$this->clear_sent();
+		do_action( 'dcz_subscription_needs_attention', $sub, SubscriptionService::ATTENTION_DUPLICATE );
+		$this->assertStringContainsString( 'consider refunding', $this->sent[0]['text'] );
+		$this->assertCount( 1, $this->sent, 'The donor is not told.' );
+	}
+
+	public function test_duplicate_monthly_donation_is_not_announced_as_cancelled(): void {
+		$sub = $this->active();
+		$this->clear_sent();
+		$this->f->processor->subscriptions()->cancelled( $sub, SubscriptionService::REASON_DUPLICATE, '2027-01-01 00:00:00' );
+		$this->assertSame( array(), $this->sent );
+	}
+
 	public function test_every_template_uses_only_known_tags(): void {
 		foreach ( EmailSettings::definitions() as $id => $definition ) {
 			preg_match_all( '/\{([a-z_]+)\}/', $definition['subject'] . $definition['body'], $m );

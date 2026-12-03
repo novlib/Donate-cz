@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace DonateCZ\Core;
 
 use DonateCZ\Payments\RenewalScheduler;
+use DonateCZ\Payments\SubscriptionService;
 use DonateCZ\Portal\TokenStore;
 use DonateCZ\Security\RateLimiter;
 
@@ -80,6 +81,8 @@ final class Cron {
 		}
 		$this->container->get( OptionStore::class )->set( self::RENEWALS_OPTION, time(), false );
 		$this->container->get( RenewalScheduler::class )->run();
+		// Gateways that refused to cancel a replaced or duplicate monthly donation are asked again.
+		$this->container->get( SubscriptionService::class )->retry_cancellations();
 	}
 
 	/**

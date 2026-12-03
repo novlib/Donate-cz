@@ -62,6 +62,7 @@ final class Admin {
 		add_action( 'admin_menu', array( $this, 'add_menu' ) );
 		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_assets' ) );
 		add_action( 'admin_notices', array( $this, 'safe_mode_notice' ) );
+		add_action( 'admin_notices', array( $this->subscriptions_page(), 'attention_notice' ) );
 		add_action( 'admin_post_' . self::RETRY_ACTION, array( $this, 'handle_retry_migrations' ) );
 		add_action( 'update_option_' . Settings::OPTION, array( $this, 'audit_settings_change' ), 10, 2 );
 	}

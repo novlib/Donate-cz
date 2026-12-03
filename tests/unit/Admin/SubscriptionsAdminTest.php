@@ -17,7 +17,9 @@ use DonateCZ\Core\AuditLog;
 use DonateCZ\Core\Capabilities;
 use DonateCZ\Domain\Subscription;
 use DonateCZ\Domain\SubscriptionStatus;
+use DonateCZ\Payments\CancellationQueue;
 use DonateCZ\Payments\SubscriptionService;
+use DonateCZ\Tests\Support\ArrayOptionStore;
 use DonateCZ\Tests\Support\DonationFlow;
 use DonateCZ\Tests\Support\MemoryLock;
 use DonateCZ\Tests\Support\MemoryTableWriter;
@@ -28,21 +30,23 @@ final class SubscriptionsAdminTest extends WpTestCase {
 	private DonationFlow $f;
 	private SubscriptionsPage $page;
 	private MemoryTableWriter $audit;
+	private CancellationQueue $queue;
 
 	protected function setUp(): void {
 		parent::setUp();
-		$this->f     = new DonationFlow();
-		$this->audit = new MemoryTableWriter();
-		$service     = new SubscriptionService(
+		$this->f         = new DonationFlow();
+		$this->audit     = new MemoryTableWriter();
+		$service         = new SubscriptionService(
 			$this->f->gateways,
 			$this->f->processor,
 			$this->f->store,
 			new AuditLog( $this->audit, static fn(): int => 1, static fn(): string => 'ip' ),
 			$this->f->logger,
 			static fn( string $name ): MemoryLock => new MemoryLock( $name ),
-			static fn(): int => DonationFlow::NOW
+			static fn(): int => DonationFlow::NOW,
+			$this->queue = new CancellationQueue( new ArrayOptionStore() )
 		);
-		$this->page  = new SubscriptionsPage( $this->f->store, $this->f->campaigns, $service );
+		$this->page = new SubscriptionsPage( $this->f->store, $this->f->campaigns, $service );
 	}
 
 	private function subscription(): Subscription {
@@ -118,6 +122,35 @@ final class SubscriptionsAdminTest extends WpTestCase {
 		ob_start();
 		$this->page->render();
 		$this->assertStringContainsString( 'Cancel monthly donation', (string) ob_get_clean() );
+	}
+
+	public function test_subscription_that_needs_action_is_marked_and_announced(): void {
+		$sub                    = $this->subscription();
+		\DczWpState::$user_caps = array(
+			Capabilities::VIEW_DONATIONS   => true,
+			Capabilities::MANAGE_DONATIONS => true,
+		);
+		ob_start();
+		$this->page->attention_notice();
+		$this->assertSame( '', (string) ob_get_clean(), 'Nothing to report.' );
+
+		$this->queue->add( $sub->public_id, SubscriptionService::REASON_REPLACED, 0 );
+		foreach ( CancellationQueue::DELAYS as $ignored ) {
+			$this->queue->failed( $sub->public_id, 0 );
+		}
+		ob_start();
+		$this->page->render();
+		$this->assertStringContainsString( 'Requires action', (string) ob_get_clean() );
+		ob_start();
+		$this->page->attention_notice();
+		$notice = (string) ob_get_clean();
+		$this->assertStringContainsString( '1 monthly donation requires action.', $notice );
+		$this->assertStringContainsString( 'page=' . SubscriptionsPage::SLUG, $notice );
+
+		\DczWpState::$user_caps = array( Capabilities::VIEW_DONATIONS => true );
+		ob_start();
+		$this->page->attention_notice();
+		$this->assertSame( '', (string) ob_get_clean(), 'Only for those who can act.' );
 	}
 
 	public function test_list_needs_the_view_capability(): void {

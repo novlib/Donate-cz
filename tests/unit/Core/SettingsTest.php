@@ -44,6 +44,9 @@ final class SettingsTest extends WpTestCase {
 		$this->assertSame( Mode::Test, $s->mode() );
 		$this->assertSame( 30, $s->get( 'log_retention_days' ) );
 		$this->assertFalse( $s->get( 'delete_data_on_uninstall' ) );
+		$this->assertFalse( $s->get( 'paypal_price_override' ), 'PayPal price override is off until verified in the sandbox.' );
+		$this->assertSame( 3, $s->get( 'renewal_max_attempts' ) );
+		$this->assertSame( 3, $s->get( 'renewal_retry_days' ) );
 	}
 
 	public function test_sanitize_drops_unknown_keys_and_whitelists_enums(): void {

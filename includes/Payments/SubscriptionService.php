@@ -13,6 +13,7 @@ use DonateCZ\Core\AuditLog;
 use DonateCZ\Core\Lock;
 use DonateCZ\Core\Logger;
 use DonateCZ\Domain\Donation;
+use DonateCZ\Domain\DonationType;
 use DonateCZ\Domain\Money;
 use DonateCZ\Domain\RenewalMode;
 use DonateCZ\Domain\Subscription;
@@ -25,8 +26,11 @@ defined( 'ABSPATH' ) || exit;
  * Cancels subscriptions on request of the donor (portal) or an
  * administrator, changes their amount, and stops them at the gateway when
  * they end for other reasons (spec 8.5). When a new monthly donation that
- * replaces an old one is paid, the old one is cancelled. Every change is
- * audited.
+ * replaces an old one is paid, the old one is cancelled; a second paid
+ * replacement of the same old donation is cancelled as a duplicate
+ * (OPEN-QUESTIONS 75). A gateway that refuses such a cancellation is asked
+ * again a few times; then the administrator is alerted (OPEN-QUESTIONS 76).
+ * Every change is audited.
  */
 final class SubscriptionService {
 
@@ -37,6 +41,14 @@ final class SubscriptionService {
 	 * Ended because a new monthly donation took its place (another card or amount).
 	 */
 	public const REASON_REPLACED = 'replaced';
+
+	/**
+	 * Ended because the same replacement was paid twice; the first one stays.
+	 */
+	public const REASON_DUPLICATE = 'duplicate';
+
+	public const ATTENTION_DUPLICATE     = 'duplicate';
+	public const ATTENTION_CANCEL_FAILED = 'cancel_failed';
 
 	public const AMOUNT_CHANGED   = 'changed';
 	public const AMOUNT_UNCHANGED = 'unchanged';
@@ -53,6 +65,7 @@ final class SubscriptionService {
 	 * @param Logger                  $logger    Log.
 	 * @param \Closure(string): ?Lock $locks     Lock per subscription (null = no locking, tests).
 	 * @param \Closure(): int         $clock     Unix time.
+	 * @param CancellationQueue|null  $queue     Retries of refused cancellations (null = none, tests).
 	 */
 	public function __construct(
 		private GatewayRegistry $gateways,
@@ -62,6 +75,7 @@ final class SubscriptionService {
 		private Logger $logger,
 		private \Closure $locks,
 		private \Closure $clock,
+		private ?CancellationQueue $queue = null,
 	) {
 	}
 
@@ -137,24 +151,135 @@ final class SubscriptionService {
 	}
 
 	/**
-	 * The first payment of a replacing monthly donation arrived: the old one
-	 * (same donor) is cancelled, at the gateway too.
+	 * The first payment of a monthly donation started from the management
+	 * page arrived. If another one started from the same old donation is
+	 * already running, this one is a duplicate and is cancelled (the
+	 * administrator is told). Otherwise the old one (same donor) is
+	 * cancelled, at the gateway too.
 	 *
 	 * @param Subscription $subscription New subscription.
 	 * @param Donation     $donation     Its first payment.
 	 */
 	public function replace_previous( Subscription $subscription, Donation $donation ): void {
-		$replaces = $donation->gateway_extra['replaces'] ?? null;
-		if ( ! is_string( $replaces ) || '' === $replaces || $replaces === $subscription->public_id ) {
+		$origin = $donation->gateway_extra['restart_of'] ?? null;
+		if ( ! is_string( $origin ) || '' === $origin || $origin === $subscription->public_id ) {
 			return;
 		}
-		$old = $this->store->find_subscription( $replaces );
+		if ( $this->has_running_sibling( $subscription, $origin ) ) {
+			$this->logger->warning( 'subscriptions', 'A replacement was paid twice; the second monthly donation is cancelled.', array( 'subscription' => $subscription->public_id ) );
+			$this->end( $subscription, self::REASON_DUPLICATE );
+			$this->attention( $subscription, self::ATTENTION_DUPLICATE );
+			return;
+		}
+		$replaces = $donation->gateway_extra['replaces'] ?? null;
+		$old      = is_string( $replaces ) && $replaces === $origin ? $this->store->find_subscription( $replaces ) : null;
 		if ( null === $old || $old->donor_id !== $subscription->donor_id || $old->status->is_final() ) {
 			return;
 		}
-		if ( ! $this->cancel( $old, self::REASON_REPLACED ) ) {
-			$this->logger->error( 'subscriptions', 'A replaced monthly donation could not be cancelled. Cancel it in Donate CZ → Monthly donations.', array( 'subscription' => $old->public_id ) );
+		$this->end( $old, self::REASON_REPLACED );
+	}
+
+	/**
+	 * Retries refused cancellations that are due (hourly cron). After the
+	 * last retry the administrator is alerted once.
+	 *
+	 * @return int Cancellations that succeeded.
+	 */
+	public function retry_cancellations(): int {
+		if ( null === $this->queue ) {
+			return 0;
 		}
+		$now  = ( $this->clock )();
+		$done = 0;
+		foreach ( $this->queue->due( $now ) as $public_id => $entry ) {
+			$subscription = $this->store->find_subscription( $public_id );
+			if ( null === $subscription || $subscription->status->is_final() ) {
+				$this->queue->remove( $public_id );
+				continue;
+			}
+			if ( $this->cancel( $subscription, $entry['reason'] ) ) {
+				$this->queue->remove( $public_id );
+				++$done;
+				continue;
+			}
+			if ( $this->queue->failed( $public_id, $now ) ) {
+				$this->logger->error( 'subscriptions', 'The gateway still refuses to cancel a monthly donation. It needs the administrator.', array( 'subscription' => $public_id ) );
+				$this->attention( $subscription, self::ATTENTION_CANCEL_FAILED );
+			}
+		}
+		return $done;
+	}
+
+	/**
+	 * Number of monthly donations whose cancellation needs the administrator.
+	 */
+	public function attention_count(): int {
+		return null === $this->queue ? 0 : $this->queue->attention_count();
+	}
+
+	/**
+	 * Whether a subscription needs the administrator (cancellation refused).
+	 *
+	 * @param Subscription $subscription Subscription.
+	 */
+	public function needs_attention( Subscription $subscription ): bool {
+		return null !== $this->queue && $this->queue->needs_attention( $subscription->public_id ) && ! $subscription->status->is_final();
+	}
+
+	/**
+	 * Ends a subscription the plugin must stop. If the gateway refuses, the
+	 * cancellation is queued for retries. Plugin-charged subscriptions
+	 * (GoPay) are always cancelled here, so nothing more is charged.
+	 *
+	 * @param Subscription $subscription Subscription.
+	 * @param string       $reason       Reason.
+	 */
+	private function end( Subscription $subscription, string $reason ): void {
+		if ( $this->cancel( $subscription, $reason ) ) {
+			return;
+		}
+		$this->logger->error( 'subscriptions', 'The gateway refused to cancel a monthly donation; it will be retried.', array( 'subscription' => $subscription->public_id ) );
+		$this->queue?->add( $subscription->public_id, $reason, ( $this->clock )() );
+	}
+
+	/**
+	 * Whether another running monthly donation of the donor was started from
+	 * the same old one.
+	 *
+	 * @param Subscription $subscription New subscription.
+	 * @param string       $origin       Public ID of the old one.
+	 */
+	private function has_running_sibling( Subscription $subscription, string $origin ): bool {
+		foreach ( $this->store->donor_subscriptions( $subscription->donor_id ) as $other ) {
+			if ( $other->id === $subscription->id || ! $other->status->is_running() ) {
+				continue;
+			}
+			foreach ( $this->store->subscription_donations( $other->id ) as $donation ) {
+				if ( DonationType::RecurringInitial === $donation->type && ( $donation->gateway_extra['restart_of'] ?? null ) === $origin ) {
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Alerts the administrator (e-mail, notice) and audits it.
+	 *
+	 * @param Subscription $subscription Subscription.
+	 * @param string       $code         ATTENTION_* constant.
+	 */
+	private function attention( Subscription $subscription, string $code ): void {
+		$this->audit->record( 'subscription.needs_attention', 'subscription', $subscription->public_id, array( 'code' => $code ) );
+		/**
+		 * Fires when a monthly donation needs the administrator: a duplicate
+		 * was cancelled (its first payment may need a refund), or the gateway
+		 * keeps refusing to cancel a replaced one.
+		 *
+		 * @param Subscription $subscription Subscription.
+		 * @param string       $code         duplicate or cancel_failed.
+		 */
+		do_action( 'dcz_subscription_needs_attention', $subscription, $code );
 	}
 
 	/**
@@ -190,6 +315,7 @@ final class SubscriptionService {
 
 			$this->processor->subscriptions()->cancelled( $current, $reason, gmdate( 'Y-m-d H:i:s', ( $this->clock )() ) );
 			$this->audit->record( 'subscription.cancelled', 'subscription', $current->public_id, array( 'reason' => $reason ) );
+			$this->queue?->remove( $current->public_id );
 			return true;
 		} finally {
 			$lock?->release();
@@ -205,6 +331,7 @@ final class SubscriptionService {
 	 */
 	public function after_cancelled( Subscription $subscription, SubscriptionStatus $previous ): void {
 		unset( $previous );
+		$this->queue?->remove( $subscription->public_id );
 		if ( 'payment_failed' === $subscription->cancel_reason ) {
 			$this->stop_at_gateway( $subscription );
 		}

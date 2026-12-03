@@ -31,6 +31,7 @@ use DonateCZ\Http\HttpClient;
 use DonateCZ\Http\TokenCache;
 use DonateCZ\Http\TransientTokenCache;
 use DonateCZ\Http\WpHttpClient;
+use DonateCZ\Payments\CancellationQueue;
 use DonateCZ\Payments\GatewayRegistry;
 use DonateCZ\Payments\Gateways\GoPayGateway;
 use DonateCZ\Payments\Gateways\MockGateway;
@@ -197,7 +198,8 @@ final class Plugin {
 				$c->get( AuditLog::class ),
 				$c->get( Logger::class ),
 				static fn( string $name ): Lock => new DbLock( $wpdb, $name, 5 ),
-				static fn(): int => time()
+				static fn(): int => time(),
+				new CancellationQueue( $c->get( OptionStore::class ) )
 			)
 		);
 		$c->set(
@@ -317,7 +319,7 @@ final class Plugin {
 				static fn( string $name ): string => $settings->get_secret( $name ),
 				(string) $settings->get( 'organization_name' ),
 				(int) $settings->get( 'renewal_max_attempts' ),
-				defined( 'DCZ_PAYPAL_PRICE_OVERRIDE' ) && true === constant( 'DCZ_PAYPAL_PRICE_OVERRIDE' )
+				(bool) $settings->get( 'paypal_price_override' )
 			)
 		);
 		$registry->register(

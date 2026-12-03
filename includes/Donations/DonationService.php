@@ -51,6 +51,13 @@ final class DonationService {
 	public const PAYPAL_MONTHLY_STEP = 1000;
 
 	/**
+	 * An unfinished new monthly donation from the management page is offered
+	 * again (same payment page) for this long instead of starting another one
+	 * (OPEN-QUESTIONS 75).
+	 */
+	public const RESTART_REUSE_TTL = 3600;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param Settings                                                 $settings  Settings.
@@ -223,6 +230,12 @@ final class DonationService {
 			$amount = self::round_to_tens( $amount, $this->minimum( $campaign, $method ), (int) $campaign->get( 'max_amount' ) );
 		}
 
+		// The donor already started this and has not paid yet: same payment page again.
+		$open = $this->open_restart( $old, $amount, $now );
+		if ( null !== $open ) {
+			return $open;
+		}
+
 		$utc      = gmdate( 'Y-m-d H:i:s', $now );
 		$previous = null;
 		foreach ( $this->store->subscription_donations( $old->id ) as $candidate ) {
@@ -248,11 +261,12 @@ final class DonationService {
 			$donation->dedication_type       = $previous->dedication_type;
 			$donation->dedication_name       = $previous->dedication_name;
 		}
+		$donation->gateway_extra['restart_of'] = $old->public_id;
 		if ( $old->status->is_running() ) {
 			$donation->gateway_extra['replaces'] = $old->public_id;
 		}
 
-		return $this->start(
+		$outcome  = $this->start(
 			$donation,
 			$gateway,
 			array(
@@ -262,6 +276,40 @@ final class DonationService {
 			),
 			$utc
 		);
+		$redirect = $outcome->body['redirect'] ?? '';
+		if ( 200 === $outcome->status && is_string( $redirect ) && '' !== $redirect ) {
+			// Remembered so that a repeated click reuses this payment page.
+			$donation->gateway_extra['checkout_url'] = $redirect;
+			$this->store->update_donation( $donation );
+		}
+		return $outcome;
+	}
+
+	/**
+	 * An unpaid new monthly donation started from the same old one with the
+	 * same amount in the last RESTART_REUSE_TTL seconds, as a redirect to its
+	 * payment page.
+	 *
+	 * @param Subscription $old    Old monthly donation.
+	 * @param int          $amount Amount in haléře.
+	 * @param int          $now    Unix time.
+	 */
+	private function open_restart( Subscription $old, int $amount, int $now ): ?DonationOutcome {
+		$since = gmdate( 'Y-m-d H:i:s', $now - self::RESTART_REUSE_TTL );
+		foreach ( $this->store->donor_donations( $old->donor_id, 50 ) as $donation ) {
+			$url = $donation->gateway_extra['checkout_url'] ?? null;
+			if ( DonationType::RecurringInitial !== $donation->type || DonationStatus::Pending !== $donation->status || ( $donation->gateway_extra['restart_of'] ?? null ) !== $old->public_id ) {
+				continue;
+			}
+			if ( $donation->amount->amount !== $amount || $donation->mode !== $this->settings->mode() || $donation->created_at < $since || ! is_string( $url ) || '' === $url ) {
+				continue;
+			}
+			$subscription = null === $donation->subscription_id ? null : $this->store->find_subscription_by_id( $donation->subscription_id );
+			if ( null !== $subscription && SubscriptionStatus::Pending === $subscription->status ) {
+				return DonationOutcome::success( $donation->public_id, PaymentResult::redirect( $url ) );
+			}
+		}
+		return null;
 	}
 
 	/**

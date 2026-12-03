@@ -12,6 +12,7 @@ namespace DonateCZ\Core;
 use DonateCZ\Campaigns\ProgressService;
 use DonateCZ\Domain\Campaign;
 use DonateCZ\Emails\EmailSettings;
+use DonateCZ\Payments\CancellationQueue;
 use DonateCZ\Payments\Gateways\PayPalGateway;
 use DonateCZ\Payments\MethodRouting;
 
@@ -36,6 +37,7 @@ final class Uninstaller {
 		ClientIp::SALT_OPTION,
 		Cron::HEARTBEAT_OPTION,
 		Cron::RENEWALS_OPTION,
+		CancellationQueue::OPTION,
 		MethodRouting::OPTION,
 		EmailSettings::OPTION,
 		PayPalGateway::CATALOG_OPTION,

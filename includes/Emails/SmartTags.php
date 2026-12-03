@@ -43,6 +43,7 @@ final class SmartTags {
 		'manage_link',
 		'login_link',
 		'cancel_reason',
+		'attention_reason',
 	);
 
 	/**

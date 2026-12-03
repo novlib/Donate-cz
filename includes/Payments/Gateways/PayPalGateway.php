@@ -75,7 +75,7 @@ final class PayPalGateway implements GatewayInterface {
 	 * @param \Closure(string): string $secret  Secret reader (Settings::get_secret).
 	 * @param string                   $brand   Brand name shown at PayPal (organization).
 	 * @param int                      $failure_threshold Failed payments after which PayPal suspends (new plans).
-	 * @param bool                     $price_override    Price each subscription with a plan override instead of a plan per amount (DCZ_PAYPAL_PRICE_OVERRIDE).
+	 * @param bool                     $price_override    Price each subscription with a plan override instead of a plan per amount (setting, off by default).
 	 */
 	public function __construct(
 		private HttpClient $http,
@@ -274,7 +274,7 @@ final class PayPalGateway implements GatewayInterface {
 			if ( $override ) {
 				// One plan per currency, priced per subscription (owner decision, OPEN-QUESTIONS 62).
 				// TODO(donate-cz): OVĚŘIT in the sandbox that a create-time plan override prices only
-				// this subscription; until then DCZ_PAYPAL_PRICE_OVERRIDE stays off (OPEN-QUESTIONS).
+				// this subscription; until then the setting stays off by default (OPEN-QUESTIONS 73).
 				$body['plan'] = array(
 					'billing_cycles' => array(
 						array(

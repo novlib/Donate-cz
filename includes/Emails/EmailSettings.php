@@ -35,11 +35,12 @@ final class EmailSettings {
 	public const ADMIN_SUBSCRIPTION_NEW       = 'admin_subscription_new';
 	public const ADMIN_SUBSCRIPTION_FAILED    = 'admin_subscription_payment_failed';
 	public const ADMIN_SUBSCRIPTION_CANCELLED = 'admin_subscription_cancelled';
+	public const ADMIN_SUBSCRIPTION_ATTENTION = 'admin_subscription_attention';
 
 	/**
 	 * Templates that cannot be switched off (the donor asked for them).
 	 */
-	public const ALWAYS_SENT = array( self::DONOR_PORTAL_LINK );
+	public const ALWAYS_SENT = array( self::DONOR_PORTAL_LINK, self::ADMIN_SUBSCRIPTION_ATTENTION );
 
 	/**
 	 * Cached sanitized option.
@@ -163,6 +164,26 @@ final class EmailSettings {
 				/* translators: Default e-mail body. Words in curly brackets are placeholders, keep them. */
 				'body'      => __( "A monthly donation has been cancelled ({cancel_reason}).\n\nDonor: {donor_full_name} ({donor_email})\nAmount: {amount} per month\nCampaign: {campaign_title}\n\nDetails: {admin_link}", 'donate-cz' ),
 				'tags'      => array_merge( $donation_tags, array( 'donor_email', 'cancel_reason', 'admin_link' ) ),
+			),
+			self::ADMIN_SUBSCRIPTION_ATTENTION => array(
+				'recipient' => 'admin',
+				'label'     => __( 'Administrator: monthly donation requires action', 'donate-cz' ),
+				/* translators: Default e-mail subject. Words in curly brackets are placeholders, keep them. */
+				'subject'   => __( 'Monthly donation requires action: {donor_full_name}', 'donate-cz' ),
+				/* translators: Default e-mail body. Words in curly brackets are placeholders, keep them. */
+				'body'      => __(
+					'A monthly donation requires your action.
+
+{attention_reason}
+
+Donor: {donor_full_name} ({donor_email})
+Amount: {amount} per month
+Campaign: {campaign_title}
+
+Monthly donations: {admin_link}',
+					'donate-cz'
+				),
+				'tags'      => array_merge( $donation_tags, array( 'donor_email', 'attention_reason', 'admin_link' ) ),
 			),
 		);
 	}

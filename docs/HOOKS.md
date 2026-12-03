@@ -82,8 +82,9 @@ actions of the donor or an administrator.
 | `dcz_subscription_activated` | `Subscription $subscription, Donation $donation` | The first payment was received. |
 | `dcz_subscription_renewed` | `Subscription $subscription, Donation $donation` | A further monthly payment was received (`$subscription->next_payment_at` already moved on). |
 | `dcz_subscription_payment_failed` | `Subscription $subscription, string $reason, bool $first` | After every failed payment (now `past_due`; `$subscription->failed_attempts` counts the failures in a row). `$first` is true for the first one in a row. |
+| `dcz_subscription_needs_attention` | `Subscription $subscription, string $code` | A monthly donation needs the administrator: `duplicate` (a second paid replacement was cancelled; its first payment may need a refund) or `cancel_failed` (the gateway kept refusing to cancel a replaced one). The plugin e-mails the administrator. |
 | `dcz_subscription_amount_changed` | `Subscription $subscription, Money $previous` | The monthly amount was changed in place (Stripe, GoPay); it applies from the next payment. |
-| `dcz_subscription_cancelled` | `Subscription $subscription, SubscriptionStatus $previous` | Cancelled by the donor, an administrator, the gateway or after failed payments (`$subscription->cancel_reason`: `donor`, `admin`, `gateway`, `payment_failed`, `replaced` when a new monthly donation of the same donor took its place). |
+| `dcz_subscription_cancelled` | `Subscription $subscription, SubscriptionStatus $previous` | Cancelled by the donor, an administrator, the gateway or after failed payments (`$subscription->cancel_reason`: `donor`, `admin`, `gateway`, `payment_failed`, `replaced` when a new monthly donation of the same donor took its place, `duplicate` when the same replacement was paid twice). |
 | `dcz_subscription_completed` | `Subscription $subscription` | The agreed number of payments was reached. |
 
 ```php
@@ -177,13 +178,8 @@ HTML; text entered by donors is never expanded as a tag.
 `{payment_method}`, `{organization_name}`, `{site_name}`, `{admin_link}`
 (administrator e-mails), `{next_payment_date}`, `{manage_link}` (monthly
 donations: signed link to the donor portal, valid for 30 days),
-`{cancel_reason}`, `{login_link}` (portal sign-in e-mail only).
-
-## wp-config.php: PayPal price override
-
-`define( 'DCZ_PAYPAL_PRICE_OVERRIDE', true );` prices each PayPal
-subscription with a plan override (one base plan per currency) instead of a
-plan per amount. Off until verified in the sandbox (OPEN-QUESTIONS).
+`{cancel_reason}`, `{login_link}` (portal sign-in e-mail only),
+`{attention_reason}` (administrator e-mail "requires action" only).
 
 ## Donor portal
 
