@@ -51,6 +51,11 @@ final class DczWpState {
 	/** @var list<string> Every switch_to_locale() call. */
 	public static array $switch_log = array();
 
+	public static bool $multisite = false;
+
+	/** @var list<int> switch_to_blog() stack. */
+	public static array $blogs = array();
+
 	/** @var list<string> Installed languages. */
 	public static array $available_languages = array( 'cs_CZ' );
 
@@ -86,6 +91,8 @@ final class DczWpState {
 		self::$locales             = array( 'cs_CZ' );
 		self::$switch_log          = array();
 		self::$available_languages = array( 'cs_CZ' );
+		self::$multisite           = false;
+		self::$blogs               = array();
 		self::$theme_dir           = '';
 		self::$options             = array();
 		self::$user_caps           = array();

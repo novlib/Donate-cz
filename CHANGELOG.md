@@ -86,6 +86,9 @@ a projekt používá [sémantické verzování](https://semver.org/lang/cs/).
 - Soubor `wpml-config.xml`: kampaně jsou ve WPML přeložitelné a jejich nastavení se do překladu kopíruje.
 - Minifikované skripty a styly (milník M9, část 2): plugin načítá soubory `*.min.js` a `*.min.css`, při zapnutém `SCRIPT_DEBUG` čitelné zdrojové soubory. Vytváří je `npm run build` (esbuild), CI kontroluje, že odpovídají zdrojům.
 - Uložené souhrny dárců: „celkem darováno“, počet darů a datum prvního a posledního daru se přepočítají při každé platbě, vrácení peněz a sloučení dárců. Seznam dárců je proto rychlý i při velkém počtu darů a řadí podle uložených hodnot.
+- Přihlášení do portálu kódem (milník M9, část 3): e-mail s odkazem obsahuje i šestimístný kód, který jde zadat na stránce portálu. Kód platí 30 minut a jen jednou, je vázaný na e-mailovou adresu a po pěti chybných pokusech přestane platit. Nová značka `{login_code}`.
+- Upozornění „Vytvořit stránky“: dokud není nastavená stránka poděkování nebo portálu, správce vidí tlačítko, které chybějící stránky se shortcody založí a nastaví. Plugin sám žádné stránky nezakládá.
+- Multisite: nový web v síti s aktivním pluginem se nainstaluje hned po založení, smazání webu odstraní i jeho tabulky pluginu.
 
 ### Changed
 

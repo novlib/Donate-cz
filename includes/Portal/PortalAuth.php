@@ -37,6 +37,18 @@ final class PortalAuth {
 
 	public const PURPOSE_LOGIN   = 'login';
 	public const PURPOSE_SESSION = 'session';
+	public const PURPOSE_CODE    = 'code';
+
+	/**
+	 * Wrong codes per address within LINK_TTL; then the code is void
+	 * (OPEN-QUESTIONS 126).
+	 */
+	public const LIMIT_CODE = 5;
+
+	/**
+	 * Code attempts per IP within LIMIT_IP_WINDOW (several addresses).
+	 */
+	public const LIMIT_CODE_IP = 20;
 
 	public const LINK_TTL    = 1800;
 	public const SESSION_TTL = 86400;
@@ -83,13 +95,13 @@ final class PortalAuth {
 	}
 
 	/**
-	 * Requests a login link. Returns the raw token to e-mail, or null when
-	 * nothing should be sent (unknown address, limit reached). The caller
-	 * shows the same message in every case.
+	 * Requests a login link and code. Returns the raw token and code to
+	 * e-mail, or null when nothing should be sent (unknown address, limit
+	 * reached). The caller shows the same message in every case.
 	 *
 	 * @param string $email   Submitted address.
 	 * @param string $ip_hash Hashed client IP.
-	 * @return array{donor_id: int, token: string}|null
+	 * @return array{donor_id: int, token: string, code: string}|null
 	 */
 	public function request_link( string $email, string $ip_hash ): ?array {
 		$now   = ( $this->clock )();
@@ -107,12 +119,85 @@ final class PortalAuth {
 		if ( null === $donor ) {
 			return null;
 		}
+		return $this->issue( $donor, $now );
+	}
+
+	/**
+	 * Stores a new sign-in link and code. A new e-mail replaces the
+	 * donor's previous code, so only one code can be guessed at a time.
+	 *
+	 * @param int $donor Donor.
+	 * @param int $now   Unix time.
+	 * @return array{donor_id: int, token: string, code: string}
+	 */
+	private function issue( int $donor, int $now ): array {
 		$token = self::random();
+		$code  = str_pad( (string) random_int( 0, 999999 ), 6, '0', STR_PAD_LEFT );
+		$this->tokens->delete_purposes( $donor, array( self::PURPOSE_CODE ) );
 		$this->tokens->insert( self::PURPOSE_LOGIN, self::hash( $token ), $donor, self::utc( $now + self::LINK_TTL ), self::utc( $now ) );
+		$this->tokens->insert( self::PURPOSE_CODE, $this->code_hash( $donor, $code ), $donor, self::utc( $now + self::LINK_TTL ), self::utc( $now ) );
 		return array(
 			'donor_id' => $donor,
 			'token'    => $token,
+			'code'     => $code,
 		);
+	}
+
+	/**
+	 * Signs in with the e-mail address and the 6-digit code from the
+	 * e-mail (OPEN-QUESTIONS 126). The code is bound to the address and
+	 * stored only as a keyed hash; after LIMIT_CODE wrong attempts it is
+	 * void, and the IP limit stops trying many addresses.
+	 *
+	 * @param mixed  $email   Submitted address.
+	 * @param mixed  $code    Submitted code.
+	 * @param string $ip_hash Hashed client IP.
+	 * @return array{session: string, error: string} error: '', 'invalid' or 'limited'.
+	 */
+	public function login_with_code( mixed $email, mixed $code, string $ip_hash ): array {
+		$now     = ( $this->clock )();
+		$invalid = array(
+			'session' => '',
+			'error'   => 'invalid',
+		);
+		if ( ! $this->limiter->hit( 'portal_code_ip', $ip_hash, self::LIMIT_CODE_IP, self::LIMIT_IP_WINDOW, $now ) ) {
+			return array(
+				'session' => '',
+				'error'   => 'limited',
+			);
+		}
+		$email = is_string( $email ) ? strtolower( trim( $email ) ) : '';
+		$code  = is_string( $code ) ? (string) preg_replace( '/\s+/', '', $code ) : '';
+		if ( false === filter_var( $email, FILTER_VALIDATE_EMAIL ) || strlen( $email ) > 191 || 1 !== preg_match( '/^\d{6}$/D', $code ) ) {
+			return $invalid;
+		}
+		$donor = $this->store->find_donor_by_email( $email );
+		if ( ! $this->limiter->hit( 'portal_code', $email, self::LIMIT_CODE, self::LINK_TTL, $now ) ) {
+			if ( null !== $donor ) {
+				$this->tokens->delete_purposes( $donor, array( self::PURPOSE_CODE ) );
+			}
+			return array(
+				'session' => '',
+				'error'   => 'limited',
+			);
+		}
+		if ( null === $donor || $donor !== $this->tokens->consume( self::PURPOSE_CODE, $this->code_hash( $donor, $code ), self::utc( $now ) ) ) {
+			return $invalid;
+		}
+		return array(
+			'session' => $this->start_session( $donor ),
+			'error'   => '',
+		);
+	}
+
+	/**
+	 * Keyed hash of a code: a leaked token table does not reveal codes.
+	 *
+	 * @param int    $donor Donor.
+	 * @param string $code  Code.
+	 */
+	private function code_hash( int $donor, string $code ): string {
+		return hash_hmac( 'sha256', 'code|' . $donor . '|' . $code, $this->key );
 	}
 
 	/**
@@ -136,7 +221,7 @@ final class PortalAuth {
 	 *
 	 * @param Subscription $subscription Subscription.
 	 * @param string       $ip_hash      Hashed client IP.
-	 * @return array{donor_id: int, token: string}|null
+	 * @return array{donor_id: int, token: string, code: string}|null
 	 */
 	public function link_for_subscription( Subscription $subscription, string $ip_hash ): ?array {
 		$now = ( $this->clock )();
@@ -146,12 +231,7 @@ final class PortalAuth {
 		if ( ! $this->limiter->hit( 'portal_donor', (string) $subscription->donor_id, self::LIMIT_MAIL, self::LIMIT_MAIL_WINDOW, $now ) ) {
 			return null;
 		}
-		$token = self::random();
-		$this->tokens->insert( self::PURPOSE_LOGIN, self::hash( $token ), $subscription->donor_id, self::utc( $now + self::LINK_TTL ), self::utc( $now ) );
-		return array(
-			'donor_id' => $subscription->donor_id,
-			'token'    => $token,
-		);
+		return $this->issue( $subscription->donor_id, $now );
 	}
 
 	/**
@@ -263,6 +343,8 @@ final class PortalAuth {
 	 * @param int $donor_id Donor.
 	 */
 	private function start_session( int $donor_id ): string {
+		// The e-mail's link and code are both used up by signing in with either.
+		$this->tokens->delete_purposes( $donor_id, array( self::PURPOSE_LOGIN, self::PURPOSE_CODE ) );
 		$now   = ( $this->clock )();
 		$token = self::random();
 		$this->tokens->insert( self::PURPOSE_SESSION, self::hash( $token ), $donor_id, self::utc( $now + self::SESSION_TTL ), self::utc( $now ) );

@@ -227,7 +227,7 @@ HTML; text entered by donors is never expanded as a tag.
 `{payment_method}`, `{organization_name}`, `{site_name}`, `{admin_link}`
 (administrator e-mails), `{next_payment_date}`, `{manage_link}` (monthly
 donations: signed link to the donor portal, valid for 30 days),
-`{cancel_reason}`, `{login_link}` (portal sign-in e-mail only),
+`{cancel_reason}`, `{login_link}` and `{login_code}` (portal sign-in e-mail only),
 `{attention_reason}` (administrator e-mail "requires action" only).
 
 ## Donor portal

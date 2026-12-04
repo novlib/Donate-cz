@@ -62,6 +62,14 @@ interface TokenStore {
 	public function delete_for_donor( int $donor_id ): void;
 
 	/**
+	 * Deletes a donor's tokens of the given purposes (used or not).
+	 *
+	 * @param int          $donor_id Donor.
+	 * @param list<string> $purposes Purposes.
+	 */
+	public function delete_purposes( int $donor_id, array $purposes ): void;
+
+	/**
 	 * Deletes expired and used tokens.
 	 *
 	 * @param string $now UTC datetime.

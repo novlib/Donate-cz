@@ -50,6 +50,10 @@ final class MemoryTokenStore implements TokenStore {
 		$this->rows = array_filter( $this->rows, static fn( array $row ): bool => $row['donor_id'] !== $donor_id );
 	}
 
+	public function delete_purposes( int $donor_id, array $purposes ): void {
+		$this->rows = array_filter( $this->rows, static fn( array $row ): bool => $row['donor_id'] !== $donor_id || ! in_array( $row['purpose'], $purposes, true ) );
+	}
+
 	public function prune( string $now ): int {
 		$before     = count( $this->rows );
 		$this->rows = array_filter( $this->rows, static fn( array $row ): bool => $row['expires_at'] > $now && null === $row['used_at'] );

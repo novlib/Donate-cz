@@ -397,8 +397,9 @@ final class Notifications {
 	 *
 	 * @param int    $donor_id Donor.
 	 * @param string $url      Sign-in URL with the one-time token.
+	 * @param string $code     6-digit sign-in code.
 	 */
-	public function send_portal_link( int $donor_id, string $url ): bool {
+	public function send_portal_link( int $donor_id, string $url, string $code = '' ): bool {
 		$donor = $this->store->find_donor( $donor_id );
 		if ( null === $donor || '' === (string) ( $donor['email'] ?? '' ) ) {
 			return false;
@@ -414,6 +415,7 @@ final class Notifications {
 				'donor_last_name'   => $last,
 				'donor_full_name'   => trim( $first . ' ' . $last ),
 				'login_link'        => $url,
+				'login_code'        => $code,
 				'organization_name' => $this->organization(),
 				'site_name'         => $this->site_name,
 			)
@@ -516,6 +518,7 @@ final class Notifications {
 			'next_payment_date' => ( $this->format_date )( gmdate( 'Y-m-d H:i:s', time() + 30 * 86400 ) ),
 			'manage_link'       => home_url( '/' ),
 			'login_link'        => home_url( '/' ),
+			'login_code'        => '123456',
 			'cancel_reason'     => 'donor',
 			'bank_account'      => '19-2000145399/0800',
 			'iban'              => 'CZ65 0800 0000 1920 0014 5399',

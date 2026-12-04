@@ -465,6 +465,38 @@ namespace {
 	function settings_fields( string $group ): void {
 		echo '<input type="hidden" name="option_page" value="' . esc_attr( $group ) . '">'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Test shim.
 	}
+	if ( ! class_exists( 'WP_Site' ) ) {
+		/** Small subset of WP_Site. */
+		class WP_Site {
+			public string $blog_id = '0';
+			public function __construct( object $site ) {
+				$this->blog_id = (string) ( $site->blog_id ?? '0' );
+			}
+		}
+	}
+	function is_multisite(): bool {
+		return DczWpState::$multisite;
+	}
+	function switch_to_blog( int $site_id ): bool {
+		DczWpState::$blogs[] = $site_id;
+		return true;
+	}
+	function restore_current_blog(): bool {
+		array_pop( DczWpState::$blogs );
+		return true;
+	}
+	function get_current_blog_id(): int {
+		return DczWpState::$blogs[ count( DczWpState::$blogs ) - 1 ] ?? 1;
+	}
+	function wp_insert_post( array $data, bool $wp_error = false ): int {
+		unset( $wp_error );
+		$id = max( array_merge( array( 100 ), array_keys( DczWpState::$posts ) ) ) + 1;
+		DczWpState::add_post( $id, (string) ( $data['post_type'] ?? 'post' ), (string) ( $data['post_status'] ?? 'draft' ), (string) ( $data['post_title'] ?? '' ), (string) ( $data['post_content'] ?? '' ) );
+		return $id;
+	}
+	function wp_get_referer(): string|false {
+		return false;
+	}
 	function wp_nonce_url( string $url, string $action = '-1' ): string {
 		return $url . ( str_contains( $url, '?' ) ? '&' : '?' ) . '_wpnonce=' . rawurlencode( DczWpState::$valid_nonce . ':' . $action );
 	}

@@ -42,6 +42,7 @@ final class SmartTags {
 		'next_payment_date',
 		'manage_link',
 		'login_link',
+		'login_code',
 		'cancel_reason',
 		'attention_reason',
 		'pay_link',

@@ -1302,9 +1302,6 @@ msgstr "GoPay není nastavené pro režim tohoto daru."
 msgid "GoPay refused the refund (%s)."
 msgstr "GoPay vrácení platby odmítlo (%s)."
 
-msgid "If the address belongs to a donor, we have sent a sign-in link to it. The link is valid for 30 minutes."
-msgstr "Pokud adresa patří dárci, poslali jsme na ni odkaz pro přihlášení. Odkaz platí 30 minut."
-
 msgid "Monthly donation cancelled: {donor_full_name}"
 msgstr "Měsíční dar zrušen: {donor_full_name}"
 
@@ -3685,3 +3682,39 @@ msgstr "Žádné"
 
 msgid "An HTTPS address of a PNG or JPG image, e.g. from the media library, ideally twice as wide as the logo width below (e.g. 320 px for 160 px). SVG is not shown by most mail clients. Many mail clients also hide images until the reader allows them, so the e-mail must make sense without the logo."
 msgstr "Adresa obrázku PNG nebo JPG přes HTTPS, např. z knihovny médií, ideálně dvakrát širšího, než je šířka loga níže (např. 320 px pro 160 px). Formát SVG většina poštovních programů nezobrazí. Mnoho programů navíc obrázky skrývá, dokud je čtenář nepovolí, takže e-mail musí dávat smysl i bez loga."
+
+msgid "Code"
+msgstr "Kód"
+
+msgid "If the address belongs to a donor, we have sent a sign-in link and code to it. Both are valid for 30 minutes."
+msgstr "Pokud adresa patří dárci, poslali jsme na ni odkaz a kód pro přihlášení. Oba platí 30 minut."
+
+msgid "Sign in"
+msgstr "Přihlásit se"
+
+msgid "The code is wrong, expired or has already been used. Check it or ask for a new e-mail below."
+msgstr "Kód je chybný, vypršel nebo už byl použit. Zkontrolujte ho, nebo si níže nechte poslat nový e-mail."
+
+msgid "You can also sign in with the 6-digit code from the e-mail."
+msgstr "Můžete se přihlásit také šestimístným kódem z e-mailu."
+
+msgid "{donor_salutation}\n\nuse this link to see your donations and manage your monthly donations. It works once and expires in 30 minutes: {login_link}\n\nOr enter this code on the page where you asked for the e-mail: {login_code}\n\nIf you did not ask for it, you can ignore this e-mail.\n\n{organization_name}"
+msgstr "{donor_salutation}\n\npřes tento odkaz si prohlédnete své dary a spravujete měsíční dary. Funguje jednou a platí 30 minut: {login_link}\n\nNebo zadejte tento kód na stránce, kde jste si e-mail vyžádali: {login_code}\n\nPokud jste o něj nežádali, e-mail můžete ignorovat.\n\n{organization_name}"
+
+msgid "Create pages"
+msgstr "Vytvořit stránky"
+
+msgid "Do not show again"
+msgstr "Už nezobrazovat"
+
+msgid "Donate CZ needs a thank-you page and a donor portal page. Create them now? The pages get the right shortcodes and are selected in the settings; you can edit them later."
+msgstr "Donate CZ potřebuje stránku poděkování a stránku portálu dárce. Vytvořit je teď? Stránky dostanou správné shortcody a nastaví se v nastavení; později je můžete upravit."
+
+msgid "Donor portal"
+msgstr "Portál dárce"
+
+msgid "Thank you for your donation"
+msgstr "Děkujeme za váš dar"
+
+msgid "The pages were created and selected in the settings."
+msgstr "Stránky jsme vytvořili a nastavili v nastavení."

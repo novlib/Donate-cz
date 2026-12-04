@@ -644,6 +644,7 @@ final class Plugin {
 		}
 
 		( new Cron( $this->container ) )->register();
+		Multisite::for_wordpress()->register();
 		( new GitHubUpdater( DCZ_FILE ) )->register_hooks();
 
 		if ( is_admin() ) {

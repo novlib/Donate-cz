@@ -401,8 +401,8 @@ To change the amount or stop the monthly donation, use this link: {manage_link}
 				/* translators: Default e-mail subject. {organization_name} is a placeholder, keep it. */
 				'subject'   => __( 'Your sign-in link – {organization_name}', 'donate-cz' ),
 				/* translators: Default e-mail body. Words in curly brackets are placeholders, keep them. */
-				'body'      => __( "{donor_salutation}\n\nuse this link to see your donations and manage your monthly donations. It works once and expires in 30 minutes: {login_link}\n\nIf you did not ask for it, you can ignore this e-mail.\n\n{organization_name}", 'donate-cz' ),
-				'tags'      => array( 'donor_salutation', 'donor_first_name', 'donor_last_name', 'donor_full_name', 'login_link', 'organization_name', 'site_name' ),
+				'body'      => __( "{donor_salutation}\n\nuse this link to see your donations and manage your monthly donations. It works once and expires in 30 minutes: {login_link}\n\nOr enter this code on the page where you asked for the e-mail: {login_code}\n\nIf you did not ask for it, you can ignore this e-mail.\n\n{organization_name}", 'donate-cz' ),
+				'tags'      => array( 'donor_salutation', 'donor_first_name', 'donor_last_name', 'donor_full_name', 'login_link', 'login_code', 'organization_name', 'site_name' ),
 			),
 			self::ADMIN_SUBSCRIPTION_NEW       => array(
 				'recipient' => 'admin',

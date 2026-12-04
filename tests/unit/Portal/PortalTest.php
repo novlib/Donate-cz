@@ -377,6 +377,96 @@ final class PortalTest extends WpTestCase {
 		$this->assertStringNotContainsString( 'dcz-notice', $html );
 	}
 
+	/**
+	 * The code from the last sign-in e-mail.
+	 */
+	private function code_from_email(): string {
+		$this->assertSame( 1, preg_match( '/code[^:]*: (\d{6})\b/', $this->sent[0]['text'], $m ), $this->sent[0]['text'] );
+		return $m[1];
+	}
+
+	/**
+	 * Submits the code form.
+	 *
+	 * @return array{notice: string, clear_cookie: bool, manage: array<string, string>, redirect: string, session: string}
+	 */
+	private function code( string $code, string $email = 'jana@example.org' ): array {
+		return $this->portal->process(
+			array(
+				'dcz_do' => 'code',
+				'email'  => $email,
+				'code'   => $code,
+			),
+			null
+		);
+	}
+
+	public function test_code_from_the_e_mail_signs_in_once_and_voids_the_link(): void {
+		$this->subscription();
+		$token = $this->link_from_email();
+		$code  = $this->code_from_email();
+		$this->assertStringNotContainsString( $code, implode( '', array_keys( $this->tokens->rows ) ), 'Only a keyed hash is stored.' );
+
+		$this->assertSame( 'invalid_code', $this->code( $code, 'petr@example.org' )['notice'], 'Bound to the address.' );
+		$result = $this->code( substr( $code, 0, 3 ) . ' ' . substr( $code, 3 ), 'Jana@Example.org ' );
+		$this->assertSame( '', $result['notice'] );
+		$this->assertNotNull( $this->auth->donor( $result['session'] ) );
+
+		$this->assertSame( 'invalid_code', $this->code( $code )['notice'], 'Single use.' );
+		$this->assertNull( $this->auth->login( $token ), 'The link of the same e-mail is used up too.' );
+
+		// Signing in with the link voids the code.
+		$token = $this->link_from_email();
+		$code  = $this->code_from_email();
+		$this->assertNotNull( $this->auth->login( $token ) );
+		$this->assertSame( 'invalid_code', $this->code( $code )['notice'] );
+	}
+
+	public function test_code_expires_and_a_new_e_mail_replaces_it(): void {
+		$this->subscription();
+		$this->link_from_email();
+		$old = $this->code_from_email();
+		$this->link_from_email();
+		$new = $this->code_from_email();
+		if ( $old !== $new ) {
+			$this->assertSame( 'invalid_code', $this->code( $old )['notice'], 'Only the newest code works.' );
+		}
+		$this->now += PortalAuth::LINK_TTL + 1;
+		$this->assertSame( 'invalid_code', $this->code( $new )['notice'] );
+	}
+
+	public function test_code_guessing_is_limited_per_address_and_ip(): void {
+		$this->subscription();
+		$this->link_from_email();
+		$code  = $this->code_from_email();
+		$wrong = str_pad( (string) ( ( (int) $code + 1 ) % 1000000 ), 6, '0', STR_PAD_LEFT );
+		for ( $i = 0; $i < PortalAuth::LIMIT_CODE; $i++ ) {
+			$this->assertSame( 'invalid_code', $this->code( $wrong )['notice'] );
+		}
+		$this->assertSame( 'limited', $this->code( $code )['notice'], 'Locked after the attempts, even with the right code.' );
+		$this->now += PortalAuth::LINK_TTL + 1;
+		$this->assertSame( 'invalid_code', $this->code( $code )['notice'], 'The code was voided, not only paused.' );
+
+		// Many addresses from one IP.
+		for ( $i = 0; $i < PortalAuth::LIMIT_CODE_IP; $i++ ) {
+			$this->code( '000000', 'x' . $i . '@example.org' );
+		}
+		$this->assertSame( 'limited', $this->code( '000000', 'y@example.org' )['notice'] );
+
+		foreach ( array( 'abcdef', '12345', '1234567', '' ) as $bad ) {
+			$this->assertSame( 'invalid', $this->auth->login_with_code( 'jana@example.org', $bad, 'other-ip' )['error'] );
+		}
+		$this->assertSame( 'invalid', $this->auth->login_with_code( array( 'jana@example.org' ), $code, 'other-ip' )['error'] );
+	}
+
+	public function test_code_form_appears_after_the_e_mail_was_sent(): void {
+		$this->assertStringNotContainsString( 'name="code"', $this->portal->render( null, '' ) );
+		$html = $this->portal->render( null, 'sent' );
+		$this->assertStringContainsString( 'name="code"', $html );
+		$this->assertStringContainsString( 'autocomplete="one-time-code"', $html );
+		$this->assertStringContainsString( 'value="code"', $html );
+	}
+
 	public function test_short_key_is_refused(): void {
 		$this->expectException( \InvalidArgumentException::class );
 		new PortalAuth( $this->tokens, $this->f->store, $this->f->limiter, 'short', static fn(): int => 0 );
@@ -387,8 +477,8 @@ final class PortalTest extends WpTestCase {
 		$token = $this->link_from_email();
 		$this->auth->login( $token );
 		$this->link_from_email();
-		$this->assertSame( 1, $this->tokens->prune( gmdate( 'Y-m-d H:i:s', $this->now ) ), 'The used link.' );
-		$this->assertSame( 2, $this->tokens->prune( gmdate( 'Y-m-d H:i:s', $this->now + PortalAuth::SESSION_TTL ) ) );
+		$this->assertSame( 0, $this->tokens->prune( gmdate( 'Y-m-d H:i:s', $this->now ) ), 'The used link and its code are deleted at sign-in.' );
+		$this->assertSame( 3, $this->tokens->prune( gmdate( 'Y-m-d H:i:s', $this->now + PortalAuth::SESSION_TTL ) ) );
 	}
 
 	/**

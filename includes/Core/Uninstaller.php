@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace DonateCZ\Core;
 
+use DonateCZ\Admin\PageSetup;
 use DonateCZ\Banking\BankSync;
 use DonateCZ\Banking\BankTokenMonitor;
 use DonateCZ\Banking\FioApiProvider;
@@ -53,6 +54,7 @@ final class Uninstaller {
 		MethodRouting::OPTION,
 		EmailSettings::OPTION,
 		Appearance::OPTION,
+		PageSetup::OPTION,
 		PayPalGateway::CATALOG_OPTION,
 		FioApiProvider::STATE_OPTION,
 		BankSync::LAST_RUN_OPTION,

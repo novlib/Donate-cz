@@ -60,7 +60,7 @@ final class DonorPortal {
 	/**
 	 * Notices shown after a redirect (fixed keys, never free text).
 	 */
-	private const NOTICES = array( 'sent', 'invalid_link', 'cancelled', 'cancel_failed', 'logged_out', 'expired', 'denied', 'amount_changed', 'amount_failed', 'amount_invalid', 'unavailable', 'limited', 'annual_on', 'annual_off', 'receipt_failed' );
+	private const NOTICES = array( 'sent', 'invalid_link', 'cancelled', 'cancel_failed', 'logged_out', 'expired', 'denied', 'amount_changed', 'amount_failed', 'amount_invalid', 'unavailable', 'limited', 'annual_on', 'annual_off', 'receipt_failed', 'invalid_code' );
 
 	/**
 	 * Constructor.
@@ -144,6 +144,9 @@ final class DonorPortal {
 		if ( $result['clear_cookie'] ) {
 			$this->set_cookie( '', time() - YEAR_IN_SECONDS );
 		}
+		if ( '' !== $result['session'] ) {
+			$this->set_cookie( $result['session'], time() + PortalAuth::SESSION_TTL );
+		}
 		if ( '' !== $result['redirect'] ) {
 			// A gateway payment page, checked by the gateway adapter (its own hosts only).
 			wp_redirect( $result['redirect'], 303 ); // phpcs:ignore WordPress.Security.SafeRedirect.wp_redirect_wp_redirect -- External gateway URL validated by the adapter.
@@ -157,7 +160,7 @@ final class DonorPortal {
 	 *
 	 * @param array<string, mixed> $post   Unslashed POST data.
 	 * @param string|null          $cookie Session cookie.
-	 * @return array{notice: string, clear_cookie: bool, manage: array<string, string>, redirect: string}
+	 * @return array{notice: string, clear_cookie: bool, manage: array<string, string>, redirect: string, session: string}
 	 */
 	public function process( array $post, ?string $cookie ): array {
 		$action = is_string( $post['dcz_do'] ?? null ) ? $post['dcz_do'] : '';
@@ -169,10 +172,20 @@ final class DonorPortal {
 				$email = is_string( $post['email'] ?? null ) ? sanitize_email( $post['email'] ) : '';
 				$link  = $this->auth->request_link( $email, ( $this->ip_hash )() );
 				if ( null !== $link ) {
-					$this->notifications->send_portal_link( $link['donor_id'], add_query_arg( 'dcz_login', $link['token'], ( $this->portal_url )() ) );
+					$this->notifications->send_portal_link( $link['donor_id'], add_query_arg( 'dcz_login', $link['token'], ( $this->portal_url )() ), $link['code'] );
 				}
 			}
 			return self::result( 'sent' );
+		}
+
+		if ( 'code' === $action ) {
+			$login = $this->auth->login_with_code( $post['email'] ?? null, $post['code'] ?? null, ( $this->ip_hash )() );
+			if ( '' === $login['session'] ) {
+				return self::result( 'limited' === $login['error'] ? 'limited' : 'invalid_code' );
+			}
+			$result            = self::result( '' );
+			$result['session'] = $login['session'];
+			return $result;
 		}
 
 		if ( str_starts_with( $action, 'm_' ) ) {
@@ -212,7 +225,7 @@ final class DonorPortal {
 	 *
 	 * @param string               $action m_cancel, m_amount, m_restart or m_login.
 	 * @param array<string, mixed> $post   Unslashed POST data.
-	 * @return array{notice: string, clear_cookie: bool, manage: array<string, string>, redirect: string}
+	 * @return array{notice: string, clear_cookie: bool, manage: array<string, string>, redirect: string, session: string}
 	 */
 	private function process_manage( string $action, array $post ): array {
 		$args         = self::manage_fields( $post );
@@ -259,7 +272,7 @@ final class DonorPortal {
 			case 'm_login':
 				$link = $this->auth->link_for_subscription( $subscription, $ip );
 				if ( null !== $link ) {
-					$this->notifications->send_portal_link( $link['donor_id'], add_query_arg( 'dcz_login', $link['token'], ( $this->portal_url )() ) );
+					$this->notifications->send_portal_link( $link['donor_id'], add_query_arg( 'dcz_login', $link['token'], ( $this->portal_url )() ), $link['code'] );
 				}
 				return self::result( 'sent', false, $args );
 		}
@@ -272,7 +285,7 @@ final class DonorPortal {
 	 * @param Subscription          $subscription Old monthly donation.
 	 * @param int|null              $amount       New amount in haléře (null = the same).
 	 * @param array<string, string> $args         Signed link.
-	 * @return array{notice: string, clear_cookie: bool, manage: array<string, string>, redirect: string}
+	 * @return array{notice: string, clear_cookie: bool, manage: array<string, string>, redirect: string, session: string}
 	 */
 	private function restart( Subscription $subscription, ?int $amount, array $args ): array {
 		$outcome  = $this->donations->restart( $subscription, $amount, ( $this->ip_hash )(), determine_locale(), ( $this->clock )() );
@@ -320,7 +333,7 @@ final class DonorPortal {
 		$donor = $this->auth->donor( $cookie );
 		$html  = '<div class="dcz-root dcz-portal">' . self::notice( $notice );
 		if ( null === $donor || null === $cookie ) {
-			return $html . $this->login_form() . '</div>';
+			return $html . ( in_array( $notice, array( 'sent', 'invalid_code', 'limited' ), true ) ? $this->code_form() : '' ) . $this->login_form() . '</div>';
 		}
 
 		$html .= $this->subscriptions_html( $donor, $cookie );
@@ -412,6 +425,20 @@ final class DonorPortal {
 			. '<p><label for="dcz-portal-email">' . esc_html__( 'E-mail', 'donate-cz' ) . '</label> '
 			. '<input type="email" id="dcz-portal-email" name="email" required maxlength="191" autocomplete="email"></p>'
 			. '<p><button type="submit" class="dcz-button">' . esc_html__( 'Send sign-in link', 'donate-cz' ) . '</button></p></form>';
+	}
+
+	/**
+	 * Form for the 6-digit code from the sign-in e-mail.
+	 */
+	private function code_form(): string {
+		return '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="dcz-portal__code">'
+			. '<p>' . esc_html__( 'You can also sign in with the 6-digit code from the e-mail.', 'donate-cz' ) . '</p>'
+			. self::hidden( 'action', self::ACTION ) . self::hidden( 'dcz_do', 'code' )
+			. '<p><label for="dcz-portal-code-email">' . esc_html__( 'E-mail', 'donate-cz' ) . '</label> '
+			. '<input type="email" id="dcz-portal-code-email" name="email" required maxlength="191" autocomplete="email"></p>'
+			. '<p><label for="dcz-portal-code">' . esc_html__( 'Code', 'donate-cz' ) . '</label> '
+			. '<input type="text" id="dcz-portal-code" name="code" required inputmode="numeric" pattern="[0-9 ]{6,7}" maxlength="7" autocomplete="one-time-code"></p>'
+			. '<p><button type="submit" class="dcz-button">' . esc_html__( 'Sign in', 'donate-cz' ) . '</button></p></form>';
 	}
 
 	/**
@@ -597,7 +624,7 @@ final class DonorPortal {
 	 * @param string                $notice       Notice key.
 	 * @param bool                  $clear_cookie Whether to clear the session cookie.
 	 * @param array<string, string> $manage       Signed link to return to.
-	 * @return array{notice: string, clear_cookie: bool, manage: array<string, string>, redirect: string}
+	 * @return array{notice: string, clear_cookie: bool, manage: array<string, string>, redirect: string, session: string}
 	 */
 	private static function result( string $notice, bool $clear_cookie = false, array $manage = array() ): array {
 		return array(
@@ -605,6 +632,7 @@ final class DonorPortal {
 			'clear_cookie' => $clear_cookie,
 			'manage'       => $manage,
 			'redirect'     => '',
+			'session'      => '',
 		);
 	}
 
@@ -628,7 +656,8 @@ final class DonorPortal {
 			return '';
 		}
 		$messages = array(
-			'sent'           => __( 'If the address belongs to a donor, we have sent a sign-in link to it. The link is valid for 30 minutes.', 'donate-cz' ),
+			'sent'           => __( 'If the address belongs to a donor, we have sent a sign-in link and code to it. Both are valid for 30 minutes.', 'donate-cz' ),
+			'invalid_code'   => __( 'The code is wrong, expired or has already been used. Check it or ask for a new e-mail below.', 'donate-cz' ),
 			'invalid_link'   => __( 'The link is invalid, expired or has already been used. Ask for a new one below.', 'donate-cz' ),
 			'cancelled'      => __( 'The monthly donation has been cancelled. Thank you for your support.', 'donate-cz' ),
 			'cancel_failed'  => __( 'The monthly donation could not be cancelled. Please try again later or contact us.', 'donate-cz' ),
@@ -644,7 +673,7 @@ final class DonorPortal {
 			'annual_off'     => __( 'You will no longer receive annual donation receipts.', 'donate-cz' ),
 			'receipt_failed' => __( 'The receipt could not be prepared. Please try again later or contact us.', 'donate-cz' ),
 		);
-		$class    = in_array( $key, array( 'cancel_failed', 'invalid_link', 'denied', 'expired', 'amount_failed', 'amount_invalid', 'unavailable', 'limited', 'receipt_failed' ), true ) ? 'dcz-notice dcz-notice--error' : 'dcz-notice';
+		$class    = in_array( $key, array( 'cancel_failed', 'invalid_link', 'invalid_code', 'denied', 'expired', 'amount_failed', 'amount_invalid', 'unavailable', 'limited', 'receipt_failed' ), true ) ? 'dcz-notice dcz-notice--error' : 'dcz-notice';
 		return '<p class="' . esc_attr( $class ) . '" role="status">' . esc_html( $messages[ $key ] ) . '</p>';
 	}
 

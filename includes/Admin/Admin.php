@@ -91,6 +91,7 @@ final class Admin {
 		$this->csv_export()->register();
 		$this->reports_page()->register();
 		$this->overview_page()->register( (bool) $this->container->get( Settings::class )->get( 'dashboard_widget' ) );
+		( new PageSetup( $this->container->get( Settings::class ) ) )->register();
 
 		add_action( 'admin_menu', array( $this, 'add_menu' ) );
 		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_assets' ) );

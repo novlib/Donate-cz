@@ -109,6 +109,25 @@ final class WpdbTokenStore implements TokenStore {
 	}
 
 	/**
+	 * Deletes a donor's tokens of the given purposes (used or not).
+	 *
+	 * @param int          $donor_id Donor.
+	 * @param list<string> $purposes Purposes.
+	 */
+	public function delete_purposes( int $donor_id, array $purposes ): void {
+		foreach ( $purposes as $purpose ) {
+			$this->db->delete(
+				$this->table(),
+				array(
+					'donor_id' => $donor_id,
+					'purpose'  => $purpose,
+				),
+				array( '%d', '%s' )
+			);
+		}
+	}
+
+	/**
 	 * Deletes expired and used tokens.
 	 *
 	 * @param string $now UTC datetime.
