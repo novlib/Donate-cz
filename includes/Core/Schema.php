@@ -98,6 +98,7 @@ final class Schema {
   PRIMARY KEY  (id),
   UNIQUE KEY public_id (public_id),
   KEY email (email),
+  KEY last_name (last_name),
   KEY wp_user_id (wp_user_id),
   KEY status (status),
   KEY anonymize_after (anonymize_after)
@@ -135,6 +136,8 @@ final class Schema {
   paid_at datetime DEFAULT NULL,
   refunded_at datetime DEFAULT NULL,
   refunded_amount bigint(20) unsigned NOT NULL DEFAULT 0,
+  failure_code varchar(64) NOT NULL DEFAULT '',
+  failure_message varchar(255) NOT NULL DEFAULT '',
   PRIMARY KEY  (id),
   UNIQUE KEY public_id (public_id),
   UNIQUE KEY variable_symbol (variable_symbol),

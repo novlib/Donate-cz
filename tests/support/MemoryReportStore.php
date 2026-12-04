@@ -175,16 +175,17 @@ final class MemoryReportStore implements ReportStore {
 		$grouped = array();
 		foreach ( $this->store->donations as $r ) {
 			if ( $mode->value === $r['mode'] && (string) $r['created_at'] >= $from && (string) $r['created_at'] < $to && 'recurring_renewal' !== $r['type'] ) {
-				$key             = $r['status'] . '|' . $r['gateway'];
+				$key             = $r['status'] . '|' . $r['gateway'] . '|' . $r['failure_code'];
 				$grouped[ $key ] = ( $grouped[ $key ] ?? 0 ) + 1;
 			}
 		}
 		$out = array();
 		foreach ( $grouped as $key => $count ) {
-			[ $status, $gateway ] = explode( '|', (string) $key, 2 );
-			$out[]                = array(
+			[ $status, $gateway, $reason ] = explode( '|', (string) $key, 3 );
+			$out[]                         = array(
 				'status'  => $status,
 				'gateway' => $gateway,
+				'reason'  => $reason,
 				'count'   => $count,
 			);
 		}

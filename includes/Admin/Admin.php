@@ -226,6 +226,15 @@ final class Admin {
 		if ( null !== $c->get( BankTokenMonitor::class )->problem() ) {
 			$out[] = array( 'warning', __( 'The bank API token needs attention.', 'donate-cz' ), current_user_can( Capabilities::MANAGE_DONATIONS ) ? admin_url( 'admin.php?page=' . BankPage::SLUG ) : '' );
 		}
+		$due = $c->get( DonorPrivacy::class )->due_count();
+		if ( $due > 0 ) {
+			$out[] = array(
+				'warning',
+				/* translators: %s: number of donors. */
+				sprintf( _n( 'The archiving period of the receipts is over for %s donor. Review the donor and finish the anonymization.', 'The archiving period of the receipts is over for %s donors. Review them and finish the anonymization.', $due, 'donate-cz' ), (string) $due ),
+				current_user_can( Capabilities::MANAGE_DONORS ) ? admin_url( 'admin.php?page=' . DonorsPage::SLUG . '&due=1' ) : '',
+			);
+		}
 		$week   = Period::from_request( 'last30', '', '', time(), wp_timezone() );
 		$failed = 0;
 		foreach ( $c->get( ReportStore::class )->created_statuses( gmdate( 'Y-m-d H:i:s', time() - 7 * DAY_IN_SECONDS ), $week->utc_to(), $settings->mode() ) as $row ) {

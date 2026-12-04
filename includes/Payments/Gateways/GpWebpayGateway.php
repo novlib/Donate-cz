@@ -22,6 +22,7 @@ use DonateCZ\Http\SoapXml;
 use DonateCZ\Payments\GatewayInterface;
 use DonateCZ\Payments\InvalidNotification;
 use DonateCZ\Payments\NormalizedEvent;
+use DonateCZ\Payments\FailureReason;
 use DonateCZ\Payments\OrderNumbers;
 use DonateCZ\Payments\PaymentContext;
 use DonateCZ\Payments\PaymentResult;
@@ -372,6 +373,7 @@ final class GpWebpayGateway implements GatewayInterface {
 			currency: $charged->currency,
 			mode: $this->mode,
 			payload_hash: hash( 'sha256', $number . '|' . $state . '|' . $response['status'] . '|' . $response['subStatus'] ),
+			failure_reason: FailureReason::for_event( $type, 'gpwebpay', 'state_' . $state . '_' . $response['status'] . '_' . $response['subStatus'] ),
 		);
 	}
 

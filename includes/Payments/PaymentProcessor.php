@@ -118,10 +118,11 @@ final class PaymentProcessor {
 		if ( ! $donation->status->is_open() ) {
 			return;
 		}
-		$this->now            = gmdate( 'Y-m-d H:i:s', ( $this->clock )() );
-		$previous             = $donation->status;
-		$donation->status     = DonationStatus::Failed;
-		$donation->updated_at = $this->now;
+		$this->now              = gmdate( 'Y-m-d H:i:s', ( $this->clock )() );
+		$previous               = $donation->status;
+		$donation->status       = DonationStatus::Failed;
+		$donation->failure_code = FailureReason::NOT_STARTED;
+		$donation->updated_at   = $this->now;
 		$this->store->update_donation( $donation );
 		$this->after_change( $donation, $previous );
 	}
@@ -145,10 +146,11 @@ final class PaymentProcessor {
 			if ( null === $donation || ! $donation->status->is_open() ) {
 				return false;
 			}
-			$previous             = $donation->status;
-			$this->now            = gmdate( 'Y-m-d H:i:s', ( $this->clock )() );
-			$donation->status     = DonationStatus::Abandoned;
-			$donation->updated_at = $this->now;
+			$previous               = $donation->status;
+			$this->now              = gmdate( 'Y-m-d H:i:s', ( $this->clock )() );
+			$donation->status       = DonationStatus::Abandoned;
+			$donation->failure_code = FailureReason::NOT_PAID_IN_TIME;
+			$donation->updated_at   = $this->now;
 			$this->store->update_donation( $donation );
 			$this->after_change( $donation, $previous );
 			return true;
@@ -273,6 +275,10 @@ final class PaymentProcessor {
 		$donation->updated_at = $now;
 		if ( DonationStatus::Paid === $target ) {
 			$donation->paid_at = $now;
+		} else {
+			// OPEN-QUESTIONS 117: code and cleaned message only.
+			$donation->failure_code    = FailureReason::code( '' !== $event->failure_reason ? $event->failure_reason : $event->gateway . '_' . substr( $event->type, 8 ) );
+			$donation->failure_message = FailureReason::message( $event->failure_message );
 		}
 		if ( null === $donation->gateway_payment_id && null !== $event->gateway_payment_id ) {
 			$donation->gateway_payment_id = $event->gateway_payment_id;

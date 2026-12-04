@@ -17,6 +17,7 @@ use DonateCZ\Domain\Subscription;
 use DonateCZ\Payments\GatewayInterface;
 use DonateCZ\Payments\InvalidNotification;
 use DonateCZ\Payments\NormalizedEvent;
+use DonateCZ\Payments\FailureReason;
 use DonateCZ\Payments\PaymentContext;
 use DonateCZ\Payments\PaymentResult;
 use DonateCZ\Payments\RefundResult;
@@ -220,6 +221,7 @@ final class MockGateway implements GatewayInterface {
 			amount: $donation->charged_amount()->amount,
 			currency: $donation->amount->currency,
 			mode: Mode::Test,
+			failure_reason: FailureReason::for_event( self::STATUS_EVENTS[ $state ] ?? NormalizedEvent::UNKNOWN, 'mock', $state ),
 		);
 	}
 

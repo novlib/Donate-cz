@@ -302,7 +302,9 @@ final class DonorsTest extends WpTestCase {
 		$donor = $this->donors->find( $id );
 		$this->assertNotNull( $donor );
 		$this->assertSame( 'restricted', $donor['status'] );
-		$this->assertSame( '2037-01-10 10:00:00', $donor['anonymize_after'] );
+		// OPEN-QUESTIONS 113: 10 years from the end of the (Prague) year of issue.
+		$this->assertSame( '2037-12-31 23:00:00', $donor['anonymize_after'] );
+		$this->assertSame( '2037-12-31', $this->privacy->archive_end( $donor['anonymize_after'] ) );
 		// What the receipt needs stays; the rest is gone.
 		$this->assertSame( 'Nováková', $donor['last_name'] );
 		$this->assertSame( 'Květná 12', $donor['street'] );
@@ -316,18 +318,34 @@ final class DonorsTest extends WpTestCase {
 		$this->assertNotSame( $id, $this->donor() );
 
 		// Not yet due.
-		$this->clock = (int) strtotime( '2037-01-10 09:00:00 UTC' );
+		$this->clock = (int) strtotime( '2037-12-31 22:59:59 UTC' );
 		$this->assertSame(
 			array(
-				'finished' => 0,
+				'due'      => 0,
 				'inactive' => 0,
 			),
 			$this->privacy->run()
 		);
+		// An administrator cannot finish it early either.
+		$this->assertSame( DonorPrivacy::RESTRICTED, $this->privacy->anonymize( $id, 'admin' ) );
+		$this->assertFileExists( $path );
 
-		// Due: the daily task finishes the anonymization and deletes the PDF.
-		$this->clock = (int) strtotime( '2037-01-10 11:00:00 UTC' );
-		$this->assertSame( 1, $this->privacy->run()['finished'] );
+		// Due: the daily task only counts the donor for the warning; nothing is removed.
+		$this->clock = (int) strtotime( '2037-12-31 23:00:00 UTC' );
+		$this->assertSame( 1, $this->privacy->run()['due'] );
+		$this->assertSame( 1, $this->privacy->due_count() );
+		$this->assertFileExists( $path );
+		$donor = $this->donors->find( $id );
+		$this->assertNotNull( $donor );
+		$this->assertSame( 'restricted', $donor['status'] );
+		$this->assertSame( 'Nováková', $donor['last_name'] );
+		// A GDPR request after the period does not touch the receipts either.
+		$this->assertSame( DonorPrivacy::RESTRICTED, $this->privacy->anonymize( $id, 'request' ) );
+		$this->assertFileExists( $path );
+
+		// The administrator finishes it by hand: receipts are scrubbed, the PDF deleted.
+		$this->assertSame( DonorPrivacy::ANONYMIZED, $this->privacy->anonymize( $id, 'admin' ) );
+		$this->assertSame( 0, $this->privacy->due_count() );
 		$donor = $this->donors->find( $id );
 		$this->assertNotNull( $donor );
 		$this->assertSame( 'anonymized', $donor['status'] );
@@ -345,11 +363,22 @@ final class DonorsTest extends WpTestCase {
 		$this->f->settings->update( array( 'receipt_retention_years' => 5 ) );
 		$a = $this->donor();
 		$this->receipt( $a, '2026-03-01 00:00:00' );
-		$this->assertSame( '2031-03-01 00:00:00', $this->privacy->receipts_kept_until( $a ) );
+		$this->assertSame( '2031-12-31 23:00:00', $this->privacy->receipts_kept_until( $a ) );
+		// Issued on 31 December at 23:30 Prague time (UTC 22:30): still that year.
+		$late = $this->donor( array( 'email' => 'late@example.org' ) );
+		$this->receipt( $late, '2026-12-31 22:30:00' );
+		$this->assertSame( '2031-12-31 23:00:00', $this->privacy->receipts_kept_until( $late ) );
 
+		// A later voided receipt does not extend the period of a valid one.
+		$c = $this->donor( array( 'email' => 'c@example.org' ) );
+		$this->receipt( $c, '2025-05-01 00:00:00' );
+		$this->receipt( $c, '2027-05-01 00:00:00', true );
+		$this->assertSame( '2030-12-31 23:00:00', $this->privacy->receipts_kept_until( $c ) );
+
+		// Only voided receipts: they are archived too, never deleted automatically.
 		$b = $this->donor( array( 'email' => 'b@example.org' ) );
 		$this->receipt( $b, '2026-03-01 00:00:00', true );
-		$this->assertSame( DonorPrivacy::ANONYMIZED, $this->privacy->anonymize( $b, 'admin' ) );
+		$this->assertSame( DonorPrivacy::RESTRICTED, $this->privacy->anonymize( $b, 'admin' ) );
 	}
 
 	public function test_inactive_donors_are_anonymized_only_when_enabled(): void {
@@ -404,7 +433,8 @@ final class DonorsTest extends WpTestCase {
 		$result = $this->privacy->erase( 'jana@example.org' );
 		$this->assertTrue( $result['items_removed'] );
 		$this->assertTrue( $result['items_retained'] );
-		$this->assertStringContainsString( '2037-01-10', $result['messages'][0] );
+		$this->assertStringContainsString( '2037-12-31', $result['messages'][0] );
+		$this->assertStringContainsString( 'never deleted automatically', $result['messages'][0] );
 
 		$this->donor( array( 'email' => 'petr@example.org' ) );
 		$result = $this->privacy->erase( 'petr@example.org' );
@@ -505,7 +535,7 @@ final class DonorsTest extends WpTestCase {
 			1
 		);
 		$this->assertSame( 'warning', $result['notice'][0] );
-		$this->assertStringContainsString( '2037-01-10', $result['notice'][1] );
+		$this->assertStringContainsString( '2037-12-31', $result['notice'][1] );
 	}
 
 	public function test_csv_cells_cannot_run_formulas(): void {

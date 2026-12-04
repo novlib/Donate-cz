@@ -125,7 +125,7 @@ final class Reports {
 				$failed[] = $row;
 			}
 		}
-		usort( $failed, static fn( array $a, array $b ): int => array( $b['count'], $a['status'], $a['gateway'] ) <=> array( $a['count'], $b['status'], $b['gateway'] ) );
+		usort( $failed, static fn( array $a, array $b ): int => array( $b['count'], $a['status'], $a['gateway'], $a['reason'] ) <=> array( $a['count'], $b['status'], $b['gateway'], $b['reason'] ) );
 
 		$breakdowns = array();
 		foreach ( ReportStore::DIMENSIONS as $dimension ) {

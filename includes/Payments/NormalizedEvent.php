@@ -50,6 +50,7 @@ final class NormalizedEvent {
 	 * @param bool        $amount_approved         An administrator accepted another amount of a
 	 *                                             standing order payment (honoured only for
 	 *                                             bank standing orders, never from a gateway).
+	 * @param string      $failure_message         Gateway message of a failure (cleaned by FailureReason).
 	 */
 	public function __construct(
 		public readonly string $gateway,
@@ -66,6 +67,7 @@ final class NormalizedEvent {
 		public readonly string $failure_reason = '',
 		public readonly ?string $subscription_public_id = null,
 		public readonly bool $amount_approved = false,
+		public readonly string $failure_message = '',
 	) {
 	}
 

@@ -174,8 +174,8 @@ final class DonorsPage {
 						'warning',
 						sprintf(
 							/* translators: %s: date. */
-							__( 'Everything that the receipts do not need was removed. The name, address and e-mail stay until %s because the donation receipts must be archived; then they are removed automatically.', 'donate-cz' ),
-							substr( (string) ( $this->donors->find( $id )['anonymize_after'] ?? '' ), 0, 10 )
+							__( 'Everything that the receipts do not need was removed. The name, address and e-mail stay because the donation receipts must be archived until %s. Receipts are never deleted automatically: after that date you will be reminded here and can finish the anonymization.', 'donate-cz' ),
+							$this->privacy->archive_end( (string) ( $this->donors->find( $id )['anonymize_after'] ?? '' ) )
 						),
 						$public_id
 					);
@@ -195,6 +195,19 @@ final class DonorsPage {
 
 		echo '<div class="wrap"><h1 class="wp-heading-inline">' . esc_html__( 'Donors', 'donate-cz' ) . '</h1><hr class="wp-header-end">';
 		$this->render_notice();
+		$due = $this->privacy->due_count();
+		if ( $due > 0 ) {
+			echo '<div class="notice notice-warning inline"><p>' . esc_html( sprintf( /* translators: %s: number of donors. */ _n( 'The archiving period of the receipts is over for %s donor. Review the donor and finish the anonymization.', 'The archiving period of the receipts is over for %s donors. Review them and finish the anonymization.', $due, 'donate-cz' ), (string) $due ) )
+				. ' <a href="' . esc_url(
+					add_query_arg(
+						array(
+							'page' => self::SLUG,
+							'due'  => '1',
+						),
+						admin_url( 'admin.php' )
+					)
+				) . '">' . esc_html__( 'Show them', 'donate-cz' ) . '</a></p></div>';
+		}
 		echo '<form method="get" class="dcz-filters"><input type="hidden" name="page" value="' . esc_attr( self::SLUG ) . '">';
 		echo '<p class="search-box"><label class="screen-reader-text" for="dcz-search">' . esc_html__( 'Search donors', 'donate-cz' ) . '</label>';
 		echo '<input type="search" id="dcz-search" name="s" value="' . esc_attr( $filters['search'] ) . '" placeholder="' . esc_attr__( 'E-mail, name, company or ID', 'donate-cz' ) . '"> ';
@@ -277,7 +290,7 @@ final class DonorsPage {
 		}
 		$rows = array(
 			__( 'ID', 'donate-cz' )                => $public_id,
-			__( 'Status', 'donate-cz' )            => self::status_label( $donor['status'] ) . ( '' !== $donor['anonymize_after'] ? ' · ' . sprintf( /* translators: %s: date. */ __( 'full anonymization on %s', 'donate-cz' ), substr( $donor['anonymize_after'], 0, 10 ) ) : '' ),
+			__( 'Status', 'donate-cz' )            => self::status_label( $donor['status'] ) . ( '' !== $donor['anonymize_after'] ? ' · ' . sprintf( /* translators: %s: date. */ __( 'receipts archived until %s', 'donate-cz' ), $this->privacy->archive_end( $donor['anonymize_after'] ) ) : '' ),
 			__( 'Lifetime value', 'donate-cz' )    => array() === $totals ? '—' : implode( ', ', $totals ),
 			__( 'Paid donations', 'donate-cz' )    => (string) $lifetime['count'],
 			__( 'First donation', 'donate-cz' )    => '' === $lifetime['first'] ? '—' : $this->local_date( $lifetime['first'] ),
@@ -457,7 +470,7 @@ final class DonorsPage {
 	private function render_anonymize( string $public_id ): void {
 		echo '<h2>' . esc_html__( 'Anonymize', 'donate-cz' ) . '</h2>';
 		$this->form_start( $public_id, 'anonymize' );
-		echo '<p class="description">' . esc_html__( 'Donations stay in the statistics without personal data. If the donor has donation receipts that must still be archived, the name, address and e-mail are kept until the archiving period ends and removed automatically then.', 'donate-cz' ) . '</p>';
+		echo '<p class="description">' . esc_html__( 'Donations stay in the statistics without personal data. If the donor has donation receipts, the name, address and e-mail are kept until the archiving period of the receipts ends. After it, anonymizing here also removes the personal data from the receipts and deletes their PDF files.', 'donate-cz' ) . '</p>';
 		echo '<p><input type="checkbox" id="dcz-anonymize-confirm" name="confirm" value="1" required> <label for="dcz-anonymize-confirm">' . esc_html__( 'Anonymize this donor. It cannot be undone.', 'donate-cz' ) . '</label></p>';
 		submit_button( __( 'Anonymize donor', 'donate-cz' ), 'delete' );
 		echo '</form>';

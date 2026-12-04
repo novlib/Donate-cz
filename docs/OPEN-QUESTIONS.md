@@ -266,7 +266,7 @@ Seznam věcí, které vyžadují rozhodnutí zadavatele nebo ověření mimo vý
 
 ### Rozhodnutí vlastníka 4. 12. 2026
 
-109. ~~**Anonymizace dárce s vystaveným potvrzením.**~~ **ROZHODNUTO 4. 12. 2026:** Dary a potvrzení se zachovají. Plugin hned smaže údaje, které potvrzení nepotřebuje (telefon, zprávy a věnování u darů, otisky IP, UTM, poznámky, štítky, přihlašovací odkazy, souhlas s marketingem). Jméno, adresu a e-mail smaže až po skončení archivační lhůty potvrzení, která je nastavitelná (výchozí 10 let od vystavení posledního platného potvrzení). Pak se anonymizují i snímky údajů na potvrzeních a smažou se PDF. V evidenci zůstane číslo, rok a částka.
+109. ~~**Anonymizace dárce s vystaveným potvrzením.**~~ **ROZHODNUTO 4. 12. 2026:** Dary a potvrzení se zachovají. Plugin hned smaže údaje, které potvrzení nepotřebuje (telefon, zprávy a věnování u darů, otisky IP, UTM, poznámky, štítky, přihlašovací odkazy, souhlas s marketingem). Jméno, adresa a e-mail zůstanou do konce archivační lhůty potvrzení. Potvrzení se nikdy nemažou automaticky; po skončení lhůty plugin upozorní správce a ten anonymizaci dokončí ručně. Teprve pak se anonymizují i snímky údajů na potvrzeních a smažou se PDF (upřesněno bodem 113). V evidenci zůstane číslo, rok a částka.
 110. ~~**Jména ve veřejném seznamu dárců.**~~ **ROZHODNUTO 4. 12. 2026:** `[donate_donors]` zobrazí křestní jméno a iniciálu příjmení (např. „Jana N.“), u firmy její název. Dárce, který zaškrtl „Nezobrazovat mé jméno“, je „Anonymní dárce“. Žádný další souhlas se nesbírá.
 111. ~~**Automatická anonymizace neaktivních dárců.**~~ **ROZHODNUTO 4. 12. 2026:** Ve výchozím stavu je vypnutá. Správce ji zapne v nastavení a zadá počet let od posledního daru. Postupuje se podle bodu 109.
 112. ~~**Postup milníku M8.**~~ **ROZHODNUTO 4. 12. 2026:** Čtyři části:
@@ -275,11 +275,44 @@ Seznam věcí, které vyžadují rozhodnutí zadavatele nebo ověření mimo vý
     3. Shortcody a bloky Gutenbergu bez build kroku.
     4. Předvolby vzhledu, živý náhled, šablony a vzhled e-mailů.
 
-### Otevřené body M8
+### Body 113–118 (rozhodnuto 4. 12. 2026)
 
-113. **OVĚŘIT: archivační lhůta potvrzení o daru.** Plugin drží jméno, adresu a e-mail anonymizovaného dárce 10 let od vystavení posledního platného potvrzení (nastavitelné 1–50 let). Délku lhůty a od kdy se počítá (vystavení, konec roku, konec zdaňovacího období) musí potvrdit daňový poradce; zákon o účetnictví a daňový řád mohou vést k jiné délce. V kódu `TODO(donate-cz)` v `DonorPrivacy`.
-114. **Propojení dárců s účty WordPressu (spec 5, bod 4).** V této části není: dárci se přihlašují do portálu odkazem z e-mailu a s uživatelskými účty WordPressu se nepárují. Návrh: volitelné propojení podle ověřeného e-mailu až s portálem v M9, aby se přihlášený uživatel nemusel přihlašovat odkazem. Rozhodne vlastník.
-115. **Součet v seznamu dárců a v exportu jen v Kč.** Sloupec „Darováno celkem“ a „Celkem (Kč)“ počítá jen ostré zaplacené dary v CZK po odečtení vrácených částek; dary v jiných měnách ukazuje jen detail dárce (zvlášť po měnách). Přepočet kurzem by vyžadoval zdroj kurzů, což spec nežádá.
-116. **Hledání dárců podle textu (LIKE).** Hledání a filtr štítků používají `LIKE` bez fulltextového indexu. Při desítkách tisíc dárců může být seznam pomalejší; případný index nebo fulltext se dá doplnit, až bude potřeba.
-117. **Neúspěšné platby podle příčiny (spec 11).** U jednorázových darů plugin neukládá důvod zamítnutí od brány, jen konečný stav. Report proto dělí neúspěšné platby podle stavu (selhalo, zrušeno, opuštěno) a brány. Ukládat kód důvodu od každé brány by vyžadovalo změnu zpracování notifikací všech bran; rozhodne vlastník, zda je to potřeba.
-118. **Pravidla výpočtu reportů.** Příjmy jsou zaplacené a částečně vrácené dary v Kč podle data platby (v časovém pásmu webu), po odečtení vrácených částek a včetně pokrytého poplatku; plně vrácené dary se nepočítají. Vrácení se tedy promítne do období platby, ne do období vrácení. Dary v jiné měně reporty nepočítají (viz bod 115). MRR je součet částek aktivních měsíčních darů v Kč (i těch s nezaplacenou poslední platbou). Odchod (churn) = zrušené v období / aktivní na začátku období; minulý stav se odvozuje z data založení a zrušení, protože historie stavů se neukládá. Dokončení formuláře = dary založené v období (bez automatických obnov), které byly zaplaceny.
+113. **OVĚŘIT: archivační lhůta potvrzení o daru.** **ROZHODNUTO 4. 12. 2026 (výchozí chování), lhůta zůstává k ověření u daňového poradce:**
+    - Plugin potvrzení nikdy nemaže automaticky.
+    - Archivační lhůta je nastavitelná (1–50 let, výchozí 10 let). Počítá se od konce roku vydání posledního platného potvrzení v časovém pásmu webu. Příklad: potvrzení vydané v roce 2027 se archivuje do 31. 12. 2037.
+    - Pokud má dárce jen stornovaná potvrzení, archivují se také.
+    - Do konce lhůty má anonymizovaný dárce stav „omezen“: zůstane jméno, adresa a e-mail, vše ostatní se smaže hned (bod 109). To platí i pro žádost podle GDPR a pro automatickou anonymizaci neaktivních dárců (bod 111).
+    - Po uplynutí lhůty plugin jen upozorní správce v Přehledu a v seznamu Dárci (filtr „Zobrazit“).
+    - Teprve když správce u dárce ručně zvolí Anonymizovat, smažou se osobní údaje i ze snímků na potvrzeních a smažou se soubory PDF. Číslo, rok a částka zůstanou.
+    - Délku lhůty a okamžik, od kterého se počítá, musí potvrdit daňový poradce (zákon o účetnictví, daňový řád). V kódu je `TODO(donate-cz)` v `DonorPrivacy`.
+114. ~~**Propojení dárců s účty WordPressu (spec 5, bod 4).**~~ **ROZHODNUTO 4. 12. 2026:**
+    - Plugin pro dárce nezakládá účty WordPressu.
+    - V M9 vznikne vlastní přihlášení do portálu nad tabulkou `dcz_donors`, odkazem nebo kódem z e-mailu.
+    - Propojení s uživatelem WordPressu přijde později jako volitelná funkce.
+115. ~~**Součet v seznamu dárců a v exportu jen v Kč.**~~ **ROZHODNUTO 4. 12. 2026 (schváleno):**
+    - Sloupec „Darováno celkem“ i „Celkem (Kč)“ počítá jen ostré zaplacené dary v CZK, po odečtení vrácených částek.
+    - Dary v jiných měnách ukazuje jen detail dárce, zvlášť podle měn.
+    - Plugin kurzy nepřepočítává.
+116. ~~**Hledání dárců podle textu (LIKE).**~~ **ROZHODNUTO 4. 12. 2026 (schváleno):**
+    - Hledání dál používá `LIKE`.
+    - Migrace 9 přidala index na příjmení dárce (`last_name`).
+    - Index na e-mail už existoval. Variabilní symbol má jedinečný index u darů i u měsíčních darů.
+    - Fulltext se doplní, až bude potřeba.
+117. ~~**Neúspěšné platby podle příčiny (spec 11).**~~ **ROZHODNUTO 4. 12. 2026:**
+    - Každý neúspěšný dar (selhal, zrušen, opuštěn), jednorázový i měsíční, má uložený důvod. Sloupce `failure_code` a `failure_message` přidala migrace 9.
+    - **Kód** má nejvýš 64 znaků `a-z0-9_.-`. Skládá se z brány a jejího stavu nebo důvodu, např. `gopay_canceled`, `gopay_timeouted`, `csob_status_6` nebo `stripe_expired_unpaid`. U PayPalu je to `status_details.reason`, např. `paypal_payer_cannot_pay`.
+    - Vlastní kódy pluginu jsou `not_started` (brána platbu nezaložila) a `not_paid_in_time` (opuštěný dar).
+    - **Zpráva** je prostý text o nejvýš 200 znacích. Odstraní se z ní HTML a řídicí znaky. E-maily, adresy URL a řady 6 a více číslic (karta, účet, telefon) se nahradí zástupným textem. Údaje o kartě ani osobní údaje se tak neuloží.
+    - Brány zatím zprávu neposílají, ukládá se jen kód. Pole pro zprávu je připravené.
+    - Report dělí neúspěšné platby podle stavu, brány a důvodu. Detail daru důvod zobrazuje.
+118. ~~**Pravidla výpočtu reportů.**~~ **ROZHODNUTO 4. 12. 2026 (schváleno):**
+    - **Příjmy** jsou zaplacené a částečně vrácené dary v Kč podle data platby v časovém pásmu webu. Odečítají se vrácené částky, pokrytý poplatek se započítává, plně vrácené dary se nepočítají.
+    - **Vrácení** se promítne do období platby, ne do období vrácení. Report to uvádí pod nadpisem.
+    - Dary v jiné měně reporty nepočítají (bod 115).
+    - **MRR** je součet částek aktivních měsíčních darů v Kč.
+    - **Odchod (churn)** je počet zrušených v období děleno počtem aktivních na začátku období.
+    - **Dokončení formuláře** jsou dary založené v období (bez automatických obnov), které byly zaplaceny.
+    - Od verze s migrací 9 se každá změna stavu měsíčního daru zapisuje, ať ji způsobila brána, banka, správce nebo plánovač:
+      - do `dcz_events` (brána `dcz`, typ `subscription.<stav>`, předchozí stav v poli `error`); tato tabulka se nečistí;
+      - do auditního logu (`subscription.status_changed` s `from`/`to`).
+    - Odchody tak půjde později počítat přesně z historie. Dnešní report je zatím odvozuje z data založení a zrušení.

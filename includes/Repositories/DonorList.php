@@ -46,7 +46,7 @@ final class DonorList {
 	 * Validated filters from the request.
 	 *
 	 * @param array<string, mixed> $input Query parameters.
-	 * @return array{status: string, tag: string, search: string, orderby: string, order: string, page: int}
+	 * @return array{status: string, tag: string, search: string, orderby: string, order: string, page: int, due: bool}
 	 */
 	public static function filters( array $input ): array {
 		$string  = static fn( string $key ): string => isset( $input[ $key ] ) && is_string( $input[ $key ] ) ? $input[ $key ] : '';
@@ -59,14 +59,15 @@ final class DonorList {
 			'orderby' => isset( self::SORTABLE[ $orderby ] ) ? $orderby : 'created',
 			'order'   => 'asc' === strtolower( $string( 'order' ) ) ? 'asc' : 'desc',
 			'page'    => isset( $input['paged'] ) && is_scalar( $input['paged'] ) ? max( 1, min( 100000, (int) $input['paged'] ) ) : 1,
+			'due'     => '1' === $string( 'due' ),
 		);
 	}
 
 	/**
 	 * WHERE clause with placeholders and its values.
 	 *
-	 * @param array{status: string, tag: string, search: string, orderby: string, order: string, page: int} $filters Filters.
-	 * @param \Closure(string): string                                                                      $like    Escapes a LIKE value.
+	 * @param array{status: string, tag: string, search: string, orderby: string, order: string, page: int, due?: bool} $filters Filters.
+	 * @param \Closure(string): string                                                                                  $like    Escapes a LIKE value.
 	 * @return array{0: string, 1: list<string>}
 	 */
 	public static function where( array $filters, \Closure $like ): array {
@@ -75,6 +76,11 @@ final class DonorList {
 		if ( '' !== $filters['status'] ) {
 			$sql[]    = 'p.status = %s';
 			$values[] = $filters['status'];
+		}
+		if ( ! empty( $filters['due'] ) ) {
+			// Restricted donors whose receipt archiving period is over (OPEN-QUESTIONS 113).
+			$sql[]    = "p.status = 'restricted' AND p.anonymize_after IS NOT NULL AND p.anonymize_after <= %s";
+			$values[] = gmdate( 'Y-m-d H:i:s' );
 		}
 		if ( '' !== $filters['tag'] ) {
 			$sql[]    = 'p.tags LIKE %s';
@@ -105,7 +111,7 @@ final class DonorList {
 	/**
 	 * One page and the total count.
 	 *
-	 * @param array{status: string, tag: string, search: string, orderby: string, order: string, page: int} $filters Filters.
+	 * @param array{status: string, tag: string, search: string, orderby: string, order: string, page: int, due?: bool} $filters Filters.
 	 * @return array{rows: list<array<string, string|null>>, total: int}
 	 */
 	public function page( array $filters ): array {
@@ -123,9 +129,9 @@ final class DonorList {
 	/**
 	 * Rows for a page or an export chunk.
 	 *
-	 * @param array{status: string, tag: string, search: string, orderby: string, order: string, page: int} $filters Filters.
-	 * @param int                                                                                           $offset  Offset.
-	 * @param int                                                                                           $limit   Limit.
+	 * @param array{status: string, tag: string, search: string, orderby: string, order: string, page: int, due?: bool} $filters Filters.
+	 * @param int                                                                                                       $offset  Offset.
+	 * @param int                                                                                                       $limit   Limit.
 	 * @return list<array<string, string|null>>
 	 */
 	public function rows( array $filters, int $offset, int $limit ): array {
@@ -147,7 +153,7 @@ final class DonorList {
 	/**
 	 * FROM … WHERE … with the lifetime aggregate.
 	 *
-	 * @param array{status: string, tag: string, search: string, orderby: string, order: string, page: int} $filters Filters.
+	 * @param array{status: string, tag: string, search: string, orderby: string, order: string, page: int, due?: bool} $filters Filters.
 	 * @return array{0: string, 1: list<string>}
 	 */
 	private function from( array $filters ): array {

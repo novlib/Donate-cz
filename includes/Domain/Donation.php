@@ -229,6 +229,20 @@ final class Donation {
 	public int $refunded_amount = 0;
 
 	/**
+	 * Why the payment failed: gateway code (OPEN-QUESTIONS 117).
+	 *
+	 * @var string
+	 */
+	public string $failure_code = '';
+
+	/**
+	 * Cleaned gateway message of a failure (no card or personal data).
+	 *
+	 * @var string
+	 */
+	public string $failure_message = '';
+
+	/**
 	 * Constructor.
 	 *
 	 * @param Money $amount Charged amount.
@@ -280,6 +294,8 @@ final class Donation {
 		$d->paid_at               = Row::nullable_string( $row, 'paid_at' );
 		$d->refunded_at           = Row::nullable_string( $row, 'refunded_at' );
 		$d->refunded_amount       = (int) ( $row['refunded_amount'] ?? 0 );
+		$d->failure_code          = (string) ( $row['failure_code'] ?? '' );
+		$d->failure_message       = (string) ( $row['failure_message'] ?? '' );
 		return $d;
 	}
 
@@ -320,6 +336,8 @@ final class Donation {
 			'paid_at'               => $this->paid_at,
 			'refunded_at'           => $this->refunded_at,
 			'refunded_amount'       => $this->refunded_amount,
+			'failure_code'          => $this->failure_code,
+			'failure_message'       => $this->failure_message,
 		);
 	}
 }

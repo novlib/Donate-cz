@@ -390,7 +390,7 @@ final class SettingsPage {
 			'transfer_reminder_days'   => __( 'The donor gets one e-mail with the payment details again. 0 = no reminder.', 'donate-cz' ),
 			'bank_fetch_interval'      => __( 'The Fio token and the "Download now" button are under Donate CZ → Bank transfers. Fio allows one request per 30 seconds; the minimum interval is 15 minutes.', 'donate-cz' ),
 			'transfer_abandon_days'    => __( 'A transfer that arrives later is still matched and recorded.', 'donate-cz' ),
-			'receipt_retention_years'  => __( 'An anonymized donor keeps the name, address and e-mail for this many years after the latest valid receipt; then the receipts are anonymized too. Ask your tax adviser (default 10).', 'donate-cz' ),
+			'receipt_retention_years'  => __( 'Receipts are never deleted automatically. An anonymized donor keeps the name, address and e-mail for this many years after the end of the year of the latest receipt; then the administration reminds you to finish the anonymization. Ask your tax adviser (default 10).', 'donate-cz' ),
 			'donor_retention_enabled'  => __( 'Off by default. When on, the daily task anonymizes donors who have not donated for the number of years below.', 'donate-cz' ),
 			'donor_retention_years'    => __( 'Years since the last donation (default 10).', 'donate-cz' ),
 			'bank_retention_days'      => __( 'After this time the payer name, account and message of bank movements are erased. Date, amount, symbols and the matched donation stay.', 'donate-cz' ),

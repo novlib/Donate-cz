@@ -223,6 +223,9 @@ final class DonationsPage {
 			__( 'Dedication', 'donate-cz' )         => '' === $donation->dedication_name ? '—' : $donation->dedication_name,
 			__( 'Message', 'donate-cz' )            => '' === $donation->message ? '—' : $donation->message,
 		);
+		if ( '' !== $donation->failure_code ) {
+			$rows[ __( 'Reason of the failure', 'donate-cz' ) ] = ReportsPage::reason_label( $donation->failure_code ) . ( '' === $donation->failure_message ? '' : ' – ' . $donation->failure_message );
+		}
 		echo '<table class="widefat striped dcz-detail"><tbody>';
 		foreach ( $rows as $label => $value ) {
 			echo '<tr><th scope="row">' . esc_html( $label ) . '</th><td>' . nl2br( esc_html( (string) $value ) ) . '</td></tr>';

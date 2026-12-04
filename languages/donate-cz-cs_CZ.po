@@ -3170,3 +3170,42 @@ msgstr "darováno %s"
 
 msgid "no data in the previous period"
 msgstr "v předchozím období bez dat"
+
+msgid "(not given)"
+msgstr "(neuvedeno)"
+
+msgid "Donate CZ: the name, address and e-mail are kept because donation receipts must be archived until %s. Everything else was removed. Receipts are never deleted automatically; after that date the administrator is reminded to finish the anonymization."
+msgstr "Donate CZ: jméno, adresa a e-mail zůstávají, protože potvrzení o daru se musí archivovat do %s. Vše ostatní bylo odstraněno. Potvrzení se nikdy nemažou automaticky; po tomto datu plugin upozorní správce, aby anonymizaci dokončil."
+
+msgid "Donations stay in the statistics without personal data. If the donor has donation receipts, the name, address and e-mail are kept until the archiving period of the receipts ends. After it, anonymizing here also removes the personal data from the receipts and deletes their PDF files."
+msgstr "Dary zůstanou ve statistikách bez osobních údajů. Pokud má dárce potvrzení o daru, jméno, adresa a e-mail zůstanou až do konce archivační lhůty potvrzení. Po jejím uplynutí anonymizace zde odstraní osobní údaje i z potvrzení a smaže jejich soubory PDF."
+
+msgid "Everything that the receipts do not need was removed. The name, address and e-mail stay because the donation receipts must be archived until %s. Receipts are never deleted automatically: after that date you will be reminded here and can finish the anonymization."
+msgstr "Vše, co potvrzení nepotřebují, bylo odstraněno. Jméno, adresa a e-mail zůstávají, protože potvrzení o daru se musí archivovat do %s. Potvrzení se nikdy nemažou automaticky: po tomto datu vás plugin zde upozorní a anonymizaci můžete dokončit."
+
+msgid "Not paid in time"
+msgstr "Nezaplaceno včas"
+
+msgid "Paid donations in CZK by payment date. Refunds are subtracted from the donation in the period it was paid, not in the period of the refund; fully refunded donations are not counted. Covered fees are included."
+msgstr "Zaplacené dary v Kč podle data platby. Vrácené částky se odečítají od daru v období, kdy byl zaplacen, ne v období vrácení; zcela vrácené dary se nezapočítávají. Uhrazené poplatky jsou zahrnuty."
+
+msgid "Reason of the failure"
+msgstr "Důvod neúspěchu"
+
+msgid "Receipts are never deleted automatically. An anonymized donor keeps the name, address and e-mail for this many years after the end of the year of the latest receipt; then the administration reminds you to finish the anonymization. Ask your tax adviser (default 10)."
+msgstr "Potvrzení se nikdy nemažou automaticky. Anonymizovaný dárce si ponechá jméno, adresu a e-mail po tento počet let od konce roku vydání posledního potvrzení; poté vás administrace upozorní, abyste anonymizaci dokončili. Poraďte se s daňovým poradcem (výchozí 10)."
+
+msgid "Show them"
+msgstr "Zobrazit"
+
+msgid "The archiving period of the receipts is over for %s donor. Review the donor and finish the anonymization."
+msgid_plural "The archiving period of the receipts is over for %s donors. Review them and finish the anonymization."
+msgstr[0] "Archivační lhůta potvrzení uplynula u %s dárce. Zkontrolujte ho a dokončete anonymizaci."
+msgstr[1] "Archivační lhůta potvrzení uplynula u %s dárců. Zkontrolujte je a dokončete anonymizaci."
+msgstr[2] "Archivační lhůta potvrzení uplynula u %s dárců. Zkontrolujte je a dokončete anonymizaci."
+
+msgid "The gateway refused to start the payment"
+msgstr "Brána odmítla platbu založit"
+
+msgid "receipts archived until %s"
+msgstr "potvrzení archivována do %s"

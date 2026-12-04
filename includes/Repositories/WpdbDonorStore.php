@@ -246,16 +246,6 @@ final class WpdbDonorStore implements DonorStore {
 	}
 
 	/**
-	 * Issue time of the latest valid receipt.
-	 *
-	 * @param int $id Donor ID.
-	 */
-	public function last_valid_receipt( int $id ): string {
-		$table = $this->t( 'receipts' );
-		return (string) $this->db->get_var( $this->db->prepare( "SELECT MAX(issued_at) FROM {$table} WHERE donor_id = %d AND voided_at IS NULL", $id ) );
-	}
-
-	/**
 	 * Donors whose postponed anonymization is due.
 	 *
 	 * @param string $now   UTC now.

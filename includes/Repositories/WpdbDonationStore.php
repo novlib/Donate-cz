@@ -402,7 +402,9 @@ final class WpdbDonationStore implements DonationStore {
 		if ( false === $this->db->insert( $this->t( 'subscriptions' ), $subscription->to_row() ) ) {
 			throw new \RuntimeException( 'Subscription could not be saved.' );
 		}
-		return (int) $this->db->insert_id;
+		$id = (int) $this->db->insert_id;
+		self::status_changed( $subscription, '' );
+		return $id;
 	}
 
 	/**
@@ -412,9 +414,31 @@ final class WpdbDonationStore implements DonationStore {
 	 * @throws \RuntimeException On a database error.
 	 */
 	public function update_subscription( Subscription $subscription ): void {
-		if ( false === $this->db->update( $this->t( 'subscriptions' ), $subscription->to_row(), array( 'id' => $subscription->id ) ) ) {
+		$table    = $this->t( 'subscriptions' );
+		$previous = (string) $this->db->get_var( $this->db->prepare( "SELECT status FROM {$table} WHERE id = %d", $subscription->id ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Whitelisted table name.
+		if ( false === $this->db->update( $table, $subscription->to_row(), array( 'id' => $subscription->id ) ) ) {
 			throw new \RuntimeException( 'Subscription could not be updated.' );
 		}
+		if ( $previous !== $subscription->status->value ) {
+			self::status_changed( $subscription, $previous );
+		}
+	}
+
+	/**
+	 * Announces a status change of a subscription, wherever it was made
+	 * (OPEN-QUESTIONS 118: the history makes churn exact later).
+	 *
+	 * @param Subscription $subscription Saved subscription.
+	 * @param string       $previous     Previous status ('' = new).
+	 */
+	public static function status_changed( Subscription $subscription, string $previous ): void {
+		/**
+		 * Fires after the status of a monthly donation changed in the database.
+		 *
+		 * @param Subscription $subscription Subscription.
+		 * @param string       $previous     Previous status ('' when it was created).
+		 */
+		do_action( 'dcz_subscription_status_changed', $subscription, $previous );
 	}
 
 	/**

@@ -14,6 +14,7 @@ use DonateCZ\Domain\Mode;
 use DonateCZ\Domain\RenewalMode;
 use DonateCZ\Domain\Subscription;
 use DonateCZ\Repositories\DonationStore;
+use DonateCZ\Repositories\WpdbDonationStore;
 
 /**
  * Keeps donors, donations and events in arrays.
@@ -222,11 +223,16 @@ final class MemoryDonationStore implements DonationStore {
 	public function insert_subscription( Subscription $subscription ): int {
 		$id                         = count( $this->subscriptions ) + 1;
 		$this->subscriptions[ $id ] = array( 'id' => $id ) + $subscription->to_row();
+		WpdbDonationStore::status_changed( $subscription, '' );
 		return $id;
 	}
 
 	public function update_subscription( Subscription $subscription ): void {
+		$previous                                 = (string) ( $this->subscriptions[ $subscription->id ]['status'] ?? '' );
 		$this->subscriptions[ $subscription->id ] = array( 'id' => $subscription->id ) + $subscription->to_row();
+		if ( $previous !== $subscription->status->value ) {
+			WpdbDonationStore::status_changed( $subscription, $previous );
+		}
 	}
 
 	public function find_subscription( string $public_id ): ?Subscription {

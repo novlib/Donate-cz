@@ -15,6 +15,7 @@ use DonateCZ\Domain\DonationStatus;
 use DonateCZ\Domain\Mode;
 use DonateCZ\Domain\Money;
 use DonateCZ\Domain\PaymentMethod;
+use DonateCZ\Payments\FailureReason;
 use DonateCZ\Reports\Period;
 use DonateCZ\Reports\Reports;
 use DonateCZ\Reports\SvgChart;
@@ -128,11 +129,11 @@ final class ReportsPage {
 		$rows = array();
 		foreach ( is_array( $report['failed'] ?? null ) ? $report['failed'] : array() as $row ) {
 			$status = DonationStatus::tryFrom( (string) $row['status'] );
-			$rows[] = array( null === $status ? (string) $row['status'] : $status->label(), $this->name( 'gateway', (string) $row['gateway'] ), (string) $row['count'] );
+			$rows[] = array( null === $status ? (string) $row['status'] : $status->label(), $this->name( 'gateway', (string) $row['gateway'] ), self::reason_label( (string) ( $row['reason'] ?? '' ) ), (string) $row['count'] );
 		}
 		$sections['failed'] = array(
 			'title'   => __( 'Unsuccessful payments by cause', 'donate-cz' ),
-			'header'  => array( __( 'Status', 'donate-cz' ), __( 'Gateway', 'donate-cz' ), __( 'Donations', 'donate-cz' ) ),
+			'header'  => array( __( 'Status', 'donate-cz' ), __( 'Gateway', 'donate-cz' ), __( 'Reason', 'donate-cz' ), __( 'Donations', 'donate-cz' ) ),
 			'rows'    => $rows,
 			'amounts' => array(),
 		);
@@ -151,6 +152,21 @@ final class ReportsPage {
 			'amounts' => $amounts,
 		);
 		return $sections;
+	}
+
+	/**
+	 * Label of a failure code: the plugin's own codes in words, gateway
+	 * codes as they are.
+	 *
+	 * @param string $code Failure code.
+	 */
+	public static function reason_label( string $code ): string {
+		return match ( $code ) {
+			''                                => __( '(not given)', 'donate-cz' ),
+			FailureReason::NOT_STARTED        => __( 'The gateway refused to start the payment', 'donate-cz' ),
+			FailureReason::NOT_PAID_IN_TIME   => __( 'Not paid in time', 'donate-cz' ),
+			default                           => $code,
+		};
 	}
 
 	/**
@@ -187,7 +203,7 @@ final class ReportsPage {
 		if ( Mode::Test === $filters['mode'] ) {
 			echo '<div class="notice notice-warning inline"><p>' . esc_html__( 'Showing test donations.', 'donate-cz' ) . '</p></div>';
 		}
-		echo '<p class="description">' . esc_html__( 'Paid donations in CZK by payment date, net of refunds.', 'donate-cz' ) . '</p>';
+		echo '<p class="description">' . esc_html__( 'Paid donations in CZK by payment date. Refunds are subtracted from the donation in the period it was paid, not in the period of the refund; fully refunded donations are not counted. Covered fees are included.', 'donate-cz' ) . '</p>';
 		echo self::kpis( $report ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped in kpis().
 
 		$sections = $this->sections( $report );

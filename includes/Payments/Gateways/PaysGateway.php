@@ -18,6 +18,7 @@ use DonateCZ\Domain\Subscription;
 use DonateCZ\Payments\GatewayInterface;
 use DonateCZ\Payments\InvalidNotification;
 use DonateCZ\Payments\NormalizedEvent;
+use DonateCZ\Payments\FailureReason;
 use DonateCZ\Payments\PaymentContext;
 use DonateCZ\Payments\PaymentResult;
 use DonateCZ\Payments\RefundResult;
@@ -281,6 +282,7 @@ final class PaysGateway implements GatewayInterface {
 				currency: strtoupper( $fields['CurrencyID'] ),
 				mode: $this->mode,
 				payload_hash: hash( 'sha256', implode( '|', $fields ) ),
+				failure_reason: FailureReason::for_event( $type, 'pays', 'status_' . $fields['PaymentOrderStatusID'] ),
 			),
 		);
 	}

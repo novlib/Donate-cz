@@ -102,13 +102,6 @@ interface DonorStore {
 	public function scrub_receipts( int $id ): array;
 
 	/**
-	 * Issue time of the donor's latest valid receipt ('' = none).
-	 *
-	 * @param int $id Donor ID.
-	 */
-	public function last_valid_receipt( int $id ): string;
-
-	/**
 	 * Donors whose postponed anonymization is due.
 	 *
 	 * @param string $now   UTC now.

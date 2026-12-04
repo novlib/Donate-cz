@@ -21,18 +21,20 @@ use DonateCZ\Repositories\DonorStore;
 use DonateCZ\Repositories\ReceiptStore;
 
 /**
- * Anonymization (OPEN-QUESTIONS 109, 111; spec 14.4):
+ * Anonymization (OPEN-QUESTIONS 109, 111, 113; spec 14.4):
  * - donations and receipts are kept, so reports and the receipt series
  *   stay complete;
  * - what no receipt needs is removed at once (phone, messages,
  *   dedications, IP hashes, UTM, notes, tags, sign-in links, marketing
  *   consent, payer details of bank movements);
- * - while a valid receipt must be archived (setting, default 10 years
- *   from the latest one), the donor is "restricted": name, address and
- *   e-mail stay for the receipt, the donor can no longer sign in and a new
- *   donation creates a new donor; the daily task finishes the
- *   anonymization when the period ends, scrubs the receipt snapshots and
- *   deletes the PDFs.
+ * - a donor with receipts is "restricted": name, address and e-mail stay
+ *   for the receipts, the donor can no longer sign in and a new donation
+ *   creates a new donor;
+ * - receipts are never changed or deleted automatically. The archiving
+ *   period (setting, default 10 years) runs from the end of the year of
+ *   the latest receipt; when it is over, the administration warns and
+ *   an administrator finishes the anonymization by hand, which also
+ *   scrubs the receipt snapshots and deletes the PDFs.
  *
  * TODO(donate-cz): the archiving period of receipts must be confirmed by a
  * tax adviser (OPEN-QUESTIONS 113).
@@ -44,21 +46,34 @@ final class DonorPrivacy {
 	public const MISSING    = 'missing';
 
 	/**
+	 * Reasons an administrator gives by hand (the only ones that may touch receipts).
+	 */
+	public const MANUAL = array( 'admin' );
+
+	/**
 	 * Donors per cron batch.
 	 */
 	private const BATCH = 50;
 
 	/**
+	 * Site time zone (the receipt year).
+	 *
+	 * @var \DateTimeZone
+	 */
+	private \DateTimeZone $zone;
+
+	/**
 	 * Constructor.
 	 *
-	 * @param DonorStore                    $donors    Donors.
-	 * @param DonationStore                 $donations Donations (export).
-	 * @param ReceiptStore                  $receipts  Receipts (export).
-	 * @param ReceiptFiles                  $files     PDF storage.
-	 * @param Settings                      $settings  Retention settings.
-	 * @param AuditLog                      $audit     Audit log.
-	 * @param \Closure(): int               $clock     Unix time.
+	 * @param DonorStore                    $donors     Donors.
+	 * @param DonationStore                 $donations  Donations (export).
+	 * @param ReceiptStore                  $receipts   Receipts.
+	 * @param ReceiptFiles                  $files      PDF storage.
+	 * @param Settings                      $settings   Retention settings.
+	 * @param AuditLog                      $audit      Audit log.
+	 * @param \Closure(): int               $clock      Unix time.
 	 * @param \Closure(): list<string>|null $processors Names of the enabled payment gateways (privacy policy).
+	 * @param \DateTimeZone|null            $zone       Site time zone (default Europe/Prague).
 	 */
 	public function __construct(
 		private DonorStore $donors,
@@ -68,8 +83,10 @@ final class DonorPrivacy {
 		private Settings $settings,
 		private AuditLog $audit,
 		private \Closure $clock,
-		private ?\Closure $processors = null
+		private ?\Closure $processors = null,
+		?\DateTimeZone $zone = null
 	) {
+		$this->zone = $zone ?? new \DateTimeZone( 'Europe/Prague' );
 	}
 
 	/**
@@ -85,7 +102,7 @@ final class DonorPrivacy {
 	 * Anonymizes a donor as far as the receipts allow.
 	 *
 	 * @param int    $id     Donor ID.
-	 * @param string $reason Why (admin, request, retention, inactive).
+	 * @param string $reason Why (admin, request, inactive).
 	 * @return string self::ANONYMIZED, self::RESTRICTED or self::MISSING.
 	 */
 	public function anonymize( int $id, string $reason ): string {
@@ -96,18 +113,20 @@ final class DonorPrivacy {
 		if ( self::ANONYMIZED === ( $donor['status'] ?? '' ) ) {
 			return self::ANONYMIZED;
 		}
-		$now    = ( $this->clock )();
-		$utc    = gmdate( 'Y-m-d H:i:s', $now );
-		$reason = (string) preg_replace( '/[^a-z_]/', '', $reason );
+		$utc       = gmdate( 'Y-m-d H:i:s', ( $this->clock )() );
+		$reason    = (string) preg_replace( '/[^a-z_]/', '', $reason );
+		$public_id = (string) ( $donor['public_id'] ?? '' );
 		$this->donors->scrub_activity( $id );
 
-		$until = $this->receipts_kept_until( $id );
-		if ( '' !== $until && $until > $utc ) {
+		$has_receipts = array() !== $this->receipts->for_donor( $id );
+		$until        = $this->receipts_kept_until( $id );
+		// Receipts are touched only by an administrator and only after the archiving period.
+		if ( $has_receipts && ( $until > $utc || ! in_array( $reason, self::MANUAL, true ) ) ) {
 			$this->donors->update( $id, DonorScrub::restricted( $until ), $utc );
 			$this->audit->record(
 				'donor.restricted',
 				'donor',
-				(string) ( $donor['public_id'] ?? '' ),
+				$public_id,
 				array(
 					'reason' => $reason,
 					'until'  => $until,
@@ -117,17 +136,27 @@ final class DonorPrivacy {
 			 * Fires when a donor's data was reduced to what the receipts need.
 			 *
 			 * @param int    $id    Donor ID.
-			 * @param string $until UTC time of the full anonymization.
+			 * @param string $until UTC end of the archiving period.
 			 */
 			do_action( 'dcz_donor_restricted', $id, $until );
 			return self::RESTRICTED;
 		}
 
-		foreach ( $this->donors->scrub_receipts( $id ) as $path ) {
-			$this->files->delete( $path );
+		if ( $has_receipts ) {
+			foreach ( $this->donors->scrub_receipts( $id ) as $path ) {
+				$this->files->delete( $path );
+			}
 		}
-		$this->donors->update( $id, DonorScrub::anonymized( (string) ( $donor['public_id'] ?? '' ) ), $utc );
-		$this->audit->record( 'donor.anonymized', 'donor', (string) ( $donor['public_id'] ?? '' ), array( 'reason' => $reason ) );
+		$this->donors->update( $id, DonorScrub::anonymized( $public_id ), $utc );
+		$this->audit->record(
+			'donor.anonymized',
+			'donor',
+			$public_id,
+			array(
+				'reason'   => $reason,
+				'receipts' => $has_receipts,
+			)
+		);
 		/**
 		 * Fires after a donor was anonymized.
 		 *
@@ -138,32 +167,60 @@ final class DonorPrivacy {
 	}
 
 	/**
-	 * UTC time until which the donor's receipts must be kept ('' = none).
+	 * UTC end of the archiving period of the donor's receipts: the end of
+	 * the local year of the latest valid receipt (of any receipt when all
+	 * are cancelled) plus the set number of years; '' without receipts.
 	 *
 	 * @param int $id Donor ID.
 	 */
 	public function receipts_kept_until( int $id ): string {
-		$last = $this->donors->last_valid_receipt( $id );
+		$valid = '';
+		$any   = '';
+		foreach ( $this->receipts->for_donor( $id ) as $receipt ) {
+			$any = max( $any, $receipt->issued_at );
+			if ( $receipt->is_valid() ) {
+				$valid = max( $valid, $receipt->issued_at );
+			}
+		}
+		$last = '' !== $valid ? $valid : $any;
 		if ( '' === $last ) {
 			return '';
 		}
 		$years = max( 1, (int) $this->settings->get( 'receipt_retention_years' ) );
-		$time  = strtotime( $last . ' UTC +' . $years . ' years' );
-		return false === $time ? '' : gmdate( 'Y-m-d H:i:s', $time );
+		$year  = (int) ( new \DateTimeImmutable( $last, new \DateTimeZone( 'UTC' ) ) )->setTimezone( $this->zone )->format( 'Y' );
+		$end   = new \DateTimeImmutable( ( $year + 1 + $years ) . '-01-01 00:00:00', $this->zone );
+		return $end->setTimezone( new \DateTimeZone( 'UTC' ) )->format( 'Y-m-d H:i:s' );
 	}
 
 	/**
-	 * Daily task: finishes postponed anonymizations and, when switched on,
-	 * anonymizes donors without a donation for the set number of years.
+	 * Last local day of the archiving period ("2037-12-31") for messages.
 	 *
-	 * @return array{finished: int, inactive: int}
+	 * @param string $until UTC end from receipts_kept_until().
+	 */
+	public function archive_end( string $until ): string {
+		if ( '' === $until ) {
+			return '';
+		}
+		return ( new \DateTimeImmutable( $until, new \DateTimeZone( 'UTC' ) ) )->setTimezone( $this->zone )->modify( '-1 second' )->format( 'Y-m-d' );
+	}
+
+	/**
+	 * Restricted donors whose archiving period is over (the administration
+	 * warns about them; nothing is removed automatically).
+	 */
+	public function due_count(): int {
+		return count( $this->donors->due_anonymization( gmdate( 'Y-m-d H:i:s', ( $this->clock )() ), 1000 ) );
+	}
+
+	/**
+	 * Daily task: when switched on, anonymizes donors without a donation
+	 * for the set number of years (restricted if they have receipts), and
+	 * counts donors waiting for an administrator.
+	 *
+	 * @return array{due: int, inactive: int}
 	 */
 	public function run(): array {
 		$now      = ( $this->clock )();
-		$finished = 0;
-		foreach ( $this->donors->due_anonymization( gmdate( 'Y-m-d H:i:s', $now ), self::BATCH ) as $id ) {
-			$finished += self::ANONYMIZED === $this->anonymize( $id, 'retention' ) ? 1 : 0;
-		}
 		$inactive = 0;
 		if ( (bool) $this->settings->get( 'donor_retention_enabled' ) ) {
 			$years  = max( 1, (int) $this->settings->get( 'donor_retention_years' ) );
@@ -174,7 +231,7 @@ final class DonorPrivacy {
 			}
 		}
 		return array(
-			'finished' => $finished,
+			'due'      => $this->due_count(),
 			'inactive' => $inactive,
 		);
 	}
@@ -334,8 +391,8 @@ final class DonorPrivacy {
 				$until      = (string) ( $this->donors->find( $id )['anonymize_after'] ?? '' );
 				$messages[] = sprintf(
 					/* translators: %s: date. */
-					__( 'Donate CZ: the name, address and e-mail are kept because donation receipts must be archived until %s. Everything else was removed; the rest is removed automatically then.', 'donate-cz' ),
-					substr( $until, 0, 10 )
+					__( 'Donate CZ: the name, address and e-mail are kept because donation receipts must be archived until %s. Everything else was removed. Receipts are never deleted automatically; after that date the administrator is reminded to finish the anonymization.', 'donate-cz' ),
+					$this->archive_end( $until )
 				);
 			} elseif ( self::ANONYMIZED === $result ) {
 				$removed = true;

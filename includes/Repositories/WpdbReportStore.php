@@ -318,12 +318,12 @@ final class WpdbReportStore implements ReportStore {
 	 * @param string $from From.
 	 * @param string $to   To.
 	 * @param Mode   $mode Mode.
-	 * @return list<array{status: string, gateway: string, count: int}>
+	 * @return list<array{status: string, gateway: string, reason: string, count: int}>
 	 */
 	public function created_statuses( string $from, string $to, Mode $mode ): array {
 		$rows = $this->db->get_results(
 			$this->db->prepare(
-				"SELECT status, gateway, COUNT(*) AS n FROM {$this->donations()} WHERE mode = %s AND created_at >= %s AND created_at < %s AND type <> 'recurring_renewal' GROUP BY status, gateway",
+				"SELECT status, gateway, failure_code, COUNT(*) AS n FROM {$this->donations()} WHERE mode = %s AND created_at >= %s AND created_at < %s AND type <> 'recurring_renewal' GROUP BY status, gateway, failure_code",
 				$mode->value,
 				$from,
 				$to
@@ -335,6 +335,7 @@ final class WpdbReportStore implements ReportStore {
 			$out[] = array(
 				'status'  => (string) $row['status'],
 				'gateway' => (string) $row['gateway'],
+				'reason'  => (string) $row['failure_code'],
 				'count'   => (int) $row['n'],
 			);
 		}

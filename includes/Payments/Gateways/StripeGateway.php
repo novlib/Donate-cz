@@ -21,6 +21,7 @@ use DonateCZ\Http\HttpResponse;
 use DonateCZ\Payments\GatewayInterface;
 use DonateCZ\Payments\InvalidNotification;
 use DonateCZ\Payments\NormalizedEvent;
+use DonateCZ\Payments\FailureReason;
 use DonateCZ\Payments\PaymentContext;
 use DonateCZ\Payments\PaymentResult;
 use DonateCZ\Payments\RefundResult;
@@ -396,6 +397,7 @@ final class StripeGateway implements GatewayInterface {
 			currency: is_string( $session['currency'] ?? null ) ? strtoupper( $session['currency'] ) : null,
 			mode: $mode,
 			payload_hash: $payload_hash,
+			failure_reason: FailureReason::for_event( $type, 'stripe', ( is_string( $session['status'] ?? null ) ? $session['status'] : '' ) . '_' . ( is_string( $session['payment_status'] ?? null ) ? $session['payment_status'] : '' ) ),
 		);
 	}
 

@@ -21,6 +21,7 @@ use DonateCZ\Http\HttpError;
 use DonateCZ\Payments\GatewayInterface;
 use DonateCZ\Payments\InvalidNotification;
 use DonateCZ\Payments\NormalizedEvent;
+use DonateCZ\Payments\FailureReason;
 use DonateCZ\Payments\OrderNumbers;
 use DonateCZ\Payments\PaymentContext;
 use DonateCZ\Payments\PaymentResult;
@@ -372,6 +373,7 @@ final class CsobGateway implements GatewayInterface {
 			currency: $charged->currency,
 			mode: $this->mode,
 			payload_hash: hash( 'sha256', $pay_id . '|' . $status ),
+			failure_reason: FailureReason::for_event( $type, 'csob', 'status_' . $status ),
 		);
 	}
 

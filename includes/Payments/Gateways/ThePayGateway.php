@@ -22,6 +22,7 @@ use DonateCZ\Http\HttpResponse;
 use DonateCZ\Payments\GatewayInterface;
 use DonateCZ\Payments\InvalidNotification;
 use DonateCZ\Payments\NormalizedEvent;
+use DonateCZ\Payments\FailureReason;
 use DonateCZ\Payments\PaymentContext;
 use DonateCZ\Payments\PaymentResult;
 use DonateCZ\Payments\RefundResult;
@@ -378,7 +379,7 @@ final class ThePayGateway implements GatewayInterface {
 			mode: $this->mode,
 			refunded_amount: NormalizedEvent::PAYMENT_REFUNDED === $type ? $total : null,
 			payload_hash: $detail['hash'],
-			failure_reason: NormalizedEvent::PAYMENT_FAILED === $type ? 'thepay_error' : '',
+			failure_reason: FailureReason::for_event( $type, 'thepay', $state ),
 		);
 	}
 

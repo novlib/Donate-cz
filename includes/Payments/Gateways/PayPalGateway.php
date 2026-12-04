@@ -24,6 +24,7 @@ use DonateCZ\Http\TokenCache;
 use DonateCZ\Payments\GatewayInterface;
 use DonateCZ\Payments\InvalidNotification;
 use DonateCZ\Payments\NormalizedEvent;
+use DonateCZ\Payments\FailureReason;
 use DonateCZ\Payments\PaymentContext;
 use DonateCZ\Payments\PaymentResult;
 use DonateCZ\Payments\RefundResult;
@@ -588,6 +589,7 @@ final class PayPalGateway implements GatewayInterface {
 				amount: $event->amount,
 				currency: $event->currency,
 				mode: $event->mode,
+				failure_reason: $event->failure_reason,
 			);
 		}
 		return $event;
@@ -609,6 +611,8 @@ final class PayPalGateway implements GatewayInterface {
 			default                          => NormalizedEvent::PAYMENT_PENDING,
 		};
 		$public = is_string( $capture['custom_id'] ?? null ) && Uuid::is_valid( $capture['custom_id'] ) ? $capture['custom_id'] : null;
+		// Capture status_details.reason when PayPal gives one, else the status.
+		$reason = is_string( $capture['status_details']['reason'] ?? null ) ? $capture['status_details']['reason'] : ( is_string( $capture['status'] ?? null ) ? $capture['status'] : 'voided' );
 		return new NormalizedEvent(
 			gateway: self::ID,
 			event_id: $event_id,
@@ -619,6 +623,7 @@ final class PayPalGateway implements GatewayInterface {
 			currency: self::currency( $capture['amount'] ?? null ),
 			mode: $this->mode,
 			payload_hash: $payload_hash,
+			failure_reason: FailureReason::for_event( $type, 'paypal', $reason ),
 		);
 	}
 

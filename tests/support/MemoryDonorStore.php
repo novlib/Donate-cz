@@ -207,16 +207,6 @@ final class MemoryDonorStore implements DonorStore {
 		return $paths;
 	}
 
-	public function last_valid_receipt( int $id ): string {
-		$last = '';
-		foreach ( $this->receipts->rows as $row ) {
-			if ( $id === (int) $row['donor_id'] && null === $row['voided_at'] && (string) $row['issued_at'] > $last ) {
-				$last = (string) $row['issued_at'];
-			}
-		}
-		return $last;
-	}
-
 	public function due_anonymization( string $now, int $limit ): array {
 		$ids = array();
 		foreach ( array_keys( $this->donations->donors ) as $id ) {

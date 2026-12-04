@@ -22,6 +22,7 @@ use DonateCZ\Http\TokenCache;
 use DonateCZ\Payments\GatewayInterface;
 use DonateCZ\Payments\InvalidNotification;
 use DonateCZ\Payments\NormalizedEvent;
+use DonateCZ\Payments\FailureReason;
 use DonateCZ\Payments\PaymentContext;
 use DonateCZ\Payments\PaymentResult;
 use DonateCZ\Payments\RefundResult;
@@ -363,6 +364,7 @@ final class GoPayGateway implements GatewayInterface {
 			mode: $this->mode,
 			refunded_amount: NormalizedEvent::PAYMENT_REFUNDED === $type ? $amount : null,
 			payload_hash: hash( 'sha256', $response->body ),
+			failure_reason: FailureReason::for_event( $type, 'gopay', $state ),
 		);
 	}
 

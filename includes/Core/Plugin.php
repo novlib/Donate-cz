@@ -87,6 +87,7 @@ use DonateCZ\Repositories\WpdbDonorStore;
 use DonateCZ\Repositories\ReportStore;
 use DonateCZ\Repositories\WpdbReportStore;
 use DonateCZ\Reports\Reports;
+use DonateCZ\Payments\SubscriptionHistory;
 use DonateCZ\Receipts\ReceiptDelivery;
 use DonateCZ\Receipts\AnnualReceipts;
 use DonateCZ\Rest\PayLinkController;
@@ -305,6 +306,7 @@ final class Plugin {
 		$c->set( ReceiptStore::class, static fn(): ReceiptStore => new WpdbReceiptStore( $wpdb ) );
 		$c->set( DonorStore::class, static fn(): DonorStore => new WpdbDonorStore( $wpdb ) );
 		$c->set( ReportStore::class, static fn(): ReportStore => new WpdbReportStore( $wpdb ) );
+		$c->set( SubscriptionHistory::class, static fn( Container $c ): SubscriptionHistory => new SubscriptionHistory( $c->get( DonationStore::class ), $c->get( AuditLog::class ), static fn(): int => time() ) );
 		$c->set(
 			Reports::class,
 			static fn( Container $c ): Reports => new Reports(
@@ -327,7 +329,8 @@ final class Plugin {
 				$c->get( Settings::class ),
 				$c->get( AuditLog::class ),
 				static fn(): int => time(),
-				static fn(): array => array_values( array_map( static fn( $g ): string => $g->label(), array_filter( $c->get( GatewayRegistry::class )->configured(), static fn( $g ): bool => 'mock' !== $g->id() ) ) )
+				static fn(): array => array_values( array_map( static fn( $g ): string => $g->label(), array_filter( $c->get( GatewayRegistry::class )->configured(), static fn( $g ): bool => 'mock' !== $g->id() ) ) ),
+				wp_timezone()
 			)
 		);
 		$c->set( ReceiptFiles::class, static fn(): ReceiptFiles => new ReceiptFiles( ReceiptFiles::wordpress_base() ) );
@@ -725,6 +728,7 @@ final class Plugin {
 		$c->get( ReceiptDelivery::class )->register();
 		$c->get( DonorPrivacy::class )->register();
 		$c->get( Reports::class )->register();
+		$c->get( SubscriptionHistory::class )->register();
 
 		( new DonorPortal(
 			$c->get( PortalAuth::class ),

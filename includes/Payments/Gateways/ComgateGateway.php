@@ -21,6 +21,7 @@ use DonateCZ\Http\HttpResponse;
 use DonateCZ\Payments\GatewayInterface;
 use DonateCZ\Payments\InvalidNotification;
 use DonateCZ\Payments\NormalizedEvent;
+use DonateCZ\Payments\FailureReason;
 use DonateCZ\Payments\OrderNumbers;
 use DonateCZ\Payments\PaymentContext;
 use DonateCZ\Payments\PaymentResult;
@@ -349,6 +350,7 @@ final class ComgateGateway implements GatewayInterface {
 			currency: is_string( $data['curr'] ?? null ) ? $data['curr'] : null,
 			mode: $this->mode,
 			payload_hash: hash( 'sha256', $response->body ),
+			failure_reason: FailureReason::for_event( $type, 'comgate', $state ),
 		);
 	}
 

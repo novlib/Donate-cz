@@ -86,6 +86,7 @@ final class ReportsTest extends WpTestCase {
 		$d->gateway_method     = (string) ( $set['method'] ?? 'card' );
 		$d->fee_covered_amount = (int) ( $set['fee'] ?? 0 );
 		$d->refunded_amount    = (int) ( $set['refunded'] ?? 0 );
+		$d->failure_code       = (string) ( $set['reason'] ?? '' );
 		$d->utm                = (array) ( $set['utm'] ?? array() );
 		$d->created_at         = (string) ( $set['created'] ?? $set['paid'] ?? '2027-03-01 10:00:00' );
 		$d->paid_at            = in_array( $d->status, array( DonationStatus::Paid, DonationStatus::PartiallyRefunded, DonationStatus::Refunded ), true ) ? (string) ( $set['paid'] ?? $d->created_at ) : null;
@@ -192,12 +193,14 @@ final class ReportsTest extends WpTestCase {
 				'status'  => DonationStatus::Failed,
 				'created' => '2027-03-04 10:00:00',
 				'gateway' => 'gopay',
+				'reason'  => 'gopay_canceled',
 			)
 		);
 		$this->donation(
 			array(
 				'status'  => DonationStatus::Abandoned,
 				'created' => '2027-03-04 11:00:00',
+				'reason'  => 'not_paid_in_time',
 			)
 		);
 		$this->donation(
@@ -261,11 +264,13 @@ final class ReportsTest extends WpTestCase {
 				array(
 					'status'  => 'abandoned',
 					'gateway' => 'stripe',
+					'reason'  => 'not_paid_in_time',
 					'count'   => 1,
 				),
 				array(
 					'status'  => 'failed',
 					'gateway' => 'gopay',
+					'reason'  => 'gopay_canceled',
 					'count'   => 1,
 				),
 			),
@@ -510,6 +515,33 @@ final class ReportsTest extends WpTestCase {
 		\DczWpState::$user_caps = array( Capabilities::VIEW_DONATIONS => true );
 		$this->expectException( \DczWpDieException::class );
 		$this->page()->render();
+	}
+
+	public function test_failed_payments_are_split_by_reason(): void {
+		foreach ( array( 'gopay_canceled', 'gopay_timeouted', 'gopay_canceled' ) as $reason ) {
+			$this->donation(
+				array(
+					'status'  => DonationStatus::Failed,
+					'gateway' => 'gopay',
+					'reason'  => $reason,
+				)
+			);
+		}
+		$this->donation( array( 'status' => DonationStatus::Failed ) );
+		$failed = $this->reports()->build( $this->period( 'month' ), Mode::Live )['failed'];
+		$this->assertSame(
+			array(
+				array( 'failed', 'gopay', 'gopay_canceled', 2 ),
+				array( 'failed', 'gopay', 'gopay_timeouted', 1 ),
+				array( 'failed', 'stripe', '', 1 ),
+			),
+			array_map( static fn( array $r ): array => array( $r['status'], $r['gateway'], $r['reason'], $r['count'] ), $failed )
+		);
+		$section = $this->page()->sections( $this->reports()->build( $this->period( 'month' ), Mode::Live ) )['failed'] ?? null;
+		$this->assertNotNull( $section );
+		$this->assertSame( 'Reason', $section['header'][2] );
+		$this->assertSame( '(not given)', $section['rows'][2][2] );
+		$this->assertSame( 'Not paid in time', ReportsPage::reason_label( 'not_paid_in_time' ) );
 	}
 
 	public function test_reports_screen_renders_and_escapes(): void {

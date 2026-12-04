@@ -85,12 +85,13 @@ interface ReportStore {
 	public function top_donors( string $from, string $to, Mode $mode, int $limit ): array;
 
 	/**
-	 * Donations created in the period by status and gateway (any currency).
+	 * Donations created in the period by status, gateway and failure
+	 * reason (any currency).
 	 *
 	 * @param string $from From.
 	 * @param string $to   To.
 	 * @param Mode   $mode Mode.
-	 * @return list<array{status: string, gateway: string, count: int}>
+	 * @return list<array{status: string, gateway: string, reason: string, count: int}>
 	 */
 	public function created_statuses( string $from, string $to, Mode $mode ): array;
 
