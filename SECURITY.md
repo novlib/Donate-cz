@@ -6,8 +6,8 @@ Bezpečnostní opravy dostává aktuální řada `MINOR` a řada předchozí.
 
 | Verze | Podpora |
 |---|---|
-| aktuální `MINOR` (např. 0.2.x) | ano |
-| předchozí `MINOR` (např. 0.1.x) | ano, jen bezpečnostní opravy |
+| aktuální `MINOR` (např. 1.1.x) | ano |
+| předchozí `MINOR` (např. 1.0.x) | ano, jen bezpečnostní opravy |
 | starší | ne |
 
 ## Jak nahlásit zranitelnost
@@ -37,15 +37,27 @@ Uveďte prosím: dotčenou verzi, popis a dopad, postup reprodukce nebo proof of
 
 ## Podepisování vydání a únik podpisového klíče
 
-Vydání se podepisují klíčem Ed25519 (`bin/make-signing-key.php`, `bin/sign-release.php`). Soukromý klíč je uložen pouze jako secret `DCZ_SIGNING_SECRET_KEY` v GitHub Environment `release` a offline u zadavatele. Veřejný klíč je součástí pluginu.
+Vydání se podepisují klíčem Ed25519 (`bin/make-signing-key.php`, `bin/sign-release.php`). Soukromý klíč je uložen pouze jako secret `DCZ_SIGNING_SECRET_KEY` v GitHub Environment `release` a offline u zadavatele. Veřejné klíče jsou v pluginu v seznamu `ReleaseVerifier::PUBLIC_KEYS`; updater přijme podpis kterýmkoli z nich.
 
-Při podezření na únik soukromého klíče:
+**Důležité:** nainstalované weby věří jen klíčům, které už mají. Vydání podepsané jen novým klíčem by odmítly. Výměna klíče proto vždy vede přes jedno přechodové vydání.
+
+### Plánovaná výměna klíče (bez úniku)
+
+1. Vygenerujte novou dvojici klíčů (`php bin/make-signing-key.php`).
+2. Přidejte nový veřejný klíč do `PUBLIC_KEYS` vedle starého a vydejte verzi podepsanou **starým** klíčem.
+3. Až většina webů tuto verzi nainstaluje (aspoň jedno `MINOR` vydání), uložte nový soukromý klíč do prostředí `release` a další vydání podepisujte novým klíčem.
+4. V dalším vydání starý veřejný klíč z `PUBLIC_KEYS` odeberte.
+
+### Únik soukromého klíče
 
 1. Okamžitě smažte secret `DCZ_SIGNING_SECRET_KEY` v GitHubu a zastavte všechna rozpracovaná vydání.
-2. Vygenerujte novou dvojici klíčů (`php bin/make-signing-key.php`) a uložte nový soukromý klíč do prostředí `release`.
-3. Vydejte novou verzi, která obsahuje **nový veřejný klíč** a odebírá starý. Tuto verzi podepište novým klíčem a označte ji jako bezpečnostní aktualizaci; v administraci se zobrazí upozornění.
-4. Zkontrolujte, zda nebyla vydána neautorizovaná vydání (seznam GitHub Releases, build provenance), a podezřelá vydání smažte.
-5. Zveřejněte GitHub Security Advisory s popisem, kterých verzí se únik týká, a doporučením ruční aktualizace ze stránky GitHub Releases.
+2. Zkontrolujte, zda nebyla vydána neautorizovaná vydání (seznam GitHub Releases, build provenance), a podezřelá vydání smažte.
+3. Vygenerujte novou dvojici klíčů a uložte nový soukromý klíč do prostředí `release`.
+4. Připravte bezpečnostní vydání, které v `PUBLIC_KEYS` obsahuje **jen nový** veřejný klíč a sekci `### Security` v poznámkách k vydání (v administraci se zobrazí výrazné upozornění).
+5. Toto vydání podepište ještě **starým** klíčem (bezpečně z offline zálohy), jinak by ho nainstalované weby odmítly. Pokud starý klíč není k dispozici, podepište ho novým a vyzvěte provozovatele k ruční aktualizaci ze stránky GitHub Releases.
+6. Zveřejněte GitHub Security Advisory s popisem, kterých verzí se únik týká, otiskem nového klíče a doporučením ruční aktualizace pro weby, které automatickou aktualizaci neprovedly.
+
+Útočník se starým klíčem může do doby, než weby nainstalují vydání s novým klíčem, podepsat vlastní balíček. Updater ale stahuje jen z repozitáře `novlib/Donate-cz` na GitHubu, takže útočník by zároveň potřeboval přístup k repozitáři. Proto je důležitá ochrana GitHub účtů (dvoufázové ověření, `docs/GITHUB-SETUP.md`).
 
 ## Doporučení pro provoz webu
 

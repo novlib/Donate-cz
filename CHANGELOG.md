@@ -7,8 +7,13 @@ a projekt používá [sémantické verzování](https://semver.org/lang/cs/).
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-05
+
+První stabilní vydání: dary jednorázové i měsíční přes Stripe, PayPal, GoPay, Comgate, ThePay, Pays, GP webpay, ČSOB a bankovní převod s QR platbou a párováním plateb, dárcovský portál, potvrzení o daru v PDF, reporty, ochrana proti card testingu a ověřené aktualizace z GitHubu. Postup aktualizace a zpětně nekompatibilní změny popisuje `docs/UPGRADE.md`, ruční bezpečnostní kontrolu před vydáním `docs/SECURITY-CHECKLIST.md`.
+
 ### Added
 
+- Dokumentace k vydání 1.0 (milník M10, část 5): `docs/SECURITY-CHECKLIST.md` s mapou hrozeb na automatické testy, `docs/UPGRADE.md`, v `SECURITY.md` postup plánované výměny podpisového klíče a opravený postup při jeho úniku (přechodové vydání podepsané starým klíčem).
 - Jádro pluginu (milník M1): jmenný prostor `DonateCZ\`, vlastní PSR-4 autoloader, kontejner služeb, kontrola požadavků při aktivaci (PHP 8.1, WordPress 6.4, rozšíření `openssl`, `json`, `mbstring`).
 - Vlastní tabulky `dcz_donors`, `dcz_donations`, `dcz_subscriptions`, `dcz_events`, `dcz_receipts`, `dcz_bank_transactions`, `dcz_notes`, `dcz_log` a `dcz_audit_log` přes verzované migrace (`dcz_db_version`) se zámkem proti souběhu.
 - Bezpečný režim: při selhání migrace plugin vypne nové funkce, zobrazí chybu a nabídne „Zopakovat aktualizaci databáze“.
@@ -178,7 +183,8 @@ a projekt používá [sémantické verzování](https://semver.org/lang/cs/).
 - Základní struktura WordPress pluginu.
 - Workflow pro vydání přes GitHub Releases.
 
-[Unreleased]: https://github.com/novlib/Donate-cz/compare/v0.1.3...HEAD
+[Unreleased]: https://github.com/novlib/Donate-cz/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/novlib/Donate-cz/compare/v0.1.3...v1.0.0
 [0.1.3]: https://github.com/novlib/Donate-cz/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/novlib/Donate-cz/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/novlib/Donate-cz/compare/v0.1.0...v0.1.1
