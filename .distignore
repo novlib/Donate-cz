@@ -33,6 +33,9 @@
 /psalm.xml.dist
 
 # Local and temporary files
+/private-statements/
+*.gpc
+*.abo
 *.log
 *.tmp
 *.bak
