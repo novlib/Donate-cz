@@ -34,6 +34,10 @@ use DonateCZ\Payments\GatewayRegistry;
 use DonateCZ\Payments\MethodRouting;
 use DonateCZ\Payments\RefundService;
 use DonateCZ\Payments\SubscriptionService;
+use DonateCZ\Receipts\AnnualReceipts;
+use DonateCZ\Receipts\ReceiptDelivery;
+use DonateCZ\Receipts\ReceiptService;
+use DonateCZ\Repositories\ReceiptStore;
 use DonateCZ\Repositories\DonationList;
 use DonateCZ\Repositories\DonationStore;
 
@@ -70,6 +74,7 @@ final class Admin {
 		$this->gateways_page()->register();
 		$this->emails_page()->register();
 		$this->bank_page()->register();
+		$this->receipts_page()->register();
 
 		add_action( 'admin_menu', array( $this, 'add_menu' ) );
 		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_assets' ) );
@@ -85,6 +90,21 @@ final class Admin {
 	private function subscriptions_page(): SubscriptionsPage {
 		$c = $this->container;
 		return new SubscriptionsPage( $c->get( DonationStore::class ), $c->get( CampaignRepository::class ), $c->get( SubscriptionService::class ) );
+	}
+
+	/**
+	 * Donation receipts screen.
+	 */
+	private function receipts_page(): ReceiptsPage {
+		$c = $this->container;
+		return new ReceiptsPage(
+			$c->get( ReceiptService::class ),
+			$c->get( ReceiptDelivery::class ),
+			$c->get( AnnualReceipts::class ),
+			$c->get( ReceiptStore::class ),
+			$c->get( DonationStore::class ),
+			static fn(): int => time()
+		);
 	}
 
 	/**
@@ -196,6 +216,7 @@ final class Admin {
 		$gateways = $this->gateways_page();
 		$emails   = $this->emails_page();
 		$bank     = $this->bank_page();
+		$receipts = $this->receipts_page();
 
 		add_menu_page(
 			__( 'Donate CZ', 'donate-cz' ),
@@ -210,6 +231,7 @@ final class Admin {
 		add_submenu_page( self::MENU_SLUG, __( 'Donations', 'donate-cz' ), __( 'Donations', 'donate-cz' ), Capabilities::VIEW_DONATIONS, DonationsPage::SLUG, array( $donation, 'render' ) );
 		add_submenu_page( self::MENU_SLUG, __( 'Monthly donations', 'donate-cz' ), __( 'Monthly donations', 'donate-cz' ), Capabilities::VIEW_DONATIONS, SubscriptionsPage::SLUG, array( $monthly, 'render' ) );
 		add_submenu_page( self::MENU_SLUG, __( 'Bank transfers', 'donate-cz' ), __( 'Bank transfers', 'donate-cz' ), Capabilities::MANAGE_DONATIONS, BankPage::SLUG, array( $bank, 'render' ) );
+		add_submenu_page( self::MENU_SLUG, __( 'Donation receipts', 'donate-cz' ), __( 'Receipts', 'donate-cz' ), Capabilities::VIEW_DONATIONS, ReceiptsPage::SLUG, array( $receipts, 'render' ) );
 		add_submenu_page( self::MENU_SLUG, __( 'Settings', 'donate-cz' ), __( 'Settings', 'donate-cz' ), Capabilities::MANAGE_SETTINGS, self::SETTINGS_SLUG, array( $settings, 'render' ) );
 		add_submenu_page( self::MENU_SLUG, __( 'Payment gateways', 'donate-cz' ), __( 'Payment gateways', 'donate-cz' ), Capabilities::MANAGE_SETTINGS, GatewaysPage::SLUG, array( $gateways, 'render' ) );
 		add_submenu_page( self::MENU_SLUG, __( 'E-mails', 'donate-cz' ), __( 'E-mails', 'donate-cz' ), Capabilities::MANAGE_SETTINGS, EmailsPage::SLUG, array( $emails, 'render' ) );

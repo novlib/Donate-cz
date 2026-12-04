@@ -51,12 +51,16 @@ final class SmartTags {
 		'transfer_message',
 		'received_amount',
 		'bank_link',
+		'receipt_number',
+		'receipt_year',
+		'receipt_link',
+		'receipts_link',
 	);
 
 	/**
 	 * Tags holding URLs (rendered as links in HTML).
 	 */
-	public const LINK_TAGS = array( 'admin_link', 'manage_link', 'login_link', 'pay_link', 'bank_link' );
+	public const LINK_TAGS = array( 'admin_link', 'manage_link', 'login_link', 'pay_link', 'bank_link', 'receipt_link', 'receipts_link' );
 
 	/**
 	 * Replaces tags in an HTML template body. Line breaks become paragraphs.

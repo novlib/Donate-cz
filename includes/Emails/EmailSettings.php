@@ -41,6 +41,9 @@ final class EmailSettings {
 	public const ADMIN_BANK_LATE_PAYMENT      = 'admin_bank_late_payment';
 	public const DONOR_STANDING_ORDER_MISSED  = 'donor_standing_order_missed';
 	public const DONOR_STANDING_ORDER_ENDED   = 'donor_standing_order_ended';
+	public const DONOR_RECEIPT                = 'donor_receipt';
+	public const DONOR_RECEIPT_VOIDED         = 'donor_receipt_voided';
+	public const ADMIN_RECEIPT_VOIDED         = 'admin_receipt_voided';
 	public const ADMIN_SUBSCRIPTION_NEW       = 'admin_subscription_new';
 	public const ADMIN_SUBSCRIPTION_FAILED    = 'admin_subscription_payment_failed';
 	public const ADMIN_SUBSCRIPTION_CANCELLED = 'admin_subscription_cancelled';
@@ -160,6 +163,54 @@ Bank transfers: {bank_link}',
 				/* translators: Default e-mail body. Words in curly brackets are placeholders, keep them. */
 				'body'      => __( "{donor_salutation}\n\nyour monthly donation of {amount} to {campaign_title} has ended. {attention_reason}\n\nWe cannot stop a standing order for you: please cancel it in your internet banking (payments to account {bank_account} with variable symbol {variable_symbol}), otherwise the money will keep coming.\n\nThank you for your support so far. If you would like to give monthly again, you can renew it here: {manage_link}\n\n{organization_name}", 'donate-cz' ),
 				'tags'      => array_merge( $donation_tags, array( 'manage_link', 'attention_reason', 'bank_account', 'iban', 'variable_symbol' ) ),
+			),
+			self::DONOR_RECEIPT                => array(
+				'recipient' => 'donor',
+				'label'     => __( 'Donor: donation receipt (PDF attached)', 'donate-cz' ),
+				/* translators: Default e-mail subject. {receipt_number} is a placeholder, keep it. */
+				'subject'   => __( 'Your donation receipt {receipt_number}', 'donate-cz' ),
+				/* translators: Default e-mail body. Words in curly brackets are placeholders, keep them. */
+				'body'      => __(
+					'{donor_salutation}
+
+thank you for your support. Attached is your donation receipt {receipt_number} for {amount}, which you can use for a tax deduction. {attention_reason}
+
+You can also download it in your donor account: {receipt_link}
+
+{organization_name}',
+					'donate-cz'
+				),
+				'tags'      => array( 'donor_salutation', 'donor_first_name', 'donor_last_name', 'donor_full_name', 'receipt_number', 'receipt_year', 'receipt_link', 'amount', 'attention_reason', 'organization_name', 'site_name' ),
+			),
+			self::DONOR_RECEIPT_VOIDED         => array(
+				'recipient' => 'donor',
+				'label'     => __( 'Donor: donation receipt cancelled', 'donate-cz' ),
+				/* translators: Default e-mail subject. {receipt_number} is a placeholder, keep it. */
+				'subject'   => __( 'Donation receipt {receipt_number} has been cancelled', 'donate-cz' ),
+				/* translators: Default e-mail body. Words in curly brackets are placeholders, keep them. */
+				'body'      => __(
+					'{donor_salutation}
+
+your donation receipt {receipt_number} for {amount} is no longer valid because the donation was returned or corrected. Please do not use it for a tax deduction. {attention_reason}
+
+{organization_name}',
+					'donate-cz'
+				),
+				'tags'      => array( 'donor_salutation', 'donor_first_name', 'donor_last_name', 'donor_full_name', 'receipt_number', 'receipt_year', 'amount', 'attention_reason', 'organization_name', 'site_name' ),
+			),
+			self::ADMIN_RECEIPT_VOIDED         => array(
+				'recipient' => 'admin',
+				'label'     => __( 'Administrator: donation receipt cancelled or corrected', 'donate-cz' ),
+				/* translators: Default e-mail subject. {receipt_number} is a placeholder, keep it. */
+				'subject'   => __( 'Donation receipt {receipt_number} cancelled', 'donate-cz' ),
+				/* translators: Default e-mail body. Words in curly brackets are placeholders, keep them. */
+				'body'      => __(
+					'Donation receipt {receipt_number} ({amount}) of {donor_full_name} ({donor_email}) was cancelled. {attention_reason}
+
+Receipts: {receipts_link}',
+					'donate-cz'
+				),
+				'tags'      => array( 'donor_full_name', 'donor_email', 'receipt_number', 'receipt_year', 'amount', 'attention_reason', 'receipts_link', 'organization_name', 'site_name' ),
 			),
 			self::ADMIN_BANK_LATE_PAYMENT      => array(
 				'recipient' => 'admin',

@@ -127,6 +127,33 @@ final class MemoryReceiptStore implements ReceiptStore {
 		return array_slice( $out, 0, $limit );
 	}
 
+	public function count_unsent(): int {
+		return count( $this->unsent( PHP_INT_MAX ) );
+	}
+
+	public function page( int $year, int $offset, int $limit ): array {
+		$out = array();
+		foreach ( array_reverse( $this->rows ) as $row ) {
+			if ( 0 === $year || $row['year'] === $year ) {
+				$out[] = Receipt::from_row( $row );
+			}
+		}
+		return array(
+			'items' => array_slice( $out, $offset, $limit ),
+			'total' => count( $out ),
+		);
+	}
+
+	public function set_annual_receipt( int $donor_id, bool $wanted ): void {
+		if ( isset( $this->donations->donors[ $donor_id ] ) ) {
+			$this->donations->donors[ $donor_id ]['annual_receipt'] = $wanted ? '1' : '0';
+		}
+	}
+
+	public function wants_annual_receipt( int $donor_id ): bool {
+		return '1' === ( $this->donations->donors[ $donor_id ]['annual_receipt'] ?? '0' );
+	}
+
 	/**
 	 * Paid donations in a period.
 	 *

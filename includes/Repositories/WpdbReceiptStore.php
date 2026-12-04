@@ -190,4 +190,50 @@ final class WpdbReceiptStore implements ReceiptStore {
 		$rows  = $this->db->get_results( $this->db->prepare( "SELECT * FROM {$table} WHERE sent_at IS NULL AND voided_at IS NULL ORDER BY id ASC LIMIT %d", $limit ), ARRAY_A );
 		return array_map( static fn( array $row ): Receipt => Receipt::from_row( $row ), is_array( $rows ) ? $rows : array() );
 	}
+
+	/**
+	 * Number of valid unsent receipts.
+	 */
+	public function count_unsent(): int {
+		$table = $this->t( 'receipts' );
+		return (int) $this->db->get_var( "SELECT COUNT(*) FROM {$table} WHERE sent_at IS NULL AND voided_at IS NULL" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table name only, no input.
+	}
+
+	/**
+	 * Receipts of a year, newest first.
+	 *
+	 * @param int $year   Tax year (0 = all).
+	 * @param int $offset Offset.
+	 * @param int $limit  Page size.
+	 * @return array{items: list<Receipt>, total: int}
+	 */
+	public function page( int $year, int $offset, int $limit ): array {
+		$table = $this->t( 'receipts' );
+		$rows  = $this->db->get_results( $this->db->prepare( "SELECT * FROM {$table} WHERE (%d = 0 OR year = %d) ORDER BY id DESC LIMIT %d OFFSET %d", $year, $year, $limit, $offset ), ARRAY_A );
+		$total = (int) $this->db->get_var( $this->db->prepare( "SELECT COUNT(*) FROM {$table} WHERE (%d = 0 OR year = %d)", $year, $year ) );
+		return array(
+			'items' => array_map( static fn( array $row ): Receipt => Receipt::from_row( $row ), is_array( $rows ) ? $rows : array() ),
+			'total' => $total,
+		);
+	}
+
+	/**
+	 * Stores a donor's annual receipt choice.
+	 *
+	 * @param int  $donor_id Donor ID.
+	 * @param bool $wanted   Choice.
+	 */
+	public function set_annual_receipt( int $donor_id, bool $wanted ): void {
+		$this->db->update( $this->t( 'donors' ), array( 'annual_receipt' => $wanted ? 1 : 0 ), array( 'id' => $donor_id ), array( '%d' ), array( '%d' ) );
+	}
+
+	/**
+	 * Whether a donor chose annual receipts.
+	 *
+	 * @param int $donor_id Donor ID.
+	 */
+	public function wants_annual_receipt( int $donor_id ): bool {
+		$table = $this->t( 'donors' );
+		return '1' === (string) $this->db->get_var( $this->db->prepare( "SELECT annual_receipt FROM {$table} WHERE id = %d", $donor_id ) );
+	}
 }

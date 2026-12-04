@@ -80,6 +80,8 @@ use DonateCZ\Receipts\LocalTime;
 use DonateCZ\Receipts\PdfRenderer;
 use DonateCZ\Receipts\ReceiptFiles;
 use DonateCZ\Receipts\ReceiptService;
+use DonateCZ\Receipts\ReceiptDelivery;
+use DonateCZ\Receipts\AnnualReceipts;
 use DonateCZ\Rest\PayLinkController;
 use DonateCZ\Rest\RestApi;
 use DonateCZ\Rest\WebhookController;
@@ -318,6 +320,19 @@ final class Plugin {
 				$c->get( AuditLog::class )
 			)
 		);
+		$c->set(
+			ReceiptDelivery::class,
+			static fn( Container $c ): ReceiptDelivery => new ReceiptDelivery(
+				$c->get( ReceiptService::class ),
+				$c->get( ReceiptStore::class ),
+				$c->get( Notifications::class ),
+				$c->get( Settings::class ),
+				$c->get( Logger::class ),
+				static fn(): string => self::portal_url( $c ),
+				static fn(): int => time()
+			)
+		);
+		$c->set( AnnualReceipts::class, static fn( Container $c ): AnnualReceipts => new AnnualReceipts( $c->get( ReceiptService::class ), $c->get( ReceiptDelivery::class ), $c->get( OptionStore::class ), static fn(): int => time(), wp_timezone() ) );
 		$c->set( Reconciliation::class, static fn( Container $c ): Reconciliation => new Reconciliation( $c->get( DonationStore::class ), $c->get( BankTransactionStore::class ), $c->get( Matcher::class ), $c->get( CampaignRepository::class ), $c->get( AuditLog::class ), static fn(): int => time() ) );
 		$c->set( StandingOrderMonitor::class, static fn( Container $c ): StandingOrderMonitor => new StandingOrderMonitor( $c->get( DonationStore::class ), $c->get( PaymentProcessor::class )->subscriptions(), static fn(): int => time() ) );
 		$c->set( BankTokenMonitor::class, static fn( Container $c ): BankTokenMonitor => new BankTokenMonitor( $c->get( Settings::class ), $c->get( OptionStore::class ), $c->get( FioApiProvider::class ), static fn(): int => time() ) );
@@ -673,6 +688,7 @@ final class Plugin {
 		$c->get( Notifications::class )->register();
 		$c->get( SubscriptionService::class )->register();
 		$c->get( ReceiptService::class )->register();
+		$c->get( ReceiptDelivery::class )->register();
 
 		( new DonorPortal(
 			$c->get( PortalAuth::class ),
@@ -688,7 +704,8 @@ final class Plugin {
 				return false === $time ? '' : (string) wp_date( (string) get_option( 'date_format' ), $time );
 			},
 			static fn(): int => time(),
-			$assets
+			$assets,
+			$c->get( ReceiptService::class )
 		) )->register();
 
 		$mock = $c->get( GatewayRegistry::class )->get( MockGateway::ID );

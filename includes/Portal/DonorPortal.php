@@ -12,6 +12,7 @@ namespace DonateCZ\Portal;
 use DonateCZ\Campaigns\CampaignSource;
 use DonateCZ\Domain\DonationType;
 use DonateCZ\Domain\Money;
+use DonateCZ\Domain\Receipt;
 use DonateCZ\Domain\Subscription;
 use DonateCZ\Domain\SubscriptionStatus;
 use DonateCZ\Donations\DonationService;
@@ -19,6 +20,8 @@ use DonateCZ\Emails\Notifications;
 use DonateCZ\Frontend\Assets;
 use DonateCZ\Payments\Gateways\PayPalGateway;
 use DonateCZ\Payments\SubscriptionService;
+use DonateCZ\Receipts\ReceiptDownload;
+use DonateCZ\Receipts\ReceiptService;
 use DonateCZ\Repositories\DonationStore;
 
 defined( 'ABSPATH' ) || exit;
@@ -57,7 +60,7 @@ final class DonorPortal {
 	/**
 	 * Notices shown after a redirect (fixed keys, never free text).
 	 */
-	private const NOTICES = array( 'sent', 'invalid_link', 'cancelled', 'cancel_failed', 'logged_out', 'expired', 'denied', 'amount_changed', 'amount_failed', 'amount_invalid', 'unavailable', 'limited' );
+	private const NOTICES = array( 'sent', 'invalid_link', 'cancelled', 'cancel_failed', 'logged_out', 'expired', 'denied', 'amount_changed', 'amount_failed', 'amount_invalid', 'unavailable', 'limited', 'annual_on', 'annual_off', 'receipt_failed' );
 
 	/**
 	 * Constructor.
@@ -73,6 +76,7 @@ final class DonorPortal {
 	 * @param \Closure(string): string $format_date   UTC datetime → local date.
 	 * @param \Closure(): int          $clock         Unix time.
 	 * @param Assets|null              $assets        Front-end styles (null in tests).
+	 * @param ReceiptService|null      $receipts      Donation receipts (null = not offered).
 	 */
 	public function __construct(
 		private PortalAuth $auth,
@@ -86,6 +90,7 @@ final class DonorPortal {
 		private \Closure $format_date,
 		private \Closure $clock,
 		private ?Assets $assets = null,
+		private ?ReceiptService $receipts = null,
 	) {
 	}
 
@@ -132,6 +137,9 @@ final class DonorPortal {
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Verified by process() with the session HMAC or the signed link.
 		$post   = wp_unslash( $_POST );
 		$cookie = isset( $_COOKIE[ self::COOKIE ] ) ? sanitize_text_field( wp_unslash( (string) $_COOKIE[ self::COOKIE ] ) ) : null;
+		if ( 'receipt' === ( $post['dcz_do'] ?? '' ) ) {
+			$this->download( $post, $cookie );
+		}
 		$result = $this->process( $post, $cookie );
 		if ( $result['clear_cookie'] ) {
 			$this->set_cookie( '', time() - YEAR_IN_SECONDS );
@@ -179,6 +187,12 @@ final class DonorPortal {
 		if ( 'logout' === $action && $this->auth->verify_csrf( $cookie, 'logout', $post['dcz_csrf'] ?? null ) ) {
 			$this->auth->logout( $cookie );
 			return self::result( 'logged_out', true );
+		}
+
+		if ( 'annual' === $action && null !== $this->receipts && $this->auth->verify_csrf( $cookie, 'annual', $post['dcz_csrf'] ?? null ) ) {
+			$wanted = '1' === ( $post['annual'] ?? '' );
+			$this->receipts->choose_annual( $donor, $wanted );
+			return self::result( $wanted ? 'annual_on' : 'annual_off' );
 		}
 
 		if ( 'cancel' === $action ) {
@@ -311,6 +325,7 @@ final class DonorPortal {
 
 		$html .= $this->subscriptions_html( $donor, $cookie );
 		$html .= $this->history_html( $donor );
+		$html .= $this->receipts_html( $donor, $cookie );
 		$html .= '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="dcz-portal__logout">'
 			. self::hidden( 'action', self::ACTION ) . self::hidden( 'dcz_do', 'logout' ) . self::hidden( 'dcz_csrf', $this->auth->csrf( $cookie, 'logout' ) )
 			. '<button type="submit" class="dcz-button dcz-button--secondary">' . esc_html__( 'Sign out', 'donate-cz' ) . '</button></form>';
@@ -455,6 +470,81 @@ final class DonorPortal {
 	}
 
 	/**
+	 * The donor's own valid receipt for a portal download form, or null
+	 * (no session, someone else's receipt, cancelled, bad CSRF token).
+	 *
+	 * @param array<string, mixed> $post   Unslashed POST data.
+	 * @param string|null          $cookie Session cookie.
+	 */
+	public function receipt_for( array $post, ?string $cookie ): ?Receipt {
+		$donor = $this->auth->donor( $cookie );
+		if ( null === $this->receipts || null === $donor || null === $cookie ) {
+			return null;
+		}
+		$public_id = is_string( $post['receipt'] ?? null ) ? $post['receipt'] : '';
+		$receipt   = $this->receipts->find( $public_id );
+		if ( null === $receipt || $receipt->donor_id !== $donor || ! $receipt->is_valid() || ! $this->auth->verify_csrf( $cookie, 'receipt|' . $public_id, $post['dcz_csrf'] ?? null ) ) {
+			return null;
+		}
+		return $receipt;
+	}
+
+	/**
+	 * Streams the donor's receipt, or returns to the portal with an error.
+	 *
+	 * @param array<string, mixed> $post   Unslashed POST data.
+	 * @param string|null          $cookie Session cookie.
+	 */
+	private function download( array $post, ?string $cookie ): never {
+		$receipt = $this->receipt_for( $post, $cookie );
+		if ( null === $receipt || null === $this->receipts ) {
+			$this->redirect( null === $this->auth->donor( $cookie ) ? 'expired' : 'denied' );
+		}
+		try {
+			$pdf = $this->receipts->pdf( $receipt );
+		} catch ( \Throwable $e ) {
+			$this->redirect( 'receipt_failed' );
+		}
+		$this->receipts->downloaded( $receipt, 'donor' );
+		ReceiptDownload::send( $pdf, ReceiptService::file_name( $receipt ) );
+	}
+
+	/**
+	 * Receipts of the donor with download buttons and the annual choice.
+	 *
+	 * @param int    $donor  Donor.
+	 * @param string $cookie Session.
+	 */
+	private function receipts_html( int $donor, string $cookie ): string {
+		if ( null === $this->receipts || ! $this->receipts->enabled() ) {
+			return '';
+		}
+		$html  = '<h2>' . esc_html__( 'Donation receipts', 'donate-cz' ) . '</h2>';
+		$valid = array_values( array_filter( $this->receipts->for_donor( $donor ), static fn( Receipt $r ): bool => $r->is_valid() ) );
+		if ( array() === $valid ) {
+			$html .= '<p>' . esc_html__( 'No donation receipts yet.', 'donate-cz' ) . '</p>';
+		} else {
+			$html .= '<table class="dcz-portal__table"><thead><tr><th>' . esc_html__( 'Number', 'donate-cz' ) . '</th><th>' . esc_html__( 'Year', 'donate-cz' ) . '</th><th>' . esc_html__( 'Amount', 'donate-cz' ) . '</th><th><span class="screen-reader-text">' . esc_html__( 'Download', 'donate-cz' ) . '</span></th></tr></thead><tbody>';
+			foreach ( $valid as $receipt ) {
+				$html .= '<tr><td>' . esc_html( $receipt->number ) . '</td><td>' . esc_html( (string) $receipt->year ) . '</td>'
+					. '<td>' . esc_html( Money::of( $receipt->total_amount, $receipt->currency )->format() ) . '</td>'
+					. '<td><form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">'
+					. self::hidden( 'action', self::ACTION ) . self::hidden( 'dcz_do', 'receipt' ) . self::hidden( 'receipt', $receipt->public_id )
+					. self::hidden( 'dcz_csrf', $this->auth->csrf( $cookie, 'receipt|' . $receipt->public_id ) )
+					. '<button type="submit" class="dcz-button dcz-button--secondary">' . esc_html__( 'Download PDF', 'donate-cz' ) . '</button></form></td></tr>';
+			}
+			$html .= '</tbody></table>';
+		}
+
+		$wanted = $this->receipts->wants_annual( $donor );
+		return $html . '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="dcz-portal__annual">'
+			. self::hidden( 'action', self::ACTION ) . self::hidden( 'dcz_do', 'annual' ) . self::hidden( 'annual', $wanted ? '0' : '1' )
+			. self::hidden( 'dcz_csrf', $this->auth->csrf( $cookie, 'annual' ) )
+			. '<p>' . esc_html( $wanted ? __( 'You receive an annual donation receipt every January.', 'donate-cz' ) : __( 'Would you like an annual donation receipt for all your donations every January?', 'donate-cz' ) ) . '</p>'
+			. '<button type="submit" class="dcz-button dcz-button--secondary">' . esc_html( $wanted ? __( 'Stop annual receipts', 'donate-cz' ) : __( 'Send me annual receipts', 'donate-cz' ) ) . '</button></form>';
+	}
+
+	/**
 	 * Whether a monthly donation can still be cancelled.
 	 *
 	 * @param Subscription $subscription Subscription.
@@ -550,8 +640,11 @@ final class DonorPortal {
 			'amount_invalid' => __( 'This amount is not possible for this monthly donation. Please choose another one.', 'donate-cz' ),
 			'unavailable'    => __( 'This monthly donation cannot be started again online. Please use the donation form.', 'donate-cz' ),
 			'limited'        => __( 'Too many attempts. Please try again later.', 'donate-cz' ),
+			'annual_on'      => __( 'You will receive an annual donation receipt every January.', 'donate-cz' ),
+			'annual_off'     => __( 'You will no longer receive annual donation receipts.', 'donate-cz' ),
+			'receipt_failed' => __( 'The receipt could not be prepared. Please try again later or contact us.', 'donate-cz' ),
 		);
-		$class    = in_array( $key, array( 'cancel_failed', 'invalid_link', 'denied', 'expired', 'amount_failed', 'amount_invalid', 'unavailable', 'limited' ), true ) ? 'dcz-notice dcz-notice--error' : 'dcz-notice';
+		$class    = in_array( $key, array( 'cancel_failed', 'invalid_link', 'denied', 'expired', 'amount_failed', 'amount_invalid', 'unavailable', 'limited', 'receipt_failed' ), true ) ? 'dcz-notice dcz-notice--error' : 'dcz-notice';
 		return '<p class="' . esc_attr( $class ) . '" role="status">' . esc_html( $messages[ $key ] ) . '</p>';
 	}
 

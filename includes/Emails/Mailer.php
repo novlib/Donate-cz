@@ -40,7 +40,7 @@ final class Mailer {
 	/**
 	 * Transport over wp_mail() with the text alternative set on PHPMailer.
 	 *
-	 * Attachments are generated in memory (the QR payment PNG) and added
+	 * Attachments are generated in memory (the QR payment PNG, the receipt PDF) and added
 	 * with PHPMailer::addStringAttachment(), so no temporary file is written.
 	 *
 	 * @return \Closure(string, string, string, list<string>, string, array<string, string>): bool
@@ -53,7 +53,7 @@ final class Mailer {
 				}
 				if ( is_object( $phpmailer ) && method_exists( $phpmailer, 'addStringAttachment' ) ) {
 					foreach ( $attachments as $name => $bytes ) {
-						$phpmailer->addStringAttachment( $bytes, $name, 'base64', 'image/png' );
+						$phpmailer->addStringAttachment( $bytes, $name, 'base64', (string) self::attachment_type( $name, $bytes ) );
 					}
 				}
 			};
@@ -74,7 +74,7 @@ final class Mailer {
 	 * @param string                $html     Full HTML document.
 	 * @param string                $text     Plain-text alternative.
 	 * @param string                $template    Template ID (for the log).
-	 * @param array<string, string> $attachments PNG attachments: file name => bytes.
+	 * @param array<string, string> $attachments PNG or PDF attachments: file name => bytes (others are dropped).
 	 */
 	public function send( string $to, string $subject, string $html, string $text, string $template, array $attachments = array() ): bool {
 		$to = trim( $to );
@@ -86,7 +86,7 @@ final class Mailer {
 		try {
 			$safe = array();
 			foreach ( $attachments as $name => $bytes ) {
-				if ( 1 === preg_match( '/^[a-z0-9-]{1,40}\.png$/D', $name ) && str_starts_with( $bytes, '‰PNG' ) ) {
+				if ( null !== self::attachment_type( $name, $bytes ) ) {
 					$safe[ $name ] = $bytes;
 				}
 			}
@@ -135,5 +135,21 @@ final class Mailer {
 			$headers[] = 'Reply-To: ' . $settings['reply_to'];
 		}
 		return $headers;
+	}
+
+	/**
+	 * MIME type of an allowed attachment: a PNG or PDF by name and content.
+	 *
+	 * @param string $name  File name.
+	 * @param string $bytes Content.
+	 */
+	public static function attachment_type( string $name, string $bytes ): ?string {
+		if ( 1 === preg_match( '/^[a-z0-9-]{1,60}\.png$/D', $name ) && str_starts_with( $bytes, "\x89PNG" ) ) {
+			return 'image/png';
+		}
+		if ( 1 === preg_match( '/^[a-z0-9-]{1,60}\.pdf$/D', $name ) && str_starts_with( $bytes, '%PDF-' ) ) {
+			return 'application/pdf';
+		}
+		return null;
 	}
 }

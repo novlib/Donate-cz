@@ -2405,3 +2405,246 @@ msgstr "Datum vystavení: %s"
 
 msgid "Place and date of issue: %1$s, %2$s"
 msgstr "Místo a datum vystavení: %1$s, %2$s"
+
+msgid "%d receipt was sent."
+msgid_plural "%d receipts were sent."
+msgstr[0] "Odesláno %d potvrzení."
+msgstr[1] "Odeslána %d potvrzení."
+msgstr[2] "Odesláno %d potvrzení."
+
+msgid "Actions"
+msgstr "Akce"
+
+msgid "Administrator: donation receipt cancelled or corrected"
+msgstr "Správce: potvrzení o daru stornováno nebo opraveno"
+
+msgid "Annual"
+msgstr "Roční"
+
+msgid "Annual receipts"
+msgstr "Roční potvrzení"
+
+msgid "Annual receipts finished. Issued: %1$d, skipped because of incomplete donor details: %2$d. %3$s"
+msgstr "Roční potvrzení jsou hotová. Vystaveno: %1$d, přeskočeno kvůli neúplným údajům dárce: %2$d. %3$s"
+
+msgid "Cancel"
+msgstr "Stornovat"
+
+msgid "Cancel receipt"
+msgstr "Stornovat potvrzení"
+
+msgid "Cancel this receipt without replacement. The donor and the administrators are informed. It cannot be undone."
+msgstr "Stornovat toto potvrzení bez náhrady. Dárce i správci dostanou zprávu. Nelze vrátit zpět."
+
+msgid "Check %d again for new donations"
+msgstr "Znovu projít rok %d kvůli novým darům"
+
+msgid "Choose a valid year."
+msgstr "Zvolte platný rok."
+
+msgid "Confirm the cancellation first. Nothing was changed."
+msgstr "Nejdřív storno potvrďte. Nic se nezměnilo."
+
+msgid "Corrected receipt"
+msgstr "Opravné potvrzení"
+
+msgid "Donation receipt {receipt_number} ({amount}) of {donor_full_name} ({donor_email}) was cancelled. {attention_reason}\n\nReceipts: {receipts_link}"
+msgstr "Potvrzení o daru {receipt_number} ({amount}) dárce {donor_full_name} ({donor_email}) bylo stornováno. {attention_reason}\n\nPotvrzení: {receipts_link}"
+
+msgid "Donation receipt {receipt_number} cancelled"
+msgstr "Potvrzení o daru {receipt_number} stornováno"
+
+msgid "Donation receipt {receipt_number} has been cancelled"
+msgstr "Potvrzení o daru {receipt_number} bylo stornováno"
+
+msgid "Donor: donation receipt (PDF attached)"
+msgstr "Dárce: potvrzení o daru (PDF v příloze)"
+
+msgid "Donor: donation receipt cancelled"
+msgstr "Dárce: potvrzení o daru stornováno"
+
+msgid "Download"
+msgstr "Stáhnout"
+
+msgid "Download PDF"
+msgstr "Stáhnout PDF"
+
+msgid "Finished."
+msgstr "Dokončeno."
+
+msgid "Issue annual receipts for %d"
+msgstr "Vystavit roční potvrzení za rok %d"
+
+msgid "Issue receipt"
+msgstr "Vystavit potvrzení"
+
+msgid "Issued"
+msgstr "Vystaveno"
+
+msgid "Issued receipts"
+msgstr "Vystavená potvrzení"
+
+msgid "Issued so far: %d. Not finished yet: click the button again to continue."
+msgstr "Zatím vystaveno: %d. Ještě není hotovo: pokračujte dalším kliknutím na tlačítko."
+
+msgid "Issued: %1$d, skipped (incomplete donor details): %2$d. %3$s"
+msgstr "Vystaveno: %1$d, přeskočeno (neúplné údaje dárce): %2$d. %3$s"
+
+msgid "Issues a single receipt for this donation now. The donor needs a name and an address."
+msgstr "Hned vystaví jednotlivé potvrzení k tomuto daru. Dárce musí mít vyplněné jméno a adresu."
+
+msgid "It was replaced by the corrected receipt %s."
+msgstr "Nahradilo ho opravné potvrzení %s."
+
+msgid "No donation receipts yet."
+msgstr "Zatím nemáte žádné potvrzení o daru."
+
+msgid "No receipt."
+msgstr "Bez potvrzení."
+
+msgid "No receipts yet."
+msgstr "Zatím žádná potvrzení."
+
+msgid "Not finished yet."
+msgstr "Ještě není hotovo."
+
+msgid "Nothing is left to confirm, so the receipt was only cancelled."
+msgstr "Není co potvrdit, potvrzení bylo jen stornováno."
+
+msgid "Number"
+msgstr "Číslo"
+
+msgid "One receipt per donor for all paid donations of %d that are not on a receipt yet: for donors who asked for a receipt or chose annual receipts. Nothing is issued twice."
+msgstr "Jedno potvrzení na dárce za všechny zaplacené dary roku %d, které ještě nejsou na žádném potvrzení: pro dárce, kteří o potvrzení požádali nebo si zvolili roční potvrzení. Nic se nevystaví dvakrát."
+
+msgid "Only paid donations can have a receipt."
+msgstr "Potvrzení lze vystavit jen k zaplacenému daru."
+
+msgid "Receipt %1$s was replaced by the corrected receipt %2$s with the current donor details."
+msgstr "Potvrzení %1$s nahradilo opravné potvrzení %2$s s aktuálními údaji dárce."
+
+msgid "Receipt %s was cancelled."
+msgstr "Potvrzení %s bylo stornováno."
+
+msgid "Receipt %s was issued."
+msgstr "Potvrzení %s bylo vystaveno."
+
+msgid "Receipt %s was sent to the donor."
+msgstr "Potvrzení %s bylo odesláno dárci."
+
+msgid "Receipts"
+msgstr "Potvrzení"
+
+msgid "Receipts are switched off in the settings."
+msgstr "Potvrzení jsou v nastavení vypnutá."
+
+msgid "Receipts are switched off: turn on \"The recipient is eligible for tax deductions\" in Settings → Donation receipts."
+msgstr "Potvrzení jsou vypnutá: zapněte „Příjemce je oprávněn k odpočtu“ v Nastavení → Potvrzení o daru."
+
+msgid "Send"
+msgstr "Odeslat"
+
+msgid "Send %d unsent receipt"
+msgid_plural "Send %d unsent receipts"
+msgstr[0] "Odeslat %d neodeslané potvrzení"
+msgstr[1] "Odeslat %d neodeslaná potvrzení"
+msgstr[2] "Odeslat %d neodeslaných potvrzení"
+
+msgid "Send again"
+msgstr "Odeslat znovu"
+
+msgid "Send me annual receipts"
+msgstr "Posílat mi roční potvrzení"
+
+msgid "Send them with \"Send unsent receipts\"."
+msgstr "Odešlete je tlačítkem „Odeslat neodeslaná potvrzení“."
+
+msgid "Sent: %1$d. Not sent: %2$d (the donor has no e-mail, the e-mail is switched off or sending failed; see the log in Tools)."
+msgstr "Odesláno: %1$d. Neodesláno: %2$d (dárce nemá e-mail, e-mail je vypnutý nebo odeslání selhalo; viz log v Nástrojích)."
+
+msgid "Single"
+msgstr "Jednotlivé"
+
+msgid "Stop annual receipts"
+msgstr "Přestat posílat roční potvrzení"
+
+msgid "Tax year"
+msgstr "Zdaňovací rok"
+
+msgid "The campaign of this donation does not offer receipts."
+msgstr "Kampaň tohoto daru potvrzení nenabízí."
+
+msgid "The details on the receipt were corrected."
+msgstr "Údaje na potvrzení byly opraveny."
+
+msgid "The donation is already on a valid receipt."
+msgstr "Dar už je na platném potvrzení."
+
+msgid "The donation was refunded."
+msgstr "Dar byl vrácen."
+
+msgid "The donor needs a name (or company), street and city first. Add them in the donation detail."
+msgstr "Dárce musí mít nejdřív vyplněné jméno (nebo firmu), ulici a obec. Doplňte je v detailu daru."
+
+msgid "The receipt PDF could not be prepared. See the log in Tools."
+msgstr "PDF potvrzení se nepodařilo připravit. Podrobnosti jsou v logu v Nástrojích."
+
+msgid "The receipt could not be issued. Please try again."
+msgstr "Potvrzení se nepodařilo vystavit. Zkuste to prosím znovu."
+
+msgid "The receipt could not be prepared. Please try again later or contact us."
+msgstr "Potvrzení se nepodařilo připravit. Zkuste to prosím později nebo nás kontaktujte."
+
+msgid "The receipt could not be sent (the donor has no e-mail or sending failed; see the log in Tools)."
+msgstr "Potvrzení se nepodařilo odeslat (dárce nemá e-mail nebo odeslání selhalo; viz log v Nástrojích)."
+
+msgid "The receipt does not exist."
+msgstr "Potvrzení neexistuje."
+
+msgid "The receipt is already cancelled."
+msgstr "Potvrzení už je stornované."
+
+msgid "The receipt was cancelled by the administrator."
+msgstr "Potvrzení stornoval správce."
+
+msgid "They are being sent to the donors."
+msgstr "Odesílají se dárcům."
+
+msgid "This receipt replaces receipt %s, which is no longer valid."
+msgstr "Toto potvrzení nahrazuje potvrzení %s, které už neplatí."
+
+msgid "Unknown action."
+msgstr "Neznámá akce."
+
+msgid "Unsent receipts"
+msgstr "Neodeslaná potvrzení"
+
+msgid "Valid, not sent"
+msgstr "Platné, neodeslané"
+
+msgid "Valid, sent"
+msgstr "Platné, odeslané"
+
+msgid "Would you like an annual donation receipt for all your donations every January?"
+msgstr "Chcete každý leden dostávat roční potvrzení o všech svých darech?"
+
+msgid "Year"
+msgstr "Rok"
+
+msgid "You receive an annual donation receipt every January."
+msgstr "Každý leden dostáváte roční potvrzení o daru."
+
+msgid "You will no longer receive annual donation receipts."
+msgstr "Roční potvrzení o daru vám už posílat nebudeme."
+
+msgid "You will receive an annual donation receipt every January."
+msgstr "Každý leden dostanete roční potvrzení o daru."
+
+msgid "Your donation receipt {receipt_number}"
+msgstr "Vaše potvrzení o daru {receipt_number}"
+
+msgid "{donor_salutation}\n\nthank you for your support. Attached is your donation receipt {receipt_number} for {amount}, which you can use for a tax deduction. {attention_reason}\n\nYou can also download it in your donor account: {receipt_link}\n\n{organization_name}"
+msgstr "{donor_salutation}\n\nděkujeme za vaši podporu. V příloze posíláme potvrzení o daru {receipt_number} na {amount}, které můžete uplatnit při odpočtu z daní. {attention_reason}\n\nStáhnout si ho můžete i ve svém dárcovském účtu: {receipt_link}\n\n{organization_name}"
+
+msgid "{donor_salutation}\n\nyour donation receipt {receipt_number} for {amount} is no longer valid because the donation was returned or corrected. Please do not use it for a tax deduction. {attention_reason}\n\n{organization_name}"
+msgstr "{donor_salutation}\n\nvaše potvrzení o daru {receipt_number} na {amount} už neplatí, protože dar byl vrácen nebo opraven. Prosíme, neuplatňujte ho při odpočtu z daní. {attention_reason}\n\n{organization_name}"

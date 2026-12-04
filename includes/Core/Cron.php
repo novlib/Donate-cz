@@ -20,6 +20,7 @@ use DonateCZ\Payments\ReminderScheduler;
 use DonateCZ\Payments\RenewalScheduler;
 use DonateCZ\Payments\SubscriptionService;
 use DonateCZ\Portal\TokenStore;
+use DonateCZ\Receipts\AnnualReceipts;
 use DonateCZ\Security\RateLimiter;
 
 defined( 'ABSPATH' ) || exit;
@@ -127,6 +128,8 @@ final class Cron {
 		$this->container->get( StandingOrderMonitor::class )->run();
 		// Gateways that refused to cancel a replaced or duplicate monthly donation are asked again.
 		$this->container->get( SubscriptionService::class )->retry_cancellations();
+		// January: annual donation receipts for the previous year, in batches (spec 10).
+		$this->container->get( AnnualReceipts::class )->run();
 	}
 
 	/**

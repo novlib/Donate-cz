@@ -100,4 +100,34 @@ interface ReceiptStore {
 	 * @return list<Receipt>
 	 */
 	public function unsent( int $limit ): array;
+
+	/**
+	 * Number of valid receipts not e-mailed yet.
+	 */
+	public function count_unsent(): int;
+
+	/**
+	 * Receipts of a tax year for the administration, newest first.
+	 *
+	 * @param int $year   Tax year (0 = all).
+	 * @param int $offset Offset.
+	 * @param int $limit  Page size.
+	 * @return array{items: list<Receipt>, total: int}
+	 */
+	public function page( int $year, int $offset, int $limit ): array;
+
+	/**
+	 * Whether a donor wants an annual receipt every year.
+	 *
+	 * @param int  $donor_id Donor ID.
+	 * @param bool $wanted   Choice.
+	 */
+	public function set_annual_receipt( int $donor_id, bool $wanted ): void;
+
+	/**
+	 * Whether a donor chose annual receipts.
+	 *
+	 * @param int $donor_id Donor ID.
+	 */
+	public function wants_annual_receipt( int $donor_id ): bool;
 }

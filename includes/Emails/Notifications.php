@@ -17,6 +17,7 @@ use DonateCZ\Core\Settings;
 use DonateCZ\Domain\Donation;
 use DonateCZ\Domain\Money;
 use DonateCZ\Domain\PaymentMethod;
+use DonateCZ\Domain\Receipt;
 use DonateCZ\Domain\RenewalMode;
 use DonateCZ\Domain\Subscription;
 use DonateCZ\Domain\SubscriptionStatus;
@@ -524,6 +525,43 @@ final class Notifications {
 			'site_name'         => $this->site_name,
 			'admin_link'        => ( $this->admin_link )( $donation->id ),
 		);
+	}
+
+	/**
+	 * E-mails about a receipt: the receipt itself (PDF attached) or its
+	 * cancellation, to the donor or the administrators.
+	 *
+	 * @param string  $template EmailSettings::DONOR_RECEIPT, DONOR_RECEIPT_VOIDED or ADMIN_RECEIPT_VOIDED.
+	 * @param Receipt $receipt  Receipt.
+	 * @param string  $note     Extra sentence ({attention_reason}).
+	 * @param string  $link     Download link ({receipt_link}).
+	 * @param string  $pdf      PDF to attach ('' = none).
+	 * @param bool    $force    Send even when the template is switched off (administrator action).
+	 */
+	public function receipt( string $template, Receipt $receipt, string $note = '', string $link = '', string $pdf = '', bool $force = false ): bool {
+		$donor      = $this->store->find_donor( $receipt->donor_id );
+		$first      = (string) ( $donor['first_name'] ?? '' );
+		$last       = (string) ( $donor['last_name'] ?? '' );
+		$values     = array(
+			'donor_salutation'  => self::salutation(),
+			'donor_first_name'  => $first,
+			'donor_last_name'   => $last,
+			'donor_full_name'   => trim( $first . ' ' . $last ),
+			'donor_email'       => (string) ( $donor['email'] ?? '' ),
+			'receipt_number'    => $receipt->number,
+			'receipt_year'      => (string) $receipt->year,
+			'receipt_link'      => $link,
+			'receipts_link'     => admin_url( 'admin.php?page=donate-cz-receipts' ),
+			'amount'            => Money::of( $receipt->total_amount, $receipt->currency )->format(),
+			'attention_reason'  => $note,
+			'organization_name' => $this->organization(),
+			'site_name'         => $this->site_name,
+		);
+		$recipients = EmailSettings::ADMIN_RECEIPT_VOIDED === $template
+			? $this->emails->admin_recipients( $this->admin_fallback() )
+			: array( $values['donor_email'] );
+		$name       = (string) preg_replace( '/[^a-z0-9-]+/', '-', strtolower( $receipt->number ) );
+		return $this->send_template( $template, $recipients, $values, $force, '' === $pdf ? array() : array( 'potvrzeni-' . trim( $name, '-' ) . '.pdf' => $pdf ) );
 	}
 
 	/**

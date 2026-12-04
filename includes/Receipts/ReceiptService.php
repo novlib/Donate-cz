@@ -312,6 +312,69 @@ final class ReceiptService {
 	}
 
 	/**
+	 * A receipt by its public ID.
+	 *
+	 * @param string $public_id Public ID.
+	 */
+	public function find( string $public_id ): ?Receipt {
+		return '' === $public_id ? null : $this->receipts->find_by_public_id( $public_id );
+	}
+
+	/**
+	 * Records who downloaded a receipt (spec 23.4).
+	 *
+	 * @param Receipt $receipt Receipt.
+	 * @param string  $by      'donor' or 'admin'.
+	 */
+	public function downloaded( Receipt $receipt, string $by ): void {
+		$this->audit?->record( 'receipt.downloaded', 'receipt', $receipt->public_id, array(), 'donor' === $by ? AuditLog::ACTOR_DONOR : null );
+	}
+
+	/**
+	 * Whether a donor chose an annual receipt every year.
+	 *
+	 * @param int $donor_id Donor ID.
+	 */
+	public function wants_annual( int $donor_id ): bool {
+		return $this->receipts->wants_annual_receipt( $donor_id );
+	}
+
+	/**
+	 * Stores the donor's annual receipt choice.
+	 *
+	 * @param int  $donor_id Donor ID.
+	 * @param bool $wanted   Choice.
+	 */
+	public function choose_annual( int $donor_id, bool $wanted ): void {
+		$this->receipts->set_annual_receipt( $donor_id, $wanted );
+		$this->audit?->record( 'donor.annual_receipt', 'donor', (string) $donor_id, array( 'wanted' => $wanted ), AuditLog::ACTOR_DONOR );
+	}
+
+	/**
+	 * Receipts of a donor, newest first.
+	 *
+	 * @param int $donor_id Donor ID.
+	 * @return list<Receipt>
+	 */
+	public function for_donor( int $donor_id ): array {
+		return $this->receipts->for_donor( $donor_id );
+	}
+
+	/**
+	 * Issues a single receipt for a paid donation at the administrator's
+	 * request (also for a monthly donation or one without a request).
+	 *
+	 * @param Donation $donation Donation.
+	 * @throws ReceiptError When it cannot be issued.
+	 */
+	public function issue_for_donation( Donation $donation ): Receipt {
+		if ( ! $this->enabled() ) {
+			throw new ReceiptError( ReceiptError::DISABLED );
+		}
+		return $this->issue_single( $donation );
+	}
+
+	/**
 	 * File name offered for download.
 	 *
 	 * @param Receipt $receipt Receipt.

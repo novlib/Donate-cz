@@ -229,6 +229,12 @@ final class DonationsPage {
 		$this->render_mark_paid_form( $donation );
 		$this->render_donor_form( $donation );
 		$this->render_refund_form( $donation );
+		/**
+		 * Fires in the donation detail before its events (the receipt box).
+		 *
+		 * @param Donation $donation Donation.
+		 */
+		do_action( 'dcz_admin_donation_detail', $donation );
 		$this->render_events( $donation );
 		echo '</div>';
 	}

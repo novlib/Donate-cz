@@ -20,6 +20,7 @@ use DonateCZ\Payments\CancellationQueue;
 use DonateCZ\Payments\Gateways\PayPalGateway;
 use DonateCZ\Payments\WpdbOrderNumbers;
 use DonateCZ\Payments\MethodRouting;
+use DonateCZ\Receipts\AnnualReceipts;
 use DonateCZ\Receipts\ReceiptFiles;
 
 defined( 'ABSPATH' ) || exit;
@@ -53,6 +54,7 @@ final class Uninstaller {
 		BankSync::LAST_RUN_OPTION,
 		BankTokenMonitor::STATE_OPTION,
 		CsvParser::MAPPING_OPTION,
+		AnnualReceipts::OPTION,
 	);
 
 	/**
