@@ -74,6 +74,8 @@ final class EmailLookTest extends WpTestCase {
 		$this->assertSame( '#abcdef', $look['background'] );
 		$this->assertSame( 'Web Bcc: x@example.org', $look['footer_text'] );
 		$this->assertSame( '', EmailSettings::look( array( 'logo_url' => 'http://example.org/logo.png' ) )['logo_url'], 'HTTPS only.' );
+		$this->assertSame( '', EmailSettings::look( array( 'logo_url' => '//example.org/logo.png' ) )['logo_url'], 'No protocol-relative URL.' );
+		$this->assertSame( '', EmailSettings::look( array( 'logo_url' => 'data:image/png;base64,AAAA' ) )['logo_url'] );
 		$this->assertSame( 'https://example.org/logo.png', EmailSettings::look( array( 'logo_url' => 'https://example.org/logo.png' ) )['logo_url'] );
 
 		$this->emails->save( array( 'look' => array( 'accent' => '#112233' ) ) );

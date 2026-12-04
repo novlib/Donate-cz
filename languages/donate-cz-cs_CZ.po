@@ -3453,8 +3453,6 @@ msgstr "„inherit“ použije písmo vaší šablony. Písma se nestahují: pou
 msgid "Accent colour (links, top line)"
 msgstr "Zvýrazňující barva (odkazy, horní linka)"
 
-msgid "An HTTPS address of an image, e.g. from the media library. Many mail clients hide images until the reader allows them, so the e-mail must make sense without the logo."
-msgstr "Adresa obrázku přes HTTPS, např. z knihovny médií. Mnoho poštovních programů obrázky skrývá, dokud je čtenář nepovolí, takže e-mail musí dávat smysl i bez loga."
 
 msgid "Animate the progress bar"
 msgstr "Animovat ukazatel průběhu"
@@ -3684,3 +3682,6 @@ msgstr "Dlaždice"
 msgctxt "appearance"
 msgid "None"
 msgstr "Žádné"
+
+msgid "An HTTPS address of a PNG or JPG image, e.g. from the media library, ideally twice as wide as the logo width below (e.g. 320 px for 160 px). SVG is not shown by most mail clients. Many mail clients also hide images until the reader allows them, so the e-mail must make sense without the logo."
+msgstr "Adresa obrázku PNG nebo JPG přes HTTPS, např. z knihovny médií, ideálně dvakrát širšího, než je šířka loga níže (např. 320 px pro 160 px). Formát SVG většina poštovních programů nezobrazí. Mnoho programů navíc obrázky skrývá, dokud je čtenář nepovolí, takže e-mail musí dávat smysl i bez loga."

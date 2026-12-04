@@ -3,6 +3,7 @@
  * Share links ([donate_share], block "Share campaign").
  *
  * Override: copy this file to {your theme}/donate-cz/share.php. Keep the
+ * version tag below: it tells the plugin which version your copy is based on. Keep the
  * data-dcz-* attributes for the copy and share buttons; do not add
  * third-party scripts (spec 12.1: no trackers).
  *
@@ -13,6 +14,7 @@
  * - links    list of array{network: string, href: string, label: string, external: bool}
  *
  * @package DonateCZ
+ * @version 0.1.3
  * @var array{classes: string, url: string, title: string, links: list<array{network: string, href: string, label: string, external: bool}>} $args
  */
 

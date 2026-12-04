@@ -2,7 +2,8 @@
 /**
  * Campaign card ([donate_campaign], [donate_campaigns], block "Campaign card").
  *
- * Override: copy this file to {your theme}/donate-cz/campaign-card.php.
+ * Override: copy this file to {your theme}/donate-cz/campaign-card.php. Keep the
+ * version tag below: it tells the plugin which version your copy is based on.
  * Escape everything you print. The parts "image", "progress" and "action"
  * are markup already built and escaped by the plugin.
  *
@@ -17,6 +18,7 @@
  * - action    string  button, form, link or a note that donations are closed
  *
  * @package DonateCZ
+ * @version 0.1.3
  * @var array{campaign: \DonateCZ\Domain\Campaign, classes: string, heading: string, title: string, summary: string, image: string, progress: string, action: string} $args
  */
 

@@ -2,7 +2,8 @@
 /**
  * Latest donors ([donate_donors], block "Latest donors").
  *
- * Override: copy this file to {your theme}/donate-cz/donors.php. Show
+ * Override: copy this file to {your theme}/donate-cz/donors.php. Keep the
+ * version tag below: it tells the plugin which version your copy is based on. Show
  * only "name" for a donor: it is already reduced to the first name and
  * initial, the company name or "Anonymous donor" (OPEN-QUESTIONS 110).
  *
@@ -13,6 +14,7 @@
  *            amount and date are '' when hidden
  *
  * @package DonateCZ
+ * @version 0.1.3
  * @var array{classes: string, empty: string, donors: list<array{name: string, amount: string, date: string, datetime: string}>} $args
  */
 

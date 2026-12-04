@@ -195,6 +195,8 @@ The files in the plugin's `templates/` folder (`campaign-card.php`,
 `donors.php`, `share.php`, `thankyou.php`) can be copied to
 `{child theme or theme}/donate-cz/` and edited there. Templates get only
 `$args` (documented at the top of each file) and must escape what they print.
+Each file has a `@version` tag in its header; keep it in your copy, so that
+the plugin can later warn about copies based on an older version.
 `dcz_template_path` filters the chosen file (`$path`, `$name`); only an
 existing file is used and template names are limited to `a-z`, `0-9` and `-`.
 

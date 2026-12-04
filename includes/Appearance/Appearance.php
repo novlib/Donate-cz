@@ -480,8 +480,10 @@ final class Appearance {
 		foreach ( $this->all()['presets'] as $id => $preset ) {
 			$css .= self::preset_css( (string) $id, $preset );
 		}
-		$custom = $this->all()['custom_css'];
-		return $css . ( '' === $custom ? '' : "\n/* Custom CSS */\n" . $custom );
+		$custom = self::sanitize_css( $this->all()['custom_css'] );
+		$css   .= '' === $custom ? '' : "\n/* Custom CSS */\n" . $custom;
+		// Printed inside <style>: no "<" may reach it, so neither </style> nor any other tag can.
+		return str_replace( '<', '', $css );
 	}
 
 	/**

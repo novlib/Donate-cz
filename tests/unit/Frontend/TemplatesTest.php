@@ -130,11 +130,14 @@ final class TemplatesTest extends WpTestCase {
 		$this->assertSame( $level, ob_get_level() );
 	}
 
-	public function test_every_shipped_template_has_the_direct_access_guard(): void {
+	public function test_every_shipped_template_has_the_guard_and_a_version(): void {
 		foreach ( (array) glob( dirname( __DIR__, 3 ) . '/templates/*.php' ) as $file ) {
 			$code = (string) file_get_contents( (string) $file );
 			$this->assertTrue( str_contains( $code, "defined( 'ABSPATH' ) || exit;" ) || str_contains( $code, 'Silence is golden' ), (string) $file );
 			$this->assertStringNotContainsString( 'extract(', $code, (string) $file );
+			if ( ! str_ends_with( (string) $file, 'index.php' ) ) {
+				$this->assertMatchesRegularExpression( '/^ \* @version \d+\.\d+\.\d+$/m', $code, 'Version for OPEN-QUESTIONS 123: ' . $file );
+			}
 		}
 	}
 }

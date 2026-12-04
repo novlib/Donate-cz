@@ -317,10 +317,19 @@ Seznam věcí, které vyžadují rozhodnutí zadavatele nebo ověření mimo vý
       - do auditního logu (`subscription.status_changed` s `from`/`to`).
     - Odchody tak půjde později počítat přesně z historie. Dnešní report je zatím odvozuje z data založení a zrušení.
 
-### Část 4: vzhled, šablony a vzhled e-mailů (návrhy k potvrzení)
+### Část 4: vzhled, šablony a vzhled e-mailů (rozhodnuto 4. 12. 2026)
 
-119. **Kdo smí měnit vlastní CSS.** Návrh: jen uživatel s oprávněním WordPressu `edit_css` (stejné jako u „Dodatečných CSS“ v přizpůsobení). Na multisite ho má jen superadministrátor. Ostatní správci nastavení předvolby mění, vlastní CSS ale nevidí ani nepřepíšou. Z CSS se odstraní `<`, `@import`, `expression(`, `javascript:`, `behavior:` a `-moz-binding`, délka je nejvýš 20 000 znaků.
-120. **Písma.** Plugin žádná písma nestahuje (spec: žádné CDN ani externí fonty). Pole „Písmo“ přijme `inherit` (výchozí, písmo šablony) nebo názvy písem, např. `Georgia, serif`. Písmo musí načítat šablona webu.
-121. **Tmavý režim.** Návrh: ve výchozím stavu se tmavé barvy použijí jen uvnitř prvku s třídou `dcz-dark` (např. tmavá sekce šablony). Volba „Podle nastavení systému návštěvníka“ (`prefers-color-scheme`) je volitelná, protože na světlé stránce by tmavý formulář působil rušivě. Kontrast tmavých barev si hlídá správce.
-122. **Logo v e-mailech.** Návrh: logo se zadává adresou HTTPS (např. zkopírovanou z knihovny médií), bez výběru z knihovny. Mnoho poštovních programů obrázky ve výchozím stavu blokuje, proto má logo prázdný `alt` a e-mail musí dávat smysl i bez něj. Odkazy v e-mailu dostanou zvýrazňující barvu, horní linka také.
-123. **Kopie šablon v motivu.** Šablony z `templates/` lze přepsat v `{motiv}/donate-cz/`. Plugin zatím nekontroluje, zda kopie v motivu odpovídá aktuální verzi šablony. Pokud se šablona v budoucnu změní (např. kvůli přístupnosti), stará kopie v motivu zůstane. Návrh: v M10 doplnit do šablon hlavičku `@version` a na stránce Nástroje → Stav systému upozornit na zastaralé kopie.
+119. ~~**Kdo smí měnit vlastní CSS.**~~ **ROZHODNUTO 4. 12. 2026 (schváleno):**
+    - Vlastní CSS smí měnit jen uživatel s oprávněním WordPressu `edit_css` (stejné jako u „Dodatečných CSS“). Na multisite ho má jen superadministrátor. Ostatní správci nastavení mění předvolby, vlastní CSS ale nevidí ani nepřepíšou.
+    - Při uložení se z CSS odstraní `<`, HTML značky, `@import`, `expression(`, `javascript:`, `behavior:` a `-moz-binding`. Délka je nejvýš 20 000 znaků.
+    - Při výstupu se CSS čistí znovu a z celého bloku stylů se odstraní každé `<`. Do stránky tak nejde vložit `</style>` ani jinou značku, ani když hodnotu do databáze zapíše něco jiného než stránka nastavení.
+120. ~~**Písma.**~~ **ROZHODNUTO 4. 12. 2026 (schváleno):** Plugin žádná písma nestahuje (spec: žádné CDN ani externí fonty). Pole „Písmo“ přijme `inherit` (výchozí, písmo šablony) nebo názvy písem, např. `Georgia, serif`. Písmo musí načítat šablona webu.
+121. ~~**Tmavý režim.**~~ **ROZHODNUTO 4. 12. 2026 (schváleno):** Ve výchozím stavu se tmavé barvy použijí jen uvnitř prvku s třídou `dcz-dark`. Volba „Podle nastavení systému návštěvníka“ (`prefers-color-scheme`) je volitelná. Kontrast tmavých barev si hlídá správce.
+122. ~~**Logo v e-mailech.**~~ **ROZHODNUTO 4. 12. 2026 (schváleno):**
+    - Logo se zadává adresou, bez výběru z knihovny médií.
+    - Adresa se čistí funkcí `esc_url_raw()` jen s protokolem `https` a musí začínat `https://`. Jiné adresy (`http:`, `//…`, `data:`, `javascript:`) se zahodí. Při výstupu se adresa ověří znovu.
+    - Nastavení doporučuje PNG nebo JPG o dvojnásobné šířce, než je nastavená šířka loga (např. 320 px pro 160 px). Upozorňuje, že SVG většina poštovních programů nezobrazí.
+    - Logo má prázdný `alt` a e-mail musí dávat smysl i bez něj, protože mnoho programů obrázky blokuje. Odkazy a horní linka dostanou zvýrazňující barvu.
+123. ~~**Kopie šablon v motivu.**~~ **ROZHODNUTO 4. 12. 2026 (schváleno):**
+    - Každá šablona v `templates/` má v hlavičce `@version` (nyní `0.1.3`). Číslo se zvýší, kdykoli se šablona změní.
+    - V M10 plugin porovná verzi kopie v `{motiv}/donate-cz/` s verzí šablony v pluginu a na stránce Nástroje → Stav systému upozorní na zastaralé kopie.

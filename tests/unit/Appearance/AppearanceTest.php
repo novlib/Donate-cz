@@ -126,6 +126,21 @@ final class AppearanceTest extends WpTestCase {
 		$this->assertLessThanOrEqual( Appearance::MAX_CSS, strlen( Appearance::sanitize_css( str_repeat( 'a', Appearance::MAX_CSS + 50 ) ) ) );
 	}
 
+	public function test_custom_css_written_around_the_page_is_cleaned_when_printed(): void {
+		// Stored directly (another plugin, a database import), not through save().
+		$this->f->options->set(
+			Appearance::OPTION,
+			array(
+				'presets'    => array( 'default' => array( 'name' => '</style><b>' ) ),
+				'custom_css' => '.a{}</style><script>alert(1)</script><style>.b>.c{color:red}',
+			)
+		);
+		$css = ( new Appearance( $this->f->options ) )->css();
+		$this->assertStringNotContainsString( '<', $css );
+		$this->assertStringNotContainsString( '</style', strtolower( $css ) );
+		$this->assertStringContainsString( '.b>.c{color:red}', $css );
+	}
+
 	public function test_presets_are_scoped_and_limited(): void {
 		$presets = array( 'default' => array( 'primary' => '#000000' ) );
 		for ( $i = 0; $i < 30; $i++ ) {
