@@ -365,3 +365,17 @@ Seznam věcí, které vyžadují rozhodnutí zadavatele nebo ověření mimo vý
 133. **OVĚŘIT – Plugin Check.** Plugin Check (plugin z WordPress.org) potřebuje běžící WordPress, který tu není. Ručně jsem prošel jeho nejčastější nálezy: hlavička pluginu a `readme.txt` (krátký popis do 150 znaků, licence, `Requires`, `Stable tag`), textová doména `donate-cz`, žádné `eval`, `var_dump` ani `print_r`, `error_log` jen při `WP_DEBUG`, výstupy escapované (phpcs WordPress-Extra bez chyb), žádné CDN. Očekávaná upozornění, která nejsou chyba: hlavička `Update URI` a vlastní aktualizace z GitHubu (plugin není na WordPress.org), `load_plugin_textdomain()` (překlady jsou součástí pluginu), `base64_decode` při ověřování podpisů bran. Spusťte Plugin Check na zkušebním webu (bod 24 v `docs/BUILDER-CHECKLIST.md`) a výsledek zapište sem. **SCHVÁLENO 4. 12. 2026:** postup schválen. Spuštění Plugin Check zůstává otevřené (bod 24 v `docs/BUILDER-CHECKLIST.md`).
 134. **Ruční kontrola builderů, jazykových pluginů a sítě webů.** Postup je v `docs/BUILDER-CHECKLIST.md` (Divi 4 a 5, Bricks, Elementor, Gutenberg, Polylang/WPML, multisite, nové funkce M9). Výsledky zapište do tabulky na konci souboru; chyby opravím v M10. **SCHVÁLENO 4. 12. 2026:** kontrolu provede vlastník podle kontrolního seznamu.
 135. **Váha souborů pro návštěvníka.** Po minifikaci: `donate-cz.min.js` asi 17 kB, `donate-cz.min.css` asi 13 kB (před kompresí gzip). Test hlídá horní mez 24 kB a 16 kB. `Tested up to: 7.1` v hlavičce a v `readme.txt` je potřeba před vydáním 1.0 porovnat s aktuální verzí WordPressu. **SCHVÁLENO 4. 12. 2026:** meze 24 kB a 16 kB platí; `Tested up to` se porovná při přípravě vydání 1.0 (M10).
+
+## M10: Aktualizace z GitHubu, zabezpečení a vydání 1.0
+
+### Rozhodnutí vlastníka 4. 12. 2026
+
+136. ~~**Podpisový klíč (bod 8).**~~ **ROZHODNUTO 4. 12. 2026:** Vlastník vygeneruje klíč skriptem `php bin/make-signing-key.php`, soukromý klíč uloží jako secret `DCZ_SIGNING_SECRET_KEY` v prostředí `release` a pošle jen **veřejný** klíč. Ten se vloží do pluginu. Updater odmítne každou aktualizaci bez platného podpisu Ed25519 a `release.yml` bude podpis vyžadovat.
+137. ~~**CAPTCHA (bod 36).**~~ **ROZHODNUTO 4. 12. 2026:** Jen Cloudflare Turnstile. Skript se načte pouze při podezřelé aktivitě. Bez vyplněných klíčů Turnstile se při podezřelé aktivitě dočasně pozastaví vytváření nových plateb.
+138. ~~**Verze 1.0.0.**~~ **ROZHODNUTO 4. 12. 2026:** Na konci M10 se verze zvedne na `1.0.0` (`bin/bump-version.php`) a připraví se sekce v `CHANGELOG.md`. Tag a vydání vytvoří vlastník po ručních kontrolách.
+139. **Postup milníku M10.** Pět částí:
+    1. Ochrana proti card testingu: Turnstile při podezřelé aktivitě, detekce vzorců, nouzový vypínač a automatické pozastavení plateb kartou, upozornění správci (kap. 23.2).
+    2. Fronta webhooků v bezpečném režimu a opakované odeslání e-mailů (body 27, 46, 48).
+    3. Ověřený updater: SHA-256 a podpis Ed25519, beta kanál, ETag, `DCZ_DISABLE_UPDATER`, `DCZ_GITHUB_TOKEN`, příznak bezpečnostní aktualizace, bez automatické aktualizace u MAJOR verze; povinný podpis v `release.yml` (kap. 22.3, 22.4).
+    4. Audit log a upozornění správci (kap. 23.10), upozornění na zastaralé kopie šablon (bod 123), bezpečnostní testy ke všem řádkům tabulky 23.1 a průchod všemi endpointy podle rolí (kap. 23.11).
+    5. `docs/SECURITY-CHECKLIST.md`, `docs/UPGRADE.md`, `SECURITY.md` (únik podpisového klíče), verze 1.0.0.
