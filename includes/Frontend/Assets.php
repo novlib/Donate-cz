@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace DonateCZ\Frontend;
 
+use DonateCZ\Core\AssetUrl;
 use DonateCZ\Core\Settings;
 
 defined( 'ABSPATH' ) || exit;
@@ -44,7 +45,7 @@ final class Assets {
 	 * Registers the files.
 	 */
 	public function register_assets(): void {
-		wp_register_style( self::HANDLE, plugins_url( 'assets/css/donate-cz.css', DCZ_FILE ), array(), DCZ_VERSION );
+		wp_register_style( self::HANDLE, AssetUrl::url( 'assets/css/donate-cz.css' ), array(), DCZ_VERSION );
 		// Appearance presets: a few CSS variables printed with the stylesheet (spec 13.2).
 		$css = null === $this->inline_css ? '' : (string) ( $this->inline_css )();
 		if ( '' !== $css ) {
@@ -52,7 +53,7 @@ final class Assets {
 		}
 		wp_register_script(
 			self::HANDLE,
-			plugins_url( 'assets/js/donate-cz.js', DCZ_FILE ),
+			AssetUrl::url( 'assets/js/donate-cz.js' ),
 			array(),
 			DCZ_VERSION,
 			array(

@@ -137,6 +137,32 @@ final class MemoryDonorStore implements DonorStore {
 		);
 	}
 
+	public function refresh_summary( int $id = 0 ): void {
+		foreach ( array_keys( $this->donations->donors ) as $donor ) {
+			if ( $id > 0 && $id !== (int) $donor ) {
+				continue;
+			}
+			$sum = array(
+				'total_donated'     => 0,
+				'donations_count'   => 0,
+				'first_donation_at' => null,
+				'last_donation_at'  => null,
+			);
+			foreach ( $this->donations->donations as $row ) {
+				if ( (int) $donor !== (int) $row['donor_id'] || Mode::Live->value !== $row['mode'] || 'CZK' !== $row['currency']
+					|| ! in_array( $row['status'], array( DonationStatus::Paid->value, DonationStatus::PartiallyRefunded->value ), true ) ) {
+					continue;
+				}
+				$sum['total_donated']    += max( 0, (int) $row['amount'] + (int) $row['fee_covered_amount'] - (int) $row['refunded_amount'] );
+				$sum['donations_count']  += 1;
+				$paid                     = (string) $row['paid_at'];
+				$sum['first_donation_at'] = null === $sum['first_donation_at'] || $paid < $sum['first_donation_at'] ? $paid : $sum['first_donation_at'];
+				$sum['last_donation_at']  = null === $sum['last_donation_at'] || $paid > $sum['last_donation_at'] ? $paid : $sum['last_donation_at'];
+			}
+			$this->donations->donors[ $donor ] = $sum + $this->donations->donors[ $donor ];
+		}
+	}
+
 	public function reassign( int $from, int $to ): void {
 		foreach ( $this->donations->donations as $key => $row ) {
 			if ( $from === (int) $row['donor_id'] ) {
@@ -163,6 +189,7 @@ final class MemoryDonorStore implements DonorStore {
 				$this->tokens[ $key ] = $to;
 			}
 		}
+		$this->refresh_summary( $to );
 	}
 
 	public function delete( int $id ): void {

@@ -186,6 +186,34 @@ final class WpdbDonorStore implements DonorStore {
 				'entity_id'   => $from,
 			)
 		);
+		$this->refresh_summary( $to );
+	}
+
+	/**
+	 * Recomputes the stored summary columns in one statement.
+	 *
+	 * @param int $id Donor ID; 0 = every donor.
+	 */
+	public function refresh_summary( int $id = 0 ): void {
+		$donors    = $this->t( 'donors' );
+		$donations = $this->t( 'donations' );
+		$paid      = self::PAID;
+		$scope     = $id > 0 ? 'AND donor_id = %d' : 'AND donor_id > %d';
+		$where     = $id > 0 ? 'p.id = %d' : 'p.id > %d';
+		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery -- Plugin tables and fixed fragments; values are placeholders.
+		$this->db->query(
+			$this->db->prepare(
+				"UPDATE {$donors} p LEFT JOIN (
+					SELECT donor_id, COUNT(*) AS n, SUM(GREATEST(CAST(amount AS SIGNED) + CAST(fee_covered_amount AS SIGNED) - CAST(refunded_amount AS SIGNED), 0)) AS total, MIN(paid_at) AS first_paid, MAX(paid_at) AS last_paid
+					FROM {$donations} WHERE status IN ({$paid}) AND mode = 'live' AND currency = 'CZK' {$scope} GROUP BY donor_id
+				) agg ON agg.donor_id = p.id
+				SET p.total_donated = COALESCE(agg.total, 0), p.donations_count = COALESCE(agg.n, 0), p.first_donation_at = agg.first_paid, p.last_donation_at = agg.last_paid
+				WHERE {$where}",
+				$id,
+				$id
+			)
+		);
+		// phpcs:enable
 	}
 
 	/**

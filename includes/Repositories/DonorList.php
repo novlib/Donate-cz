@@ -30,8 +30,8 @@ final class DonorList {
 	public const SORTABLE = array(
 		'name'    => 'p.last_name %1$s, p.first_name %1$s',
 		'created' => 'p.created_at %1$s',
-		'total'   => 'total %1$s',
-		'last'    => 'last_paid %1$s',
+		'total'   => 'p.total_donated %1$s',
+		'last'    => 'p.last_donation_at %1$s',
 	);
 
 	/**
@@ -140,7 +140,7 @@ final class DonorList {
 		$rows = $this->db->get_results(
 			$this->db->prepare(
 				'SELECT p.id, p.public_id, p.email, p.first_name, p.last_name, p.company, p.ico, p.phone, p.street, p.city, p.zip, p.country, p.status, p.tags, p.marketing_consent, p.created_at, '
-				. 'COALESCE(agg.n, 0) AS donations, COALESCE(agg.total, 0) AS total, agg.last_paid ' . $from
+				. 'p.donations_count AS donations, p.total_donated AS total, p.last_donation_at AS last_paid ' . $from
 				. ' ORDER BY ' . self::order_by( $filters ) . ' LIMIT %d OFFSET %d',
 				array_merge( $values, array( $limit, $offset ) )
 			),
@@ -151,16 +151,15 @@ final class DonorList {
 	}
 
 	/**
-	 * FROM … WHERE … with the lifetime aggregate.
+	 * FROM … WHERE …. Totals come from the donor's stored summary columns,
+	 * kept current by DonorStore::refresh_summary() (OPEN-QUESTIONS 49).
 	 *
 	 * @param array{status: string, tag: string, search: string, orderby: string, order: string, page: int, due?: bool} $filters Filters.
 	 * @return array{0: string, 1: list<string>}
 	 */
 	private function from( array $filters ): array {
 		$donors             = Schema::table( $this->db->prefix, 'donors' );
-		$donations          = Schema::table( $this->db->prefix, 'donations' );
 		[ $where, $values ] = self::where( $filters, fn( string $v ): string => $this->db->esc_like( $v ) );
-		$agg                = "SELECT donor_id, COUNT(*) AS n, SUM(amount + fee_covered_amount - refunded_amount) AS total, MAX(paid_at) AS last_paid FROM {$donations} WHERE status IN ('paid','partially_refunded') AND mode = 'live' AND currency = 'CZK' GROUP BY donor_id";
-		return array( "FROM {$donors} p LEFT JOIN ({$agg}) agg ON agg.donor_id = p.id WHERE {$where}", $values );
+		return array( "FROM {$donors} p WHERE {$where}", $values );
 	}
 }

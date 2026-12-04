@@ -78,6 +78,16 @@ interface DonorStore {
 	public function reassign( int $from, int $to ): void;
 
 	/**
+	 * Recomputes the stored summary columns (total_donated, donations_count,
+	 * first_donation_at, last_donation_at) from the donations: paid and
+	 * partially refunded live donations in CZK, net of refunds
+	 * (OPEN-QUESTIONS 49).
+	 *
+	 * @param int $id Donor ID; 0 = every donor.
+	 */
+	public function refresh_summary( int $id = 0 ): void;
+
+	/**
 	 * Deletes a donor row (after reassign()).
 	 *
 	 * @param int $id Donor ID.

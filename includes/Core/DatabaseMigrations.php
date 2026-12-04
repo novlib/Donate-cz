@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace DonateCZ\Core;
 
+use DonateCZ\Repositories\WpdbDonorStore;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -32,16 +34,26 @@ final class DatabaseMigrations {
 	 */
 	public function all(): array {
 		return array(
-			1 => fn() => $this->create_tables(),
-			2 => fn() => $this->create_tables(), // Adds dcz_rate_limits (M2).
-			3 => fn() => $this->create_tables(), // Adds dcz_events.donation_id (M3).
-			4 => fn() => $this->create_tables(), // Adds dcz_tokens (M4).
-			5 => fn() => $this->create_tables(), // Adds dcz_order_numbers (M5).
-			6 => fn() => $this->create_tables(), // Receipt numbering, snapshot and annual opt-in (M7).
-			7 => fn() => $this->create_tables(), // Postponed donor anonymization (M8).
-			8 => fn() => $this->create_tables(), // Report index on donations (mode, paid_at) (M8).
-			9 => fn() => $this->create_tables(), // Failure reasons of donations, donor last name index (M8).
+			1  => fn() => $this->create_tables(),
+			2  => fn() => $this->create_tables(), // Adds dcz_rate_limits (M2).
+			3  => fn() => $this->create_tables(), // Adds dcz_events.donation_id (M3).
+			4  => fn() => $this->create_tables(), // Adds dcz_tokens (M4).
+			5  => fn() => $this->create_tables(), // Adds dcz_order_numbers (M5).
+			6  => fn() => $this->create_tables(), // Receipt numbering, snapshot and annual opt-in (M7).
+			7  => fn() => $this->create_tables(), // Postponed donor anonymization (M8).
+			8  => fn() => $this->create_tables(), // Report index on donations (mode, paid_at) (M8).
+			9  => fn() => $this->create_tables(), // Failure reasons of donations, donor last name index (M8).
+			10 => fn() => $this->fill_donor_summaries(), // Stored donor totals (M9, OPEN-QUESTIONS 49).
 		);
+	}
+
+	/**
+	 * Index for the donor list sorting and the first computation of the
+	 * stored donor totals.
+	 */
+	public function fill_donor_summaries(): void {
+		$this->create_tables();
+		( new WpdbDonorStore( $this->db ) )->refresh_summary();
 	}
 
 	/**

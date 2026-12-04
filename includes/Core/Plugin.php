@@ -87,6 +87,7 @@ use DonateCZ\Receipts\ReceiptFiles;
 use DonateCZ\Receipts\ReceiptService;
 use DonateCZ\Donors\DonorPrivacy;
 use DonateCZ\Donors\DonorService;
+use DonateCZ\Donors\DonorSummaries;
 use DonateCZ\Repositories\DonorStore;
 use DonateCZ\Repositories\WpdbDonorStore;
 use DonateCZ\Repositories\ReportStore;
@@ -759,6 +760,7 @@ final class Plugin {
 				ProgressService::invalidate( $donation->campaign_id );
 			}
 		);
+		( new DonorSummaries( static fn(): DonorStore => $c->get( DonorStore::class ) ) )->register();
 
 		( new WebhookController(
 			$c->get( GatewayRegistry::class ),

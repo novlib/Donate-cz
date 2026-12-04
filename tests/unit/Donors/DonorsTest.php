@@ -26,6 +26,7 @@ use DonateCZ\Domain\Receipt;
 use DonateCZ\Domain\ReceiptType;
 use DonateCZ\Donors\DonorPrivacy;
 use DonateCZ\Donors\DonorService;
+use DonateCZ\Donors\DonorSummaries;
 use DonateCZ\Receipts\ReceiptFiles;
 use DonateCZ\Repositories\DonorList;
 use DonateCZ\Tests\Support\DonationFlow;
@@ -250,6 +251,59 @@ final class DonorsTest extends WpTestCase {
 		$this->assertSame( 'Nováková s.r.o.', $donor['company'] );
 		$this->assertSame( ',VIP,newsletter,', $donor['tags'] );
 		$this->assertCount( 1, $this->audit( 'donor.merged' ) );
+	}
+
+	/**
+	 * Stored total of a donor (read again on every call).
+	 *
+	 * @phpstan-impure
+	 * @param int $id Donor ID.
+	 */
+	private function total( int $id ): string {
+		return (string) ( $this->donors->find( $id )['total_donated'] ?? '' );
+	}
+
+	public function test_stored_totals_follow_payments_refunds_and_merges(): void {
+		$summaries = new DonorSummaries( fn(): MemoryDonorStore => $this->donors );
+		$summaries->register();
+		$jana  = $this->donor();
+		$petr  = $this->donor( array( 'email' => 'petr@example.org' ) );
+		$first = $this->donation( $jana, '2026-03-01 10:00:00', 30000 );
+		$this->donation( $jana, '2026-05-01 10:00:00', 50000 );
+		$this->donation( $petr, '2026-04-01 10:00:00', 20000 );
+
+		// The migration fills every donor once.
+		$this->donors->refresh_summary();
+		$row = (array) $this->donors->find( $jana );
+		$this->assertSame( array( '80000', '2', '2026-03-01 10:00:00', '2026-05-01 10:00:00' ), array( $row['total_donated'], $row['donations_count'], $row['first_donation_at'], $row['last_donation_at'] ) );
+
+		// A partial refund: the hook recomputes only that donor.
+		$this->f->store->donations[ $first ]['refunded_amount'] = 10000;
+		$this->f->store->donations[ $first ]['status']          = DonationStatus::PartiallyRefunded->value;
+		$refunded = $this->f->store->find_donation_by_id( $first );
+		$this->assertNotNull( $refunded );
+		do_action( 'dcz_donation_refunded', $refunded, 10000 );
+		$this->assertSame( '70000', $this->total( $jana ) );
+
+		// Test-mode donations never change the stored totals.
+		$test       = clone $refunded;
+		$test->mode = Mode::Test;
+		$this->f->store->donations[ $first ]['refunded_amount'] = 30000;
+		$summaries->donation_changed( $test );
+		$this->assertSame( '70000', $this->total( $jana ) );
+		$this->f->store->donations[ $first ]['refunded_amount'] = 10000;
+
+		// Merging recomputes the kept donor.
+		$this->assertSame( '', $this->service->merge( $petr, $jana ) );
+		$row = (array) $this->donors->find( $petr );
+		$this->assertSame( array( '90000', '3', '2026-03-01 10:00:00' ), array( $row['total_donated'], $row['donations_count'], $row['first_donation_at'] ) );
+	}
+
+	public function test_donor_list_sorts_by_stored_totals(): void {
+		$this->assertSame( 'p.total_donated %1$s', DonorList::SORTABLE['total'] );
+		$this->assertSame( 'p.last_donation_at %1$s', DonorList::SORTABLE['last'] );
+		$source = (string) file_get_contents( dirname( __DIR__, 3 ) . '/includes/Repositories/DonorList.php' );
+		$this->assertStringNotContainsString( 'GROUP BY', $source, 'No aggregate over all donations per page.' );
 	}
 
 	public function test_merge_refuses_same_or_inactive_donor(): void {

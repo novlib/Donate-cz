@@ -84,6 +84,8 @@ a projekt používá [sémantické verzování](https://semver.org/lang/cs/).
 - Jazyk dárce: formulář posílá jazyk stránky, plugin ho přijme jen tehdy, když ho web skutečně má, a uloží ho k daru. E-maily dárci (poděkování, platební údaje k převodu, připomínky, měsíční dary, vrácení peněz) chodí v tomto jazyce, e-maily správci v jazyce webu.
 - Název role „Správce darů“ se v seznamu uživatelů zobrazuje přeložený (bod 21 v OPEN-QUESTIONS).
 - Soubor `wpml-config.xml`: kampaně jsou ve WPML přeložitelné a jejich nastavení se do překladu kopíruje.
+- Minifikované skripty a styly (milník M9, část 2): plugin načítá soubory `*.min.js` a `*.min.css`, při zapnutém `SCRIPT_DEBUG` čitelné zdrojové soubory. Vytváří je `npm run build` (esbuild), CI kontroluje, že odpovídají zdrojům.
+- Uložené souhrny dárců: „celkem darováno“, počet darů a datum prvního a posledního daru se přepočítají při každé platbě, vrácení peněz a sloučení dárců. Seznam dárců je proto rychlý i při velkém počtu darů a řadí podle uložených hodnot.
 
 ### Changed
 

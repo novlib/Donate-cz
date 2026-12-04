@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace DonateCZ\Admin;
 
+use DonateCZ\Core\AssetUrl;
 use DonateCZ\Appearance\Appearance;
 use DonateCZ\Campaigns\CampaignSource;
 use DonateCZ\Core\AuditLog;
@@ -108,7 +109,7 @@ final class AppearancePage {
 		}
 		wp_enqueue_script(
 			'dcz-appearance',
-			plugins_url( 'assets/js/appearance.js', DCZ_FILE ),
+			AssetUrl::url( 'assets/js/appearance.js' ),
 			array(),
 			DCZ_VERSION,
 			array(

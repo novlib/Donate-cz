@@ -25,6 +25,9 @@ namespace {
 	if ( ! defined( 'DCZ_FILE' ) ) {
 		define( 'DCZ_FILE', dirname( __DIR__, 2 ) . '/donate-cz.php' );
 	}
+	if ( ! defined( 'DCZ_PATH' ) ) {
+		define( 'DCZ_PATH', dirname( __DIR__, 2 ) . '/' );
+	}
 	if ( ! defined( 'DCZ_VERSION' ) ) {
 		define( 'DCZ_VERSION', '0.0.0-test' );
 	}

@@ -18,6 +18,10 @@
 *.woff2 binary
 *.zip   binary
 
+# Built by "npm run build" (bin/build-assets.mjs); CI checks they are current.
+assets/**/*.min.js   linguist-generated -diff
+assets/**/*.min.css  linguist-generated -diff
+
 # Keep development files out of "git archive" exports.
 # The release ZIP itself is built by bin/build-zip.php from .distignore.
 /.github            export-ignore

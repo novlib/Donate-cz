@@ -100,7 +100,7 @@ Seznam věcí, které vyžadují rozhodnutí zadavatele nebo ověření mimo vý
 46. **Fronta a opakování e-mailů (M10).** E-maily se posílají hned po zaplacení přes `wp_mail()`. Při chybě se zapíše do logu, ale znovu se neposílají. Opakování přes frontu přijde s bezpečným režimem a frontou webhooků v M10. Doporučuji SMTP plugin.
 47. **Vzhled e-mailů (M8).** Šablona má jednoduché neutrální rozvržení. Logo a barvy organizace se doplní spolu se vzhledem v M8.
 48. **Fronta webhooků v bezpečném režimu (M10).** Když selže migrace databáze, endpoint webhooku se nezaregistruje (odpověď 404) a Stripe notifikaci až 3 dny opakuje. Ukládání do fronty doplní M10.
-49. **Souhrny dárců.** Sloupce dárce „celkem darováno“ a „počet darů“ se zatím nepřepočítávají. Seznam darů a plnění kampaní počítají přímo z darů (vrácené částky se odečítají). Přepočet souhrnů doplní M9 (export a statistiky).
+49. **Souhrny dárců.** Sloupce dárce „celkem darováno“ a „počet darů“ se zatím nepřepočítávají. Seznam darů a plnění kampaní počítají přímo z darů (vrácené částky se odečítají). Přepočet souhrnů doplní M9 (export a statistiky). **Hotovo v M9, část 2:** souhrny se přepočítají při každé změně stavu nebo vrácení ostrého daru a při sloučení dárců; existující dárce naplní jednou migrace databáze (verze 10). Seznam dárců řadí podle uložených sloupců, takže už nesčítá všechny dary při každém zobrazení. Počítají se dary v CZK (stejně jako dosud v seznamu), dary v jiné měně ukazuje detail dárce zvlášť.
 50. **Platba přímo na stránce (Payment Element).** M3 používá hostovanou stránku Stripe Checkout (SAQ A, data karty se webu nedotknou). Platba přímo ve formuláři a Apple Pay / Google Pay bez přesměrování mohou přijít později, pokud o ně bude zájem.
 51. **Měsíční dary přes Stripe (M4).** Adaptér zatím umí jen jednorázové platby. `create_subscription` vrací chybu a `cancel_subscription` vrací `false`.
 
@@ -339,7 +339,7 @@ Seznam věcí, které vyžadují rozhodnutí zadavatele nebo ověření mimo vý
 ### Rozhodnutí vlastníka 4. 12. 2026
 
 124. ~~**Volitelné položky M9.**~~ **ROZHODNUTO 4. 12. 2026:** Z volitelných položek se dělá jen doplnění údajů firmy z ARES podle IČO. Nativní prvky Elementoru, Bricks a Divi a platba přímo ve stránce (Stripe Payment Element, inline GoPay a Comgate) se odkládají po vydání 1.0. Shortcode a blok Gutenbergu zůstávají plnohodnotnou cestou.
-125. ~~**Minifikace (bod 35).**~~ **ROZHODNUTO 4. 12. 2026:** Vývojová závislost `esbuild`. Příkaz `npm run build` vytvoří soubory `*.min.js` a `*.min.css`, které se commitují. CI kontroluje, že odpovídají zdrojovým souborům. Plugin načítá minifikované soubory, při `SCRIPT_DEBUG` zdrojové.
+125. ~~**Minifikace (bod 35).**~~ **ROZHODNUTO 4. 12. 2026:** Vývojová závislost `esbuild`. Příkaz `npm run build` vytvoří soubory `*.min.js` a `*.min.css`, které se commitují. CI kontroluje, že odpovídají zdrojovým souborům. Plugin načítá minifikované soubory, při `SCRIPT_DEBUG` zdrojové. **Hotovo v M9, část 2:** `bin/build-assets.mjs`, `npm run build` a `npm run build:check` (krok v CI).
 126. ~~**Přihlášení do portálu (bod 114).**~~ **ROZHODNUTO 4. 12. 2026:** E-mail pro přihlášení obsahuje jednorázový odkaz i šestimístný kód. Obojí platí 30 minut a jen jednou, počet pokusů o zadání kódu je omezený.
 127. ~~**Stránky poděkování a portálu (spec 18).**~~ **ROZHODNUTO 4. 12. 2026:** Plugin stránky nezakládá sám. Po aktivaci ukáže upozornění s tlačítkem „Vytvořit stránky“. Teprve po kliknutí založí stránky se shortcody a nastaví je v nastavení.
 128. **Postup milníku M9.** Pět částí:

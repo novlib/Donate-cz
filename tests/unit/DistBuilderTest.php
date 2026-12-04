@@ -41,6 +41,9 @@ final class DistBuilderTest extends TestCase {
 		$this->assertContains( 'languages/index.php', $files );
 		$this->assertContains( 'assets/js/donate-cz.js', $files );
 		$this->assertContains( 'assets/css/donate-cz.css', $files );
+		$this->assertContains( 'assets/js/donate-cz.min.js', $files );
+		$this->assertContains( 'assets/css/donate-cz.min.css', $files );
+		$this->assertContains( 'wpml-config.xml', $files );
 
 		$names = $this->entries( $zip );
 		$this->assertSame( array( 'donate-cz' ), array_values( array_unique( array_map( static fn( string $n ): string => explode( '/', $n )[0], $names ) ) ) );

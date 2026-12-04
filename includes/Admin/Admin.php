@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace DonateCZ\Admin;
 
+use DonateCZ\Core\AssetUrl;
 use DonateCZ\Appearance\Appearance;
 use DonateCZ\Banking\BankSync;
 use DonateCZ\Banking\BankTokenMonitor;
@@ -361,10 +362,10 @@ final class Admin {
 		if ( ! str_contains( $hook_suffix, 'donate-cz' ) ) {
 			return;
 		}
-		wp_enqueue_style( 'dcz-admin', DCZ_URL . 'assets/css/admin.css', array(), DCZ_VERSION );
+		wp_enqueue_style( 'dcz-admin', AssetUrl::url( 'assets/css/admin.css' ), array(), DCZ_VERSION );
 		wp_enqueue_script(
 			'dcz-admin',
-			DCZ_URL . 'assets/js/admin.js',
+			AssetUrl::url( 'assets/js/admin.js' ),
 			array(),
 			DCZ_VERSION,
 			array(

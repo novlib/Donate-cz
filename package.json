@@ -12,10 +12,12 @@
     "node": ">=20"
   },
   "scripts": {
-    "build": "echo \"Front-end assets in assets/ are plain CSS and JavaScript without a build step (minification comes in M9).\"",
-    "test:qr": "php tests/qr/matrices.php | node tests/qr/decode.js"
+    "build": "node bin/build-assets.mjs",
+    "test:qr": "php tests/qr/matrices.php | node tests/qr/decode.js",
+    "build:check": "node bin/build-assets.mjs --check"
   },
   "devDependencies": {
+    "esbuild": "0.28.2",
     "jsqr": "1.4.0"
   }
 }

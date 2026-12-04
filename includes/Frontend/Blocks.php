@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace DonateCZ\Frontend;
 
+use DonateCZ\Core\AssetUrl;
 use DonateCZ\Admin\CampaignEditor;
 use DonateCZ\Campaigns\CampaignSource;
 
@@ -320,7 +321,7 @@ final class Blocks {
 		}
 		wp_register_script(
 			self::HANDLE,
-			plugins_url( 'assets/js/blocks.js', DCZ_FILE ),
+			AssetUrl::url( 'assets/js/blocks.js' ),
 			array( 'wp-blocks', 'wp-element', 'wp-block-editor', 'wp-components', 'wp-server-side-render' ),
 			DCZ_VERSION,
 			true

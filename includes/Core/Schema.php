@@ -101,7 +101,9 @@ final class Schema {
   KEY last_name (last_name),
   KEY wp_user_id (wp_user_id),
   KEY status (status),
-  KEY anonymize_after (anonymize_after)
+  KEY anonymize_after (anonymize_after),
+  KEY total_donated (total_donated),
+  KEY last_donation_at (last_donation_at)
 ) {$c};",
 
 			'donations'         => "CREATE TABLE {$t('donations')} (
