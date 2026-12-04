@@ -169,6 +169,8 @@ final class FormRenderer {
 			'currency'   => Money::DEFAULT_CURRENCY,
 			'layout'     => $stepper ? 'stepper' : 'single',
 			'preview'    => $this->is_preview(),
+			// Language of the page: e-mails to the donor are sent in it (spec 16).
+			'locale'     => determine_locale(),
 			'redirect'   => (string) $args['redirect'],
 			'sourcePage' => (int) get_queried_object_id(),
 			'methods'    => array_map(
@@ -335,7 +337,7 @@ final class FormRenderer {
 		if ( $this->settings->get( 'receipts_eligible' ) && $campaign->get( 'tax_receipt_enabled' ) ) {
 			$html .= $this->checkbox( $uid, 'tax_receipt', __( 'I want a receipt for a tax deduction', 'donate-cz' ), 'data-dcz-toggle="' . esc_attr( $uid ) . '-receipt"' );
 			$html .= '<div class="dcz-group" id="' . esc_attr( $uid ) . '-receipt" hidden>';
-			$info  = trim( (string) $this->settings->get( 'receipt_form_info' ) );
+			$info  = trim( $this->settings->text( 'receipt_form_info' ) );
 			if ( '' !== $info ) {
 				$html .= '<p class="dcz-hint">' . nl2br( esc_html( $info ), false ) . '</p>';
 			}
@@ -404,7 +406,7 @@ final class FormRenderer {
 
 		$html .= $this->checkbox( $uid, 'consent', $this->consent_label(), 'required', true );
 		if ( $this->settings->get( 'marketing_consent' ) ) {
-			$text  = (string) $this->settings->get( 'marketing_text' );
+			$text  = $this->settings->text( 'marketing_text' );
 			$html .= $this->checkbox( $uid, 'marketing', '' !== $text ? esc_html( $text ) : esc_html__( 'Send me news about the organization’s work by e-mail', 'donate-cz' ), '', true );
 		}
 
@@ -429,7 +431,7 @@ final class FormRenderer {
 	 * Consent label with links to the terms and privacy pages (escaped HTML).
 	 */
 	private function consent_label(): string {
-		$custom = (string) $this->settings->get( 'consent_text' );
+		$custom = $this->settings->text( 'consent_text' );
 		$label  = esc_html( '' !== $custom ? $custom : __( 'I agree to the processing of my personal data for the purpose of this donation.', 'donate-cz' ) );
 
 		$links = array();
@@ -437,7 +439,7 @@ final class FormRenderer {
 			'privacy_page' => __( 'Privacy policy', 'donate-cz' ),
 			'terms_page'   => __( 'Terms', 'donate-cz' ),
 		) as $key => $text ) {
-			$page = (int) $this->settings->get( $key );
+			$page = $this->settings->page( $key );
 			$url  = $page > 0 && 'publish' === get_post_status( $page ) ? get_permalink( $page ) : false;
 			if ( is_string( $url ) ) {
 				$links[] = '<a href="' . esc_url( $url ) . '" target="_blank" rel="noopener">' . esc_html( $text ) . '</a>';

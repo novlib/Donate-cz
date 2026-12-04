@@ -301,3 +301,19 @@ popupElement.dispatchEvent( new CustomEvent( 'dcz:init', { bubbles: true } ) );
 | `DCZ_ENCRYPTION_KEY_PREVIOUS` | Previous value of `DCZ_ENCRYPTION_KEY` during key rotation. |
 | `DCZ_<SECRET_NAME>` | Any gateway secret, e.g. `DCZ_STRIPE_LIVE_SECRET_KEY`. Wins over the value stored in the database. |
 | `DCZ_ENABLE_MOCK_GATEWAY` | Enables the development-only mock gateway without `WP_DEBUG`. It never works in live mode. |
+
+## Multilingual sites (Polylang, WPML)
+
+Not hooks of Donate CZ, but the third-party ones it uses:
+
+- Polylang: the filter `pll_get_post_types` adds `dcz_campaign`; texts are
+  registered with `pll_register_string()` in the group "Donate CZ".
+- WPML: `wpml-config.xml` makes `dcz_campaign` translatable and copies the
+  `_dcz_campaign` meta; texts go through `wpml_register_single_string`
+  (domain "Donate CZ").
+- Registered names: `consent_text`, `marketing_text`, `receipt_form_info`,
+  `email_footer_text`, `email_{template}_subject`, `email_{template}_body`.
+- Campaign translations resolve to the original campaign ID, so
+  `dcz_donation_created` and the other hooks always receive the original.
+- The role name is translated with the core filter
+  `gettext_with_context_default` (context "User role").

@@ -41,7 +41,7 @@ Seznam věcí, které vyžadují rozhodnutí zadavatele nebo ověření mimo vý
 18. ~~**ROZHODNOUT – pozdní potvrzení platby.**~~ **ROZHODNUTO 2. 12. 2026:** Přechody `failed → paid` a `abandoned → paid` zůstávají povolené. Stavový automat povoluje `failed → paid` a `abandoned → paid`: když brána platbu potvrdí (nebo dorazí převod) po vypršení lhůty, peníze se nesmí ztratit. `cancelled` a `refunded` jsou konečné. Prosím potvrdit.
 19. ~~**ROZHODNOUT – sloupce navíc oproti kap. 3.2.**~~ **ROZHODNUTO 2. 12. 2026:** Sloupce navíc a tabulka `dcz_audit_log` zůstávají. Přidáno kvůli dalším milníkům: `public_id` v `dcz_donors` a `dcz_receipts` (veřejné odkazy bez interních ID, kap. 23.4), `source_page_id` v `dcz_donations` (reporty podle stránky, kap. 11), `updated_at`, `gateway_method`, `end_at` a `mode` v `dcz_subscriptions`, `currency` a `replaces_id` (opravné potvrzení) v `dcz_receipts`. Nová tabulka `dcz_audit_log` (kap. 23.10).
 20. ~~**ROZHODNOUT – IP adresa za proxy/Cloudflare.**~~ **ROZHODNUTO 2. 12. 2026:** V M2 přibude do nastavení volba „Důvěryhodná hlavička s IP“ s výchozí hodnotou „vypnuto“. Ve výchozím stavu se věří jen `REMOTE_ADDR` (hlavičky `X-Forwarded-For` apod. lze podvrhnout). Weby za Cloudflare nebo reverzní proxy musí hlavičku zvolit filtrem `dcz_client_ip` (`docs/HOOKS.md`), jinak všichni dárci sdílí IP proxy a rate limit z M2 by je blokoval společně. Návrh: v M2 přidat do nastavení volbu „Důvěryhodná hlavička s IP“ (vypnuto / `CF-Connecting-IP` / `X-Forwarded-For`).
-21. ~~**ROZHODNOUT – zobrazované jméno role.**~~ **ROZHODNUTO 2. 12. 2026:** Překlad názvu role se doplní v M9. Role `dcz_manager` je v databázi uložená s anglickým názvem „Donation manager“ (WordPress ukládá názvy rolí nepřeložené). V administraci uživatelů se zobrazí anglicky, dokud se v M9 nedoplní filtr na překlad názvu role.
+21. ~~**ROZHODNOUT – zobrazované jméno role.**~~ **ROZHODNUTO 2. 12. 2026:** Překlad názvu role se doplní v M9. Role `dcz_manager` je v databázi uložená s anglickým názvem „Donation manager“ (WordPress ukládá názvy rolí nepřeložené). V administraci uživatelů se zobrazí anglicky, dokud se v M9 nedoplní filtr na překlad názvu role. **Hotovo v M9, část 1:** filtr `gettext_with_context_default` překládá název v kontextu „User role“.
 
 ### Neověřeno lokálně
 
@@ -333,3 +333,24 @@ Seznam věcí, které vyžadují rozhodnutí zadavatele nebo ověření mimo vý
 123. ~~**Kopie šablon v motivu.**~~ **ROZHODNUTO 4. 12. 2026 (schváleno):**
     - Každá šablona v `templates/` má v hlavičce `@version` (nyní `0.1.3`). Číslo se zvýší, kdykoli se šablona změní.
     - V M10 plugin porovná verzi kopie v `{motiv}/donate-cz/` s verzí šablony v pluginu a na stránce Nástroje → Stav systému upozorní na zastaralé kopie.
+
+## M9: Page buildery, lokalizace, finalizace
+
+### Rozhodnutí vlastníka 4. 12. 2026
+
+124. ~~**Volitelné položky M9.**~~ **ROZHODNUTO 4. 12. 2026:** Z volitelných položek se dělá jen doplnění údajů firmy z ARES podle IČO. Nativní prvky Elementoru, Bricks a Divi a platba přímo ve stránce (Stripe Payment Element, inline GoPay a Comgate) se odkládají po vydání 1.0. Shortcode a blok Gutenbergu zůstávají plnohodnotnou cestou.
+125. ~~**Minifikace (bod 35).**~~ **ROZHODNUTO 4. 12. 2026:** Vývojová závislost `esbuild`. Příkaz `npm run build` vytvoří soubory `*.min.js` a `*.min.css`, které se commitují. CI kontroluje, že odpovídají zdrojovým souborům. Plugin načítá minifikované soubory, při `SCRIPT_DEBUG` zdrojové.
+126. ~~**Přihlášení do portálu (bod 114).**~~ **ROZHODNUTO 4. 12. 2026:** E-mail pro přihlášení obsahuje jednorázový odkaz i šestimístný kód. Obojí platí 30 minut a jen jednou, počet pokusů o zadání kódu je omezený.
+127. ~~**Stránky poděkování a portálu (spec 18).**~~ **ROZHODNUTO 4. 12. 2026:** Plugin stránky nezakládá sám. Po aktivaci ukáže upozornění s tlačítkem „Vytvořit stránky“. Teprve po kliknutí založí stránky se shortcody a nastaví je v nastavení.
+128. **Postup milníku M9.** Pět částí:
+    1. Lokalizace: Polylang a WPML, e-maily v jazyce dárce, překlad názvu role (bod 21).
+    2. Výkon: minifikace (bod 125) a přepočet souhrnů dárců (bod 49).
+    3. Portál s kódem (bod 126), tlačítko pro vytvoření stránek (bod 127), multisite.
+    4. ARES podle IČO.
+    5. Kontrolní seznam builderů, dokumentace, `readme.txt`, kontrola Plugin Check.
+    Ruční kontrolu v Divi 4 a 5, Bricks a Elementoru musí udělat vlastník podle kontrolního seznamu. V tomto prostředí builderové nejsou k dispozici.
+
+### Část 1: lokalizace
+
+129. **OVĚŘIT – Polylang a WPML na skutečném webu.** Napojení je napsané podle veřejného API (Polylang: `pll_register_string`, `pll_translate_string`, `pll_get_post`, `pll_languages_list`, `pll_default_language`, filtr `pll_get_post_types`; WPML: `wpml_register_single_string`, `wpml_translate_single_string`, `wpml_object_id`, `wpml_active_languages`, `wpml_default_language`, soubor `wpml-config.xml`). Testy běží jen proti náhradním adaptérům, protože Polylang ani WPML tu nejsou nainstalované. Na zkušebním webu s oběma jazyky je potřeba ověřit: (a) překlad kampaně ukazuje přeložený název a stejný součet jako originál; (b) texty se objeví ve skupině „Donate CZ“ a jejich překlad se ukáže ve formuláři; (c) dar odeslaný z anglické stránky má v detailu jazyk `en_US` a poděkování přijde anglicky; (d) e-mail správci zůstane česky. V kódu `TODO(donate-cz)` v `includes/I18n/PolylangLanguage.php` a `WpmlLanguage.php`.
+130. **Překlad výchozích textů e-mailů.** Neupravené šablony e-mailů se překládají přes soubor `.po` pluginu (dárce dostane anglický text, pokud je jeho jazyk angličtina). Jakmile správce text šablony upraví, překlad do dalších jazyků musí doplnit v Polylangu nebo WPML; jinak dárce dostane upravený český text. Totéž platí pro souhlasy a text v patičce.

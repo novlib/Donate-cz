@@ -108,4 +108,25 @@ final class Capabilities {
 	public static function manager_role_label(): string {
 		return __( 'Donation manager', 'donate-cz' );
 	}
+
+	/**
+	 * Shows the role name translated in the user screens (OPEN-QUESTIONS
+	 * 21). WordPress stores role names in English and translates them with
+	 * translate_user_role(), i.e. in the "default" text domain with the
+	 * context "User role", where the plugin's role is unknown.
+	 */
+	public static function register_role_label(): void {
+		add_filter( 'gettext_with_context_default', array( self::class, 'translate_role_name' ), 10, 3 );
+	}
+
+	/**
+	 * Filter callback.
+	 *
+	 * @param string $translation Translation.
+	 * @param string $text        Original text.
+	 * @param string $context     Context.
+	 */
+	public static function translate_role_name( string $translation, string $text, string $context ): string {
+		return 'User role' === $context && 'Donation manager' === $text ? self::manager_role_label() : $translation;
+	}
 }

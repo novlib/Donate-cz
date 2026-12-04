@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace DonateCZ\Campaigns;
 
 use DonateCZ\Domain\Campaign;
+use DonateCZ\I18n\Multilingual;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -20,23 +21,49 @@ defined( 'ABSPATH' ) || exit;
 final class CampaignRepository implements CampaignSource {
 
 	/**
-	 * Loads a campaign.
+	 * Constructor.
+	 *
+	 * @param Multilingual|null $ml Campaign translations (Polylang, WPML).
+	 */
+	public function __construct( private ?Multilingual $ml = null ) {
+	}
+
+	/**
+	 * ID of the original campaign (default language) of a translation.
 	 *
 	 * @param int $id Post ID.
+	 */
+	public function original_id( int $id ): int {
+		return null === $this->ml ? $id : $this->ml->original( $id, Campaign::POST_TYPE );
+	}
+
+	/**
+	 * Loads a campaign. On a multilingual site any translation resolves to
+	 * the original campaign: its ID, settings and status; title,
+	 * description, excerpt and image come from the translation in the
+	 * current language.
+	 *
+	 * @param int $id Post ID (original or translation).
 	 */
 	public function find( int $id ): ?Campaign {
 		if ( $id <= 0 ) {
 			return null;
 		}
+		$id   = $this->original_id( $id );
 		$post = get_post( $id );
 		if ( ! $post instanceof \WP_Post || Campaign::POST_TYPE !== $post->post_type || 'trash' === $post->post_status ) {
 			return null;
 		}
-		$campaign              = new Campaign( self::decode( get_post_meta( $id, Campaign::META_KEY, true ) ) );
-		$campaign->id          = $id;
+		$campaign            = new Campaign( self::decode( get_post_meta( $id, Campaign::META_KEY, true ) ) );
+		$campaign->id        = $id;
+		$campaign->published = 'publish' === $post->post_status;
+		$shown               = null === $this->ml ? $id : $this->ml->post( $id, Campaign::POST_TYPE );
+		if ( $shown !== $id ) {
+			$translation = get_post( $shown );
+			$post        = $translation instanceof \WP_Post && 'publish' === $translation->post_status ? $translation : $post;
+		}
 		$campaign->title       = (string) $post->post_title;
 		$campaign->description = (string) $post->post_content;
-		$campaign->published   = 'publish' === $post->post_status;
 		$campaign->excerpt     = (string) $post->post_excerpt;
 		$campaign->image_id    = (int) get_post_thumbnail_id( $post );
 		return $campaign;
@@ -62,6 +89,9 @@ final class CampaignRepository implements CampaignSource {
 		);
 		$out = array();
 		foreach ( $ids as $id ) {
+			if ( $this->original_id( (int) $id ) !== (int) $id ) {
+				continue; // A translation: listed through its original.
+			}
 			$campaign = $this->find( (int) $id );
 			if ( null !== $campaign ) {
 				$out[] = $campaign;
@@ -78,6 +108,7 @@ final class CampaignRepository implements CampaignSource {
 	 * @return array<string, mixed> Stored settings.
 	 */
 	public function save_settings( int $id, mixed $input ): array {
+		$id       = $this->original_id( $id ); // Translations share the original's settings.
 		$settings = Campaign::sanitize( $input );
 		update_post_meta( $id, Campaign::META_KEY, wp_slash( (string) wp_json_encode( $settings ) ) );
 		return $settings;
@@ -90,7 +121,7 @@ final class CampaignRepository implements CampaignSource {
 	 * @return array<string, mixed>
 	 */
 	public function settings( int $id ): array {
-		return self::decode( get_post_meta( $id, Campaign::META_KEY, true ) );
+		return self::decode( get_post_meta( $this->original_id( $id ), Campaign::META_KEY, true ) );
 	}
 
 	/**

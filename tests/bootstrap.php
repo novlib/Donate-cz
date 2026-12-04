@@ -33,5 +33,6 @@ require __DIR__ . '/support/MemoryDonorStore.php';
 require __DIR__ . '/support/MemoryReportStore.php';
 require __DIR__ . '/support/MemoryLock.php';
 require __DIR__ . '/support/ArrayTokenCache.php';
+require __DIR__ . '/support/FakeLanguage.php';
 require __DIR__ . '/support/MemoryTokenStore.php';
 require __DIR__ . '/support/DonationFlow.php';

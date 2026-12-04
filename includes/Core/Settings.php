@@ -12,6 +12,7 @@ namespace DonateCZ\Core;
 use DonateCZ\Banking\TransferInstructions;
 use DonateCZ\Domain\Mode;
 use DonateCZ\Receipts\Numbering;
+use DonateCZ\I18n\Multilingual;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -24,6 +25,15 @@ defined( 'ABSPATH' ) || exit;
  * ever sees a masked value (spec 2.5, 14.2, 23.4, 23.6).
  */
 final class Settings {
+
+	/**
+	 * Texts translated with Polylang or WPML (key => multi-line).
+	 */
+	public const TRANSLATABLE = array(
+		'consent_text'      => false,
+		'marketing_text'    => false,
+		'receipt_form_info' => true,
+	);
 
 	public const OPTION         = 'dcz_settings';
 	public const SECRETS_OPTION = 'dcz_secrets';
@@ -56,11 +66,13 @@ final class Settings {
 	 * @param OptionStore                      $options         Storage.
 	 * @param Crypto                           $crypto          Encryption for secrets.
 	 * @param (\Closure(string): ?string)|null $constant_lookup Constant resolver (tests inject one).
+	 * @param Multilingual|null                $ml              Translations of texts and pages (Polylang, WPML).
 	 */
 	public function __construct(
 		private OptionStore $options,
 		private Crypto $crypto,
-		?\Closure $constant_lookup = null
+		?\Closure $constant_lookup = null,
+		private ?Multilingual $ml = null
 	) {
 		$this->constant_lookup = $constant_lookup ?? static function ( string $name ): ?string {
 			if ( ! defined( $name ) ) {
@@ -427,6 +439,48 @@ final class Settings {
 	 */
 	public function get( string $key ): mixed {
 		return $this->all()[ $key ] ?? null;
+	}
+
+	/**
+	 * A text entered by the administrator, in the current language
+	 * (Polylang or WPML translation, spec 16).
+	 *
+	 * @param string $key One of TRANSLATABLE.
+	 */
+	public function text( string $key ): string {
+		$value = (string) $this->get( $key );
+		return null === $this->ml || ! isset( self::TRANSLATABLE[ $key ] ) ? $value : $this->ml->text( $key, $value );
+	}
+
+	/**
+	 * A page chosen in the settings, in the current language (0 = none).
+	 *
+	 * @param string $key Page setting (thank_you_page, portal_page, terms_page, privacy_page).
+	 */
+	public function page( string $key ): int {
+		return $this->translated_page( (int) $this->get( $key ) );
+	}
+
+	/**
+	 * Translation of a page in the current language.
+	 *
+	 * @param int $id Page ID.
+	 */
+	public function translated_page( int $id ): int {
+		return null === $this->ml || $id <= 0 ? max( 0, $id ) : $this->ml->post( $id );
+	}
+
+	/**
+	 * Texts to register with Polylang or WPML (name => [text, multiline]).
+	 *
+	 * @return array<string, array{0: string, 1: bool}>
+	 */
+	public function translatable_strings(): array {
+		$out = array();
+		foreach ( self::TRANSLATABLE as $key => $multiline ) {
+			$out[ $key ] = array( (string) $this->get( $key ), $multiline );
+		}
+		return $out;
 	}
 
 	/**

@@ -15,6 +15,7 @@ use DonateCZ\Banking\TransferInstructions;
 use DonateCZ\Campaigns\CampaignSource;
 use DonateCZ\Core\Settings;
 use DonateCZ\Domain\Donation;
+use DonateCZ\I18n\Multilingual;
 use DonateCZ\Domain\Money;
 use DonateCZ\Domain\PaymentMethod;
 use DonateCZ\Domain\Receipt;
@@ -96,8 +97,8 @@ final class Notifications {
 		if ( null !== $donation->subscription_id ) {
 			return; // Monthly payments: subscription_activated() and subscription_renewed().
 		}
+		$this->to_donor( $donation->locale, EmailSettings::DONOR_RECEIVED, fn(): array => $this->values( $donation ) );
 		$values = $this->values( $donation );
-		$this->send_template( EmailSettings::DONOR_RECEIVED, array( $values['donor_email'] ), $values );
 		$this->send_template( EmailSettings::ADMIN_NEW, $this->emails->admin_recipients( $this->admin_fallback() ), $values );
 	}
 
@@ -108,8 +109,8 @@ final class Notifications {
 	 * @param Donation     $donation     First payment.
 	 */
 	public function subscription_activated( Subscription $subscription, Donation $donation ): void {
+		$this->to_donor( $donation->locale, EmailSettings::DONOR_SUBSCRIPTION_STARTED, fn(): array => $this->subscription_values( $subscription, $donation ) );
 		$values = $this->subscription_values( $subscription, $donation );
-		$this->send_template( EmailSettings::DONOR_SUBSCRIPTION_STARTED, array( $values['donor_email'] ), $values );
 		$this->send_template( EmailSettings::ADMIN_SUBSCRIPTION_NEW, $this->emails->admin_recipients( $this->admin_fallback() ), $values );
 	}
 
@@ -120,8 +121,7 @@ final class Notifications {
 	 * @param Donation     $donation     Renewal.
 	 */
 	public function subscription_renewed( Subscription $subscription, Donation $donation ): void {
-		$values = $this->subscription_values( $subscription, $donation );
-		$this->send_template( EmailSettings::DONOR_SUBSCRIPTION_RENEWED, array( $values['donor_email'] ), $values );
+		$this->to_donor( $this->subscription_locale( $subscription, $donation ), EmailSettings::DONOR_SUBSCRIPTION_RENEWED, fn(): array => $this->subscription_values( $subscription, $donation ) );
 	}
 
 	/**
@@ -135,12 +135,13 @@ final class Notifications {
 	 */
 	public function subscription_payment_failed( Subscription $subscription, string $reason = '', bool $first = true ): void {
 		unset( $reason );
-		$values = $this->subscription_values( $subscription, null );
+		$locale = $this->subscription_locale( $subscription, null );
 		if ( RenewalMode::BankStandingOrder === $subscription->mode_of_renewal ) {
-			$this->send_template( EmailSettings::DONOR_STANDING_ORDER_MISSED, array( $values['donor_email'] ), $values + $this->standing_order_values( $subscription ) );
+			$this->to_donor( $locale, EmailSettings::DONOR_STANDING_ORDER_MISSED, fn(): array => $this->subscription_values( $subscription, null ) + $this->standing_order_values( $subscription ) );
 		} else {
-			$this->send_template( EmailSettings::DONOR_SUBSCRIPTION_FAILED, array( $values['donor_email'] ), $values );
+			$this->to_donor( $locale, EmailSettings::DONOR_SUBSCRIPTION_FAILED, fn(): array => $this->subscription_values( $subscription, null ) );
 		}
+		$values = $this->subscription_values( $subscription, null );
 		if ( $first ) {
 			$this->send_template( EmailSettings::ADMIN_SUBSCRIPTION_FAILED, $this->emails->admin_recipients( $this->admin_fallback() ), $values );
 		}
@@ -159,16 +160,24 @@ final class Notifications {
 		if ( SubscriptionStatus::Pending === $previous || in_array( $subscription->cancel_reason, array( SubscriptionService::REASON_REPLACED, SubscriptionService::REASON_DUPLICATE ), true ) ) {
 			return;
 		}
-		$values = $this->subscription_values( $subscription, null );
+		$locale = $this->subscription_locale( $subscription, null );
 		if ( RenewalMode::BankStandingOrder === $subscription->mode_of_renewal ) {
 			// The plugin cannot stop a standing order: the donor has to cancel it in the bank.
-			$values['attention_reason'] = StandingOrderMonitor::REASON === $subscription->cancel_reason
-				? __( 'We have not received the last two payments of your standing order.', 'donate-cz' )
-				: '';
-			$this->send_template( EmailSettings::DONOR_STANDING_ORDER_ENDED, array( $values['donor_email'] ), $values + $this->standing_order_values( $subscription ) );
+			$this->to_donor(
+				$locale,
+				EmailSettings::DONOR_STANDING_ORDER_ENDED,
+				function () use ( $subscription ): array {
+					$values                     = $this->subscription_values( $subscription, null );
+					$values['attention_reason'] = StandingOrderMonitor::REASON === $subscription->cancel_reason
+						? __( 'We have not received the last two payments of your standing order.', 'donate-cz' )
+						: '';
+					return $values + $this->standing_order_values( $subscription );
+				}
+			);
 		} else {
-			$this->send_template( EmailSettings::DONOR_SUBSCRIPTION_CANCELLED, array( $values['donor_email'] ), $values );
+			$this->to_donor( $locale, EmailSettings::DONOR_SUBSCRIPTION_CANCELLED, fn(): array => $this->subscription_values( $subscription, null ) );
 		}
+		$values = $this->subscription_values( $subscription, null );
 		$this->send_template( EmailSettings::ADMIN_SUBSCRIPTION_CANCELLED, $this->emails->admin_recipients( $this->admin_fallback() ), $values );
 	}
 
@@ -203,6 +212,17 @@ final class Notifications {
 	 * @param Subscription|null $subscription Standing order, if any.
 	 */
 	private function send_transfer( string $template, Donation $donation, ?Subscription $subscription ): bool {
+		return Multilingual::with_locale( $donation->locale, fn(): bool => $this->send_transfer_now( $template, $donation, $subscription ) );
+	}
+
+	/**
+	 * Sends a transfer template in the current language.
+	 *
+	 * @param string            $template     Template ID.
+	 * @param Donation          $donation     Donation.
+	 * @param Subscription|null $subscription Standing order, if any.
+	 */
+	private function send_transfer_now( string $template, Donation $donation, ?Subscription $subscription ): bool {
 		$symbol = null === $subscription ? $donation->variable_symbol : $subscription->variable_symbol;
 		$data   = null === $this->transfers ? null : $this->transfers->for_donation( $donation, $symbol );
 		if ( null === $data ) {
@@ -343,11 +363,18 @@ final class Notifications {
 		if ( null === $this->pay_link ) {
 			return;
 		}
-		$values                      = $this->subscription_values( $subscription, $renewal );
-		$due                         = is_string( $renewal->gateway_extra['due'] ?? null ) ? $renewal->gateway_extra['due'] : (string) $subscription->next_payment_at;
-		$values['next_payment_date'] = '' === $due ? '' : ( $this->format_date )( $due );
-		$values['pay_link']          = ( $this->pay_link )( $renewal );
-		$this->send_template( EmailSettings::DONOR_SUBSCRIPTION_REMINDER, array( $values['donor_email'] ), $values );
+		$pay_link = $this->pay_link;
+		$this->to_donor(
+			$this->subscription_locale( $subscription, $renewal ),
+			EmailSettings::DONOR_SUBSCRIPTION_REMINDER,
+			function () use ( $subscription, $renewal, $pay_link ): array {
+				$values                      = $this->subscription_values( $subscription, $renewal );
+				$due                         = is_string( $renewal->gateway_extra['due'] ?? null ) ? $renewal->gateway_extra['due'] : (string) $subscription->next_payment_at;
+				$values['next_payment_date'] = '' === $due ? '' : ( $this->format_date )( $due );
+				$values['pay_link']          = $pay_link( $renewal );
+				return $values;
+			}
+		);
 	}
 
 	/**
@@ -425,9 +452,15 @@ final class Notifications {
 	 * @param int      $amount   Newly refunded amount in haléře.
 	 */
 	public function donation_refunded( Donation $donation, int $amount ): void {
-		$values                  = $this->values( $donation );
-		$values['refund_amount'] = Money::of( $amount, $donation->amount->currency )->format();
-		$this->send_template( EmailSettings::DONOR_REFUND, array( $values['donor_email'] ), $values );
+		$this->to_donor(
+			$donation->locale,
+			EmailSettings::DONOR_REFUND,
+			function () use ( $donation, $amount ): array {
+				$values                  = $this->values( $donation );
+				$values['refund_amount'] = Money::of( $amount, $donation->amount->currency )->format();
+				return $values;
+			}
+		);
 	}
 
 	/**
@@ -455,7 +488,7 @@ final class Notifications {
 			return '';
 		}
 		$values = $this->sample_values();
-		return EmailLayout::render( SmartTags::subject( $definition['subject'], $values ), SmartTags::html( $definition['body'], $values ), $this->footer(), 'cs', $this->emails->all()['look'] );
+		return EmailLayout::render( SmartTags::subject( $definition['subject'], $values ), SmartTags::html( $definition['body'], $values ), $this->footer(), self::lang(), $this->emails->localized_look() );
 	}
 
 	/**
@@ -495,6 +528,43 @@ final class Notifications {
 	}
 
 	/**
+	 * Sends a template to the donor in the donor's language (spec 16): the
+	 * values are built after switching, so dates, labels and the campaign
+	 * title are translated too.
+	 *
+	 * @param string                            $locale   Donor locale ('' = current).
+	 * @param string                            $template Template ID.
+	 * @param \Closure(): array<string, string> $values   Builds the tag values (with donor_email).
+	 */
+	private function to_donor( string $locale, string $template, \Closure $values ): bool {
+		return Multilingual::with_locale(
+			$locale,
+			function () use ( $template, $values ): bool {
+				$built = $values();
+				return $this->send_template( $template, array( $built['donor_email'] ?? '' ), $built );
+			}
+		);
+	}
+
+	/**
+	 * Language of a monthly donation: that of the given payment, else of
+	 * its latest payment with a known language.
+	 *
+	 * @param Subscription  $subscription Subscription.
+	 * @param Donation|null $donation     Payment, if known.
+	 */
+	private function subscription_locale( Subscription $subscription, ?Donation $donation ): string {
+		if ( null !== $donation && '' !== $donation->locale ) {
+			return $donation->locale;
+		}
+		$locale = '';
+		foreach ( $this->store->subscription_donations( $subscription->id ) as $payment ) {
+			$locale = '' !== $payment->locale ? $payment->locale : $locale;
+		}
+		return $locale;
+	}
+
+	/**
 	 * Renders and sends a template to recipients.
 	 *
 	 * @param string                $template   Template ID.
@@ -510,7 +580,7 @@ final class Notifications {
 			return false;
 		}
 		$subject = SmartTags::subject( $definition['subject'], $values );
-		$html    = EmailLayout::render( $subject, SmartTags::html( $definition['body'], $values ), $this->footer(), 'cs', $this->emails->all()['look'] );
+		$html    = EmailLayout::render( $subject, SmartTags::html( $definition['body'], $values ), $this->footer(), self::lang(), $this->emails->localized_look() );
 		$text    = SmartTags::text( $definition['body'], $values );
 
 		$sent = false;
@@ -520,6 +590,13 @@ final class Notifications {
 			}
 		}
 		return $sent;
+	}
+
+	/**
+	 * Language code for the html element of the current locale.
+	 */
+	private static function lang(): string {
+		return strtolower( substr( determine_locale(), 0, 2 ) );
 	}
 
 	/**

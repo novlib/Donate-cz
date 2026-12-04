@@ -360,7 +360,22 @@ namespace {
 		return 0;
 	}
 	function determine_locale(): string {
-		return 'cs_CZ';
+		return DczWpState::$locales[ count( DczWpState::$locales ) - 1 ] ?? 'cs_CZ';
+	}
+	function get_locale(): string {
+		return determine_locale();
+	}
+	function get_available_languages(): array {
+		return DczWpState::$available_languages;
+	}
+	function switch_to_locale( string $locale ): bool {
+		DczWpState::$locales[]    = $locale;
+		DczWpState::$switch_log[] = $locale;
+		return true;
+	}
+	function restore_previous_locale(): string|false {
+		array_pop( DczWpState::$locales );
+		return determine_locale();
 	}
 	function get_bloginfo( string $show = '' ): string {
 		return 'Test site';

@@ -45,6 +45,15 @@ final class DczWpState {
 	/** @var array<string, list<string>> */
 	public static array $inline_styles = array();
 
+	/** @var list<string> Locale stack (switch_to_locale), bottom = site locale. */
+	public static array $locales = array( 'cs_CZ' );
+
+	/** @var list<string> Every switch_to_locale() call. */
+	public static array $switch_log = array();
+
+	/** @var list<string> Installed languages. */
+	public static array $available_languages = array( 'cs_CZ' );
+
 	/** Theme directory for template overrides ('' = none). */
 	public static string $theme_dir = '';
 
@@ -65,22 +74,25 @@ final class DczWpState {
 	}
 
 	public static function reset(): void {
-		self::$transients     = array();
-		self::$posts          = array();
-		self::$meta           = array();
-		self::$rest_routes    = array();
-		self::$shortcodes     = array();
-		self::$enqueued       = array();
-		self::$blocks         = array();
-		self::$inline_scripts = array();
-		self::$inline_styles  = array();
-		self::$theme_dir      = '';
-		self::$options        = array();
-		self::$user_caps      = array();
-		self::$user_id        = 0;
-		self::$roles          = array();
-		self::$filters        = array();
-		self::$redirects      = array();
+		self::$transients          = array();
+		self::$posts               = array();
+		self::$meta                = array();
+		self::$rest_routes         = array();
+		self::$shortcodes          = array();
+		self::$enqueued            = array();
+		self::$blocks              = array();
+		self::$inline_scripts      = array();
+		self::$inline_styles       = array();
+		self::$locales             = array( 'cs_CZ' );
+		self::$switch_log          = array();
+		self::$available_languages = array( 'cs_CZ' );
+		self::$theme_dir           = '';
+		self::$options             = array();
+		self::$user_caps           = array();
+		self::$user_id             = 0;
+		self::$roles               = array();
+		self::$filters             = array();
+		self::$redirects           = array();
 	}
 }
 

@@ -79,6 +79,11 @@ a projekt používá [sémantické verzování](https://semver.org/lang/cs/).
 - Pole „Vlastní CSS“ s upozorněním; měnit ho smí jen uživatel s oprávněním upravovat CSS webu.
 - Šablony výstupu v `templates/` (karta kampaně, seznam dárců, sdílení, poděkování). Motiv je může přepsat kopií v `{motiv}/donate-cz/`. Každý výstup má filtr `dcz_template_*` a akce `dcz_template_before_*` a `dcz_template_after_*`.
 - Vzhled e-mailů: logo, zvýrazňující barva, barva pozadí a text v patičce. Náhled e-mailu se ukázkovými údaji v prohlížeči (bez odeslání).
+- Vícejazyčné weby (milník M9, část 1): podpora Polylangu a WPML. Kampaně lze přeložit; všechny překlady sdílejí nastavení, cíl a vybranou částku původní kampaně, takže se součty a přehledy nedělí podle jazyka. Název, popis, perex a obrázek se berou z překladu v jazyce stránky.
+- Texty zadané v nastavení (souhlasy, informace k potvrzení o daru, upravené předměty a texty e-mailů, text v patičce e-mailu) se registrují k překladu: v Polylangu v **Jazyky → Překlady řetězců**, ve WPML v **String Translation**, vždy ve skupině „Donate CZ“. Stránky poděkování, portálu, podmínek a ochrany osobních údajů se nahradí jejich překladem.
+- Jazyk dárce: formulář posílá jazyk stránky, plugin ho přijme jen tehdy, když ho web skutečně má, a uloží ho k daru. E-maily dárci (poděkování, platební údaje k převodu, připomínky, měsíční dary, vrácení peněz) chodí v tomto jazyce, e-maily správci v jazyce webu.
+- Název role „Správce darů“ se v seznamu uživatelů zobrazuje přeložený (bod 21 v OPEN-QUESTIONS).
+- Soubor `wpml-config.xml`: kampaně jsou ve WPML přeložitelné a jejich nastavení se do překladu kopíruje.
 
 ### Changed
 

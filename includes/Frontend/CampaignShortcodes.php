@@ -582,7 +582,7 @@ final class CampaignShortcodes {
 	 */
 	public function thankyou( mixed $atts = array() ): string {
 		$atts   = self::atts( 'donate_thankyou', $atts );
-		$portal = (int) $this->settings->get( 'portal_page' );
+		$portal = $this->settings->page( 'portal_page' );
 		$link   = ShortcodeAtts::bool( $atts, 'show_receipt_link', true ) && $portal > 0 && 'publish' === get_post_status( $portal ) ? (string) get_permalink( $portal ) : '';
 		$this->assets->enqueue();
 

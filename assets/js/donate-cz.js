@@ -432,6 +432,7 @@
 			tax_receipt: !! this.value( 'tax_receipt' ),
 			anonymous: !! this.value( 'anonymous' ),
 			source_page: this.config.sourcePage || 0,
+			locale: this.config.locale || '',
 			redirect: this.config.redirect || '',
 			utm: {},
 		};

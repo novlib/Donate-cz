@@ -18,7 +18,10 @@ use DonateCZ\Core\Uuid;
 use DonateCZ\Domain\Donation;
 use DonateCZ\Domain\DonationStatus;
 use DonateCZ\Domain\DonationType;
+use DonateCZ\Donations\DonationOutcome;
 use DonateCZ\Donations\DonationService;
+use DonateCZ\I18n\Multilingual;
+use DonateCZ\I18n\NoLanguagePlugin;
 use DonateCZ\Payments\GatewayRegistry;
 use DonateCZ\Payments\PaymentProcessor;
 use DonateCZ\Repositories\DonationStore;
@@ -58,6 +61,7 @@ final class RestApi {
 	 * @param \Closure(): int           $clock     Unix time.
 	 * @param \Closure(): RedirectGuard $redirects Redirect guard factory.
 	 * @param TransferInstructions|null $transfers Bank transfer details (thank-you page).
+	 * @param Multilingual|null         $ml        Languages of the site (donor locale).
 	 */
 	public function __construct(
 		private Settings $settings,
@@ -73,6 +77,7 @@ final class RestApi {
 		private \Closure $clock,
 		private \Closure $redirects,
 		private ?TransferInstructions $transfers = null,
+		private ?Multilingual $ml = null,
 	) {
 	}
 
@@ -195,7 +200,12 @@ final class RestApi {
 			return self::json( array( 'code' => 'invalid_json' ), 400 );
 		}
 
-		$outcome = $this->donations->create( $input, $this->ip_hash(), determine_locale(), ( $this->clock )() );
+		// The form sends the language of its page; only the site's languages are accepted.
+		$locale  = ( $this->ml ?? new Multilingual( new NoLanguagePlugin() ) )->valid_locale( $input['locale'] ?? null, determine_locale() );
+		$outcome = Multilingual::with_locale(
+			$locale,
+			fn(): DonationOutcome => $this->donations->create( $input, $this->ip_hash(), $locale, ( $this->clock )() )
+		);
 		return self::json( $outcome->body, $outcome->status );
 	}
 
@@ -315,9 +325,9 @@ final class RestApi {
 		$candidates = array( $redirect );
 		if ( null !== $campaign ) {
 			$candidates[] = (string) $campaign->get( 'success_redirect_url' );
-			$candidates[] = self::permalink( (int) $campaign->get( 'thank_you_page_id' ) );
+			$candidates[] = self::permalink( $this->settings->translated_page( (int) $campaign->get( 'thank_you_page_id' ) ) );
 		}
-		$candidates[] = self::permalink( (int) $this->settings->get( 'thank_you_page' ) );
+		$candidates[] = self::permalink( $this->settings->page( 'thank_you_page' ) );
 		$candidates[] = self::permalink( (int) $source_page );
 
 		foreach ( $candidates as $url ) {

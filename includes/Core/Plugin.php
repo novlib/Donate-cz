@@ -31,6 +31,7 @@ use DonateCZ\Frontend\Shortcodes;
 use DonateCZ\Frontend\CampaignShortcodes;
 use DonateCZ\Frontend\Blocks;
 use DonateCZ\Frontend\Templates;
+use DonateCZ\I18n\Multilingual;
 use DonateCZ\Http\HttpClient;
 use DonateCZ\Http\TokenCache;
 use DonateCZ\Http\TransientTokenCache;
@@ -167,7 +168,8 @@ final class Plugin {
 
 		$c->set( OptionStore::class, static fn(): OptionStore => new WpOptionStore() );
 		$c->set( Crypto::class, static fn(): Crypto => Crypto::from_wordpress() );
-		$c->set( Settings::class, static fn( Container $c ): Settings => new Settings( $c->get( OptionStore::class ), $c->get( Crypto::class ) ) );
+		$c->set( Multilingual::class, static fn(): Multilingual => Multilingual::detect() );
+		$c->set( Settings::class, static fn( Container $c ): Settings => new Settings( $c->get( OptionStore::class ), $c->get( Crypto::class ), null, $c->get( Multilingual::class ) ) );
 		$c->set( TableWriter::class, static fn(): TableWriter => new WpdbTableWriter( $wpdb ) );
 		$c->set( ClientIp::class, static fn( Container $c ): ClientIp => ClientIp::from_options( $c->get( OptionStore::class ) ) );
 		$c->set(
@@ -200,7 +202,7 @@ final class Plugin {
 		);
 		$c->set( GatewayRegistry::class, static fn( Container $c ): GatewayRegistry => self::create_gateways( $c ) );
 		$c->set( MethodRouting::class, static fn( Container $c ): MethodRouting => new MethodRouting( $c->get( OptionStore::class ) ) );
-		$c->set( CampaignRepository::class, static fn(): CampaignRepository => new CampaignRepository() );
+		$c->set( CampaignRepository::class, static fn( Container $c ): CampaignRepository => new CampaignRepository( $c->get( Multilingual::class ) ) );
 		$c->set( DonationStore::class, static fn(): DonationStore => new WpdbDonationStore( $wpdb ) );
 		$c->set( ProgressService::class, static fn( Container $c ): ProgressService => ProgressService::with_transients( $c->get( DonationStore::class ), $c->get( Settings::class )->mode() ) );
 		$c->set( SessionToken::class, static fn(): SessionToken => SessionToken::from_wordpress() );
@@ -393,7 +395,7 @@ final class Plugin {
 		$c->set( OrderNumbers::class, static fn( Container $c ): OrderNumbers => new WpdbOrderNumbers( $wpdb, $c->get( OptionStore::class ), static fn(): int => time() ) );
 		$c->set( RefundService::class, static fn( Container $c ): RefundService => new RefundService( $c->get( GatewayRegistry::class ), $c->get( PaymentProcessor::class ), $c->get( AuditLog::class ) ) );
 		$c->set( DonationList::class, static fn(): DonationList => new DonationList( $wpdb ) );
-		$c->set( EmailSettings::class, static fn( Container $c ): EmailSettings => new EmailSettings( $c->get( OptionStore::class ) ) );
+		$c->set( EmailSettings::class, static fn( Container $c ): EmailSettings => new EmailSettings( $c->get( OptionStore::class ), $c->get( Multilingual::class ) ) );
 		$c->set( Appearance::class, static fn( Container $c ): Appearance => new Appearance( $c->get( OptionStore::class ) ) );
 		$c->set(
 			Notifications::class,
@@ -444,7 +446,7 @@ final class Plugin {
 	 * @param Container $c Services.
 	 */
 	public static function portal_url( Container $c ): string {
-		$page = (int) $c->get( Settings::class )->get( 'portal_page' );
+		$page = $c->get( Settings::class )->page( 'portal_page' );
 		$url  = $page > 0 ? get_permalink( $page ) : false;
 		return is_string( $url ) && '' !== $url ? $url : home_url( '/' );
 	}
@@ -648,6 +650,11 @@ final class Plugin {
 		}
 
 		( new CampaignPostType() )->register();
+		$c = $this->container;
+		$c->get( Multilingual::class )->register(
+			static fn(): array => $c->get( Settings::class )->translatable_strings() + $c->get( EmailSettings::class )->translatable_strings()
+		);
+		Capabilities::register_role_label();
 
 		if ( $this->container->get( SafeMode::class )->is_active() ) {
 			// Safe mode: no new features until migrations succeed. Gateways retry
@@ -742,7 +749,8 @@ final class Plugin {
 			$c->get( ClientIp::class ),
 			$clock,
 			static fn(): RedirectGuard => RedirectGuard::from_wordpress(),
-			$c->get( TransferInstructions::class )
+			$c->get( TransferInstructions::class ),
+			$c->get( Multilingual::class )
 		) )->register();
 
 		add_action(

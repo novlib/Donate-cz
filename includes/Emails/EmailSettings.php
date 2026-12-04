@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace DonateCZ\Emails;
 
 use DonateCZ\Core\OptionStore;
+use DonateCZ\I18n\Multilingual;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -65,9 +66,50 @@ final class EmailSettings {
 	/**
 	 * Constructor.
 	 *
-	 * @param OptionStore $options Options.
+	 * @param OptionStore       $options Options.
+	 * @param Multilingual|null $ml      Translations of the texts (Polylang, WPML).
 	 */
-	public function __construct( private OptionStore $options ) {
+	public function __construct( private OptionStore $options, private ?Multilingual $ml = null ) {
+	}
+
+	/**
+	 * Texts to register with Polylang or WPML (name => [text, multiline]):
+	 * the subjects and texts the administrator changed and the footer
+	 * (the sender name is the organization name and stays as it is).
+	 *
+	 * @return array<string, array{0: string, 1: bool}>
+	 */
+	public function translatable_strings(): array {
+		$all = $this->all();
+		$out = array(
+			'email_footer_text' => array( $all['look']['footer_text'], false ),
+		);
+		foreach ( $all['templates'] as $id => $template ) {
+			$out[ 'email_' . $id . '_subject' ] = array( $template['subject'], false );
+			$out[ 'email_' . $id . '_body' ]    = array( $template['body'], true );
+		}
+		return $out;
+	}
+
+	/**
+	 * A stored text in the current language.
+	 *
+	 * @param string $name  Registered name.
+	 * @param string $value Stored text.
+	 */
+	private function localized( string $name, string $value ): string {
+		return null === $this->ml ? $value : $this->ml->text( $name, $value );
+	}
+
+	/**
+	 * E-mail look with the footer text in the current language.
+	 *
+	 * @return array{logo_url: string, logo_width: int, accent: string, background: string, footer_text: string}
+	 */
+	public function localized_look(): array {
+		$look                = $this->all()['look'];
+		$look['footer_text'] = $this->localized( 'email_footer_text', $look['footer_text'] );
+		return $look;
 	}
 
 	/**
@@ -476,8 +518,9 @@ Monthly donations: {admin_link}',
 		}
 		return array(
 			'enabled' => $stored['enabled'],
-			'subject' => '' !== $stored['subject'] ? $stored['subject'] : $definition['subject'],
-			'body'    => '' !== $stored['body'] ? $stored['body'] : $definition['body'],
+			// Changed texts come from Polylang or WPML; the defaults from the plugin's translation.
+			'subject' => '' !== $stored['subject'] ? $this->localized( 'email_' . $id . '_subject', $stored['subject'] ) : $definition['subject'],
+			'body'    => '' !== $stored['body'] ? $this->localized( 'email_' . $id . '_body', $stored['body'] ) : $definition['body'],
 		);
 	}
 
