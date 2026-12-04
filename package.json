@@ -12,6 +12,10 @@
     "node": ">=20"
   },
   "scripts": {
-    "build": "echo \"Front-end assets in assets/ are plain CSS and JavaScript without a build step (minification comes in M9).\""
+    "build": "echo \"Front-end assets in assets/ are plain CSS and JavaScript without a build step (minification comes in M9).\"",
+    "test:qr": "php tests/qr/matrices.php | node tests/qr/decode.js"
+  },
+  "devDependencies": {
+    "jsqr": "1.4.0"
   }
 }

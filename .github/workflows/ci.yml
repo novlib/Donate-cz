@@ -96,6 +96,24 @@ jobs:
       - name: Run unit tests
         run: vendor/bin/phpunit
 
+  qr:
+    name: QR codes decode (jsQR)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.3'
+          coverage: none
+      - name: Install dev dependencies from the lockfile
+        run: npm ci --ignore-scripts --no-fund
+      - name: Audit dependencies
+        run: npm audit --audit-level=low
+      - name: Decode every QR version and mask
+        run: npm run test:qr
+
   actionlint:
     name: actionlint
     runs-on: ubuntu-latest
