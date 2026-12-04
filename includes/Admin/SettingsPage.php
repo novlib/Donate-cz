@@ -29,7 +29,7 @@ final class SettingsPage {
 	/**
 	 * Checkbox fields rendered on the page (an unchecked box is not submitted).
 	 */
-	private const CHECKBOXES = array( 'delete_data_on_uninstall', 'debug', 'marketing_consent', 'load_assets_everywhere' );
+	private const CHECKBOXES = array( 'delete_data_on_uninstall', 'debug', 'marketing_consent', 'load_assets_everywhere', 'receipts_eligible', 'receipts_auto_send' );
 
 	/**
 	 * Constructor.
@@ -131,6 +131,19 @@ final class SettingsPage {
 		$this->field( 'rate_limit_global', __( 'Attempts on the whole site per hour', 'donate-cz' ), 'dcz_antispam' );
 		$this->field( 'honeypot_min_seconds', __( 'Minimum time to fill in the form (seconds)', 'donate-cz' ), 'dcz_antispam' );
 		$this->field( 'trusted_ip_header', __( 'Trusted IP header', 'donate-cz' ), 'dcz_antispam' );
+
+		add_settings_section( 'dcz_receipts', __( 'Donation receipts', 'donate-cz' ), '__return_null', $page );
+		$this->field( 'receipts_eligible', __( 'The recipient is eligible for the tax deduction', 'donate-cz' ), 'dcz_receipts' );
+		$this->field( 'receipts_auto_send', __( 'Send receipts automatically', 'donate-cz' ), 'dcz_receipts' );
+		$this->field( 'receipt_number_format', __( 'Number format', 'donate-cz' ), 'dcz_receipts' );
+		$this->field( 'receipt_title', __( 'Title', 'donate-cz' ), 'dcz_receipts' );
+		$this->field( 'receipt_purpose', __( 'Default purpose', 'donate-cz' ), 'dcz_receipts' );
+		$this->field( 'receipt_intro', __( 'Text above the details', 'donate-cz' ), 'dcz_receipts' );
+		$this->field( 'receipt_footer', __( 'Text below the details', 'donate-cz' ), 'dcz_receipts' );
+		$this->field( 'receipt_place', __( 'Place of issue', 'donate-cz' ), 'dcz_receipts' );
+		$this->field( 'receipt_signatory', __( 'Signed by', 'donate-cz' ), 'dcz_receipts' );
+		$this->field( 'receipt_signature_image', __( 'Stamp or signature image (attachment ID)', 'donate-cz' ), 'dcz_receipts' );
+		$this->field( 'receipt_form_info', __( 'Information for donors in the form', 'donate-cz' ), 'dcz_receipts' );
 
 		add_settings_section( 'dcz_privacy', __( 'Privacy and data', 'donate-cz' ), '__return_null', $page );
 		$this->field( 'log_retention_days', __( 'Keep the operational log (days)', 'donate-cz' ), 'dcz_privacy' );
@@ -373,6 +386,13 @@ final class SettingsPage {
 			'transfer_abandon_days'    => __( 'A transfer that arrives later is still matched and recorded.', 'donate-cz' ),
 			'bank_retention_days'      => __( 'After this time the payer name, account and message of bank movements are erased. Date, amount, symbols and the matched donation stay.', 'donate-cz' ),
 			'consent_version'          => __( 'Change it whenever you change the consent text; it is stored with each donor.', 'donate-cz' ),
+			'receipts_eligible'        => __( 'Only a recipient named in the Income Tax Act (§ 15 and § 20) may issue receipts for a tax deduction. Without this, the form offers no receipt. You are responsible for the content of the receipts; have them checked by a tax adviser.', 'donate-cz' ),
+			'receipts_auto_send'       => __( 'A single receipt is e-mailed right after payment, annual receipts in January. When off, receipts are issued but you send them from Donate CZ → Receipts.', 'donate-cz' ),
+			'receipt_number_format'    => __( 'One series for all receipts, starting at 1 every year. {YYYY} or {YY} = year of issue, {NNNN} = number padded to that many digits. Letters, digits and - / . _ only. Test receipts get the prefix TEST-.', 'donate-cz' ),
+			'receipt_title'            => __( 'Empty: "Donation receipt" (annual: "Annual donation receipt for <year>").', 'donate-cz' ),
+			'receipt_purpose'          => __( 'Used when the campaign has no purpose for receipts. The purpose must be one the law allows for a deduction.', 'donate-cz' ),
+			'receipt_signature_image'  => __( 'ID of a JPEG image from the media library (PNG needs the GD extension). 0 = none. The image is embedded, never loaded from a URL.', 'donate-cz' ),
+			'receipt_form_info'        => __( 'Shown when the donor asks for a receipt, e.g. the current conditions of the deduction. The conditions change, so they are not built into the plugin. Empty: no text.', 'donate-cz' ),
 			default                    => '',
 		};
 	}

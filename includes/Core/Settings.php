@@ -11,6 +11,7 @@ namespace DonateCZ\Core;
 
 use DonateCZ\Banking\TransferInstructions;
 use DonateCZ\Domain\Mode;
+use DonateCZ\Receipts\Numbering;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -74,7 +75,8 @@ final class Settings {
 	 * Field definitions: type, default and constraints.
 	 *
 	 * Types: bool, int, string, text (multi-line), email, enum, page, ico,
-	 * bank_account (Czech account or Czech IBAN), date (Y-m-d).
+	 * bank_account (Czech account or Czech IBAN), date (Y-m-d),
+	 * receipt_number (Numbering pattern).
 	 *
 	 * @return array<string, array{type: string, default: mixed, choices?: list<string>, min?: int, max?: int, max_length?: int}>
 	 */
@@ -277,6 +279,59 @@ final class Settings {
 				'default' => 'off',
 				'choices' => array( 'off', 'cf', 'xff' ),
 			),
+			// Receipts (spec 10). Empty texts fall back to translated defaults.
+			'receipts_eligible'        => array(
+				'type'    => 'bool',
+				'default' => false,
+			),
+			'receipts_auto_send'       => array(
+				'type'    => 'bool',
+				'default' => true,
+			),
+			'receipt_number_format'    => array(
+				'type'    => 'receipt_number',
+				'default' => Numbering::DEFAULT_PATTERN,
+			),
+			'receipt_title'            => array(
+				'type'       => 'string',
+				'default'    => '',
+				'max_length' => 120,
+			),
+			'receipt_purpose'          => array(
+				'type'       => 'text',
+				'default'    => '',
+				'max_length' => 500,
+			),
+			'receipt_intro'            => array(
+				'type'       => 'text',
+				'default'    => '',
+				'max_length' => 1500,
+			),
+			'receipt_footer'           => array(
+				'type'       => 'text',
+				'default'    => '',
+				'max_length' => 1500,
+			),
+			'receipt_place'            => array(
+				'type'       => 'string',
+				'default'    => '',
+				'max_length' => 100,
+			),
+			'receipt_signatory'        => array(
+				'type'       => 'text',
+				'default'    => '',
+				'max_length' => 300,
+			),
+			'receipt_signature_image'  => array(
+				'type'    => 'int',
+				'default' => 0,
+				'min'     => 0,
+			),
+			'receipt_form_info'        => array(
+				'type'       => 'text',
+				'default'    => '',
+				'max_length' => 1500,
+			),
 			// Privacy and data.
 			'log_retention_days'       => array(
 				'type'    => 'int',
@@ -450,6 +505,10 @@ final class Settings {
 
 			case 'text':
 				return mb_substr( sanitize_textarea_field( $value ), 0, $field['max_length'] ?? 2000 );
+
+			case 'receipt_number':
+				$pattern = trim( sanitize_text_field( $value ) );
+				return Numbering::valid( $pattern ) ? $pattern : $current;
 
 			default:
 				return mb_substr( sanitize_text_field( $value ), 0, $field['max_length'] ?? 500 );

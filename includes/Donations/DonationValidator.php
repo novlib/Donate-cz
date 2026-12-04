@@ -47,6 +47,7 @@ final class DonationValidator {
 	 * @param int                                                                                                      $card_min_amount     Minimum card amount in haléře (spec 23.2).
 	 * @param bool                                                                                                     $recurring_available Monthly donations can be processed.
 	 * @param bool                                                                                                     $marketing_enabled   The marketing consent checkbox is shown.
+	 * @param bool                                                                                                     $receipts_enabled    The organization may issue receipts (setting).
 	 */
 	public function __construct(
 		private Campaign $campaign,
@@ -54,6 +55,7 @@ final class DonationValidator {
 		private int $card_min_amount,
 		private bool $recurring_available,
 		private bool $marketing_enabled = false,
+		private bool $receipts_enabled = true,
 	) {
 	}
 
@@ -163,7 +165,7 @@ final class DonationValidator {
 		$this->data['ico'] = $ico;
 
 		// Tax receipt: address is required for the receipt.
-		$receipt                   = (bool) $c->get( 'tax_receipt_enabled' ) && self::flag( $input, 'tax_receipt' );
+		$receipt                   = $this->receipts_enabled && (bool) $c->get( 'tax_receipt_enabled' ) && self::flag( $input, 'tax_receipt' );
 		$this->data['tax_receipt'] = $receipt;
 		$this->text( $input, 'street', 200, $receipt, __( 'Enter your street and house number.', 'donate-cz' ) );
 		$this->text( $input, 'city', 100, $receipt, __( 'Enter your city.', 'donate-cz' ) );

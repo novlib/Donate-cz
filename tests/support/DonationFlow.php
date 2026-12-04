@@ -62,7 +62,12 @@ final class DonationFlow {
 	public function __construct( Mode $mode = Mode::Test ) {
 		$this->options  = new ArrayOptionStore();
 		$this->settings = new Settings( $this->options, new Crypto( 'test-key', array() ), static fn(): ?string => null );
-		$this->settings->update( array( 'mode' => $mode->value ) );
+		$this->settings->update(
+			array(
+				'mode'              => $mode->value,
+				'receipts_eligible' => true,
+			)
+		);
 		$this->campaigns = new ArrayCampaignSource();
 		$this->campaigns->add( 7 );
 		$this->routing  = new MethodRouting( $this->options );

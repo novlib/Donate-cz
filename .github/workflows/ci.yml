@@ -58,6 +58,8 @@ jobs:
         run: php bin/check-version.php
       - name: Install dependencies
         run: composer install --no-interaction --no-progress --prefer-dist
+      - name: Prefixed dependencies match composer.lock
+        run: php bin/prefix-dependencies.php --check
       - name: phpcs (WordPress-Extra)
         run: vendor/bin/phpcs --report-full --report-checkstyle=./phpcs-report.xml
       - name: phpstan (level 6)

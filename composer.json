@@ -9,9 +9,11 @@
     "php": ">=8.1",
     "ext-json": "*",
     "ext-mbstring": "*",
-    "ext-openssl": "*"
+    "ext-openssl": "*",
+    "dompdf/dompdf": "^3.1.6"
   },
   "require-dev": {
+    "brianhenryie/strauss": "0.19.5",
     "dealerdirect/phpcodesniffer-composer-installer": "^1.0",
     "php-stubs/wordpress-stubs": "^6.8",
     "phpcompatibility/phpcompatibility-wp": "^2.1",
@@ -27,6 +29,9 @@
     "classmap": [
       "bin/src/",
       "tests/"
+    ],
+    "exclude-from-classmap": [
+      "tests/support/wp-shims.php"
     ]
   },
   "config": {
@@ -51,6 +56,34 @@
       "@phpcs",
       "@phpstan",
       "@test"
+    ],
+    "prefix-dependencies": [
+      "@php vendor/bin/strauss"
     ]
+  },
+  "extra": {
+    "strauss": {
+      "target_directory": "vendor-prefixed",
+      "namespace_prefix": "DonateCZ\\Vendor\\",
+      "classmap_prefix": "DonateCZ_Vendor_",
+      "constant_prefix": "DCZ_VENDOR_",
+      "packages": [
+        "dompdf/dompdf"
+      ],
+      "delete_vendor_packages": false,
+      "include_modified_date": false,
+      "include_author": false,
+      "exclude_from_copy": {
+        "file_patterns": [
+          "#/lib/fonts/DejaVuSans(Mono|Condensed)?-?.*Oblique#",
+          "#/lib/fonts/DejaVuSansMono#",
+          "#/lib/fonts/DejaVuSerif#",
+          "#/lib/fonts/(Courier|Helvetica|Symbol|Times|ZapfDingbats)#",
+          "#/lib/fonts/mustRead#",
+          "#\\.(md|txt|xml|dist)$#",
+          "#/(tests?|docs?)/#"
+        ]
+      }
+    }
   }
 }

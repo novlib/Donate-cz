@@ -2291,3 +2291,117 @@ msgstr "{donor_salutation}\n\nplatba {amount} za tento měsíc k vašemu měsí�
 
 msgid "{donor_salutation}\n\nyour monthly donation of {amount} to {campaign_title} has ended. {attention_reason}\n\nWe cannot stop a standing order for you: please cancel it in your internet banking (payments to account {bank_account} with variable symbol {variable_symbol}), otherwise the money will keep coming.\n\nThank you for your support so far. If you would like to give monthly again, you can renew it here: {manage_link}\n\n{organization_name}"
 msgstr "{donor_salutation}\n\nváš měsíční dar {amount} pro {campaign_title} skončil. {attention_reason}\n\nTrvalý příkaz za vás zrušit nemůžeme: zrušte ho prosím ve svém internetovém bankovnictví (platby na účet {bank_account} s variabilním symbolem {variable_symbol}), jinak budou peníze dál odcházet.\n\nDěkujeme za vaši dosavadní podporu. Pokud byste chtěli znovu přispívat měsíčně, můžete dar obnovit zde: {manage_link}\n\n{organization_name}"
+
+msgid "A single receipt is e-mailed right after payment, annual receipts in January. When off, receipts are issued but you send them from Donate CZ → Receipts."
+msgstr "Jednotlivé potvrzení se pošle e-mailem hned po zaplacení, roční potvrzení v lednu. Když je vypnuto, potvrzení se vystaví, ale odešlete je sami v Donate CZ → Potvrzení."
+
+msgid "Annual donation receipt for %d"
+msgstr "Souhrnné potvrzení o darech za rok %d"
+
+msgid "Company ID: %s"
+msgstr "IČO: %s"
+
+msgid "Date of birth: %s"
+msgstr "Datum narození: %s"
+
+msgid "Date of the donation"
+msgstr "Datum poskytnutí daru"
+
+msgid "Default purpose"
+msgstr "Výchozí účel"
+
+msgid "Donation receipt"
+msgstr "Potvrzení o daru"
+
+msgid "Donation receipts"
+msgstr "Potvrzení o daru"
+
+msgid "Empty: \"Donation receipt\" (annual: \"Annual donation receipt for <year>\")."
+msgstr "Prázdné: „Potvrzení o daru“ (roční: „Souhrnné potvrzení o darech za rok <rok>“)."
+
+msgid "ID of a JPEG image from the media library (PNG needs the GD extension). 0 = none. The image is embedded, never loaded from a URL."
+msgstr "ID obrázku JPEG z knihovny médií (PNG vyžaduje rozšíření GD). 0 = žádný. Obrázek se vloží přímo do PDF, nikdy se nenačítá z adresy URL."
+
+msgid "Information for donors in the form"
+msgstr "Informace pro dárce ve formuláři"
+
+msgid "Issued in %1$s on %2$s"
+msgstr "V %1$s dne %2$s"
+
+msgid "Issued on %s"
+msgstr "Vystaveno dne %s"
+
+msgid "Monetary donation"
+msgstr "Peněžitý dar"
+
+msgid "Number format"
+msgstr "Formát čísla"
+
+msgid "One series for all receipts, starting at 1 every year. {YYYY} or {YY} = year of issue, {NNNN} = number padded to that many digits. Letters, digits and - / . _ only. Test receipts get the prefix TEST-."
+msgstr "Jedna řada pro všechna potvrzení, každý rok od 1. {YYYY} nebo {YY} = rok vystavení, {NNNN} = pořadové číslo doplněné nulami na daný počet číslic. Jen písmena, číslice a - / . _. Testovací potvrzení dostanou předponu TEST-."
+
+msgid "Only a recipient named in the Income Tax Act (§ 15 and § 20) may issue receipts for a tax deduction. Without this, the form offers no receipt. You are responsible for the content of the receipts; have them checked by a tax adviser."
+msgstr "Potvrzení pro odpočet od základu daně smí vystavit jen příjemce uvedený v zákoně o daních z příjmů (§ 15 a § 20). Bez tohoto zaškrtnutí formulář potvrzení nenabízí. Za obsah potvrzení odpovídáte vy; nechte ho zkontrolovat daňovým poradcem."
+
+msgid "Place of issue"
+msgstr "Místo vystavení"
+
+msgid "Purpose"
+msgstr "Účel"
+
+msgid "Receipt number %s"
+msgstr "Číslo potvrzení %s"
+
+msgid "Recipient of the donation"
+msgstr "Příjemce daru"
+
+msgid "Send receipts automatically"
+msgstr "Odesílat potvrzení automaticky"
+
+msgid "Shown when the donor asks for a receipt, e.g. the current conditions of the deduction. The conditions change, so they are not built into the plugin. Empty: no text."
+msgstr "Zobrazí se, když dárce o potvrzení požádá, např. aktuální podmínky odpočtu. Podmínky se mění, proto nejsou zabudované v pluginu. Prázdné: žádný text."
+
+msgid "Signed by"
+msgstr "Podepisuje"
+
+msgid "Stamp or signature image (attachment ID)"
+msgstr "Obrázek razítka nebo podpisu (ID přílohy)"
+
+msgid "Subject of the donation"
+msgstr "Předmět daru"
+
+msgid "Support of the public benefit activities of the recipient"
+msgstr "Podpora veřejně prospěšné činnosti příjemce"
+
+msgid "TEST – NOT VALID"
+msgstr "TEST – NEPLATNÉ"
+
+msgid "Text above the details"
+msgstr "Text nad údaji"
+
+msgid "Text below the details"
+msgstr "Text pod údaji"
+
+msgid "The recipient is eligible for the tax deduction"
+msgstr "Příjemce je oprávněn k odpočtu"
+
+msgid "This corrected receipt replaces receipt %s, which is cancelled."
+msgstr "Toto opravné potvrzení nahrazuje potvrzení %s, které je stornováno."
+
+msgid "Title"
+msgstr "Nadpis"
+
+msgid "Total value of the donations"
+msgstr "Celková hodnota darů"
+
+msgid "Used when the campaign has no purpose for receipts. The purpose must be one the law allows for a deduction."
+msgstr "Použije se, když kampaň nemá vyplněný účel pro potvrzení. Účel musí být takový, na který zákon odpočet umožňuje."
+
+msgid "Value"
+msgstr "Hodnota"
+
+msgid "Date of issue: %s"
+msgstr "Datum vystavení: %s"
+
+msgid "Place and date of issue: %1$s, %2$s"
+msgstr "Místo a datum vystavení: %1$s, %2$s"

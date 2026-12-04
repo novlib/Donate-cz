@@ -202,6 +202,13 @@ final class DonationFlowTest extends WpTestCase {
 		);
 	}
 
+	public function test_a_receipt_request_is_ignored_when_the_recipient_is_not_eligible(): void {
+		$this->f->settings->update( array( 'receipts_eligible' => false ) );
+		$out = $this->create( $this->f->input( array( 'tax_receipt' => true ) ) );
+		$this->assertSame( 200, $out->status, (string) json_encode( $out->body ) );
+		$this->assertFalse( $this->f->store->only()->tax_receipt_requested );
+	}
+
 	public function test_monthly_is_rejected_without_a_recurring_method(): void {
 		$this->f->without_monthly();
 		$out = $this->create( $this->f->input( array( 'frequency' => 'monthly' ) ) );

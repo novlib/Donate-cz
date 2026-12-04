@@ -8,7 +8,7 @@ Tento postup slouží k ověření bodů **95 a 96** v [`OPEN-QUESTIONS.md`](OPE
 
 Body zůstávají **OVĚŘIT**, dokud neprojdou všechny kontroly níže alespoň u jedné banky pro každý formát.
 
-> **Do repozitáře nikdy nedávejte skutečný výpis**, ani jeho část, ani „jen na chvíli“. Skutečné výpisy patří jen do složky `private-statements/` v kořeni projektu. Ta je v `.gitignore` a neodchází z vašeho počítače. Do repozitáře smí jen **syntetické** soubory podle kapitoly 4. Kontroluje to test `BankFixturesTest`.
+> **Do repozitáře nikdy nedávejte skutečný výpis**, ani jeho část, ani „jen na chvíli“. Skutečné výpisy patří jen do složky `private-statements/` v kořeni projektu. Ta je v `.gitignore` a neodchází z vašeho počítače. Do repozitáře smí jen **syntetické** soubory podle kapitoly 6. Kontroluje to test `BankFixturesTest`.
 
 ## 1. Příprava
 

@@ -22,6 +22,9 @@ checked by PHPStan.
 			<directory name="vendor"/>
 		</ignoreFiles>
 	</projectFiles>
+	<extraFiles>
+		<directory name="vendor-prefixed"/>
+	</extraFiles>
 	<stubs>
 		<file name="vendor/php-stubs/wordpress-stubs/wordpress-stubs.php" preloadClasses="true"/>
 	</stubs>

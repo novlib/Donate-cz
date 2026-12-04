@@ -74,6 +74,12 @@ use DonateCZ\Portal\WpdbTokenStore;
 use DonateCZ\Repositories\DonationList;
 use DonateCZ\Repositories\DonationStore;
 use DonateCZ\Repositories\WpdbDonationStore;
+use DonateCZ\Repositories\ReceiptStore;
+use DonateCZ\Repositories\WpdbReceiptStore;
+use DonateCZ\Receipts\LocalTime;
+use DonateCZ\Receipts\PdfRenderer;
+use DonateCZ\Receipts\ReceiptFiles;
+use DonateCZ\Receipts\ReceiptService;
 use DonateCZ\Rest\PayLinkController;
 use DonateCZ\Rest\RestApi;
 use DonateCZ\Rest\WebhookController;
@@ -287,6 +293,31 @@ final class Plugin {
 			)
 		);
 		$c->set( StatementImport::class, static fn( Container $c ): StatementImport => new StatementImport( $c->get( BankTransactionStore::class ), $c->get( Matcher::class ), $c->get( Logger::class ), static fn(): int => time() ) );
+		$c->set( ReceiptStore::class, static fn(): ReceiptStore => new WpdbReceiptStore( $wpdb ) );
+		$c->set( ReceiptFiles::class, static fn(): ReceiptFiles => new ReceiptFiles( ReceiptFiles::wordpress_base() ) );
+		$c->set(
+			ReceiptService::class,
+			static fn( Container $c ): ReceiptService => new ReceiptService(
+				$c->get( ReceiptStore::class ),
+				$c->get( DonationStore::class ),
+				$c->get( CampaignRepository::class ),
+				$c->get( Settings::class ),
+				$c->get( ReceiptFiles::class ),
+				new PdfRenderer( ReceiptFiles::wordpress_base() . '/.cache' ),
+				new LocalTime( wp_timezone(), (string) get_option( 'date_format', 'j. n. Y' ) ),
+				$c->get( Logger::class ),
+				static fn( string $name ): Lock => new DbLock( $wpdb, $name, 10 ),
+				static fn(): int => time(),
+				static function ( int $attachment ): string {
+					$file = get_attached_file( $attachment );
+					if ( ! is_string( $file ) || ! is_file( $file ) || filesize( $file ) > PdfRenderer::MAX_IMAGE_BYTES ) {
+						return '';
+					}
+					return (string) file_get_contents( $file ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Local media file, checked by PdfRenderer::image_uri().
+				},
+				$c->get( AuditLog::class )
+			)
+		);
 		$c->set( Reconciliation::class, static fn( Container $c ): Reconciliation => new Reconciliation( $c->get( DonationStore::class ), $c->get( BankTransactionStore::class ), $c->get( Matcher::class ), $c->get( CampaignRepository::class ), $c->get( AuditLog::class ), static fn(): int => time() ) );
 		$c->set( StandingOrderMonitor::class, static fn( Container $c ): StandingOrderMonitor => new StandingOrderMonitor( $c->get( DonationStore::class ), $c->get( PaymentProcessor::class )->subscriptions(), static fn(): int => time() ) );
 		$c->set( BankTokenMonitor::class, static fn( Container $c ): BankTokenMonitor => new BankTokenMonitor( $c->get( Settings::class ), $c->get( OptionStore::class ), $c->get( FioApiProvider::class ), static fn(): int => time() ) );
@@ -641,6 +672,7 @@ final class Plugin {
 
 		$c->get( Notifications::class )->register();
 		$c->get( SubscriptionService::class )->register();
+		$c->get( ReceiptService::class )->register();
 
 		( new DonorPortal(
 			$c->get( PortalAuth::class ),

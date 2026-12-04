@@ -138,7 +138,8 @@ final class DonationService {
 			$this->routing->available( $this->gateways, $monthly ),
 			(int) $this->settings->get( 'card_min_amount' ) * 100,
 			array() !== $this->routing->available( $this->gateways, true ),
-			(bool) $this->settings->get( 'marketing_consent' )
+			(bool) $this->settings->get( 'marketing_consent' ),
+			(bool) $this->settings->get( 'receipts_eligible' )
 		);
 		if ( ! $validator->validate( $input, $now ) ) {
 			return DonationOutcome::error( 422, 'invalid', __( 'Please check the highlighted fields.', 'donate-cz' ), $validator->errors() );

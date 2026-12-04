@@ -104,6 +104,20 @@ final class FrontendRenderingTest extends WpTestCase {
 		$this->assertSame( count( $m[1] ), count( array_unique( $m[1] ) ), 'Duplicate IDs: ' . implode( ', ', array_diff_assoc( $m[1], array_unique( $m[1] ) ) ) );
 	}
 
+	public function test_the_receipt_option_needs_an_eligible_recipient_and_its_info_is_escaped(): void {
+		$campaign = $this->f->campaigns->add( 21, array( 'tax_receipt_enabled' => true ) );
+		$args     = $this->renderer()->parse_args( array() );
+		$this->f->settings->update( array( 'receipts_eligible' => false ) );
+		$this->assertStringNotContainsString( 'name="tax_receipt"', $this->renderer()->render( $campaign, $args, DonationFlow::NOW ) );
+
+		$this->f->settings->update( array( 'receipts_eligible' => true ) );
+		\DczWpState::$options['dcz_settings']['receipt_form_info'] = self::XSS;
+		$this->f->settings->flush();
+		$html = $this->renderer()->render( $campaign, $args, DonationFlow::NOW );
+		$this->assertStringContainsString( 'name="tax_receipt"', $html );
+		$this->assertStringNotContainsString( self::XSS, $html );
+	}
+
 	public function test_campaign_and_settings_texts_are_escaped(): void {
 		$campaign        = $this->f->campaigns->add( 20, array( 'tax_receipt_enabled' => true ) );
 		$campaign->title = self::XSS;

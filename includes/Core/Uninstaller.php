@@ -20,6 +20,7 @@ use DonateCZ\Payments\CancellationQueue;
 use DonateCZ\Payments\Gateways\PayPalGateway;
 use DonateCZ\Payments\WpdbOrderNumbers;
 use DonateCZ\Payments\MethodRouting;
+use DonateCZ\Receipts\ReceiptFiles;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -99,6 +100,7 @@ final class Uninstaller {
 		foreach ( self::OPTIONS as $option ) {
 			delete_option( $option );
 		}
+		( new ReceiptFiles( ReceiptFiles::wordpress_base() ) )->delete_all();
 
 		// Campaigns (posts with their meta) and cached progress.
 		$campaigns = get_posts(

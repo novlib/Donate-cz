@@ -311,9 +311,14 @@ final class FormRenderer {
 		$html .= $this->input( $uid, 'email', __( 'E-mail', 'donate-cz' ), 'email', 'email', true, 191 );
 		$html .= $this->input( $uid, 'phone', __( 'Phone (optional)', 'donate-cz' ), 'tel', 'tel', false, 20 );
 
-		if ( $campaign->get( 'tax_receipt_enabled' ) ) {
+		// Receipts only when the organization is an eligible recipient (setting) and the campaign offers them.
+		if ( $this->settings->get( 'receipts_eligible' ) && $campaign->get( 'tax_receipt_enabled' ) ) {
 			$html .= $this->checkbox( $uid, 'tax_receipt', __( 'I want a receipt for a tax deduction', 'donate-cz' ), 'data-dcz-toggle="' . esc_attr( $uid ) . '-receipt"' );
 			$html .= '<div class="dcz-group" id="' . esc_attr( $uid ) . '-receipt" hidden>';
+			$info  = trim( (string) $this->settings->get( 'receipt_form_info' ) );
+			if ( '' !== $info ) {
+				$html .= '<p class="dcz-hint">' . nl2br( esc_html( $info ), false ) . '</p>';
+			}
 			$html .= $this->input( $uid, 'street', __( 'Street and number', 'donate-cz' ), 'text', 'street-address', true, 200 );
 			$html .= '<div class="dcz-row">';
 			$html .= $this->input( $uid, 'city', __( 'City', 'donate-cz' ), 'text', 'address-level2', true, 100 );

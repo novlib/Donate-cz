@@ -12,5 +12,8 @@ parameters:
   excludePaths:
     # Stand-ins for WordPress functions; PHPStan uses the real WordPress stubs.
     - tests/support/wp-shims.php
+  # Prefixed Dompdf: symbols only, third-party code is not analysed.
+  scanDirectories:
+    - vendor-prefixed/
   bootstrapFiles:
     - tests/phpstan-bootstrap.php
