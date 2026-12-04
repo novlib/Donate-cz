@@ -122,6 +122,7 @@ final class SettingsPage {
 		$this->field( 'variable_symbol_length', __( 'Variable symbol length (digits)', 'donate-cz' ), 'dcz_bank' );
 		$this->field( 'transfer_reminder_days', __( 'Remind an unpaid transfer after (days)', 'donate-cz' ), 'dcz_bank' );
 		$this->field( 'transfer_abandon_days', __( 'Mark an unpaid transfer as abandoned after (days)', 'donate-cz' ), 'dcz_bank' );
+		$this->field( 'bank_fetch_interval', __( 'Download bank movements every (minutes)', 'donate-cz' ), 'dcz_bank' );
 
 		add_settings_section( 'dcz_antispam', __( 'Protection against abuse', 'donate-cz' ), '__return_null', $page );
 		$this->field( 'card_min_amount', __( 'Minimum card payment (CZK)', 'donate-cz' ), 'dcz_antispam' );
@@ -367,6 +368,7 @@ final class SettingsPage {
 			'transfer_message'         => __( 'Shown in the donor\'s bank, at most 60 characters. Placeholders: {campaign}, {vs}. Empty: the campaign name.', 'donate-cz' ),
 			'variable_symbol_length'   => __( 'Each transfer gets its own random variable symbol; a monthly donation keeps one for its standing order. Shorter symbols are easier to type but run out sooner.', 'donate-cz' ),
 			'transfer_reminder_days'   => __( 'The donor gets one e-mail with the payment details again. 0 = no reminder.', 'donate-cz' ),
+			'bank_fetch_interval'      => __( 'The Fio token and the "Download now" button are under Donate CZ → Bank transfers. Fio allows one request per 30 seconds; the minimum interval is 15 minutes.', 'donate-cz' ),
 			'transfer_abandon_days'    => __( 'A transfer that arrives later is still matched and recorded.', 'donate-cz' ),
 			'consent_version'          => __( 'Change it whenever you change the consent text; it is stored with each donor.', 'donate-cz' ),
 			default                    => '',

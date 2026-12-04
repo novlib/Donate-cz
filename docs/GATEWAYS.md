@@ -238,6 +238,28 @@ Jak to funguje:
 - Dar zaplatí jen spárovaný bankovní pohyb (od další části milníku M6) nebo správce tlačítkem **Označit jako zaplacený** v detailu daru (oprávnění `dcz_manage_donations`, potvrzení a záznam v auditním logu). Návrat dárce ani žádná adresa na webu stav nemění.
 - Vrácení převodu proveďte převodem ze své banky.
 
+### Automatické párování přes API Fio banky
+
+1. V internetovém bankovnictví Fio otevřete **Nastavení → API** a vytvořte token **jen pro čtení** pro účet, na který chodí dary. Token se musí silně autorizovat a použít jde až **5 minut** po autorizaci. Platí nejvýše **180 dní**.
+2. V **Donate CZ → Bankovní převody** token vložte a zadejte datum konce jeho platnosti. Token se uloží šifrovaně a už se nezobrazí (jen poslední 4 znaky). Místo toho ho lze nastavit konstantou `DCZ_FIO_TOKEN` ve `wp-config.php`.
+3. Plugin stahuje nové pohyby každých 15 minut (**Nastavení → Bankovní převod a párování → Stahovat bankovní pohyby každých**, 15 až 1440 minut). Tlačítko **Stáhnout teď** stáhne pohyby hned.
+
+Jak párování funguje:
+
+- Ukládají se jen **příchozí** pohyby. Stejný pohyb (stejné ID pohybu Fio) se nikdy nezpracuje dvakrát.
+- Pohyb se spáruje jen podle **variabilního symbolu a přesné částky** (a měny), nikdy podle jména plátce. Úvodní nuly ve VS nevadí.
+- **Spárováno:** dar se označí jako zaplacený a proběhne vše jako po platbě kartou (e-mail dárci, součty kampaně, u trvalého příkazu aktivace měsíčního daru). Pozdní převod zaplatí i nedokončený dar.
+- **Jiná částka:** VS souhlasí, částka ne. Dar se nezaplatí, správce dostane e-mail a pohyb je v seznamu oranžově. Uznání jiné částky a ruční přiřazení přijdou v další části M6.
+- **Nespárováno:** bez VS, neznámý VS, dar už zaplacený nebo zrušený, další platba běžícího trvalého příkazu (párování splátek trvalých příkazů přijde v další části M6).
+- Seznam pohybů ukazuje účet plátce zkráceně (např. `…3333/2010`).
+
+Limity Fio:
+
+- Fio povoluje **jeden dotaz za 30 sekund na token** (jinak odpoví HTTP 409). Plugin si čas každého dotazu pamatuje a druhý dotaz dřív vůbec nepošle. Tlačítko **Stáhnout teď** je mezitím neaktivní a při příliš častém kliknutí se zobrazí, za kolik sekund to jde znovu. Stahování z cronu a z tlačítka se navzájem vylučuje.
+- Fio si samo posouvá zarážku posledního stažení. Když se pohyby nepodaří uložit, plugin zarážku při dalším běhu vrátí (`set-last-id`) a pohyby stáhne znovu. Nic se neztratí.
+- HTTP 500 znamená neexistující nebo neaktivní token: v administraci se objeví trvalé upozornění.
+- Upozornění na konec platnosti tokenu: e-mail správci **14 dní** a znovu **3 dny** předem a po vypršení. V administraci je od 14 dní předem trvalé upozornění. Platnost prodloužíte v bankovnictví Fio. Po uložení nového tokenu zadejte i nové datum.
+
 ## Měsíční dary placené ručně (režim připomínky)
 
 Brány bez automatických opakovaných plateb (Pays, GP webpay, Fio) nabízejí měsíční dar v **režimu připomínky** (zadání kap. 8.3):

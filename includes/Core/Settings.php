@@ -74,7 +74,7 @@ final class Settings {
 	 * Field definitions: type, default and constraints.
 	 *
 	 * Types: bool, int, string, text (multi-line), email, enum, page, ico,
-	 * bank_account (Czech account or Czech IBAN).
+	 * bank_account (Czech account or Czech IBAN), date (Y-m-d).
 	 *
 	 * @return array<string, array{type: string, default: mixed, choices?: list<string>, min?: int, max?: int, max_length?: int}>
 	 */
@@ -224,6 +224,16 @@ final class Settings {
 				'default' => 7,
 				'min'     => 0,
 				'max'     => 60,
+			),
+			'bank_fetch_interval'      => array(
+				'type'    => 'int',
+				'default' => 15,
+				'min'     => 15,
+				'max'     => 1440,
+			),
+			'fio_token_expires'        => array(
+				'type'    => 'date',
+				'default' => '',
 			),
 			'transfer_abandon_days'    => array(
 				'type'    => 'int',
@@ -421,6 +431,9 @@ final class Settings {
 
 			case 'page':
 				return absint( $value );
+
+			case 'date':
+				return '' === trim( $value ) || ( 1 === preg_match( '/^(\d{4})-(\d{2})-(\d{2})$/D', trim( $value ), $m ) && checkdate( (int) $m[2], (int) $m[3], (int) $m[1] ) ) ? trim( $value ) : $current;
 
 			case 'bank_account':
 				if ( '' === trim( $value ) ) {

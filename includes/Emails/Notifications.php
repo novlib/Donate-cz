@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace DonateCZ\Emails;
 
+use DonateCZ\Banking\BankTransaction;
 use DonateCZ\Banking\TransferInstructions;
 use DonateCZ\Campaigns\CampaignSource;
 use DonateCZ\Core\Settings;
@@ -77,6 +78,8 @@ final class Notifications {
 		add_action( 'dcz_subscription_reminder', array( $this, 'subscription_reminder' ), 10, 2 );
 		add_action( 'dcz_transfer_awaiting', array( $this, 'transfer_awaiting' ), 10, 2 );
 		add_action( 'dcz_transfer_reminder', array( $this, 'transfer_reminder' ), 10, 2 );
+		add_action( 'dcz_bank_amount_mismatch', array( $this, 'bank_amount_mismatch' ), 10, 2 );
+		add_action( 'dcz_bank_token_expiring', array( $this, 'bank_token_expiring' ), 10, 2 );
 	}
 
 	/**
@@ -203,6 +206,53 @@ final class Notifications {
 		);
 		$png    = $this->transfers->png( $donation, $symbol );
 		return $this->send_template( $template, array( $base['donor_email'] ), $values, false, '' === $png ? array() : array( 'qr-platba.png' => $png ) );
+	}
+
+	/**
+	 * A movement has a donation's variable symbol but another amount.
+	 *
+	 * @param BankTransaction $transaction Movement.
+	 * @param Donation        $donation    Donation.
+	 */
+	public function bank_amount_mismatch( BankTransaction $transaction, Donation $donation ): void {
+		$base   = $this->values( $donation );
+		$values = array(
+			'variable_symbol'   => $transaction->variable_symbol,
+			'amount'            => $base['amount'],
+			'received_amount'   => Money::of( $transaction->amount, $transaction->currency )->format(),
+			'campaign_title'    => $base['campaign_title'],
+			'donation_id'       => $base['donation_id'],
+			'admin_link'        => $base['admin_link'],
+			'bank_link'         => admin_url( 'admin.php?page=donate-cz-bank' ),
+			'organization_name' => $base['organization_name'],
+			'site_name'         => $base['site_name'],
+		);
+		$this->send_template( EmailSettings::ADMIN_BANK_MISMATCH, $this->emails->admin_recipients( $this->admin_fallback() ), $values );
+	}
+
+	/**
+	 * The bank token expires soon or has expired (always sent).
+	 *
+	 * @param int    $days    Days left (negative = expired).
+	 * @param string $expires Expiry date.
+	 */
+	public function bank_token_expiring( int $days, string $expires ): void {
+		$date   = ( $this->format_date )( $expires . ' 12:00:00' );
+		$reason = $days < 0
+			/* translators: %s: date. */
+			? sprintf( __( 'The Fio bank token expired on %s.', 'donate-cz' ), $date )
+			/* translators: 1: number of days, 2: date. */
+			: sprintf( _n( 'The Fio bank token expires in %1$d day (%2$s).', 'The Fio bank token expires in %1$d days (%2$s).', $days, 'donate-cz' ), $days, $date );
+		$this->send_template(
+			EmailSettings::ADMIN_BANK_TOKEN,
+			$this->emails->admin_recipients( $this->admin_fallback() ),
+			array(
+				'attention_reason'  => $reason,
+				'bank_link'         => admin_url( 'admin.php?page=donate-cz-bank' ),
+				'organization_name' => $this->organization(),
+				'site_name'         => $this->site_name,
+			)
+		);
 	}
 
 	/**

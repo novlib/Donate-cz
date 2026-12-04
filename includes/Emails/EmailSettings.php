@@ -36,6 +36,8 @@ final class EmailSettings {
 	public const DONOR_TRANSFER               = 'donor_transfer_instructions';
 	public const DONOR_STANDING_ORDER         = 'donor_standing_order_instructions';
 	public const DONOR_TRANSFER_REMINDER      = 'donor_transfer_reminder';
+	public const ADMIN_BANK_MISMATCH          = 'admin_bank_amount_mismatch';
+	public const ADMIN_BANK_TOKEN             = 'admin_bank_token';
 	public const ADMIN_SUBSCRIPTION_NEW       = 'admin_subscription_new';
 	public const ADMIN_SUBSCRIPTION_FAILED    = 'admin_subscription_payment_failed';
 	public const ADMIN_SUBSCRIPTION_CANCELLED = 'admin_subscription_cancelled';
@@ -44,7 +46,7 @@ final class EmailSettings {
 	/**
 	 * Templates that cannot be switched off (the donor asked for them).
 	 */
-	public const ALWAYS_SENT = array( self::DONOR_PORTAL_LINK, self::ADMIN_SUBSCRIPTION_ATTENTION, self::DONOR_SUBSCRIPTION_REMINDER );
+	public const ALWAYS_SENT = array( self::DONOR_PORTAL_LINK, self::ADMIN_SUBSCRIPTION_ATTENTION, self::DONOR_SUBSCRIPTION_REMINDER, self::ADMIN_BANK_TOKEN );
 
 	/**
 	 * Cached sanitized option.
@@ -117,6 +119,42 @@ The variable symbol stays the same every month. The attached QR payment fills in
 					'donate-cz'
 				),
 				'tags'      => $transfer_tags,
+			),
+			self::ADMIN_BANK_MISMATCH          => array(
+				'recipient' => 'admin',
+				'label'     => __( 'Administrator: bank transfer with a different amount', 'donate-cz' ),
+				/* translators: Default e-mail subject. {variable_symbol} is a placeholder, keep it. */
+				'subject'   => __( 'Bank transfer with a different amount (VS {variable_symbol})', 'donate-cz' ),
+				/* translators: Default e-mail body. Words in curly brackets are placeholders, keep them. */
+				'body'      => __(
+					'A bank transfer has the variable symbol of a donation, but another amount. The donation was not marked as paid.
+
+Variable symbol: {variable_symbol}
+Expected: {amount}
+Received: {received_amount}
+Campaign: {campaign_title}
+
+Donation: {admin_link}
+Bank transfers: {bank_link}',
+					'donate-cz'
+				),
+				'tags'      => array( 'variable_symbol', 'amount', 'received_amount', 'campaign_title', 'donation_id', 'admin_link', 'bank_link', 'organization_name', 'site_name' ),
+			),
+			self::ADMIN_BANK_TOKEN             => array(
+				'recipient' => 'admin',
+				'label'     => __( 'Administrator: bank token expires', 'donate-cz' ),
+				/* translators: Default e-mail subject. */
+				'subject'   => __( 'The Fio bank token expires soon', 'donate-cz' ),
+				/* translators: Default e-mail body. Words in curly brackets are placeholders, keep them. */
+				'body'      => __(
+					'{attention_reason}
+
+Without a valid token, bank transfers are not matched automatically. Extend the token in Fio internet banking (Settings → API) or create a new one and save it here:
+
+{bank_link}',
+					'donate-cz'
+				),
+				'tags'      => array( 'attention_reason', 'bank_link', 'organization_name', 'site_name' ),
 			),
 			self::DONOR_TRANSFER_REMINDER      => array(
 				'recipient' => 'donor',

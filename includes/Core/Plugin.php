@@ -49,7 +49,13 @@ use DonateCZ\Payments\PaymentContext;
 use DonateCZ\Payments\PaymentProcessor;
 use DonateCZ\Payments\PendingPayments;
 use DonateCZ\Payments\Gateways\TransferGateway;
+use DonateCZ\Banking\BankSync;
+use DonateCZ\Banking\BankTokenMonitor;
+use DonateCZ\Banking\FioApiProvider;
+use DonateCZ\Banking\Matcher;
 use DonateCZ\Banking\TransferInstructions;
+use DonateCZ\Repositories\BankTransactionStore;
+use DonateCZ\Repositories\WpdbBankTransactionStore;
 use DonateCZ\Banking\TransferPayments;
 use DonateCZ\Banking\TransferScheduler;
 use DonateCZ\Banking\VariableSymbols;
@@ -252,6 +258,32 @@ final class Plugin {
 			)
 		);
 		$c->set( TransferInstructions::class, static fn( Container $c ): TransferInstructions => new TransferInstructions( $c->get( Settings::class ), $c->get( CampaignRepository::class ) ) );
+		$c->set( BankTransactionStore::class, static fn(): BankTransactionStore => new WpdbBankTransactionStore( $wpdb ) );
+		$c->set(
+			FioApiProvider::class,
+			static fn( Container $c ): FioApiProvider => new FioApiProvider(
+				$c->get( HttpClient::class ),
+				$c->get( OptionStore::class ),
+				static fn(): string => $c->get( Settings::class )->get_secret( FioApiProvider::TOKEN_SECRET ),
+				static fn( string $name ): Lock => new DbLock( $wpdb, $name, 0 ),
+				static fn(): int => time()
+			)
+		);
+		$c->set( Matcher::class, static fn( Container $c ): Matcher => new Matcher( $c->get( DonationStore::class ), $c->get( BankTransactionStore::class ), $c->get( PaymentProcessor::class ), $c->get( Logger::class ) ) );
+		$c->set(
+			BankSync::class,
+			static fn( Container $c ): BankSync => new BankSync(
+				$c->get( FioApiProvider::class ),
+				$c->get( BankTransactionStore::class ),
+				$c->get( Matcher::class ),
+				$c->get( Logger::class ),
+				static fn(): int => time(),
+				static function ( array $result ) use ( $c ): void {
+					$c->get( OptionStore::class )->set( BankSync::LAST_RUN_OPTION, $result, false );
+				}
+			)
+		);
+		$c->set( BankTokenMonitor::class, static fn( Container $c ): BankTokenMonitor => new BankTokenMonitor( $c->get( Settings::class ), $c->get( OptionStore::class ), $c->get( FioApiProvider::class ), static fn(): int => time() ) );
 		$c->set( TransferPayments::class, static fn( Container $c ): TransferPayments => new TransferPayments( $c->get( PaymentProcessor::class ), $c->get( AuditLog::class ) ) );
 		$c->set(
 			TransferScheduler::class,

@@ -9,6 +9,9 @@ declare(strict_types=1);
 
 namespace DonateCZ\Core;
 
+use DonateCZ\Banking\BankSync;
+use DonateCZ\Banking\BankTokenMonitor;
+use DonateCZ\Banking\FioApiProvider;
 use DonateCZ\Banking\TransferScheduler;
 use DonateCZ\Payments\PendingPayments;
 use DonateCZ\Payments\ReminderScheduler;
@@ -32,6 +35,8 @@ final class Cron {
 	public const PENDING          = 'dcz_check_pending';
 	public const PENDING_OPTION   = 'dcz_pending_last_run';
 	public const PENDING_SCHEDULE = 'dcz_pending';
+	public const BANK             = 'dcz_fetch_bank';
+	public const BANK_SCHEDULE    = 'dcz_bank';
 
 	/**
 	 * The hourly renewal task counts as late after this many seconds.
@@ -41,7 +46,7 @@ final class Cron {
 	/**
 	 * Every hook the plugin schedules (cleared on deactivation).
 	 */
-	public const HOOKS = array( self::DAILY, self::RENEWALS, self::PENDING );
+	public const HOOKS = array( self::DAILY, self::RENEWALS, self::PENDING, self::BANK );
 
 	/**
 	 * Constructor.
@@ -68,6 +73,10 @@ final class Cron {
 		if ( false === wp_next_scheduled( self::PENDING ) ) {
 			wp_schedule_event( time() + 120, self::PENDING_SCHEDULE, self::PENDING );
 		}
+		add_action( self::BANK, array( $this, 'run_bank' ) );
+		if ( false === wp_next_scheduled( self::BANK ) ) {
+			wp_schedule_event( time() + 600, self::BANK_SCHEDULE, self::BANK );
+		}
 	}
 
 	/**
@@ -80,6 +89,20 @@ final class Cron {
 		$this->container->get( AuditLog::class )->prune( (int) $settings->get( 'audit_retention_days' ) );
 		$this->container->get( TokenStore::class )->prune( gmdate( 'Y-m-d H:i:s' ) );
 		$this->container->get( OptionStore::class )->set( self::HEARTBEAT_OPTION, time(), false );
+		// Warnings before the bank token expires (14 and 3 days, spec 7.10).
+		$this->container->get( BankTokenMonitor::class )->run();
+	}
+
+	/**
+	 * Bank movements: download and matching (every 15 minutes by default).
+	 * Skipped without a token and in safe mode; the provider keeps the
+	 * limit of one request per 30 seconds per token.
+	 */
+	public function run_bank(): void {
+		if ( $this->container->get( SafeMode::class )->is_active() || ! $this->container->get( FioApiProvider::class )->is_configured() ) {
+			return;
+		}
+		$this->container->get( BankSync::class )->run();
 	}
 
 	/**
@@ -109,6 +132,13 @@ final class Cron {
 	public function add_schedule( mixed $schedules ): array {
 		$schedules = is_array( $schedules ) ? $schedules : array();
 		$minutes   = max( 5, min( 15, (int) $this->container->get( Settings::class )->get( 'pending_check_minutes' ) ) );
+
+		$bank                             = max( 15, min( 1440, (int) $this->container->get( Settings::class )->get( 'bank_fetch_interval' ) ) );
+		$schedules[ self::BANK_SCHEDULE ] = array(
+			'interval' => $bank * MINUTE_IN_SECONDS,
+			/* translators: %d: number of minutes. */
+			'display'  => sprintf( __( 'Every %d minutes (Donate CZ, bank)', 'donate-cz' ), $bank ),
+		);
 
 		$schedules[ self::PENDING_SCHEDULE ] = array(
 			'interval' => $minutes * MINUTE_IN_SECONDS,

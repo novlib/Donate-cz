@@ -1865,3 +1865,204 @@ msgstr "{donor_salutation}\n\nděkujeme za váš měsíční dar pro {campaign_t
 
 msgid "{donor_salutation}\n\nwe have not received your bank transfer of {amount} for {campaign_title} yet. If you have already sent it, thank you, there is nothing more to do. Otherwise please use these details:\n\nAccount: {bank_account}\nIBAN: {iban}\nVariable symbol: {variable_symbol}\nMessage for the recipient: {transfer_message}\n\nThe QR payment is attached again.\n\n{organization_name}"
 msgstr "{donor_salutation}\n\nváš bankovní převod {amount} pro {campaign_title} jsme zatím neobdrželi. Pokud jste ho už poslali, děkujeme, nic dalšího není třeba. Jinak prosím použijte tyto údaje:\n\nÚčet: {bank_account}\nIBAN: {iban}\nVariabilní symbol: {variable_symbol}\nZpráva pro příjemce: {transfer_message}\n\nQR platbu přikládáme znovu.\n\n{organization_name}"
+
+msgid "%1$s (%2$d day left)"
+msgid_plural "%1$s (%2$d days left)"
+msgstr[0] "%1$s (zbývá %2$d den)"
+msgstr[1] "%1$s (zbývají %2$d dny)"
+msgstr[2] "%1$s (zbývá %2$d dní)"
+
+msgid "A bank transfer has the variable symbol of a donation, but another amount. The donation was not marked as paid.\n\nVariable symbol: {variable_symbol}\nExpected: {amount}\nReceived: {received_amount}\nCampaign: {campaign_title}\n\nDonation: {admin_link}\nBank transfers: {bank_link}"
+msgstr "Bankovní převod má variabilní symbol daru, ale jinou částku. Dar nebyl označen jako zaplacený.\n\nVariabilní symbol: {variable_symbol}\nOčekáváno: {amount}\nPřijato: {received_amount}\nKampaň: {campaign_title}\n\nDar: {admin_link}\nBankovní převody: {bank_link}"
+
+msgid "A download is already running. Please try again in a moment."
+msgstr "Stahování už probíhá. Zkuste to prosím za chvíli."
+
+msgid "Administrator: bank token expires"
+msgstr "Správce: končí platnost bankovního tokenu"
+
+msgid "Administrator: bank transfer with a different amount"
+msgstr "Správce: bankovní převod s jinou částkou"
+
+msgid "Bank transfer with a different amount (VS {variable_symbol})"
+msgstr "Bankovní převod s jinou částkou (VS {variable_symbol})"
+
+msgid "Bank transfers"
+msgstr "Bankovní převody"
+
+msgid "Create a read-only token in Fio internet banking under Settings → API (it can be used 5 minutes after authorization and is valid for at most 180 days). Enter its expiry date: the plugin warns you 14 and 3 days before."
+msgstr "Token jen pro čtení vytvoříte v internetovém bankovnictví Fio v Nastavení → API (použít jde 5 minut po autorizaci a platí nejvýše 180 dní). Zadejte datum konce jeho platnosti: plugin vás upozorní 14 a 3 dny předem."
+
+msgid "Delete the stored token"
+msgstr "Smazat uložený token"
+
+msgid "Different amount"
+msgstr "Jiná částka"
+
+msgid "Donate CZ: Fio refuses the bank token, so bank transfers are not matched. Save a new token."
+msgstr "Donate CZ: Fio odmítá bankovní token, proto se bankovní převody nepárují. Uložte nový token."
+
+msgid "Donate CZ: enter the expiry date of the Fio bank token, so the plugin can warn you before it expires."
+msgstr "Donate CZ: zadejte datum konce platnosti bankovního tokenu Fio, aby vás plugin mohl včas upozornit."
+
+msgid "Donate CZ: the Fio bank token expires in %d day. Extend it in Fio internet banking or save a new one."
+msgid_plural "Donate CZ: the Fio bank token expires in %d days. Extend it in Fio internet banking or save a new one."
+msgstr[0] "Donate CZ: platnost bankovního tokenu Fio skončí za %d den. Prodlužte ji v internetovém bankovnictví Fio nebo uložte nový token."
+msgstr[1] "Donate CZ: platnost bankovního tokenu Fio skončí za %d dny. Prodlužte ji v internetovém bankovnictví Fio nebo uložte nový token."
+msgstr[2] "Donate CZ: platnost bankovního tokenu Fio skončí za %d dní. Prodlužte ji v internetovém bankovnictví Fio nebo uložte nový token."
+
+msgid "Donate CZ: the Fio bank token has expired, so bank transfers are not matched. Save a new token."
+msgstr "Donate CZ: platnost bankovního tokenu Fio skončila, proto se bankovní převody nepárují. Uložte nový token."
+
+msgid "Download bank movements every (minutes)"
+msgstr "Stahovat bankovní pohyby každých (minut)"
+
+msgid "Download interval"
+msgstr "Interval stahování"
+
+msgid "Download now"
+msgstr "Stáhnout teď"
+
+msgid "Downloaded %1$d new incoming payment: %2$d matched, %3$d with a different amount, %4$d unmatched."
+msgid_plural "Downloaded %1$d new incoming payments: %2$d matched, %3$d with a different amount, %4$d unmatched."
+msgstr[0] "Stažena %1$d nová příchozí platba: spárováno %2$d, s jinou částkou %3$d, nespárováno %4$d."
+msgstr[1] "Staženy %1$d nové příchozí platby: spárováno %2$d, s jinou částkou %3$d, nespárováno %4$d."
+msgstr[2] "Staženo %1$d nových příchozích plateb: spárováno %2$d, s jinou částkou %3$d, nespárováno %4$d."
+
+msgid "Downloaded. No new incoming payments."
+msgstr "Staženo. Žádné nové příchozí platby."
+
+msgid "Enter the expiry date of the token: today or up to 180 days ahead. Nothing was saved."
+msgstr "Zadejte datum konce platnosti tokenu: dnešek nebo nejvýše 180 dní dopředu. Nic se neuložilo."
+
+msgid "Every %d minutes (Donate CZ, bank)"
+msgstr "Každých %d minut (Donate CZ, banka)"
+
+msgid "Fio allows one download per 30 seconds for each token."
+msgstr "Fio povoluje jedno stažení za 30 sekund pro každý token."
+
+msgid "Fio allows one download per 30 seconds. The next one is possible in %d second; reload the page then."
+msgid_plural "Fio allows one download per 30 seconds. The next one is possible in %d seconds; reload the page then."
+msgstr[0] "Fio povoluje jedno stažení za 30 sekund. Další bude možné za %d sekundu, pak stránku obnovte."
+msgstr[1] "Fio povoluje jedno stažení za 30 sekund. Další bude možné za %d sekundy, pak stránku obnovte."
+msgstr[2] "Fio povoluje jedno stažení za 30 sekund. Další bude možné za %d sekund, pak stránku obnovte."
+
+msgid "Fio allows only one download per 30 seconds for each token. Please try again in %d second."
+msgid_plural "Fio allows only one download per 30 seconds for each token. Please try again in %d seconds."
+msgstr[0] "Fio povoluje jen jedno stažení za 30 sekund pro každý token. Zkuste to prosím znovu za %d sekundu."
+msgstr[1] "Fio povoluje jen jedno stažení za 30 sekund pro každý token. Zkuste to prosím znovu za %d sekundy."
+msgstr[2] "Fio povoluje jen jedno stažení za 30 sekund pro každý token. Zkuste to prosím znovu za %d sekund."
+
+msgid "Fio banka API"
+msgstr "API Fio banky"
+
+msgid "Fio could not be reached. The plugin tries again automatically."
+msgstr "Fio není dostupná. Plugin to zkusí znovu automaticky."
+
+msgid "Fio refused the download: more than 50 000 movements. Contact Fio or set the download start in Fio internet banking."
+msgstr "Fio stažení odmítla: víc než 50 000 pohybů. Kontaktujte Fio nebo nastavte začátek stahování v internetovém bankovnictví Fio."
+
+msgid "Fio refused the download: movements older than 90 days need an extra authorization in Fio internet banking."
+msgstr "Fio stažení odmítla: pohyby starší 90 dní vyžadují dodatečnou autorizaci v internetovém bankovnictví Fio."
+
+msgid "Fio refused the token: it does not exist or is no longer active. Check it in Fio internet banking and save a new one."
+msgstr "Fio token odmítla: neexistuje nebo už není aktivní. Zkontrolujte ho v internetovém bankovnictví Fio a uložte nový."
+
+msgid "Fio token"
+msgstr "Token Fio"
+
+msgid "From account"
+msgstr "Z účtu"
+
+msgid "Ignored"
+msgstr "Ignorováno"
+
+msgid "Incoming bank movements"
+msgstr "Příchozí bankovní pohyby"
+
+msgid "Last download"
+msgstr "Poslední stažení"
+
+msgid "Leave empty to keep the stored token. It is stored encrypted and never shown again."
+msgstr "Nechte prázdné, chcete-li ponechat uložený token. Ukládá se šifrovaně a už se nikdy nezobrazí."
+
+msgid "Matched"
+msgstr "Spárováno"
+
+msgid "Matched: %1$d · Different amount: %2$d · Unmatched: %3$d"
+msgstr "Spárováno: %1$d · Jiná částka: %2$d · Nespárováno: %3$d"
+
+msgid "No Fio token is set."
+msgstr "Token Fio není nastaven."
+
+msgid "No movements yet."
+msgstr "Zatím žádné pohyby."
+
+msgid "Not set"
+msgstr "Nenastaveno"
+
+msgid "Remove"
+msgstr "Odebrat"
+
+msgid "Save token"
+msgstr "Uložit token"
+
+msgid "Saved. The new token can be used 5 minutes after its authorization in Fio."
+msgstr "Uloženo. Nový token lze použít 5 minut po jeho autorizaci ve Fio."
+
+msgid "Set by the DCZ_FIO_TOKEN constant in wp-config.php."
+msgstr "Nastaveno konstantou DCZ_FIO_TOKEN ve wp-config.php."
+
+msgid "The Fio bank token expired on %s."
+msgstr "Platnost bankovního tokenu Fio skončila %s."
+
+msgid "The Fio bank token expires in %1$d day (%2$s)."
+msgid_plural "The Fio bank token expires in %1$d days (%2$s)."
+msgstr[0] "Platnost bankovního tokenu Fio skončí za %1$d den (%2$s)."
+msgstr[1] "Platnost bankovního tokenu Fio skončí za %1$d dny (%2$s)."
+msgstr[2] "Platnost bankovního tokenu Fio skončí za %1$d dní (%2$s)."
+
+msgid "The Fio bank token expires soon"
+msgstr "Platnost bankovního tokenu Fio brzy skončí"
+
+msgid "The Fio token and the \"Download now\" button are under Donate CZ → Bank transfers. Fio allows one request per 30 seconds; the minimum interval is 15 minutes."
+msgstr "Token Fio a tlačítko „Stáhnout teď“ najdete v Donate CZ → Bankovní převody. Fio povoluje jeden dotaz za 30 sekund; nejkratší interval je 15 minut."
+
+msgid "The Fio token was deleted."
+msgstr "Token Fio byl smazán."
+
+msgid "The movements could not be saved. The download is repeated next time; nothing is lost."
+msgstr "Pohyby se nepodařilo uložit. Stažení se příště zopakuje, nic se neztratí."
+
+msgid "The token could not be stored."
+msgstr "Token se nepodařilo uložit."
+
+msgid "This does not look like a Fio token (64 letters and digits). Nothing was saved."
+msgstr "Tohle nevypadá jako token Fio (64 písmen a číslic). Nic se neuložilo."
+
+msgid "Token"
+msgstr "Token"
+
+msgid "Token expires"
+msgstr "Platnost tokenu do"
+
+msgid "Unmatched"
+msgstr "Nespárováno"
+
+msgid "Unmatched: no variable symbol"
+msgstr "Nespárováno: bez variabilního symbolu"
+
+msgid "Unmatched: standing order payment"
+msgstr "Nespárováno: platba trvalého příkazu"
+
+msgid "Unmatched: the donation is already paid"
+msgstr "Nespárováno: dar je už zaplacený"
+
+msgid "Unmatched: the donation is cancelled"
+msgstr "Nespárováno: dar je zrušený"
+
+msgid "every %d minutes"
+msgstr "každých %d minut"
+
+msgid "{attention_reason}\n\nWithout a valid token, bank transfers are not matched automatically. Extend the token in Fio internet banking (Settings → API) or create a new one and save it here:\n\n{bank_link}"
+msgstr "{attention_reason}\n\nBez platného tokenu se bankovní převody nepárují automaticky. Prodlužte token v internetovém bankovnictví Fio (Nastavení → API) nebo vytvořte nový a uložte ho zde:\n\n{bank_link}"

@@ -335,8 +335,13 @@ namespace {
 	function wp_enqueue_script( string $handle ): void {
 		DczWpState::$enqueued[] = 'script:' . $handle;
 	}
-	function submit_button( string $text = 'Save' ): void {
-		echo '<button type="submit">' . esc_html( $text ) . '</button>';
+	function submit_button( string $text = 'Save', string $type = 'primary', string $name = 'submit', bool $wrap = true, array|string $other = array() ): void {
+		unset( $type, $name, $wrap );
+		$attributes = '';
+		foreach ( is_array( $other ) ? $other : array() as $key => $value ) {
+			$attributes .= ' ' . $key . '="' . esc_attr( (string) $value ) . '"';
+		}
+		echo '<button type="submit"' . $attributes . '>' . esc_html( $text ) . '</button>';
 	}
 	function wp_nonce_field( string $action = '-1', string $name = '_wpnonce' ): string {
 		$field = '<input type="hidden" name="' . $name . '" value="' . DczWpState::$valid_nonce . ':' . $action . '">';
