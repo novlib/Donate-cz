@@ -331,6 +331,10 @@ final class Settings {
 				'type'    => 'bool',
 				'default' => false,
 			),
+			'dashboard_widget'         => array(
+				'type'    => 'bool',
+				'default' => true,
+			),
 			'receipt_annual_day'       => array(
 				'type'    => 'int',
 				'default' => 10,

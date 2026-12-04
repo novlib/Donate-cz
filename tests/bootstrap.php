@@ -30,6 +30,7 @@ require __DIR__ . '/support/FakeHttpClient.php';
 require __DIR__ . '/support/MemoryBankTransactionStore.php';
 require __DIR__ . '/support/MemoryReceiptStore.php';
 require __DIR__ . '/support/MemoryDonorStore.php';
+require __DIR__ . '/support/MemoryReportStore.php';
 require __DIR__ . '/support/MemoryLock.php';
 require __DIR__ . '/support/ArrayTokenCache.php';
 require __DIR__ . '/support/MemoryTokenStore.php';

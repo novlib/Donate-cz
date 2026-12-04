@@ -43,6 +43,11 @@ use DonateCZ\Repositories\DonorStore;
 use DonateCZ\Donors\DonorPrivacy;
 use DonateCZ\Donors\DonorService;
 use DonateCZ\Repositories\DonationList;
+use DonateCZ\Repositories\ReportStore;
+use DonateCZ\Reports\Period;
+use DonateCZ\Reports\Reports;
+use DonateCZ\Banking\BankTransaction;
+use DonateCZ\Domain\DonationStatus;
 use DonateCZ\Repositories\DonationStore;
 
 defined( 'ABSPATH' ) || exit;
@@ -81,6 +86,8 @@ final class Admin {
 		$this->receipts_page()->register();
 		$this->donors_page()->register();
 		$this->csv_export()->register();
+		$this->reports_page()->register();
+		$this->overview_page()->register( (bool) $this->container->get( Settings::class )->get( 'dashboard_widget' ) );
 
 		add_action( 'admin_menu', array( $this, 'add_menu' ) );
 		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_assets' ) );
@@ -139,6 +146,100 @@ final class Admin {
 	private function campaign_title( int $id ): string {
 		$campaign = $this->container->get( CampaignRepository::class )->find( $id );
 		return null === $campaign ? '' : $campaign->title;
+	}
+
+	/**
+	 * Reports screen.
+	 */
+	private function reports_page(): ReportsPage {
+		$c = $this->container;
+		return new ReportsPage(
+			$c->get( Reports::class ),
+			function ( string $dimension, string $key ) use ( $c ): string {
+				switch ( $dimension ) {
+					case 'campaign':
+						return $this->campaign_title( (int) $key );
+					case 'page':
+						return (string) get_the_title( (int) $key );
+					case 'donor':
+						$donor = $c->get( DonorStore::class )->find( (int) $key );
+						if ( null === $donor || 'anonymized' === $donor['status'] ) {
+							return __( 'Anonymized donor', 'donate-cz' );
+						}
+						$name = trim( $donor['first_name'] . ' ' . $donor['last_name'] );
+						return '' !== $name ? $name : ( '' !== $donor['company'] ? $donor['company'] : $donor['email'] );
+					case 'gateway':
+						$gateways = $c->get( GatewayRegistry::class )->all();
+						return isset( $gateways[ $key ] ) ? $gateways[ $key ]->label() : '';
+				}
+				return '';
+			},
+			static fn(): int => time(),
+			wp_timezone(),
+			$c->get( Settings::class )->mode(),
+			$c->get( AuditLog::class )
+		);
+	}
+
+	/**
+	 * Overview screen and dashboard widget.
+	 */
+	private function overview_page(): OverviewPage {
+		$c = $this->container;
+		return new OverviewPage(
+			$c->get( ReportStore::class ),
+			static function () use ( $c ): array {
+				$filters = DonationList::filters( array() );
+				return array_slice( $c->get( DonationList::class )->page( $filters )['rows'], 0, 10 );
+			},
+			static fn(): int => (int) ( $c->get( BankTransactionStore::class )->counts()[ BankTransaction::STATUS_UNMATCHED ] ?? 0 ),
+			fn(): array => $this->overview_warnings(),
+			fn( int $id ): string => $this->campaign_title( $id ),
+			static function ( string $utc ): string {
+				$time = strtotime( $utc . ' UTC' );
+				return false === $time ? '' : (string) wp_date( (string) get_option( 'date_format' ) . ' ' . (string) get_option( 'time_format' ), $time );
+			},
+			static fn(): int => time(),
+			wp_timezone(),
+			$c->get( Settings::class )->mode()
+		);
+	}
+
+	/**
+	 * Warnings on the overview: missing settings, no gateway, bank token,
+	 * unsuccessful payments in the last 7 days.
+	 *
+	 * @return list<array{0: string, 1: string, 2: string}>
+	 */
+	private function overview_warnings(): array {
+		$c        = $this->container;
+		$settings = $c->get( Settings::class );
+		$out      = array();
+		$manage   = current_user_can( Capabilities::MANAGE_SETTINGS );
+		if ( '' === trim( (string) $settings->get( 'organization_name' ) ) ) {
+			$out[] = array( 'warning', __( 'The organization name is not filled in. It appears in e-mails and on receipts.', 'donate-cz' ), $manage ? admin_url( 'admin.php?page=' . self::SETTINGS_SLUG ) : '' );
+		}
+		$gateways = array_filter( $c->get( GatewayRegistry::class )->configured(), static fn( $g ): bool => 'mock' !== $g->id() );
+		if ( array() === $gateways ) {
+			$out[] = array( 'error', __( 'No payment gateway is set up, so donors cannot pay by card or bank button.', 'donate-cz' ), $manage ? admin_url( 'admin.php?page=' . GatewaysPage::SLUG ) : '' );
+		}
+		if ( null !== $c->get( BankTokenMonitor::class )->problem() ) {
+			$out[] = array( 'warning', __( 'The bank API token needs attention.', 'donate-cz' ), current_user_can( Capabilities::MANAGE_DONATIONS ) ? admin_url( 'admin.php?page=' . BankPage::SLUG ) : '' );
+		}
+		$week   = Period::from_request( 'last30', '', '', time(), wp_timezone() );
+		$failed = 0;
+		foreach ( $c->get( ReportStore::class )->created_statuses( gmdate( 'Y-m-d H:i:s', time() - 7 * DAY_IN_SECONDS ), $week->utc_to(), $settings->mode() ) as $row ) {
+			$failed += DonationStatus::Failed->value === $row['status'] ? $row['count'] : 0;
+		}
+		if ( $failed > 0 ) {
+			$out[] = array(
+				'info',
+				/* translators: %s: number of payments. */
+				sprintf( _n( '%s payment failed in the last 7 days.', '%s payments failed in the last 7 days.', $failed, 'donate-cz' ), (string) $failed ),
+				admin_url( 'admin.php?page=' . DonationsPage::SLUG . '&status=failed' ),
+			);
+		}
+		return $out;
 	}
 
 	/**
@@ -257,7 +358,8 @@ final class Admin {
 	 * Adds menu pages. Every page has its own capability.
 	 */
 	public function add_menu(): void {
-		$overview = new OverviewPage( $this->container );
+		$overview = $this->overview_page();
+		$reports  = $this->reports_page();
 		$settings = $this->settings_page();
 		$tools    = new ToolsPage( $this->container );
 		$donation = $this->donations_page();
@@ -283,6 +385,7 @@ final class Admin {
 		add_submenu_page( self::MENU_SLUG, __( 'Monthly donations', 'donate-cz' ), __( 'Monthly donations', 'donate-cz' ), Capabilities::VIEW_DONATIONS, SubscriptionsPage::SLUG, array( $monthly, 'render' ) );
 		add_submenu_page( self::MENU_SLUG, __( 'Bank transfers', 'donate-cz' ), __( 'Bank transfers', 'donate-cz' ), Capabilities::MANAGE_DONATIONS, BankPage::SLUG, array( $bank, 'render' ) );
 		add_submenu_page( self::MENU_SLUG, __( 'Donation receipts', 'donate-cz' ), __( 'Receipts', 'donate-cz' ), Capabilities::VIEW_DONATIONS, ReceiptsPage::SLUG, array( $receipts, 'render' ) );
+		add_submenu_page( self::MENU_SLUG, __( 'Reports', 'donate-cz' ), __( 'Reports', 'donate-cz' ), Capabilities::VIEW_REPORTS, ReportsPage::SLUG, array( $reports, 'render' ) );
 		add_submenu_page( self::MENU_SLUG, __( 'Settings', 'donate-cz' ), __( 'Settings', 'donate-cz' ), Capabilities::MANAGE_SETTINGS, self::SETTINGS_SLUG, array( $settings, 'render' ) );
 		add_submenu_page( self::MENU_SLUG, __( 'Payment gateways', 'donate-cz' ), __( 'Payment gateways', 'donate-cz' ), Capabilities::MANAGE_SETTINGS, GatewaysPage::SLUG, array( $gateways, 'render' ) );
 		add_submenu_page( self::MENU_SLUG, __( 'E-mails', 'donate-cz' ), __( 'E-mails', 'donate-cz' ), Capabilities::MANAGE_SETTINGS, EmailsPage::SLUG, array( $emails, 'render' ) );

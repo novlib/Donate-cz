@@ -21,6 +21,7 @@ use DonateCZ\Payments\Gateways\PayPalGateway;
 use DonateCZ\Payments\WpdbOrderNumbers;
 use DonateCZ\Payments\MethodRouting;
 use DonateCZ\Receipts\AnnualReceipts;
+use DonateCZ\Reports\Reports;
 use DonateCZ\Receipts\ReceiptFiles;
 
 defined( 'ABSPATH' ) || exit;
@@ -55,6 +56,7 @@ final class Uninstaller {
 		BankTokenMonitor::STATE_OPTION,
 		CsvParser::MAPPING_OPTION,
 		AnnualReceipts::OPTION,
+		Reports::VERSION_OPTION,
 	);
 
 	/**
@@ -103,6 +105,8 @@ final class Uninstaller {
 			delete_option( $option );
 		}
 		( new ReceiptFiles( ReceiptFiles::wordpress_base() ) )->delete_all();
+		// Cached reports (transients named dcz_report_*).
+		$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s OR option_name LIKE %s", $wpdb->esc_like( '_transient_dcz_report_' ) . '%', $wpdb->esc_like( '_transient_timeout_dcz_report_' ) . '%' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 
 		// Campaigns (posts with their meta) and cached progress.
 		$campaigns = get_posts(

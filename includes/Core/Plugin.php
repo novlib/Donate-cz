@@ -84,6 +84,9 @@ use DonateCZ\Donors\DonorPrivacy;
 use DonateCZ\Donors\DonorService;
 use DonateCZ\Repositories\DonorStore;
 use DonateCZ\Repositories\WpdbDonorStore;
+use DonateCZ\Repositories\ReportStore;
+use DonateCZ\Repositories\WpdbReportStore;
+use DonateCZ\Reports\Reports;
 use DonateCZ\Receipts\ReceiptDelivery;
 use DonateCZ\Receipts\AnnualReceipts;
 use DonateCZ\Rest\PayLinkController;
@@ -301,6 +304,18 @@ final class Plugin {
 		$c->set( StatementImport::class, static fn( Container $c ): StatementImport => new StatementImport( $c->get( BankTransactionStore::class ), $c->get( Matcher::class ), $c->get( Logger::class ), static fn(): int => time() ) );
 		$c->set( ReceiptStore::class, static fn(): ReceiptStore => new WpdbReceiptStore( $wpdb ) );
 		$c->set( DonorStore::class, static fn(): DonorStore => new WpdbDonorStore( $wpdb ) );
+		$c->set( ReportStore::class, static fn(): ReportStore => new WpdbReportStore( $wpdb ) );
+		$c->set(
+			Reports::class,
+			static fn( Container $c ): Reports => new Reports(
+				$c->get( ReportStore::class ),
+				$c->get( OptionStore::class ),
+				static fn( string $key ): mixed => get_transient( $key ),
+				static function ( string $key, mixed $value ): void {
+					set_transient( $key, $value, Reports::CACHE_TTL );
+				}
+			)
+		);
 		$c->set( DonorService::class, static fn( Container $c ): DonorService => new DonorService( $c->get( DonorStore::class ), $c->get( AuditLog::class ), static fn(): int => time() ) );
 		$c->set(
 			DonorPrivacy::class,
@@ -709,6 +724,7 @@ final class Plugin {
 		$c->get( ReceiptService::class )->register();
 		$c->get( ReceiptDelivery::class )->register();
 		$c->get( DonorPrivacy::class )->register();
+		$c->get( Reports::class )->register();
 
 		( new DonorPortal(
 			$c->get( PortalAuth::class ),

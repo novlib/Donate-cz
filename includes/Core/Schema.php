@@ -143,7 +143,8 @@ final class Schema {
   KEY status_created (status,created_at),
   KEY donor_id (donor_id),
   KEY subscription_id (subscription_id),
-  KEY created_at (created_at)
+  KEY created_at (created_at),
+  KEY mode_paid (mode,paid_at)
 ) {$c};",
 
 			'subscriptions'     => "CREATE TABLE {$t('subscriptions')} (

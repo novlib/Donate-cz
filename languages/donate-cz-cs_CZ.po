@@ -2960,3 +2960,213 @@ msgstr "úplná anonymizace %s"
 
 msgid "← All donors"
 msgstr "← Všichni dárci"
+
+msgid "%1$s new, %2$s cancelled"
+msgstr "%1$s nových, %2$s zrušených"
+
+msgid "%1$s paid of %2$s started"
+msgstr "%1$s zaplaceno z %2$s zahájených"
+
+msgid "%s active monthly donation"
+msgid_plural "%s active monthly donations"
+msgstr[0] "%s aktivní měsíční dar"
+msgstr[1] "%s aktivní měsíční dary"
+msgstr[2] "%s aktivních měsíčních darů"
+
+msgid "%s donation"
+msgid_plural "%s donations"
+msgstr[0] "%s dar"
+msgstr[1] "%s dary"
+msgstr[2] "%s darů"
+
+msgid "%s payment failed in the last 7 days."
+msgid_plural "%s payments failed in the last 7 days."
+msgstr[0] "Za posledních 7 dní selhala %s platba."
+msgstr[1] "Za posledních 7 dní selhaly %s platby."
+msgstr[2] "Za posledních 7 dní selhalo %s plateb."
+
+msgid "%s vs previous period"
+msgstr "%s oproti předchozímu období"
+
+msgid "(none)"
+msgstr "(žádné)"
+
+msgid "All donations"
+msgstr "Všechny dary"
+
+msgid "Anonymized donor"
+msgstr "Anonymizovaný dárce"
+
+msgid "Anonymous donor"
+msgstr "Anonymní dárce"
+
+msgid "Average donation"
+msgstr "Průměrný dar"
+
+msgid "Average donation this month"
+msgstr "Průměrný dar tento měsíc"
+
+msgid "Average lifetime value"
+msgstr "Průměrná celková hodnota dárce"
+
+msgid "Churn of monthly donations"
+msgstr "Odchod měsíčních dárců (churn)"
+
+msgid "Custom range"
+msgstr "Vlastní období"
+
+msgid "Form completion"
+msgstr "Dokončení formuláře"
+
+msgid "From"
+msgstr "Od"
+
+msgid "Income"
+msgstr "Příjmy"
+
+msgid "Income by UTM campaign"
+msgstr "Příjmy podle UTM kampaně"
+
+msgid "Income by UTM source"
+msgstr "Příjmy podle UTM zdroje"
+
+msgid "Income by campaign"
+msgstr "Příjmy podle kampaně"
+
+msgid "Income by payment gateway"
+msgstr "Příjmy podle platební brány"
+
+msgid "Income by payment method"
+msgstr "Příjmy podle způsobu platby"
+
+msgid "Income by source page"
+msgstr "Příjmy podle zdrojové stránky"
+
+msgid "Income over time"
+msgstr "Příjmy v čase"
+
+msgid "Last 30 days"
+msgstr "Posledních 30 dní"
+
+msgid "Latest donations"
+msgstr "Poslední dary"
+
+msgid "MRR"
+msgstr "MRR"
+
+msgid "MRR (monthly recurring income)"
+msgstr "MRR (měsíční opakovaný příjem)"
+
+msgid "Median donation"
+msgstr "Medián daru"
+
+msgid "New donors"
+msgstr "Noví dárci"
+
+msgid "No data in this period."
+msgstr "V tomto období nejsou žádná data."
+
+msgid "No donations this month yet."
+msgstr "Tento měsíc zatím žádné dary."
+
+msgid "No payment gateway is set up, so donors cannot pay by card or bank button."
+msgstr "Není nastavená žádná platební brána, dárci proto nemohou platit kartou ani bankovním tlačítkem."
+
+msgid "One-time income"
+msgstr "Jednorázové příjmy"
+
+msgid "Open"
+msgstr "Otevřít"
+
+msgid "Open the overview"
+msgstr "Otevřít přehled"
+
+msgid "Paid donations in CZK by payment date, net of refunds."
+msgstr "Zaplacené dary v Kč podle data platby, po odečtení vrácených částek."
+
+msgid "Period"
+msgstr "Období"
+
+msgid "Period %1$s – %2$s, compared with %3$s – %4$s. Custom dates apply when \"Custom range\" is selected."
+msgstr "Období %1$s – %2$s, srovnání s %3$s – %4$s. Vlastní data platí, když je vybráno „Vlastní období“."
+
+msgid "Recurring income"
+msgstr "Opakované příjmy"
+
+msgid "Reports"
+msgstr "Reporty"
+
+msgid "Returning donors"
+msgstr "Vracející se dárci"
+
+msgid "Show as a table"
+msgstr "Zobrazit jako tabulku"
+
+msgid "Showing test donations."
+msgstr "Zobrazují se testovací dary."
+
+msgid "Shows income today, this month and this year and the MRR on the WordPress dashboard to users who may see donations."
+msgstr "Zobrazí na nástěnce WordPressu příjmy dnes, tento měsíc a tento rok a MRR uživatelům, kteří smí vidět dary."
+
+msgid "Test mode"
+msgstr "Testovací režim"
+
+msgid "Test mode is on. No real payments are processed. The figures below are test donations."
+msgstr "Je zapnutý testovací režim. Žádné skutečné platby se nezpracovávají. Níže jsou čísla testovacích darů."
+
+msgid "The bank API token needs attention."
+msgstr "Token bankovního API vyžaduje pozornost."
+
+msgid "The organization name is not filled in. It appears in e-mails and on receipts."
+msgstr "Název organizace není vyplněný. Zobrazuje se v e-mailech a na potvrzeních."
+
+msgid "This month"
+msgstr "Tento měsíc"
+
+msgid "This week"
+msgstr "Tento týden"
+
+msgid "This year"
+msgstr "Tento rok"
+
+msgid "To"
+msgstr "Do"
+
+msgid "Today"
+msgstr "Dnes"
+
+msgid "Top campaigns this month"
+msgstr "Nejúspěšnější kampaně tento měsíc"
+
+msgid "Top donors"
+msgstr "Největší dárci"
+
+msgid "Total"
+msgstr "Celkem"
+
+msgid "Transfers waiting for payment"
+msgstr "Převody čekající na platbu"
+
+msgid "Unknown report."
+msgstr "Neznámý report."
+
+msgid "Unmatched bank movements"
+msgstr "Nespárované bankovní pohyby"
+
+msgid "Unsuccessful payments by cause"
+msgstr "Neúspěšné platby podle příčiny"
+
+msgid "Widget on the WordPress dashboard"
+msgstr "Widget na nástěnce WordPressu"
+
+msgid "all time, %s donor"
+msgid_plural "all time, %s donors"
+msgstr[0] "za celou dobu, %s dárce"
+msgstr[1] "za celou dobu, %s dárci"
+msgstr[2] "za celou dobu, %s dárců"
+
+msgid "gave %s"
+msgstr "darováno %s"
+
+msgid "no data in the previous period"
+msgstr "v předchozím období bez dat"
