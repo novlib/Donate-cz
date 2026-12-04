@@ -15,6 +15,7 @@ use DonateCZ\Banking\FioApiProvider;
 use DonateCZ\Banking\Import\CsvParser;
 use DonateCZ\Campaigns\ProgressService;
 use DonateCZ\Domain\Campaign;
+use DonateCZ\Appearance\Appearance;
 use DonateCZ\Emails\EmailSettings;
 use DonateCZ\Frontend\CampaignShortcodes;
 use DonateCZ\Payments\CancellationQueue;
@@ -51,6 +52,7 @@ final class Uninstaller {
 		WpdbOrderNumbers::BASE_OPTION,
 		MethodRouting::OPTION,
 		EmailSettings::OPTION,
+		Appearance::OPTION,
 		PayPalGateway::CATALOG_OPTION,
 		FioApiProvider::STATE_OPTION,
 		BankSync::LAST_RUN_OPTION,

@@ -26,9 +26,10 @@ final class Assets {
 	/**
 	 * Constructor.
 	 *
-	 * @param Settings $settings Settings.
+	 * @param Settings                  $settings   Settings.
+	 * @param (\Closure(): string)|null $inline_css Appearance CSS printed with the stylesheet.
 	 */
-	public function __construct( private Settings $settings ) {
+	public function __construct( private Settings $settings, private ?\Closure $inline_css = null ) {
 	}
 
 	/**
@@ -44,6 +45,11 @@ final class Assets {
 	 */
 	public function register_assets(): void {
 		wp_register_style( self::HANDLE, plugins_url( 'assets/css/donate-cz.css', DCZ_FILE ), array(), DCZ_VERSION );
+		// Appearance presets: a few CSS variables printed with the stylesheet (spec 13.2).
+		$css = null === $this->inline_css ? '' : (string) ( $this->inline_css )();
+		if ( '' !== $css ) {
+			wp_add_inline_style( self::HANDLE, $css );
+		}
 		wp_register_script(
 			self::HANDLE,
 			plugins_url( 'assets/js/donate-cz.js', DCZ_FILE ),

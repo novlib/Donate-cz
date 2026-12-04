@@ -104,6 +104,19 @@ add_action( 'dcz_subscription_cancelled', function ( \DonateCZ\Domain\Subscripti
 | `dcz_donor_restricted` | `int $id, string $until` | The donor was anonymized as far as the receipts allow (`$until`: UTC end of the archiving period). |
 | `dcz_donor_anonymized` | `int $id` | The donor was fully anonymized. |
 
+### `dcz_template_before_{name}`, `dcz_template_after_{name}`
+
+Fire before and after every output (names as in the `dcz_template_{name}`
+filter below), with the output's values as the only argument. What they echo
+is placed around the markup, so it is also part of the filtered HTML. Echo
+escaped HTML only.
+
+```php
+add_action( 'dcz_template_after_donors', function ( array $args ) {
+	echo '<p class="my-note">' . esc_html__( 'Thank you all!', 'my-theme' ) . '</p>';
+} );
+```
+
 ### `dcz_before_form`, `dcz_after_form`
 
 Fire inside the donation form markup, before the first step and after the
@@ -163,6 +176,27 @@ the form is rendered but cannot be submitted.
 ```php
 add_filter( 'dcz_is_preview', fn( bool $preview ) => $preview || isset( $_GET['my_builder_preview'] ) );
 ```
+
+### `dcz_template_{name}`, `dcz_template_path`
+
+Every output passes through a filter named after it: `dcz_template_form`,
+`dcz_template_button`, `dcz_template_progress`, `dcz_template_campaign_card`,
+`dcz_template_campaigns`, `dcz_template_donors`, `dcz_template_stats`,
+`dcz_template_share` and `dcz_template_thankyou`. The filter receives the
+HTML and the values it was built from. Return escaped HTML.
+
+```php
+add_filter( 'dcz_template_campaign_card', function ( string $html, array $args ) {
+	return $html . '<p class="my-note">' . esc_html( $args['title'] ) . '</p>';
+}, 10, 2 );
+```
+
+The files in the plugin's `templates/` folder (`campaign-card.php`,
+`donors.php`, `share.php`, `thankyou.php`) can be copied to
+`{child theme or theme}/donate-cz/` and edited there. Templates get only
+`$args` (documented at the top of each file) and must escape what they print.
+`dcz_template_path` filters the chosen file (`$path`, `$name`); only an
+existing file is used and template names are limited to `a-z`, `0-9` and `-`.
 
 ### `allowed_redirect_hosts` (core)
 
@@ -227,6 +261,13 @@ sent with `no-cache` headers and `DONOTCACHEPAGE`. Forms post to
 | `[donate_share]` | Share campaign | `id` (title to share), `url` (default: this page), `text`, `networks` (`facebook`, `x`, `linkedin`, `whatsapp`, `telegram`, `email`), `class` |
 | `[donate_thankyou]` | Thank-you message | `show_receipt_link`, `class` |
 | `[donate_portal]` | – | see Donor portal |
+
+Every shortcode except `[donate_stats]` and `[donate_portal]` also accepts
+`theme` with the ID of an appearance preset (**Donate CZ → Appearance**); an
+unknown ID uses the default preset. Presets set the CSS variables listed in
+the stylesheet (`--dcz-color-primary`, `--dcz-radius`, …) and add variant
+classes `dcz-v-*`. Dark colours apply inside any element with the class
+`dcz-dark`.
 
 Without `id` the default campaign from the settings is used. Blocks are dynamic
 (category Widgets): they store only their attributes and render through the

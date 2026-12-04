@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace DonateCZ\Frontend;
 
 use DonateCZ\Campaigns\ProgressService;
+use DonateCZ\Appearance\Appearance;
 use DonateCZ\Domain\Campaign;
 
 defined( 'ABSPATH' ) || exit;
@@ -25,10 +26,11 @@ final class ProgressRenderer {
 	/**
 	 * Constructor.
 	 *
-	 * @param ProgressService $progress Progress data.
-	 * @param string          $api_base REST base URL.
+	 * @param ProgressService $progress   Progress data.
+	 * @param string          $api_base   REST base URL.
+	 * @param Appearance|null $appearance Appearance presets (theme attribute).
 	 */
-	public function __construct( private ProgressService $progress, private string $api_base ) {
+	public function __construct( private ProgressService $progress, private string $api_base, private ?Appearance $appearance = null ) {
 	}
 
 	/**
@@ -45,6 +47,7 @@ final class ProgressRenderer {
 			'style' => ShortcodeAtts::enum( $atts, 'style', array( 'bar', 'circle' ), 'bar' ),
 			'live'  => ShortcodeAtts::bool( $atts, 'live', false ),
 			'class' => ShortcodeAtts::classes( $atts ),
+			'theme' => sanitize_key( $atts['theme'] ?? '' ),
 		);
 	}
 
@@ -70,7 +73,8 @@ final class ProgressRenderer {
 			$data['goal_formatted']
 		);
 
-		$classes = trim( 'dcz-root dcz-progress dcz-progress--' . $args['style'] . ' ' . $args['class'] );
+		$theme   = null === $this->appearance ? '' : $this->appearance->classes( (string) $args['theme'] );
+		$classes = trim( 'dcz-root dcz-progress dcz-progress--' . $args['style'] . ' ' . $theme . ' ' . $args['class'] );
 		$attrs   = '';
 		if ( $args['live'] ) {
 			$attrs = ' data-dcz-progress-live="' . esc_url( $this->api_base . 'campaigns/' . $campaign->id . '/progress' ) . '"';

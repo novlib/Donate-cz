@@ -19,3 +19,57 @@
 .dcz-filters .search-box {
 	margin-bottom: 8px;
 }
+
+/* Appearance page: settings on the left, live preview on the right. */
+.dcz-appearance__layout {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 24px;
+	align-items: start;
+}
+
+@media (min-width: 1280px) {
+	.dcz-appearance__layout {
+		grid-template-columns: minmax(0, 520px) minmax(0, 1fr);
+	}
+
+	.dcz-appearance__preview {
+		position: sticky;
+		top: 46px;
+	}
+}
+
+.dcz-appearance__form .form-table th {
+	width: 220px;
+}
+
+.dcz-appearance__toolbar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+}
+
+.dcz-appearance__toolbar .button[aria-pressed="true"] {
+	background: #f0f0f1;
+	border-color: #2271b1;
+	box-shadow: inset 0 0 0 1px #2271b1;
+}
+
+.dcz-appearance__frame {
+	overflow-x: auto;
+	max-height: calc(100vh - 160px);
+	overflow-y: auto;
+	padding: 12px;
+	background: #dcdcde;
+	border-radius: 4px;
+}
+
+.dcz-appearance__frame iframe {
+	display: block;
+	max-width: none;
+	margin: 0 auto;
+	background: #fff;
+	border: 0;
+	box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+}

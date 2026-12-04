@@ -116,7 +116,7 @@ final class SubscriptionEmailsTest extends WpTestCase {
 			$this->subjects()
 		);
 		$this->assertStringContainsString( 'https://example.org/portal/?dcz_manage=' . $sub->public_id, $this->sent[0]['text'] );
-		$this->assertStringContainsString( '<a href="https://example.org/portal/?dcz_manage=' . $sub->public_id . '&amp;dcz_sig=abc">', $this->sent[0]['html'] );
+		$this->assertStringContainsString( '<a style="color:#0b5cad;" href="https://example.org/portal/?dcz_manage=' . $sub->public_id . '&amp;dcz_sig=abc">', $this->sent[0]['html'] );
 		$this->assertStringContainsString( substr( (string) $sub->next_payment_at, 0, 10 ), $this->sent[0]['text'] );
 	}
 
@@ -255,7 +255,7 @@ final class SubscriptionEmailsTest extends WpTestCase {
 		$this->assertStringContainsString( 'is due', $this->sent[0]['subject'] );
 		$this->assertStringContainsString( '2027-02-15', $this->sent[0]['text'] );
 		$this->assertStringContainsString( 'https://example.org/wp-json/donate-cz/v1/pay/' . $renewal->public_id . '?dcz_sig=xyz', $this->sent[0]['text'] );
-		$this->assertStringContainsString( '<a href="https://example.org/wp-json/donate-cz/v1/pay/' . $renewal->public_id . '?dcz_sig=xyz">', $this->sent[0]['html'] );
+		$this->assertStringContainsString( '<a style="color:#0b5cad;" href="https://example.org/wp-json/donate-cz/v1/pay/' . $renewal->public_id . '?dcz_sig=xyz">', $this->sent[0]['html'] );
 	}
 
 	public function test_every_template_uses_only_known_tags(): void {

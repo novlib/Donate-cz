@@ -73,6 +73,12 @@ a projekt používá [sémantické verzování](https://semver.org/lang/cs/).
   - `[donate_share]`: sdílení prostými odkazy bez skriptů třetích stran, kopírování odkazu a sdílení přes prohlížeč.
   - `[donate_thankyou]`: výsledek daru na stránce poděkování, u převodu s platebními údaji a QR platbou.
 - Bloky Gutenbergu pro všechny shortcody kromě portálu. Jsou dynamické, bez build kroku, a v editoru ukazují náhled bez možnosti platby.
+- Vzhled (milník M8, část 4): nová obrazovka **Donate CZ → Vzhled** s pojmenovanými předvolbami. Nastavuje se hlavní a vedlejší barva, barvy textu, pozadí, okrajů, chyb a úspěchu, zaoblení, stíny, velikost a rodina písma, šířka formuláře, styl a velikost tlačítek, vzhled předvolených částek (dlaždice, oblé štítky, seznam), kroků (číslované, pruh, skryté), rozestupy, karty kampaní a ukazatel průběhu (výška, animace). Předvolba „Výchozí“ platí všude, ostatní přes atribut `theme="id"` u shortcodů nebo volbu „Předvolba vzhledu“ v blocích. Výstupem je jen několik proměnných CSS bez generovaných souborů.
+- Živý náhled skutečného formuláře v šířce mobilu, tabletu a počítače. Změny se v náhledu projeví hned, ještě před uložením. Náhled nelze odeslat.
+- Tmavý režim: tmavé barvy platí uvnitř prvku s třídou `dcz-dark`, volitelně i podle nastavení systému návštěvníka.
+- Pole „Vlastní CSS“ s upozorněním; měnit ho smí jen uživatel s oprávněním upravovat CSS webu.
+- Šablony výstupu v `templates/` (karta kampaně, seznam dárců, sdílení, poděkování). Motiv je může přepsat kopií v `{motiv}/donate-cz/`. Každý výstup má filtr `dcz_template_*` a akce `dcz_template_before_*` a `dcz_template_after_*`.
+- Vzhled e-mailů: logo, zvýrazňující barva, barva pozadí a text v patičce. Náhled e-mailu se ukázkovými údaji v prohlížeči (bez odeslání).
 
 ### Changed
 

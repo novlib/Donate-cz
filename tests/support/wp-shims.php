@@ -85,6 +85,12 @@ namespace {
 	function esc_html__( string $text, string $domain = 'default' ): string {
 		return htmlspecialchars( $text, ENT_QUOTES );
 	}
+	function esc_html_e( string $text, string $domain = 'default' ): void {
+		echo htmlspecialchars( $text, ENT_QUOTES ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+	}
+	function esc_attr_e( string $text, string $domain = 'default' ): void {
+		echo htmlspecialchars( $text, ENT_QUOTES ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+	}
 	function esc_html( string $text ): string {
 		return htmlspecialchars( $text, ENT_QUOTES );
 	}
@@ -371,6 +377,78 @@ namespace {
 	}
 	function add_shortcode( string $tag, callable $callback ): void {
 		DczWpState::$shortcodes[ $tag ] = $callback;
+	}
+	function remove_accents( string $text ): string {
+		return strtr(
+			$text,
+			array(
+				'á' => 'a', 'č' => 'c', 'ď' => 'd', 'é' => 'e', 'ě' => 'e', 'í' => 'i', 'ň' => 'n', 'ó' => 'o', 'ř' => 'r', 'š' => 's', 'ť' => 't', 'ú' => 'u', 'ů' => 'u', 'ý' => 'y', 'ž' => 'z',
+				'Á' => 'A', 'Č' => 'C', 'Ď' => 'D', 'É' => 'E', 'Ě' => 'E', 'Í' => 'I', 'Ň' => 'N', 'Ó' => 'O', 'Ř' => 'R', 'Š' => 'S', 'Ť' => 'T', 'Ú' => 'U', 'Ů' => 'U', 'Ý' => 'Y', 'Ž' => 'Z',
+			)
+		);
+	}
+	function do_shortcode( string $content ): string {
+		return (string) preg_replace_callback(
+			'/\[([a-z_]+)((?:\s+[a-z_]+="[^"]*")*)\]/',
+			static function ( array $m ): string {
+				if ( ! isset( DczWpState::$shortcodes[ $m[1] ] ) ) {
+					return $m[0];
+				}
+				preg_match_all( '/([a-z_]+)="([^"]*)"/', $m[2], $pairs, PREG_SET_ORDER );
+				$atts = array();
+				foreach ( $pairs as $pair ) {
+					$atts[ $pair[1] ] = $pair[2];
+				}
+				return (string) ( DczWpState::$shortcodes[ $m[1] ] )( $atts );
+			},
+			$content
+		);
+	}
+	function remove_filter( string $hook, callable $callback, int $priority = 10 ): bool {
+		foreach ( DczWpState::$filters[ $hook ] ?? array() as $i => $registered ) {
+			if ( $registered === $callback ) {
+				unset( DczWpState::$filters[ $hook ][ $i ] );
+				return true;
+			}
+		}
+		return false;
+	}
+	function wp_register_style( string $handle, string|false $src, array $deps = array(), mixed $ver = false ): bool {
+		return true;
+	}
+	function wp_add_inline_style( string $handle, string $data ): bool {
+		DczWpState::$inline_styles[ $handle ][] = $data;
+		return true;
+	}
+	function wp_print_styles( array $handles = array() ): array {
+		foreach ( $handles as $handle ) {
+			echo '<style id="' . esc_attr( $handle ) . '-inline">' . implode( '', DczWpState::$inline_styles[ $handle ] ?? array() ) . '</style>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Test shim.
+		}
+		return $handles;
+	}
+	function wp_print_scripts( array $handles = array() ): array {
+		return $handles;
+	}
+	function get_stylesheet_directory(): string {
+		return DczWpState::$theme_dir;
+	}
+	function get_template_directory(): string {
+		return DczWpState::$theme_dir;
+	}
+	function checked( mixed $checked, mixed $current = true, bool $display = true ): string {
+		$result = (string) $checked === (string) $current ? ' checked=\'checked\'' : '';
+		if ( $display ) {
+			echo $result; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Fixed attribute.
+		}
+		return $result;
+	}
+	function settings_errors(): void {
+	}
+	function settings_fields( string $group ): void {
+		echo '<input type="hidden" name="option_page" value="' . esc_attr( $group ) . '">'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Test shim.
+	}
+	function wp_nonce_url( string $url, string $action = '-1' ): string {
+		return $url . ( str_contains( $url, '?' ) ? '&' : '?' ) . '_wpnonce=' . rawurlencode( DczWpState::$valid_nonce . ':' . $action );
 	}
 	function wp_style_is( string $handle, string $status = 'enqueued' ): bool {
 		return true;

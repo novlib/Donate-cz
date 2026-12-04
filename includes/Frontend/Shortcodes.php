@@ -94,7 +94,7 @@ final class Shortcodes {
 	public function form( mixed $atts = array() ): string {
 		$this->assets->enqueue();
 		$args = $this->form->parse_args( self::atts( 'donate_form', $atts ) );
-		return $this->form->render( $this->campaigns->find( (int) $args['id'] ), $args, ( $this->clock )() );
+		return Templates::wrap( 'form', $this->form->render( $this->campaigns->find( (int) $args['id'] ), $args, ( $this->clock )() ), $args );
 	}
 
 	/**
@@ -110,7 +110,7 @@ final class Shortcodes {
 			return '';
 		}
 		$this->assets->enqueue();
-		return $this->progress->render( $c, $args, ( $this->clock )() );
+		return Templates::wrap( 'progress', $this->progress->render( $c, $args, ( $this->clock )() ), $args );
 	}
 
 	/**
@@ -134,6 +134,9 @@ final class Shortcodes {
 		if ( isset( $atts['frequency'] ) ) {
 			$form_atts['frequency'] = $atts['frequency'];
 		}
+		if ( isset( $atts['theme'] ) ) {
+			$form_atts['theme'] = $atts['theme'];
+		}
 		$args     = $this->form->parse_args( $form_atts );
 		$campaign = $this->campaigns->find( (int) $args['id'] );
 		if ( null === $campaign ) {
@@ -147,15 +150,17 @@ final class Shortcodes {
 		$form  = $this->form->render( $campaign, $args, ( $this->clock )() );
 		$label = $modal . '-label';
 		$class = trim( 'dcz-button dcz-button--' . $style . ' ' . ShortcodeAtts::classes( $atts ) );
+		$theme = $this->form->theme_classes( (string) $args['theme'] );
 
-		return '<span class="dcz-root dcz-button-wrap">'
+		$html = '<span class="' . esc_attr( trim( 'dcz-root dcz-button-wrap ' . $theme ) ) . '">'
 			. '<button type="button" class="' . esc_attr( $class ) . '" data-dcz-open="' . esc_attr( $modal ) . '" aria-haspopup="dialog">' . esc_html( $text ) . '</button>'
 			. '</span>'
-			. '<dialog class="dcz-root dcz-modal" id="' . esc_attr( $modal ) . '" aria-labelledby="' . esc_attr( $label ) . '">'
+			. '<dialog class="' . esc_attr( trim( 'dcz-root dcz-modal ' . $theme ) ) . '" id="' . esc_attr( $modal ) . '" aria-labelledby="' . esc_attr( $label ) . '">'
 			. '<div class="dcz-modal__inner">'
 			. '<div class="dcz-modal__head"><span class="dcz-modal__title" id="' . esc_attr( $label ) . '">' . esc_html( $campaign->title ) . '</span>'
 			. '<button type="button" class="dcz-modal__close" data-dcz-close aria-label="' . esc_attr__( 'Close', 'donate-cz' ) . '">&times;</button></div>'
 			. $form
 			. '</div></dialog>';
+		return Templates::wrap( 'button', $html, $args );
 	}
 }

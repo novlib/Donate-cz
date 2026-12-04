@@ -437,7 +437,34 @@ final class Notifications {
 	 * @param string $to       Recipient.
 	 */
 	public function send_test( string $template, string $to ): bool {
-		$values = array(
+		return $this->send_template( $template, array( $to ), $this->sample_values(), true );
+	}
+
+	/**
+	 * HTML of a template with sample data, as it would be sent ('' = unknown
+	 * template or empty body).
+	 *
+	 * @param string $template Template ID.
+	 */
+	public function preview( string $template ): string {
+		if ( ! isset( EmailSettings::definitions()[ $template ] ) ) {
+			return '';
+		}
+		$definition = $this->emails->template( $template );
+		if ( '' === $definition['body'] ) {
+			return '';
+		}
+		$values = $this->sample_values();
+		return EmailLayout::render( SmartTags::subject( $definition['subject'], $values ), SmartTags::html( $definition['body'], $values ), $this->footer(), 'cs', $this->emails->all()['look'] );
+	}
+
+	/**
+	 * Sample tag values for tests and previews.
+	 *
+	 * @return array<string, string>
+	 */
+	private function sample_values(): array {
+		return array(
 			'donor_salutation'  => self::salutation(),
 			'donor_first_name'  => 'Jana',
 			'donor_last_name'   => 'Nováková',
@@ -465,7 +492,6 @@ final class Notifications {
 			'bank_link'         => admin_url( 'admin.php?page=donate-cz-bank' ),
 			'attention_reason'  => __( 'We have not received the last two payments of your standing order.', 'donate-cz' ),
 		);
-		return $this->send_template( $template, array( $to ), $values, true );
 	}
 
 	/**
@@ -484,7 +510,7 @@ final class Notifications {
 			return false;
 		}
 		$subject = SmartTags::subject( $definition['subject'], $values );
-		$html    = EmailLayout::render( $subject, SmartTags::html( $definition['body'], $values ), $this->footer() );
+		$html    = EmailLayout::render( $subject, SmartTags::html( $definition['body'], $values ), $this->footer(), 'cs', $this->emails->all()['look'] );
 		$text    = SmartTags::text( $definition['body'], $values );
 
 		$sent = false;

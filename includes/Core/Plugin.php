@@ -18,6 +18,7 @@ use DonateCZ\Domain\Donation;
 use DonateCZ\Domain\Mode;
 use DonateCZ\Domain\Subscription;
 use DonateCZ\Donations\DonationService;
+use DonateCZ\Appearance\Appearance;
 use DonateCZ\Emails\EmailSettings;
 use DonateCZ\Emails\Mailer;
 use DonateCZ\Emails\Notifications;
@@ -29,6 +30,7 @@ use DonateCZ\Frontend\ProgressRenderer;
 use DonateCZ\Frontend\Shortcodes;
 use DonateCZ\Frontend\CampaignShortcodes;
 use DonateCZ\Frontend\Blocks;
+use DonateCZ\Frontend\Templates;
 use DonateCZ\Http\HttpClient;
 use DonateCZ\Http\TokenCache;
 use DonateCZ\Http\TransientTokenCache;
@@ -392,6 +394,7 @@ final class Plugin {
 		$c->set( RefundService::class, static fn( Container $c ): RefundService => new RefundService( $c->get( GatewayRegistry::class ), $c->get( PaymentProcessor::class ), $c->get( AuditLog::class ) ) );
 		$c->set( DonationList::class, static fn(): DonationList => new DonationList( $wpdb ) );
 		$c->set( EmailSettings::class, static fn( Container $c ): EmailSettings => new EmailSettings( $c->get( OptionStore::class ) ) );
+		$c->set( Appearance::class, static fn( Container $c ): Appearance => new Appearance( $c->get( OptionStore::class ) ) );
 		$c->set(
 			Notifications::class,
 			static function ( Container $c ): Notifications {
@@ -670,15 +673,16 @@ final class Plugin {
 		$clock = static fn(): int => time();
 		$api   = rest_url( RestApi::NAMESPACE . '/' );
 
-		$assets   = new Assets( $c->get( Settings::class ) );
-		$progress = new ProgressRenderer( $c->get( ProgressService::class ), $api );
+		$look     = $c->get( Appearance::class );
+		$assets   = new Assets( $c->get( Settings::class ), static fn(): string => $look->css() );
+		$progress = new ProgressRenderer( $c->get( ProgressService::class ), $api, $look );
 		$assets->register();
 
 		add_action(
 			'init',
-			static function () use ( $c, $clock, $api, $assets, $progress ): void {
+			static function () use ( $c, $clock, $api, $assets, $progress, $look ): void {
 				$badge = Mode::Test === $c->get( Settings::class )->mode() && current_user_can( Capabilities::MANAGE_SETTINGS );
-				$form  = new FormRenderer( $c->get( Settings::class ), $c->get( MethodRouting::class ), $c->get( GatewayRegistry::class ), $progress, $api, static fn(): bool => Preview::is_active(), $badge );
+				$form  = new FormRenderer( $c->get( Settings::class ), $c->get( MethodRouting::class ), $c->get( GatewayRegistry::class ), $progress, $api, static fn(): bool => Preview::is_active(), $badge, $look );
 				$base  = new Shortcodes( $c->get( Settings::class ), $c->get( CampaignRepository::class ), $form, $progress, $assets, $clock );
 				$base->register();
 				$more = new CampaignShortcodes(
@@ -701,7 +705,9 @@ final class Plugin {
 					static fn( string $key ): mixed => get_transient( $key ),
 					static function ( string $key, mixed $value ): void {
 						set_transient( $key, $value, CampaignShortcodes::DONORS_TTL );
-					}
+					},
+					$look,
+					Templates::from_wordpress()
 				);
 				$more->register();
 				( new Blocks(
@@ -716,7 +722,8 @@ final class Plugin {
 						'share'     => array( $more, 'share' ),
 						'thankyou'  => array( $more, 'thankyou' ),
 					),
-					$c->get( CampaignRepository::class )
+					$c->get( CampaignRepository::class ),
+					static fn(): array => array_map( static fn( array $p ): string => (string) $p['name'], array_diff_key( $look->all()['presets'], array( Appearance::DEFAULT_ID => true ) ) )
 				) )->register();
 			}
 		);

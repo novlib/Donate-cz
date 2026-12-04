@@ -31,10 +31,12 @@ final class Blocks {
 	 *
 	 * @param array<string, callable(array<string, string>): string> $renderers Shortcode callbacks by block slug.
 	 * @param CampaignSource                                         $campaigns Campaigns (editor choices).
+	 * @param (\Closure(): array<string, string>)|null               $presets   Appearance presets (ID => name).
 	 */
 	public function __construct(
 		private array $renderers,
-		private CampaignSource $campaigns
+		private CampaignSource $campaigns,
+		private ?\Closure $presets = null
 	) {
 	}
 
@@ -63,6 +65,12 @@ final class Blocks {
 			'default' => '',
 			'control' => 'text',
 			'label'   => __( 'Extra CSS classes', 'donate-cz' ),
+		);
+		$theme     = array(
+			'type'    => 'string',
+			'default' => '',
+			'control' => 'theme',
+			'label'   => __( 'Appearance preset', 'donate-cz' ),
 		);
 		$text      = static fn( string $label ): array => array(
 			'type'    => 'string',
@@ -121,6 +129,7 @@ final class Blocks {
 					'show_goal'        => $toggle( __( 'Show the goal', 'donate-cz' ), true ),
 					'show_description' => $toggle( __( 'Show the description', 'donate-cz' ), false ),
 					'button_text'      => $text( __( 'Button text', 'donate-cz' ) ),
+					'theme'            => $theme,
 					'class'            => $classes,
 				),
 			),
@@ -149,6 +158,7 @@ final class Blocks {
 							'monthly'         => __( 'Monthly only', 'donate-cz' ),
 						)
 					),
+					'theme'     => $theme,
 					'class'     => $classes,
 				),
 			),
@@ -166,6 +176,7 @@ final class Blocks {
 						)
 					),
 					'live'  => $toggle( __( 'Update without reloading the page', 'donate-cz' ), false ),
+					'theme' => $theme,
 					'class' => $classes,
 				),
 			),
@@ -184,6 +195,7 @@ final class Blocks {
 					),
 					'show_form' => $show_form,
 					'url'       => $text( __( 'Page with the form (for a link)', 'donate-cz' ) ),
+					'theme'     => $theme,
 					'class'     => $classes,
 				),
 			),
@@ -221,6 +233,7 @@ final class Blocks {
 						)
 					),
 					'show_form' => $show_form,
+					'theme'     => $theme,
 					'class'     => $classes,
 				),
 			),
@@ -240,6 +253,7 @@ final class Blocks {
 							'wall' => __( 'Wall', 'donate-cz' ),
 						)
 					),
+					'theme'       => $theme,
 					'class'       => $classes,
 				),
 			),
@@ -280,6 +294,7 @@ final class Blocks {
 					'networks' => $text( __( 'Networks (facebook, x, linkedin, whatsapp, telegram, email)', 'donate-cz' ) ),
 					'text'     => $text( __( 'Text to share', 'donate-cz' ) ),
 					'url'      => $text( __( 'Address to share (empty = this page)', 'donate-cz' ) ),
+					'theme'    => $theme,
 					'class'    => $classes,
 				),
 			),
@@ -289,6 +304,7 @@ final class Blocks {
 				'icon'        => 'smiley',
 				'attributes'  => array(
 					'show_receipt_link' => $toggle( __( 'Link to the donor portal', 'donate-cz' ), true ),
+					'theme'             => $theme,
 					'class'             => $classes,
 				),
 			),
@@ -385,6 +401,7 @@ final class Blocks {
 			'namespace' => self::NAMESPACE,
 			'blocks'    => self::definitions(),
 			'campaigns' => $campaigns,
+			'themes'    => array( '' => __( 'Default', 'donate-cz' ) ) + ( null === $this->presets ? array() : ( $this->presets )() ),
 			'i18n'      => array(
 				'settings' => __( 'Settings', 'donate-cz' ),
 			),

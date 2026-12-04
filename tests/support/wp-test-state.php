@@ -42,6 +42,12 @@ final class DczWpState {
 	/** @var array<string, list<string>> Inline scripts by handle. */
 	public static array $inline_scripts = array();
 
+	/** @var array<string, list<string>> */
+	public static array $inline_styles = array();
+
+	/** Theme directory for template overrides ('' = none). */
+	public static string $theme_dir = '';
+
 	/** Registers a fake post for get_post() and friends. */
 	public static function add_post( int $id, string $type, string $status = 'publish', string $title = '', string $content = '' ): \WP_Post {
 		$post = new \WP_Post(
@@ -67,6 +73,8 @@ final class DczWpState {
 		self::$enqueued       = array();
 		self::$blocks         = array();
 		self::$inline_scripts = array();
+		self::$inline_styles  = array();
+		self::$theme_dir      = '';
 		self::$options        = array();
 		self::$user_caps      = array();
 		self::$user_id        = 0;

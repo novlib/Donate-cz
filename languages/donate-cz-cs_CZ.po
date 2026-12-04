@@ -3446,3 +3446,241 @@ msgstr "S jednotkami"
 
 msgid "Your donations and receipts are in the donor portal."
 msgstr "Vaše dary a potvrzení najdete v portálu dárce."
+
+msgid "\"inherit\" uses the font of your theme. Fonts are not downloaded: use a font your theme already loads, or a system font such as Georgia, serif."
+msgstr "„inherit“ použije písmo vaší šablony. Písma se nestahují: použijte písmo, které šablona už načítá, nebo systémové písmo, např. Georgia, serif."
+
+msgid "Accent colour (links, top line)"
+msgstr "Zvýrazňující barva (odkazy, horní linka)"
+
+msgid "An HTTPS address of an image, e.g. from the media library. Many mail clients hide images until the reader allows them, so the e-mail must make sense without the logo."
+msgstr "Adresa obrázku přes HTTPS, např. z knihovny médií. Mnoho poštovních programů obrázky skrývá, dokud je čtenář nepovolí, takže e-mail musí dávat smysl i bez loga."
+
+msgid "Animate the progress bar"
+msgstr "Animovat ukazatel průběhu"
+
+msgid "Appearance"
+msgstr "Vzhled"
+
+msgid "Appearance preset"
+msgstr "Předvolba vzhledu"
+
+msgid "Background"
+msgstr "Pozadí"
+
+msgid "Background colour"
+msgstr "Barva pozadí"
+
+msgid "Bar without numbers"
+msgstr "Pruh bez čísel"
+
+msgid "Border"
+msgstr "Rámeček"
+
+msgid "Borders"
+msgstr "Okraje"
+
+msgid "Button size"
+msgstr "Velikost tlačítek"
+
+msgid "Campaign cards"
+msgstr "Karty kampaní"
+
+msgid "Colours"
+msgstr "Barvy"
+
+msgid "Compact"
+msgstr "Úsporné"
+
+msgid "Corner radius (px)"
+msgstr "Zaoblení rohů (px)"
+
+msgid "Create and publish a campaign to see the preview."
+msgstr "Pro zobrazení náhledu vytvořte a zveřejněte kampaň."
+
+msgid "Create preset"
+msgstr "Vytvořit předvolbu"
+
+msgid "Custom CSS"
+msgstr "Vlastní CSS"
+
+msgid "Custom CSS applies to all presets and can break the form or hide important information (amount, consents, errors). Test it on a phone and with the keyboard. Prefer the settings above, which survive plugin updates safely."
+msgstr "Vlastní CSS platí pro všechny předvolby a může rozbít formulář nebo skrýt důležité informace (částku, souhlasy, chyby). Vyzkoušejte ho na telefonu i s klávesnicí. Dejte přednost nastavení výše, které bezpečně přežije aktualizace pluginu."
+
+msgid "Dark background"
+msgstr "Tmavé pozadí"
+
+msgid "Dark colours apply inside any element with the class dcz-dark (for example a dark section of your theme) and, if you choose so, when the visitor's system uses a dark theme."
+msgstr "Tmavé barvy platí uvnitř každého prvku s třídou dcz-dark (například tmavé sekce vaší šablony) a, pokud to zvolíte, také když systém návštěvníka používá tmavý motiv."
+
+msgid "Dark mode"
+msgstr "Tmavý režim"
+
+msgid "Delete this preset when saving (shortcodes that use it fall back to the default preset)"
+msgstr "Při uložení tuto předvolbu smazat (shortcody, které ji používají, přejdou na výchozí předvolbu)"
+
+msgid "Desktop"
+msgstr "Počítač"
+
+msgid "Errors"
+msgstr "Chyby"
+
+msgid "Flat"
+msgstr "Ploché"
+
+msgid "Focus outline"
+msgstr "Obrys zaměření"
+
+msgid "Follow the visitor's system setting"
+msgstr "Podle nastavení systému návštěvníka"
+
+msgid "Font family"
+msgstr "Písmo"
+
+msgid "Font size (px)"
+msgstr "Velikost písma (px)"
+
+msgid "Footer text"
+msgstr "Text v patičce"
+
+msgid "Form preview"
+msgstr "Náhled formuláře"
+
+msgid "Large"
+msgstr "Velká"
+
+msgid "Logo URL"
+msgstr "Adresa loga"
+
+msgid "Logo width (px)"
+msgstr "Šířka loga (px)"
+
+msgid "Look"
+msgstr "Vzhled"
+
+msgid "Main button"
+msgstr "Hlavní tlačítko"
+
+msgid "Maximum form width (rem)"
+msgstr "Největší šířka formuláře (rem)"
+
+msgid "Medium"
+msgstr "Střední"
+
+msgid "Mobile"
+msgstr "Mobil"
+
+msgid "New preset"
+msgstr "Nová předvolba"
+
+msgid "Normal"
+msgstr "Běžné"
+
+msgid "Numbered"
+msgstr "Číslované"
+
+msgid "Only inside an element with the class dcz-dark"
+msgstr "Jen uvnitř prvku s třídou dcz-dark"
+
+msgid "Only users who may edit CSS of the site can change the custom CSS."
+msgstr "Vlastní CSS mohou měnit jen uživatelé, kteří smějí upravovat CSS webu."
+
+msgid "Pills"
+msgstr "Oblé štítky"
+
+msgid "Preset amounts"
+msgstr "Předvolené částky"
+
+msgid "Presets"
+msgstr "Předvolby"
+
+msgid "Presets change the colours, sizes and layout of forms, buttons, progress bars and campaign blocks. The \"Default\" preset applies everywhere; another preset applies where you add theme=\"its ID\" to a shortcode or choose it in a block."
+msgstr "Předvolby mění barvy, velikosti a rozložení formulářů, tlačítek, ukazatelů průběhu a bloků kampaní. Předvolba „Výchozí“ platí všude; jiná předvolba platí tam, kde do shortcodu přidáte theme=\"její ID\" nebo ji zvolíte v bloku."
+
+msgid "Preview"
+msgstr "Náhled"
+
+msgid "Preview width"
+msgstr "Šířka náhledu"
+
+msgid "Primary colour"
+msgstr "Hlavní barva"
+
+msgid "Progress bar height (px)"
+msgstr "Výška ukazatele průběhu (px)"
+
+msgid "Roomy"
+msgstr "Vzdušné"
+
+msgid "Save preset"
+msgstr "Uložit předvolbu"
+
+msgid "Save the values above as a new preset named"
+msgstr "Uložit hodnoty výše jako novou předvolbu s názvem"
+
+msgid "Secondary colour"
+msgstr "Vedlejší barva"
+
+msgid "Secondary text"
+msgstr "Vedlejší text"
+
+msgid "Shadow"
+msgstr "Stín"
+
+msgid "Shadows"
+msgstr "Stíny"
+
+msgid "Shape and size"
+msgstr "Tvar a velikost"
+
+msgid "Show in a new tab"
+msgstr "Zobrazit v nové kartě"
+
+msgid "Shown under the organization details, e.g. a web address or a bank account. Plain text."
+msgstr "Zobrazí se pod údaji o organizaci, např. webová adresa nebo bankovní účet. Prostý text."
+
+msgid "Shows the saved template with sample data, nothing is sent."
+msgstr "Zobrazí uloženou šablonu s ukázkovými údaji, nic se neodešle."
+
+msgid "Small"
+msgstr "Malá"
+
+msgid "Soft"
+msgstr "Jemné"
+
+msgid "Spacing"
+msgstr "Rozestupy"
+
+msgid "Strong"
+msgstr "Výrazné"
+
+msgid "Success"
+msgstr "Úspěch"
+
+msgid "Surface"
+msgstr "Plocha"
+
+msgid "Surface (cards, chosen items)"
+msgstr "Plocha (karty, zvolené položky)"
+
+msgid "Tablet"
+msgstr "Tablet"
+
+msgid "Text on the primary colour"
+msgstr "Text na hlavní barvě"
+
+msgid "The ID for the theme attribute is made from the name (lowercase letters, digits and hyphens). At most 20 presets."
+msgstr "ID pro atribut theme se vytvoří z názvu (malá písmena, číslice a pomlčky). Nejvýše 20 předvoleb."
+
+msgid "The preview shows the real form with your unsaved changes. It cannot be submitted."
+msgstr "Náhled ukazuje skutečný formulář s vašimi neuloženými změnami. Nelze ho odeslat."
+
+msgid "This template cannot be shown."
+msgstr "Tuto šablonu nelze zobrazit."
+
+msgid "Tiles"
+msgstr "Dlaždice"
+
+msgctxt "appearance"
+msgid "None"
+msgstr "Žádné"

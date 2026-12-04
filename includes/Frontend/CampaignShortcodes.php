@@ -10,6 +10,7 @@ declare(strict_types=1);
 
 namespace DonateCZ\Frontend;
 
+use DonateCZ\Appearance\Appearance;
 use DonateCZ\Campaigns\CampaignSource;
 use DonateCZ\Campaigns\ProgressService;
 use DonateCZ\Core\Settings;
@@ -56,6 +57,8 @@ final class CampaignShortcodes {
 	 * @param \Closure(): string                 $page_url  URL of the current page (sharing).
 	 * @param \Closure(string): mixed|null       $cache_get Cache reader.
 	 * @param \Closure(string, mixed): void|null $cache_set Cache writer.
+	 * @param Appearance|null                    $appearance Appearance presets (theme attribute).
+	 * @param Templates|null                     $templates  Output templates (default: the plugin's own).
 	 */
 	public function __construct(
 		private Settings $settings,
@@ -72,7 +75,26 @@ final class CampaignShortcodes {
 		private \Closure $page_url,
 		private ?\Closure $cache_get = null,
 		private ?\Closure $cache_set = null,
+		private ?Appearance $appearance = null,
+		?Templates $templates = null,
 	) {
+		$this->templates = $templates ?? new Templates( dirname( __DIR__, 2 ) . '/templates', static fn(): array => array() );
+	}
+
+	/**
+	 * Output templates.
+	 *
+	 * @var Templates
+	 */
+	private Templates $templates;
+
+	/**
+	 * Root classes of the preset named by the theme attribute.
+	 *
+	 * @param array<string, string> $atts Attributes.
+	 */
+	private function theme( array $atts ): string {
+		return null === $this->appearance ? '' : $this->appearance->classes( sanitize_key( $atts['theme'] ?? '' ) );
 	}
 
 	/**
@@ -156,7 +178,7 @@ final class CampaignShortcodes {
 	 * Card arguments.
 	 *
 	 * @param array<string, string> $atts Attributes.
-	 * @return array{layout: string, show_form: string, url: string, heading: string, class: string}
+	 * @return array{layout: string, show_form: string, url: string, heading: string, class: string, theme: string}
 	 */
 	public static function card_args( array $atts ): array {
 		return array(
@@ -165,41 +187,48 @@ final class CampaignShortcodes {
 			'url'       => self::http_url( $atts['url'] ?? '' ),
 			'heading'   => ShortcodeAtts::enum( $atts, 'heading', array( 'h2', 'h3', 'h4' ), 'h3' ),
 			'class'     => ShortcodeAtts::classes( $atts ),
+			'theme'     => sanitize_key( $atts['theme'] ?? '' ),
 		);
 	}
 
 	/**
 	 * One campaign card.
 	 *
-	 * @param Campaign                                                                              $campaign Campaign.
-	 * @param array{layout: string, show_form: string, url: string, heading: string, class: string} $args     Arguments.
+	 * @param Campaign                                                                                             $campaign Campaign.
+	 * @param array{layout: string, show_form: string, url: string, heading: string, class: string, theme: string} $args     Arguments.
 	 */
 	private function card( Campaign $campaign, array $args ): string {
-		$now     = ( $this->clock )();
-		$heading = $args['heading'];
-		$html    = '<article class="' . esc_attr( trim( 'dcz-root dcz-card dcz-card--' . $args['layout'] . ' ' . $args['class'] ) ) . '">';
-		if ( $campaign->image_id > 0 ) {
-			$html .= '<div class="dcz-card__media">' . wp_get_attachment_image(
-				$campaign->image_id,
-				'medium_large',
-				false,
-				array(
-					'class'   => 'dcz-card__image',
-					'loading' => 'lazy',
-				)
-			) . '</div>';
-		}
-		$html   .= '<div class="dcz-card__body">';
-		$html   .= '<' . $heading . ' class="dcz-card__title">' . esc_html( $campaign->title ) . '</' . $heading . '>';
-		$summary = self::summary( $campaign );
-		if ( '' !== $summary ) {
-			$html .= '<p class="dcz-card__excerpt">' . esc_html( $summary ) . '</p>';
-		}
-		if ( $campaign->get( 'show_progress' ) ) {
-			$html .= $this->bar->render( $campaign, array(), $now );
-		}
-		$html .= $this->card_action( $campaign, $args, $now );
-		return $html . '</div></article>';
+		$now = ( $this->clock )();
+		return $this->templates->render(
+			'campaign-card',
+			array(
+				'campaign' => $campaign,
+				'classes'  => self::classes( 'dcz-root dcz-card dcz-card--' . $args['layout'], $this->theme( array( 'theme' => $args['theme'] ) ), $args['class'] ),
+				'heading'  => $args['heading'],
+				'title'    => $campaign->title,
+				'summary'  => self::summary( $campaign ),
+				'image'    => $campaign->image_id > 0 ? wp_get_attachment_image(
+					$campaign->image_id,
+					'medium_large',
+					false,
+					array(
+						'class'   => 'dcz-card__image',
+						'loading' => 'lazy',
+					)
+				) : '',
+				'progress' => $campaign->get( 'show_progress' ) ? $this->bar->render( $campaign, array( 'theme' => $args['theme'] ), $now ) : '',
+				'action'   => $this->card_action( $campaign, $args, $now ),
+			)
+		);
+	}
+
+	/**
+	 * Class list without empty parts.
+	 *
+	 * @param string ...$parts Space-separated classes.
+	 */
+	private static function classes( string ...$parts ): string {
+		return implode( ' ', array_filter( array_map( 'trim', $parts ), static fn( string $p ): bool => '' !== $p ) );
 	}
 
 	/**
@@ -216,16 +245,19 @@ final class CampaignShortcodes {
 	/**
 	 * Inline form, modal button or link; a note when donations are closed.
 	 *
-	 * @param Campaign                                                                              $campaign Campaign.
-	 * @param array{layout: string, show_form: string, url: string, heading: string, class: string} $args     Arguments.
-	 * @param int                                                                                   $now      Unix time.
+	 * @param Campaign                                                                                             $campaign Campaign.
+	 * @param array{layout: string, show_form: string, url: string, heading: string, class: string, theme: string} $args     Arguments.
+	 * @param int                                                                                                  $now      Unix time.
 	 */
 	private function card_action( Campaign $campaign, array $args, int $now ): string {
 		if ( ! $campaign->accepts_donations( $now ) ) {
 			$text = 'scheduled' === $campaign->effective_status( $now ) ? __( 'This campaign has not started yet.', 'donate-cz' ) : __( 'This campaign is no longer accepting donations.', 'donate-cz' );
 			return '<p class="dcz-card__closed">' . esc_html( $text ) . '</p>';
 		}
-		$id = array( 'id' => (string) $campaign->id );
+		$id = array(
+			'id'    => (string) $campaign->id,
+			'theme' => $args['theme'],
+		);
 		if ( 'inline' === $args['show_form'] ) {
 			return $this->base->form( $id + array( 'show_title' => 'false' ) );
 		}
@@ -245,16 +277,16 @@ final class CampaignShortcodes {
 		$args = self::list_args( $atts );
 		$list = self::select( $this->campaigns->published( 100 ), $args, ( $this->clock )() );
 		$this->assets->enqueue();
-		$classes = trim( 'dcz-root dcz-campaigns dcz-campaigns--cols-' . $args['columns'] . ' ' . $args['class'] );
+		$classes = self::classes( 'dcz-root dcz-campaigns dcz-campaigns--cols-' . $args['columns'], $this->theme( $atts ), $args['class'] );
 		if ( array() === $list ) {
-			return '<p class="' . esc_attr( $classes ) . ' dcz-empty">' . esc_html__( 'There are no campaigns to show.', 'donate-cz' ) . '</p>';
+			return Templates::wrap( 'campaigns', '<p class="' . esc_attr( $classes ) . ' dcz-empty">' . esc_html__( 'There are no campaigns to show.', 'donate-cz' ) . '</p>', $args );
 		}
 		$card = self::card_args( $atts );
 		$html = '<div class="' . esc_attr( $classes ) . '">';
 		foreach ( $list as $campaign ) {
 			$html .= $this->card( $campaign, array( 'class' => '' ) + $card );
 		}
-		return $html . '</div>';
+		return Templates::wrap( 'campaigns', $html . '</div>', $args + array( 'campaigns' => $list ) );
 	}
 
 	/**
@@ -333,23 +365,24 @@ final class CampaignShortcodes {
 		$rows        = array_slice( $this->recent( $campaign_id ), 0, $limit );
 		$this->assets->enqueue();
 
-		$classes = trim( 'dcz-root dcz-donors dcz-donors--' . $style . ' ' . ShortcodeAtts::classes( $atts ) );
-		if ( array() === $rows ) {
-			return '<p class="' . esc_attr( $classes ) . ' dcz-empty">' . esc_html__( 'Be the first to donate.', 'donate-cz' ) . '</p>';
-		}
-		$html = '<ul class="' . esc_attr( $classes ) . '">';
+		$donors = array();
 		foreach ( $rows as $row ) {
-			$html .= '<li class="dcz-donors__item"><span class="dcz-donors__name">' . esc_html( self::public_name( $row ) ) . '</span>';
-			if ( $show_amount && $row['amount'] > 0 ) {
-				$html .= ' <span class="dcz-donors__amount">' . esc_html( Money::of( $row['amount'], $row['currency'] )->format() ) . '</span>';
-			}
-			if ( $show_date && '' !== $row['paid_at'] ) {
-				$date  = ( new \DateTimeImmutable( $row['paid_at'], new \DateTimeZone( 'UTC' ) ) )->setTimezone( $this->zone );
-				$html .= ' <time class="dcz-donors__date" datetime="' . esc_attr( $date->format( 'Y-m-d' ) ) . '">' . esc_html( $date->format( 'j. n. Y' ) ) . '</time>';
-			}
-			$html .= '</li>';
+			$date     = $show_date && '' !== $row['paid_at'] ? ( new \DateTimeImmutable( $row['paid_at'], new \DateTimeZone( 'UTC' ) ) )->setTimezone( $this->zone ) : null;
+			$donors[] = array(
+				'name'     => self::public_name( $row ),
+				'amount'   => $show_amount && $row['amount'] > 0 ? Money::of( $row['amount'], $row['currency'] )->format() : '',
+				'date'     => null === $date ? '' : $date->format( 'j. n. Y' ),
+				'datetime' => null === $date ? '' : $date->format( 'Y-m-d' ),
+			);
 		}
-		return $html . '</ul>';
+		return $this->templates->render(
+			'donors',
+			array(
+				'classes' => self::classes( 'dcz-root dcz-donors dcz-donors--' . $style, $this->theme( $atts ), ShortcodeAtts::classes( $atts ) ),
+				'empty'   => __( 'Be the first to donate.', 'donate-cz' ),
+				'donors'  => $donors,
+			)
+		);
 	}
 
 	/**
@@ -413,7 +446,15 @@ final class CampaignShortcodes {
 			return '';
 		}
 		$this->assets->enqueue();
-		return '<span class="' . esc_attr( trim( 'dcz-root dcz-stat dcz-stat--' . str_replace( '_', '-', $show ) . ' ' . ShortcodeAtts::classes( $atts ) ) ) . '">' . esc_html( $value ) . '</span>';
+		return Templates::wrap(
+			'stats',
+			'<span class="' . esc_attr( self::classes( 'dcz-root dcz-stat dcz-stat--' . str_replace( '_', '-', $show ), ShortcodeAtts::classes( $atts ) ) ) . '">' . esc_html( $value ) . '</span>',
+			array(
+				'campaign' => $campaign,
+				'show'     => $show,
+				'value'    => $value,
+			)
+		);
 	}
 
 	/**
@@ -477,16 +518,19 @@ final class CampaignShortcodes {
 		}
 		$this->assets->enqueue();
 
-		$html  = '<div class="' . esc_attr( trim( 'dcz-root dcz-share ' . ShortcodeAtts::classes( $atts ) ) ) . '" data-dcz-share data-dcz-url="' . esc_url( $url ) . '" data-dcz-title="' . esc_attr( $text ) . '">';
-		$html .= '<span class="dcz-share__label">' . esc_html__( 'Share:', 'donate-cz' ) . '</span> ';
-		$html .= '<button type="button" class="dcz-share__button" data-dcz-share-native hidden>' . esc_html__( 'Share…', 'donate-cz' ) . '</button> ';
+		$links = array();
 		foreach ( $networks as $network ) {
-			$link  = self::share_link( $network, $url, $text );
-			$html .= '<a class="dcz-share__button dcz-share__button--' . esc_attr( $network ) . '" href="' . esc_url( $link['href'] ) . '"'
-				. ( 'email' === $network ? '' : ' target="_blank" rel="noopener noreferrer"' ) . '>' . esc_html( $link['label'] ) . '</a> ';
+			$links[] = array( 'network' => $network ) + self::share_link( $network, $url, $text ) + array( 'external' => 'email' !== $network );
 		}
-		$html .= '<button type="button" class="dcz-share__button" data-dcz-copy data-dcz-copied="' . esc_attr__( 'Link copied.', 'donate-cz' ) . '">' . esc_html__( 'Copy link', 'donate-cz' ) . '</button>';
-		return $html . '<span class="dcz-share__status" role="status" aria-live="polite"></span></div>';
+		return $this->templates->render(
+			'share',
+			array(
+				'classes' => self::classes( 'dcz-root dcz-share', $this->theme( $atts ), ShortcodeAtts::classes( $atts ) ),
+				'url'     => $url,
+				'title'   => $text,
+				'links'   => $links,
+			)
+		);
 	}
 
 	/**
@@ -559,9 +603,15 @@ final class CampaignShortcodes {
 				)
 			),
 		);
-		return '<div class="' . esc_attr( trim( 'dcz-root dcz-thankyou ' . ShortcodeAtts::classes( $atts ) ) ) . '" data-dcz-thankyou data-dcz-api="' . esc_url( $this->api_base ) . '" data-dcz-config="' . esc_attr( (string) wp_json_encode( $config ) ) . '" tabindex="-1">'
-			. '<p class="dcz-thankyou__default">' . esc_html__( 'Thank you for your support!', 'donate-cz' ) . '</p>'
-			. '</div>';
+		return $this->templates->render(
+			'thankyou',
+			array(
+				'classes' => self::classes( 'dcz-root dcz-thankyou', $this->theme( $atts ), ShortcodeAtts::classes( $atts ) ),
+				'api'     => $this->api_base,
+				'config'  => (string) wp_json_encode( $config ),
+				'message' => __( 'Thank you for your support!', 'donate-cz' ),
+			)
+		);
 	}
 
 	/**

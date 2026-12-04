@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace DonateCZ\Admin;
 
+use DonateCZ\Appearance\Appearance;
 use DonateCZ\Banking\BankSync;
 use DonateCZ\Banking\BankTokenMonitor;
 use DonateCZ\Banking\FioApiProvider;
@@ -82,6 +83,7 @@ final class Admin {
 		$this->subscriptions_page()->register();
 		$this->gateways_page()->register();
 		$this->emails_page()->register();
+		$this->appearance_page()->register();
 		$this->bank_page()->register();
 		$this->receipts_page()->register();
 		$this->donors_page()->register();
@@ -343,6 +345,14 @@ final class Admin {
 	}
 
 	/**
+	 * Appearance presets page.
+	 */
+	private function appearance_page(): AppearancePage {
+		$c = $this->container;
+		return new AppearancePage( $c->get( Appearance::class ), $c->get( Settings::class ), $c->get( CampaignRepository::class ), $c->get( AuditLog::class ) );
+	}
+
+	/**
 	 * Styles and scripts on the plugin's own screens only.
 	 *
 	 * @param string $hook_suffix Current screen.
@@ -375,6 +385,7 @@ final class Admin {
 		$monthly  = $this->subscriptions_page();
 		$gateways = $this->gateways_page();
 		$emails   = $this->emails_page();
+		$look     = $this->appearance_page();
 		$bank     = $this->bank_page();
 		$receipts = $this->receipts_page();
 		$donors   = $this->donors_page();
@@ -398,6 +409,7 @@ final class Admin {
 		add_submenu_page( self::MENU_SLUG, __( 'Settings', 'donate-cz' ), __( 'Settings', 'donate-cz' ), Capabilities::MANAGE_SETTINGS, self::SETTINGS_SLUG, array( $settings, 'render' ) );
 		add_submenu_page( self::MENU_SLUG, __( 'Payment gateways', 'donate-cz' ), __( 'Payment gateways', 'donate-cz' ), Capabilities::MANAGE_SETTINGS, GatewaysPage::SLUG, array( $gateways, 'render' ) );
 		add_submenu_page( self::MENU_SLUG, __( 'E-mails', 'donate-cz' ), __( 'E-mails', 'donate-cz' ), Capabilities::MANAGE_SETTINGS, EmailsPage::SLUG, array( $emails, 'render' ) );
+		add_submenu_page( self::MENU_SLUG, __( 'Appearance', 'donate-cz' ), __( 'Appearance', 'donate-cz' ), Capabilities::MANAGE_SETTINGS, AppearancePage::SLUG, array( $look, 'render' ) );
 		add_submenu_page( self::MENU_SLUG, __( 'Tools', 'donate-cz' ), __( 'Tools', 'donate-cz' ), Capabilities::MANAGE_SETTINGS, self::TOOLS_SLUG, array( $tools, 'render' ) );
 	}
 

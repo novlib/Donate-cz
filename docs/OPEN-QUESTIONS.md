@@ -316,3 +316,11 @@ Seznam věcí, které vyžadují rozhodnutí zadavatele nebo ověření mimo vý
       - do `dcz_events` (brána `dcz`, typ `subscription.<stav>`, předchozí stav v poli `error`); tato tabulka se nečistí;
       - do auditního logu (`subscription.status_changed` s `from`/`to`).
     - Odchody tak půjde později počítat přesně z historie. Dnešní report je zatím odvozuje z data založení a zrušení.
+
+### Část 4: vzhled, šablony a vzhled e-mailů (návrhy k potvrzení)
+
+119. **Kdo smí měnit vlastní CSS.** Návrh: jen uživatel s oprávněním WordPressu `edit_css` (stejné jako u „Dodatečných CSS“ v přizpůsobení). Na multisite ho má jen superadministrátor. Ostatní správci nastavení předvolby mění, vlastní CSS ale nevidí ani nepřepíšou. Z CSS se odstraní `<`, `@import`, `expression(`, `javascript:`, `behavior:` a `-moz-binding`, délka je nejvýš 20 000 znaků.
+120. **Písma.** Plugin žádná písma nestahuje (spec: žádné CDN ani externí fonty). Pole „Písmo“ přijme `inherit` (výchozí, písmo šablony) nebo názvy písem, např. `Georgia, serif`. Písmo musí načítat šablona webu.
+121. **Tmavý režim.** Návrh: ve výchozím stavu se tmavé barvy použijí jen uvnitř prvku s třídou `dcz-dark` (např. tmavá sekce šablony). Volba „Podle nastavení systému návštěvníka“ (`prefers-color-scheme`) je volitelná, protože na světlé stránce by tmavý formulář působil rušivě. Kontrast tmavých barev si hlídá správce.
+122. **Logo v e-mailech.** Návrh: logo se zadává adresou HTTPS (např. zkopírovanou z knihovny médií), bez výběru z knihovny. Mnoho poštovních programů obrázky ve výchozím stavu blokuje, proto má logo prázdný `alt` a e-mail musí dávat smysl i bez něj. Odkazy v e-mailu dostanou zvýrazňující barvu, horní linka také.
+123. **Kopie šablon v motivu.** Šablony z `templates/` lze přepsat v `{motiv}/donate-cz/`. Plugin zatím nekontroluje, zda kopie v motivu odpovídá aktuální verzi šablony. Pokud se šablona v budoucnu změní (např. kvůli přístupnosti), stará kopie v motivu zůstane. Návrh: v M10 doplnit do šablon hlavičku `@version` a na stránce Nástroje → Stav systému upozornit na zastaralé kopie.

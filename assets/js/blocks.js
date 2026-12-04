@@ -59,11 +59,12 @@
 				} );
 			case 'select':
 			case 'campaign':
+			case 'theme':
 				return el( c.SelectControl, {
 					key: name,
 					label: attribute.label,
 					value: value,
-					options: 'campaign' === attribute.control ? campaignOptions( attribute ) : options( attribute.options || {} ),
+					options: 'campaign' === attribute.control ? campaignOptions( attribute ) : options( 'theme' === attribute.control ? config.themes || {} : attribute.options || {} ),
 					onChange: set,
 					__nextHasNoMarginBottom: true,
 					__next40pxDefaultSize: true,

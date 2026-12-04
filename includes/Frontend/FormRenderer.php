@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace DonateCZ\Frontend;
 
 use DonateCZ\Core\Settings;
+use DonateCZ\Appearance\Appearance;
 use DonateCZ\Domain\Campaign;
 use DonateCZ\Domain\Money;
 use DonateCZ\Domain\RenewalMode;
@@ -47,6 +48,7 @@ final class FormRenderer {
 	 * @param bool|\Closure    $preview  Editor preview (no submissions); a closure is asked at
 	 *                                    render time (the block editor renders over REST, after init).
 	 * @param bool             $test_badge Show the test mode label (administrators only).
+	 * @param Appearance|null  $appearance Appearance presets (theme attribute).
 	 */
 	public function __construct(
 		private Settings $settings,
@@ -56,7 +58,17 @@ final class FormRenderer {
 		private string $api_base,
 		private bool|\Closure $preview,
 		private bool $test_badge = false,
+		private ?Appearance $appearance = null,
 	) {
+	}
+
+	/**
+	 * Root classes of an appearance preset ('' without presets).
+	 *
+	 * @param string $theme Preset ID from the theme attribute.
+	 */
+	public function theme_classes( string $theme ): string {
+		return null === $this->appearance ? '' : $this->appearance->classes( $theme );
 	}
 
 	/**
@@ -93,7 +105,7 @@ final class FormRenderer {
 			'button_text'      => ShortcodeAtts::text( $atts, 'button_text', 60 ),
 			'class'            => ShortcodeAtts::classes( $atts ),
 			'redirect'         => isset( $atts['redirect'] ) ? esc_url_raw( $atts['redirect'], array( 'http', 'https' ) ) : '',
-			// TODO(donate-cz): "theme" selects an appearance preset (M8).
+			// Appearance preset (spec 13.2); unknown IDs use the default preset.
 			'theme'            => sanitize_key( $atts['theme'] ?? '' ),
 		);
 		if ( 0 === $args['id'] ) {
@@ -176,7 +188,7 @@ final class FormRenderer {
 			'i18n'       => $this->js_strings(),
 		);
 
-		$classes = trim( 'dcz-root dcz-form-wrap dcz-type-' . sanitize_html_class( (string) $campaign->get( 'type' ) ) . ' dcz-layout-' . $config['layout'] . ' ' . $args['class'] );
+		$classes = trim( 'dcz-root dcz-form-wrap dcz-type-' . sanitize_html_class( (string) $campaign->get( 'type' ) ) . ' dcz-layout-' . $config['layout'] . ' ' . $this->theme_classes( (string) $args['theme'] ) . ' ' . $args['class'] );
 
 		$html  = '<div class="' . esc_attr( $classes ) . '" id="' . esc_attr( $uid ) . '" data-dcz-form data-dcz-api="' . esc_url( $this->api_base ) . '" data-dcz-config="' . esc_attr( (string) wp_json_encode( $config ) ) . '">';
 		$html .= self::critical_css();

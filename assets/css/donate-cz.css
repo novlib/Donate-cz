@@ -26,6 +26,8 @@
 	--dcz-font-size: 1rem;
 	--dcz-max-width: 40rem;
 	--dcz-progress-height: 0.75rem;
+	--dcz-color-secondary: #0b5cad;
+	--dcz-shadow: none;
 
 	box-sizing: border-box;
 	color: var(--dcz-color-text);
@@ -779,4 +781,113 @@ html.dcz-scroll-lock {
 
 .dcz-thankyou__summary dd {
 	margin: 0;
+}
+
+/*
+ * Appearance variants (classes dcz-v-* from the preset, spec 13.2). The
+ * colours, radius, sizes and shadow are CSS variables set by the preset.
+ */
+.dcz-card,
+.dcz-modal,
+.dcz-amount,
+.dcz-chip,
+.dcz-method {
+	box-shadow: var(--dcz-shadow);
+}
+
+.dcz-button--outline,
+.dcz-button--link {
+	color: var(--dcz-color-secondary);
+}
+
+.dcz-button--outline {
+	border-color: var(--dcz-color-secondary);
+}
+
+.dcz-v-buttons-outline .dcz-button--primary,
+.dcz-v-buttons-outline.dcz-button--primary,
+.dcz-v-buttons-outline .dcz-submit {
+	background: transparent;
+	color: var(--dcz-color-primary);
+}
+
+.dcz-v-size-small .dcz-button,
+.dcz-v-size-small.dcz-button-wrap .dcz-button {
+	min-height: 36px;
+	padding: 0.35rem 0.9rem;
+	font-size: 0.9em;
+}
+
+.dcz-v-size-large .dcz-button,
+.dcz-v-size-large.dcz-button-wrap .dcz-button {
+	min-height: 52px;
+	padding: 0.75rem 1.75rem;
+	font-size: 1.1em;
+}
+
+.dcz-v-amounts-pills .dcz-amounts {
+	display: flex;
+	flex-wrap: wrap;
+}
+
+.dcz-v-amounts-pills .dcz-amount {
+	flex: 0 1 auto;
+	padding-inline: 1.25rem;
+	border-radius: 999px;
+}
+
+.dcz-v-amounts-list .dcz-amounts {
+	grid-template-columns: 1fr;
+}
+
+.dcz-v-amounts-list .dcz-amount {
+	justify-content: flex-start;
+}
+
+.dcz-v-steps-bar .dcz-steps__num {
+	display: none;
+}
+
+.dcz-v-steps-none .dcz-steps {
+	display: none;
+}
+
+.dcz-v-spacing-compact {
+	--dcz-gap: 0.625rem;
+}
+
+.dcz-v-spacing-roomy {
+	--dcz-gap: 1.5rem;
+}
+
+.dcz-v-card-shadow.dcz-card,
+.dcz-v-card-shadow .dcz-card {
+	border-color: transparent;
+	box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+}
+
+.dcz-v-card-flat.dcz-card,
+.dcz-v-card-flat .dcz-card {
+	border-color: transparent;
+	background: var(--dcz-color-surface);
+	box-shadow: none;
+}
+
+.dcz-v-noanim .dcz-progress__bar {
+	transition: none;
+}
+
+/* Live preview in the administration (iframe). */
+.dcz-preview-doc {
+	margin: 0;
+	padding: 1.5rem;
+	font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+}
+
+.dcz-preview-doc.dcz-dark {
+	background: #101517;
+}
+
+.dcz-preview-doc > * + * {
+	margin-top: 2rem;
 }

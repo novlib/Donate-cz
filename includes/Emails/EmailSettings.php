@@ -58,7 +58,7 @@ final class EmailSettings {
 	/**
 	 * Cached sanitized option.
 	 *
-	 * @var array{from_name: string, from_email: string, reply_to: string, admin_recipients: string, templates: array<string, array{enabled: bool, subject: string, body: string}>}|null
+	 * @var array{from_name: string, from_email: string, reply_to: string, admin_recipients: string, look: array{logo_url: string, logo_width: int, accent: string, background: string, footer_text: string}, templates: array<string, array{enabled: bool, subject: string, body: string}>}|null
 	 */
 	private ?array $cache = null;
 
@@ -415,7 +415,7 @@ Monthly donations: {admin_link}',
 	/**
 	 * Default option value.
 	 *
-	 * @return array{from_name: string, from_email: string, reply_to: string, admin_recipients: string, templates: array<string, array{enabled: bool, subject: string, body: string}>}
+	 * @return array{from_name: string, from_email: string, reply_to: string, admin_recipients: string, look: array{logo_url: string, logo_width: int, accent: string, background: string, footer_text: string}, templates: array<string, array{enabled: bool, subject: string, body: string}>}
 	 */
 	public static function defaults(): array {
 		$templates = array();
@@ -431,6 +431,7 @@ Monthly donations: {admin_link}',
 			'from_email'       => '',
 			'reply_to'         => '',
 			'admin_recipients' => '',
+			'look'             => self::look( array() ),
 			'templates'        => $templates,
 		);
 	}
@@ -438,7 +439,7 @@ Monthly donations: {admin_link}',
 	/**
 	 * Sanitized settings.
 	 *
-	 * @return array{from_name: string, from_email: string, reply_to: string, admin_recipients: string, templates: array<string, array{enabled: bool, subject: string, body: string}>}
+	 * @return array{from_name: string, from_email: string, reply_to: string, admin_recipients: string, look: array{logo_url: string, logo_width: int, accent: string, background: string, footer_text: string}, templates: array<string, array{enabled: bool, subject: string, body: string}>}
 	 */
 	public function all(): array {
 		if ( null === $this->cache ) {
@@ -498,7 +499,7 @@ Monthly donations: {admin_link}',
 	 * Sanitizes the option.
 	 *
 	 * @param mixed $input Raw value.
-	 * @return array{from_name: string, from_email: string, reply_to: string, admin_recipients: string, templates: array<string, array{enabled: bool, subject: string, body: string}>}
+	 * @return array{from_name: string, from_email: string, reply_to: string, admin_recipients: string, look: array{logo_url: string, logo_width: int, accent: string, background: string, footer_text: string}, templates: array<string, array{enabled: bool, subject: string, body: string}>}
 	 */
 	public static function sanitize( mixed $input ): array {
 		$input = is_array( $input ) ? $input : array();
@@ -508,6 +509,7 @@ Monthly donations: {admin_link}',
 		$out['from_email']       = self::email( $input['from_email'] ?? '' );
 		$out['reply_to']         = self::email( $input['reply_to'] ?? '' );
 		$out['admin_recipients'] = implode( ', ', array_slice( self::email_list( is_string( $input['admin_recipients'] ?? null ) ? $input['admin_recipients'] : '' ), 0, 10 ) );
+		$out['look']             = self::look( $input['look'] ?? array() );
 
 		$templates = is_array( $input['templates'] ?? null ) ? $input['templates'] : array();
 		foreach ( array_keys( $out['templates'] ) as $id ) {
@@ -522,6 +524,28 @@ Monthly donations: {admin_link}',
 			);
 		}
 		return $out;
+	}
+
+	/**
+	 * E-mail look (spec 14.3): logo over HTTPS, colours as #rrggbb and a
+	 * plain-text footer line. Invalid values fall back to the defaults.
+	 *
+	 * @param mixed $input Raw values.
+	 * @return array{logo_url: string, logo_width: int, accent: string, background: string, footer_text: string}
+	 */
+	public static function look( mixed $input ): array {
+		$in    = is_array( $input ) ? $input : array();
+		$color = static fn( mixed $v, string $fallback ): string => is_string( $v ) && 1 === preg_match( '/^#[0-9a-f]{6}$/iD', trim( $v ) ) ? strtolower( trim( $v ) ) : $fallback;
+		$logo  = is_string( $in['logo_url'] ?? null ) ? esc_url_raw( trim( $in['logo_url'] ), array( 'https' ) ) : '';
+		$logo  = str_starts_with( strtolower( $logo ), 'https://' ) ? $logo : '';
+		$width = is_numeric( $in['logo_width'] ?? null ) ? (int) $in['logo_width'] : 160;
+		return array(
+			'logo_url'    => strlen( $logo ) <= 500 ? $logo : '',
+			'logo_width'  => max( 40, min( 300, $width ) ),
+			'accent'      => $color( $in['accent'] ?? null, '#0b5cad' ),
+			'background'  => $color( $in['background'] ?? null, '#f4f5f7' ),
+			'footer_text' => self::line( $in['footer_text'] ?? '', 300 ),
+		);
 	}
 
 	/**
