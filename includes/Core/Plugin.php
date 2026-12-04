@@ -104,6 +104,7 @@ use DonateCZ\Emails\MailQueue;
 use DonateCZ\Core\OptionQueue;
 use DonateCZ\Rest\AresController;
 use DonateCZ\Security\CardGuard;
+use DonateCZ\Security\SecurityMonitor;
 use DonateCZ\Security\Turnstile;
 use DonateCZ\Rest\RestApi;
 use DonateCZ\Rest\WebhookController;
@@ -876,6 +877,18 @@ final class Plugin {
 		);
 		( new DonorSummaries( static fn(): DonorStore => $c->get( DonorStore::class ) ) )->register();
 		$c->get( CardGuard::class )->register();
+		( new SecurityMonitor(
+			$c->get( AuditLog::class ),
+			$c->get( RateLimiter::class ),
+			static function ( string $reason, string $link ) use ( $c ): void {
+				$c->get( Notifications::class )->security_alert( $reason, $link );
+			},
+			static function ( string $role ): array {
+				$object = get_role( $role );
+				return null === $object ? array() : array_keys( array_filter( $object->capabilities ) );
+			},
+			static fn(): int => time()
+		) )->register();
 
 		$this->webhook_controller( null )->register();
 

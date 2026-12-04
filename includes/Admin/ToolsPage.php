@@ -22,6 +22,9 @@ use DonateCZ\Core\Settings;
 use DonateCZ\Receipts\ReceiptFiles;
 use DonateCZ\Receipts\ReceiptStorageCheck;
 use DonateCZ\Repositories\LogRepository;
+use DonateCZ\Frontend\Templates;
+use DonateCZ\Payments\WebhookQueue;
+use DonateCZ\Emails\MailQueue;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -36,6 +39,34 @@ final class ToolsPage {
 	 * @param Container $container Services.
 	 */
 	public function __construct( private Container $container ) {
+	}
+
+	/**
+	 * Status row for template copies in the theme (OPEN-QUESTIONS 123).
+	 *
+	 * @param list<array{name: string, file: string, copy: string, current: string}> $outdated Outdated copies.
+	 * @return array{0: string, 1: string, 2: string}
+	 */
+	public static function templates_row( array $outdated ): array {
+		if ( array() === $outdated ) {
+			return array( __( 'Template copies in the theme', 'donate-cz' ), 'ok', __( 'No outdated copies.', 'donate-cz' ) );
+		}
+		$items = array();
+		foreach ( $outdated as $item ) {
+			$items[] = sprintf(
+				/* translators: 1: template name, 2: version of the copy, 3: current version. */
+				__( '%1$s (copy %2$s, plugin %3$s)', 'donate-cz' ),
+				$item['name'] . '.php',
+				'' === $item['copy'] ? '?' : $item['copy'],
+				$item['current']
+			);
+		}
+		return array(
+			__( 'Template copies in the theme', 'donate-cz' ),
+			'warning',
+			/* translators: %s: list of templates. */
+			sprintf( __( 'These copies in the theme folder donate-cz/ are older than the plugin\'s templates; compare them with the new versions and update them: %s', 'donate-cz' ), implode( ', ', $items ) ),
+		);
 	}
 
 	/**
@@ -156,6 +187,25 @@ final class ToolsPage {
 			$rows[] = array( __( 'Stored secrets', 'donate-cz' ), 'error', __( 'Some stored secrets cannot be decrypted (the WordPress salts or DCZ_ENCRYPTION_KEY changed). Enter them again.', 'donate-cz' ) );
 		}
 		$rows[] = array_merge( array( __( 'Receipts folder', 'donate-cz' ) ), self::receipt_storage()->check() );
+		$rows[] = self::templates_row( Templates::from_wordpress()->outdated() );
+		$queued = $this->container->get( WebhookQueue::class )->count();
+		$rows[] = array(
+			__( 'Payment notifications waiting', 'donate-cz' ),
+			0 === $queued ? 'ok' : 'warning',
+			0 === $queued
+				? __( 'None.', 'donate-cz' )
+				/* translators: %d: number of notifications. */
+				: sprintf( _n( '%d notification from safe mode waits for processing (every few minutes by WP-Cron).', '%d notifications from safe mode wait for processing (every few minutes by WP-Cron).', $queued, 'donate-cz' ), $queued ),
+		);
+		$mails  = $this->container->get( MailQueue::class )->count();
+		$rows[] = array(
+			__( 'E-mails waiting to be sent again', 'donate-cz' ),
+			0 === $mails ? 'ok' : 'warning',
+			0 === $mails
+				? __( 'None.', 'donate-cz' )
+				/* translators: %d: number of e-mails. */
+				: sprintf( _n( '%d e-mail could not be sent and will be tried again. If this keeps happening, set up an SMTP plugin.', '%d e-mails could not be sent and will be tried again. If this keeps happening, set up an SMTP plugin.', $mails, 'donate-cz' ), $mails ),
+		);
 		$rows[] = array(
 			__( 'Payment mode', 'donate-cz' ),
 			'ok',

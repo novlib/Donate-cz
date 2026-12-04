@@ -185,7 +185,7 @@ final class PortalAuth {
 			return $invalid;
 		}
 		return array(
-			'session' => $this->start_session( $donor ),
+			'session' => $this->start_session( $donor, 'code' ),
 			'error'   => '',
 		);
 	}
@@ -211,7 +211,7 @@ final class PortalAuth {
 			return null;
 		}
 		$donor = $this->tokens->consume( self::PURPOSE_LOGIN, self::hash( $token ), self::utc( ( $this->clock )() ) );
-		return null === $donor ? null : $this->start_session( $donor );
+		return null === $donor ? null : $this->start_session( $donor, 'link' );
 	}
 
 	/**
@@ -340,14 +340,23 @@ final class PortalAuth {
 	/**
 	 * Starts a session for a donor.
 	 *
-	 * @param int $donor_id Donor.
+	 * @param int    $donor_id Donor.
+	 * @param string $method   "link" or "code".
 	 */
-	private function start_session( int $donor_id ): string {
+	private function start_session( int $donor_id, string $method ): string {
 		// The e-mail's link and code are both used up by signing in with either.
 		$this->tokens->delete_purposes( $donor_id, array( self::PURPOSE_LOGIN, self::PURPOSE_CODE ) );
 		$now   = ( $this->clock )();
 		$token = self::random();
 		$this->tokens->insert( self::PURPOSE_SESSION, self::hash( $token ), $donor_id, self::utc( $now + self::SESSION_TTL ), self::utc( $now ) );
+
+		/**
+		 * Fires when a donor signs in to the portal (audit log, spec 23.10).
+		 *
+		 * @param int    $donor_id Donor.
+		 * @param string $method   "link" or "code".
+		 */
+		do_action( 'dcz_portal_login', $donor_id, $method );
 		return $token;
 	}
 

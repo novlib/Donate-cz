@@ -226,6 +226,13 @@ final class GatewaysPage {
 		$changed = $this->save( $secrets, $delete );
 		if ( array() !== $changed ) {
 			$this->audit->record( 'gateways.secrets_updated', 'settings', '', array( 'changed' => $changed ) );
+
+			/**
+			 * Fires when gateway credentials change (administrator alert, spec 23.10).
+			 *
+			 * @param list<string> $changed Changed keys, never values.
+			 */
+			do_action( 'dcz_gateway_settings_changed', $changed );
 		}
 		wp_safe_redirect( admin_url( 'admin.php?page=' . self::SLUG . '&updated=1' ) );
 		exit;

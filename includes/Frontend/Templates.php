@@ -80,6 +80,51 @@ final class Templates {
 	}
 
 	/**
+	 * Copies in the theme that are older than the plugin's templates
+	 * (OPEN-QUESTIONS 123). A copy without @version counts as outdated.
+	 *
+	 * @return list<array{name: string, file: string, copy: string, current: string}>
+	 */
+	public function outdated(): array {
+		$out   = array();
+		$files = glob( $this->plugin_dir . '/*.php' );
+		foreach ( false === $files ? array() : $files as $original ) {
+			$name    = basename( $original, '.php' );
+			$current = self::version( $original );
+			if ( 'index' === $name || '' === $current ) {
+				continue;
+			}
+			foreach ( ( $this->theme_dirs )() as $dir ) {
+				$copy = rtrim( $dir, '/\\' ) . '/donate-cz/' . $name . '.php';
+				if ( '' === $dir || ! is_file( $copy ) ) {
+					continue;
+				}
+				$version = self::version( $copy );
+				if ( '' === $version || version_compare( $version, $current, '<' ) ) {
+					$out[] = array(
+						'name'    => $name,
+						'file'    => $copy,
+						'copy'    => $version,
+						'current' => $current,
+					);
+				}
+				break;
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * The @version of a template ('' when missing).
+	 *
+	 * @param string $file File.
+	 */
+	public static function version( string $file ): string {
+		$head = file_get_contents( $file, false, null, 0, 8192 ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Local template file.
+		return is_string( $head ) && 1 === preg_match( '/@version\s+(\d+\.\d+\.\d+)/', $head, $m ) ? $m[1] : '';
+	}
+
+	/**
 	 * Renders a template file with its hooks.
 	 *
 	 * @param string               $name Template name.

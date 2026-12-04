@@ -129,6 +129,14 @@ final class WebhookController {
 			$events = $gateway->handle_webhook( $request );
 		} catch ( InvalidNotification $e ) {
 			$this->limiter->hit( 'webhook:invalid', $ip, self::INVALID_LIMIT, 600, $now );
+
+			/**
+			 * Fires when a notification fails verification (audit log and alert, spec 23.10).
+			 *
+			 * @param string $gateway  Gateway ID.
+			 * @param bool   $exceeded The limit of invalid notifications from this IP is reached.
+			 */
+			do_action( 'dcz_webhook_invalid', $gateway->id(), $this->limiter->exceeded( 'webhook:invalid', $ip, self::INVALID_LIMIT, 600, $now ) );
 			$this->logger->warning(
 				'webhook',
 				'Refused an invalid notification.',

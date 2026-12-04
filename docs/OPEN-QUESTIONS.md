@@ -333,6 +333,7 @@ Seznam věcí, které vyžadují rozhodnutí zadavatele nebo ověření mimo vý
 123. ~~**Kopie šablon v motivu.**~~ **ROZHODNUTO 4. 12. 2026 (schváleno):**
     - Každá šablona v `templates/` má v hlavičce `@version` (nyní `0.1.3`). Číslo se zvýší, kdykoli se šablona změní.
     - V M10 plugin porovná verzi kopie v `{motiv}/donate-cz/` s verzí šablony v pluginu a na stránce Nástroje → Stav systému upozorní na zastaralé kopie.
+    - **HOTOVO v M10 (část 4):** řádek „Kopie šablon v motivu“ ve Stavu systému; kopie bez `@version` se bere jako zastaralá.
 
 ## M9: Page buildery, lokalizace, finalizace
 

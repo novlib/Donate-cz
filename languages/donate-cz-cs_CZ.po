@@ -3856,3 +3856,45 @@ msgstr "Aktualizace Donate CZ byla zrušena, protože balíček se nepodařilo o
 
 msgid "Updates from GitHub (verified signature)"
 msgstr "Aktualizace z GitHubu (s ověřeným podpisem)"
+
+msgid "%1$s (copy %2$s, plugin %3$s)"
+msgstr "%1$s (kopie %2$s, plugin %3$s)"
+
+msgid "%d e-mail could not be sent and will be tried again. If this keeps happening, set up an SMTP plugin."
+msgid_plural "%d e-mails could not be sent and will be tried again. If this keeps happening, set up an SMTP plugin."
+msgstr[0] "%d e-mail se nepodařilo odeslat a zkusí se znovu. Pokud se to opakuje, nastavte SMTP plugin."
+msgstr[1] "%d e-maily se nepodařilo odeslat a zkusí se znovu. Pokud se to opakuje, nastavte SMTP plugin."
+msgstr[2] "%d e-mailů se nepodařilo odeslat a zkusí se znovu. Pokud se to opakuje, nastavte SMTP plugin."
+
+msgid "%d notification from safe mode waits for processing (every few minutes by WP-Cron)."
+msgid_plural "%d notifications from safe mode wait for processing (every few minutes by WP-Cron)."
+msgstr[0] "%d notifikace z bezpečného režimu čeká na zpracování (každých pár minut přes WP-Cron)."
+msgstr[1] "%d notifikace z bezpečného režimu čekají na zpracování (každých pár minut přes WP-Cron)."
+msgstr[2] "%d notifikací z bezpečného režimu čeká na zpracování (každých pár minut přes WP-Cron)."
+
+msgid "A user account (ID %d) has just received a role that can manage donations or the site. If you did not expect this, check the account at once."
+msgstr "Uživatelský účet (ID %d) právě dostal roli, která může spravovat dary nebo web. Pokud jste to nečekali, účet hned zkontrolujte."
+
+msgid "E-mails waiting to be sent again"
+msgstr "E-maily čekající na opakované odeslání"
+
+msgid "Many payment notifications for the gateway \"%s\" failed verification. Somebody may be trying to fake payments. Check the log and the gateway settings."
+msgstr "Mnoho notifikací o platbách pro bránu „%s“ neprošlo ověřením. Někdo se možná snaží podvrhnout platby. Zkontrolujte log a nastavení brány."
+
+msgid "No outdated copies."
+msgstr "Žádné zastaralé kopie."
+
+msgid "None."
+msgstr "Žádné."
+
+msgid "Payment notifications waiting"
+msgstr "Čekající notifikace o platbách"
+
+msgid "Template copies in the theme"
+msgstr "Kopie šablon v motivu"
+
+msgid "The payment gateway credentials were changed (%s). If you did not do this, check the administrator accounts at once."
+msgstr "Přístupové údaje platební brány se změnily (%s). Pokud jste to neudělali vy, hned zkontrolujte účty správců."
+
+msgid "These copies in the theme folder donate-cz/ are older than the plugin's templates; compare them with the new versions and update them: %s"
+msgstr "Tyto kopie ve složce motivu donate-cz/ jsou starší než šablony pluginu; porovnejte je s novými verzemi a aktualizujte je: %s"
