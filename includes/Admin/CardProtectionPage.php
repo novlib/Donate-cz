@@ -108,6 +108,26 @@ final class CardProtectionPage {
 		echo '<tr><th scope="row"><label for="dcz-auto-pause">' . esc_html__( 'Pause card payments after this many failed card payments in an hour', 'donate-cz' ) . '</label></th><td>'
 			. '<input type="number" min="0" max="10000" id="dcz-auto-pause" name="card_auto_pause" value="' . esc_attr( (string) (int) $this->settings->get( 'card_auto_pause' ) ) . '" class="small-text"> '
 			. '<p class="description">' . esc_html__( '0 = never pause automatically. Only live payments count. The administrator gets an e-mail.', 'donate-cz' ) . '</p></td></tr>';
+		$fields = array(
+			'card_ip_failures'   => array( __( 'Suspicious: failed card payments from one IP address in an hour', 'donate-cz' ), 1000 ),
+			'card_site_failures' => array( __( 'Suspicious: failed card payments on the whole site in an hour', 'donate-cz' ), 100000 ),
+			'card_ip_emails'     => array( __( 'Suspicious: different e-mail addresses from one IP address in an hour', 'donate-cz' ), 1000 ),
+		);
+		foreach ( $fields as $name => [ $label, $max ] ) {
+			$id = 'dcz-' . str_replace( '_', '-', $name );
+			echo '<tr><th scope="row"><label for="' . esc_attr( $id ) . '">' . esc_html( $label ) . '</label></th><td>'
+				. '<input type="number" min="1" max="' . esc_attr( (string) $max ) . '" id="' . esc_attr( $id ) . '" name="' . esc_attr( $name ) . '" value="' . esc_attr( (string) $this->guard->threshold( $name ) ) . '" class="small-text">'
+				. ( 'card_ip_emails' === $name ? '<p class="description">' . esc_html(
+					sprintf(
+						/* translators: 1: default for one IP, 2: default for the site, 3: default for e-mail addresses. */
+						__( 'When a limit is reached, the form asks for a Turnstile check (or refuses new payments without Turnstile). Only live payments count. Defaults: %1$d, %2$d and %3$d.', 'donate-cz' ),
+						CardGuard::THRESHOLDS['card_ip_failures'],
+						CardGuard::THRESHOLDS['card_site_failures'],
+						CardGuard::THRESHOLDS['card_ip_emails']
+					)
+				) . '</p>' : '' )
+				. '</td></tr>';
+		}
 		echo '<tr><th scope="row"><label for="dcz-blocked-domains">' . esc_html__( 'Blocked e-mail domains', 'donate-cz' ) . '</label></th><td>'
 			. '<textarea id="dcz-blocked-domains" name="blocked_email_domains" rows="4" cols="40" class="code">' . esc_textarea( (string) $this->settings->get( 'blocked_email_domains' ) ) . '</textarea>'
 			. '<p class="description">' . esc_html__( 'One domain per line, e.g. disposable e-mail services. Subdomains are blocked too.', 'donate-cz' ) . '</p></td></tr>';
@@ -204,6 +224,9 @@ final class CardProtectionPage {
 		$this->settings->update(
 			array(
 				'card_auto_pause'       => $post['card_auto_pause'] ?? 0,
+				'card_ip_failures'      => $post['card_ip_failures'] ?? '',
+				'card_site_failures'    => $post['card_site_failures'] ?? '',
+				'card_ip_emails'        => $post['card_ip_emails'] ?? '',
 				'blocked_email_domains' => implode( "\n", CardGuard::domains( is_string( $post['blocked_email_domains'] ?? null ) ? $post['blocked_email_domains'] : '' ) ),
 				'turnstile_site_key'    => is_string( $post['turnstile_site_key'] ?? null ) && 1 === preg_match( '/^[A-Za-z0-9_-]{0,100}$/D', trim( $post['turnstile_site_key'] ) ) ? trim( $post['turnstile_site_key'] ) : '',
 			)

@@ -3898,3 +3898,15 @@ msgstr "Přístupové údaje platební brány se změnily (%s). Pokud jste to ne
 
 msgid "These copies in the theme folder donate-cz/ are older than the plugin's templates; compare them with the new versions and update them: %s"
 msgstr "Tyto kopie ve složce motivu donate-cz/ jsou starší než šablony pluginu; porovnejte je s novými verzemi a aktualizujte je: %s"
+
+msgid "Suspicious: different e-mail addresses from one IP address in an hour"
+msgstr "Podezřelé: různé e-mailové adresy z jedné IP adresy za hodinu"
+
+msgid "Suspicious: failed card payments from one IP address in an hour"
+msgstr "Podezřelé: neúspěšné platby kartou z jedné IP adresy za hodinu"
+
+msgid "Suspicious: failed card payments on the whole site in an hour"
+msgstr "Podezřelé: neúspěšné platby kartou na celém webu za hodinu"
+
+msgid "When a limit is reached, the form asks for a Turnstile check (or refuses new payments without Turnstile). Only live payments count. Defaults: %1$d, %2$d and %3$d."
+msgstr "Po dosažení limitu formulář vyžádá ověření Turnstile (bez Turnstile odmítne nové platby). Počítají se jen ostré platby. Výchozí hodnoty: %1$d, %2$d a %3$d."

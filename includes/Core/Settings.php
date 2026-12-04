@@ -286,6 +286,25 @@ final class Settings {
 				'min'     => 1,
 				'max'     => 100000,
 			),
+			// Card testing (spec 23.2, OPEN-QUESTIONS 140): hourly thresholds of suspicious activity.
+			'card_ip_failures'         => array(
+				'type'    => 'int',
+				'default' => 3,
+				'min'     => 1,
+				'max'     => 1000,
+			),
+			'card_site_failures'       => array(
+				'type'    => 'int',
+				'default' => 10,
+				'min'     => 1,
+				'max'     => 100000,
+			),
+			'card_ip_emails'           => array(
+				'type'    => 'int',
+				'default' => 5,
+				'min'     => 1,
+				'max'     => 1000,
+			),
 			// Card testing (spec 23.2): failed card payments per hour that pause card payments (0 = never).
 			'card_auto_pause'          => array(
 				'type'    => 'int',

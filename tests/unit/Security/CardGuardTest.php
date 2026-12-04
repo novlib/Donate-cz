@@ -294,6 +294,66 @@ final class CardGuardTest extends WpTestCase {
 		$this->assertSame( 'card_payments.paused', $audit->rows['audit_log'][0]['action'] );
 	}
 
+	public function test_thresholds_have_the_approved_defaults_and_follow_the_settings(): void {
+		foreach ( CardGuard::THRESHOLDS as $name => $default ) {
+			$this->assertSame( $default, $this->guard->threshold( $name ), $name );
+			$this->assertSame( $default, $this->flow->settings->get( $name ), 'Settings default matches ' . $name );
+		}
+		$this->assertSame( array( 3, 10, 5 ), array_values( CardGuard::THRESHOLDS ), 'Defaults approved in OPEN-QUESTIONS 140.' );
+
+		$this->flow->settings->update(
+			array(
+				'card_ip_failures'   => '1',
+				'card_site_failures' => '50',
+				'card_ip_emails'     => '2',
+			)
+		);
+		$this->failed();
+		$this->assertTrue( $this->guard->suspicious( 'ip-a' ), 'One failure is enough with the threshold 1.' );
+		$this->assertFalse( $this->guard->suspicious( 'ip-b' ) );
+
+		$this->guard->record_attempt( 'ip-c', 'a@example.org' );
+		$this->assertFalse( $this->guard->suspicious( 'ip-c' ) );
+		$this->guard->record_attempt( 'ip-c', 'b@example.org' );
+		$this->assertTrue( $this->guard->suspicious( 'ip-c' ) );
+
+		for ( $i = 0; $i < 20; $i++ ) {
+			$this->failed( 'ip-site-' . $i );
+		}
+		$this->assertFalse( $this->guard->suspicious( 'ip-new' ), '21 failures stay under the site threshold 50.' );
+		$this->assertCount( 0, array_filter( $this->alerts, static fn( array $a ): bool => 'suspicious' === $a[0] ) );
+	}
+
+	public function test_protection_screen_saves_thresholds_within_limits(): void {
+		$page = new CardProtectionPage( $this->guard, $this->flow->settings, new AuditLog( new MemoryTableWriter(), static fn(): int => 1, static fn(): string => '' ) );
+		$page->apply(
+			'settings',
+			array(
+				'card_auto_pause'    => '20',
+				'card_ip_failures'   => '0',
+				'card_site_failures' => '999999999',
+				'card_ip_emails'     => '<script>',
+			)
+		);
+		$this->assertSame( 1, $this->flow->settings->get( 'card_ip_failures' ), 'Never below 1.' );
+		$this->assertSame( 100000, $this->flow->settings->get( 'card_site_failures' ) );
+		$this->assertSame( 5, $this->flow->settings->get( 'card_ip_emails' ), 'Invalid input keeps the value.' );
+
+		\DczWpState::$user_caps = array(
+			'manage_options'      => true,
+			'dcz_manage_settings' => true,
+		);
+		ob_start();
+		try {
+			$page->render();
+		} finally {
+			$html = (string) ob_get_clean();
+		}
+		$this->assertStringContainsString( 'name="card_ip_failures" value="1"', $html );
+		$this->assertStringContainsString( 'name="card_site_failures" value="100000"', $html );
+		$this->assertStringContainsString( 'name="card_ip_emails" value="5"', $html );
+	}
+
 	public function test_settings_store_the_secret_encrypted_and_never_log_it(): void {
 		$audit  = new MemoryTableWriter();
 		$page   = new CardProtectionPage( $this->guard, $this->flow->settings, new AuditLog( $audit, static fn(): int => 1, static fn(): string => '' ) );

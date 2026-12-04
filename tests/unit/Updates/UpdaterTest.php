@@ -374,6 +374,9 @@ final class UpdaterTest extends WpTestCase {
 		$this->assertNull( ReleaseSource::allowed_host( 'https://api.github.com.evil.example/x' ) );
 		$this->assertNull( ReleaseSource::allowed_host( 'https://api.github.com:8443/x' ) );
 		$this->assertNull( ReleaseSource::allowed_host( 'ftp://github.com/x' ) );
+		$this->assertNull( ReleaseSource::allowed_host( 'http://release-assets.githubusercontent.com/x' ), 'HTTPS only.' );
+		$this->assertNull( ReleaseSource::allowed_host( 'https://github.com/novlib/Donate-cz/releases/download/v1.0.0/donate-cz.zip' ), 'github.com is never fetched.' );
+		$this->assertSame( array( 'api.github.com', 'objects.githubusercontent.com', 'release-assets.githubusercontent.com' ), ReleaseSource::ALLOWED_HOSTS, 'Only the hosts a download needs (OPEN-QUESTIONS 142).' );
 		$this->assertNull( ReleaseSource::allowed_host( '' ) );
 	}
 

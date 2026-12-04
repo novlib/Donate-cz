@@ -39,11 +39,15 @@ final class CardGuard {
 
 	public const WINDOW = HOUR_IN_SECONDS;
 
-	public const IP_FAILURES = 3;
-
-	public const SITE_FAILURES = 10;
-
-	public const IP_EMAILS = 5;
+	/**
+	 * Hourly thresholds of suspicious activity: setting => default.
+	 * Set on the Payment protection screen (OPEN-QUESTIONS 140).
+	 */
+	public const THRESHOLDS = array(
+		'card_ip_failures'   => 3,
+		'card_site_failures' => 10,
+		'card_ip_emails'     => 5,
+	);
 
 	/**
 	 * Constructor.
@@ -142,7 +146,7 @@ final class CardGuard {
 			$this->notify( 'paused', sprintf( __( 'Card payments were paused automatically: %d card payments failed within an hour, which looks like card testing. Check the donations and resume card payments in Donate CZ → Payment protection.', 'donate-cz' ), $threshold ) );
 			return;
 		}
-		if ( $this->limiter->exceeded( 'card_fail:site', 'site', self::SITE_FAILURES, self::WINDOW, $now ) ) {
+		if ( $this->limiter->exceeded( 'card_fail:site', 'site', $this->threshold( 'card_site_failures' ), self::WINDOW, $now ) ) {
 			$this->notify( 'suspicious', __( 'Many card payments failed within the last hour. The donation form now asks for a check (Turnstile), or refuses new payments if Turnstile is not set up.', 'donate-cz' ) );
 		}
 	}
@@ -171,9 +175,18 @@ final class CardGuard {
 	 */
 	public function suspicious( string $ip_hash ): bool {
 		$now = ( $this->clock )();
-		return $this->limiter->exceeded( 'card_fail:ip', $ip_hash, self::IP_FAILURES, self::WINDOW, $now )
-			|| $this->limiter->exceeded( 'card_fail:site', 'site', self::SITE_FAILURES, self::WINDOW, $now )
-			|| $this->limiter->exceeded( 'card_emails:ip', $ip_hash, self::IP_EMAILS, self::WINDOW, $now );
+		return $this->limiter->exceeded( 'card_fail:ip', $ip_hash, $this->threshold( 'card_ip_failures' ), self::WINDOW, $now )
+			|| $this->limiter->exceeded( 'card_fail:site', 'site', $this->threshold( 'card_site_failures' ), self::WINDOW, $now )
+			|| $this->limiter->exceeded( 'card_emails:ip', $ip_hash, $this->threshold( 'card_ip_emails' ), self::WINDOW, $now );
+	}
+
+	/**
+	 * A threshold from the settings (at least 1).
+	 *
+	 * @param string $name Key of THRESHOLDS.
+	 */
+	public function threshold( string $name ): int {
+		return max( 1, (int) $this->settings->get( $name ) );
 	}
 
 	/**

@@ -47,11 +47,14 @@ final class ReleaseSource {
 	public const MAX_PACKAGE = 20 * 1024 * 1024;
 
 	/**
-	 * Hosts the updater may talk to. GitHub serves release downloads from
-	 * release-assets.githubusercontent.com (checked 4. 12. 2026; spec 22.3
-	 * names objects.githubusercontent.com), see OPEN-QUESTIONS 142.
+	 * Hosts the updater may talk to, only those a download of this
+	 * repository needs (OPEN-QUESTIONS 142, approved 5. 12. 2026): the API,
+	 * where every download starts, and the hosts it redirects to
+	 * (release-assets.githubusercontent.com, checked 4. 12. 2026; earlier
+	 * objects.githubusercontent.com, named in spec 22.3). github.com is only
+	 * linked to, never fetched.
 	 */
-	public const ALLOWED_HOSTS = array( 'api.github.com', 'github.com', 'objects.githubusercontent.com', 'release-assets.githubusercontent.com' );
+	public const ALLOWED_HOSTS = array( 'api.github.com', 'objects.githubusercontent.com', 'release-assets.githubusercontent.com' );
 
 	/**
 	 * Constructor.
