@@ -89,6 +89,7 @@ a projekt používá [sémantické verzování](https://semver.org/lang/cs/).
 - Přihlášení do portálu kódem (milník M9, část 3): e-mail s odkazem obsahuje i šestimístný kód, který jde zadat na stránce portálu. Kód platí 30 minut a jen jednou, je vázaný na e-mailovou adresu a po pěti chybných pokusech přestane platit. Nová značka `{login_code}`.
 - Upozornění „Vytvořit stránky“: dokud není nastavená stránka poděkování nebo portálu, správce vidí tlačítko, které chybějící stránky se shortcody založí a nastaví. Plugin sám žádné stránky nezakládá.
 - Multisite: nový web v síti s aktivním pluginem se nainstaluje hned po založení, smazání webu odstraní i jeho tabulky pluginu.
+- Doplnění údajů firmy z ARES (milník M9, část 4): po zadání platného IČO formulář vyplní prázdný název firmy a adresu z veřejného registru ARES. Ve výchozím stavu vypnuto, zapíná se v nastavení potvrzení o daru. Dotaz jde ze serveru jen na pevnou adresu ARES, s omezením počtu dotazů a s jednodenní mezipamětí.
 
 ### Changed
 

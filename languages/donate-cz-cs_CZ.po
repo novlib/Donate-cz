@@ -3718,3 +3718,9 @@ msgstr "Děkujeme za váš dar"
 
 msgid "The pages were created and selected in the settings."
 msgstr "Stránky jsme vytvořili a nastavili v nastavení."
+
+msgid "Fill in company details from ARES"
+msgstr "Doplňovat údaje firmy z ARES"
+
+msgid "When a donor enters a company ID (IČO), the form fills in the empty company name and address from the public ARES register. Only the IČO is sent to ARES, from your server; the donor can change the values."
+msgstr "Když dárce zadá IČO, formulář doplní prázdný název firmy a adresu z veřejného registru ARES. Do ARES se posílá jen IČO, a to z vašeho serveru; dárce může údaje změnit."

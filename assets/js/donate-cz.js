@@ -144,6 +144,9 @@
 			self.updateSummary();
 		} );
 		this.form.addEventListener( 'input', function ( e ) {
+			if ( 'ico' === e.target.name ) {
+				self.ares( e.target.value );
+			}
 			if ( 'amount_custom' === e.target.name ) {
 				Array.prototype.forEach.call( self.form.querySelectorAll( '[name="amount_choice"]' ), function ( r ) {
 					r.checked = false;
@@ -190,6 +193,36 @@
 		if ( ! keep && first ) {
 			first.checked = true;
 		}
+	};
+
+	/* ARES: fills the empty company and address fields from a valid IČO. */
+	Form.prototype.ares = function ( value ) {
+		var self = this;
+		var ico = String( value || '' ).replace( /\s+/g, '' );
+		if ( ! this.config.ares || this.config.preview || ! /^\d{8}$/.test( ico ) || ico === this.aresDone ) {
+			return;
+		}
+		this.aresDone = ico;
+		request( this.api + 'ares/' + ico )
+			.then( function ( res ) {
+				if ( 200 !== res.status || ! res.body.ok ) {
+					return;
+				}
+				[
+					[ 'company', 'name' ],
+					[ 'street', 'street' ],
+					[ 'city', 'city' ],
+					[ 'zip', 'zip' ],
+				].forEach( function ( pair ) {
+					var input = self.field( pair[ 0 ] );
+					var text = res.body[ pair[ 1 ] ];
+					if ( input && '' === input.value.trim() && 'string' === typeof text && '' !== text ) {
+						input.value = text;
+						self.clearError( pair[ 0 ] );
+					}
+				} );
+			} )
+			.catch( function () {} );
 	};
 
 	Form.prototype.field = function ( name ) {

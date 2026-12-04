@@ -86,6 +86,7 @@ use DonateCZ\Receipts\PdfRenderer;
 use DonateCZ\Receipts\ReceiptFiles;
 use DonateCZ\Receipts\ReceiptService;
 use DonateCZ\Donors\DonorPrivacy;
+use DonateCZ\Donors\AresLookup;
 use DonateCZ\Donors\DonorService;
 use DonateCZ\Donors\DonorSummaries;
 use DonateCZ\Repositories\DonorStore;
@@ -97,6 +98,7 @@ use DonateCZ\Payments\SubscriptionHistory;
 use DonateCZ\Receipts\ReceiptDelivery;
 use DonateCZ\Receipts\AnnualReceipts;
 use DonateCZ\Rest\PayLinkController;
+use DonateCZ\Rest\AresController;
 use DonateCZ\Rest\RestApi;
 use DonateCZ\Rest\WebhookController;
 use DonateCZ\Security\RateLimiter;
@@ -767,6 +769,14 @@ final class Plugin {
 			$c->get( GatewayRegistry::class ),
 			$c->get( PaymentProcessor::class ),
 			$c->get( Logger::class ),
+			$c->get( RateLimiter::class ),
+			static fn(): string => $c->get( ClientIp::class )->hash( ClientIp::detect( $_SERVER, (string) $c->get( Settings::class )->get( 'trusted_ip_header' ) ) ),
+			$clock
+		) )->register();
+
+		( new AresController(
+			$c->get( Settings::class ),
+			static fn(): AresLookup => AresLookup::with_transients( $c->get( HttpClient::class ) ),
 			$c->get( RateLimiter::class ),
 			static fn(): string => $c->get( ClientIp::class )->hash( ClientIp::detect( $_SERVER, (string) $c->get( Settings::class )->get( 'trusted_ip_header' ) ) ),
 			$clock

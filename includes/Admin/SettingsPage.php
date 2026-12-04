@@ -29,7 +29,7 @@ final class SettingsPage {
 	/**
 	 * Checkbox fields rendered on the page (an unchecked box is not submitted).
 	 */
-	private const CHECKBOXES = array( 'delete_data_on_uninstall', 'debug', 'marketing_consent', 'load_assets_everywhere', 'receipts_eligible', 'receipts_auto_send', 'receipt_birth_date', 'donor_retention_enabled', 'dashboard_widget' );
+	private const CHECKBOXES = array( 'delete_data_on_uninstall', 'debug', 'marketing_consent', 'load_assets_everywhere', 'receipts_eligible', 'receipts_auto_send', 'receipt_birth_date', 'ares_lookup', 'donor_retention_enabled', 'dashboard_widget' );
 
 	/**
 	 * Constructor.
@@ -145,6 +145,7 @@ final class SettingsPage {
 		$this->field( 'receipt_signature_image', __( 'Stamp or signature image (attachment ID)', 'donate-cz' ), 'dcz_receipts' );
 		$this->field( 'receipt_annual_day', __( 'Annual receipts from', 'donate-cz' ), 'dcz_receipts' );
 		$this->field( 'receipt_birth_date', __( 'Ask for the date of birth', 'donate-cz' ), 'dcz_receipts' );
+		$this->field( 'ares_lookup', __( 'Fill in company details from ARES', 'donate-cz' ), 'dcz_receipts' );
 		$this->field( 'receipt_form_info', __( 'Information for donors in the form', 'donate-cz' ), 'dcz_receipts' );
 
 		add_settings_section( 'dcz_privacy', __( 'Privacy and data', 'donate-cz' ), '__return_null', $page );
@@ -403,6 +404,7 @@ final class SettingsPage {
 			'receipt_signature_image'  => __( 'ID of a JPEG image from the media library (PNG needs the GD extension). 0 = none. The image is embedded, never loaded from a URL.', 'donate-cz' ),
 			'receipt_annual_day'       => __( 'Day in January from which annual receipts for the previous year are issued and sent automatically (1–31, default 10).', 'donate-cz' ),
 			'dashboard_widget'         => __( 'Shows income today, this month and this year and the MRR on the WordPress dashboard to users who may see donations.', 'donate-cz' ),
+			'ares_lookup'              => __( 'When a donor enters a company ID (IČO), the form fills in the empty company name and address from the public ARES register. Only the IČO is sent to ARES, from your server; the donor can change the values.', 'donate-cz' ),
 			'receipt_birth_date'       => __( 'Adds an optional date of birth field to the receipt details in the form. It is printed on the receipt when filled in. Off by default (data minimisation).', 'donate-cz' ),
 			'receipt_form_info'        => __( 'Shown when the donor asks for a receipt, e.g. the current conditions of the deduction. The conditions change, so they are not built into the plugin. Empty: no text.', 'donate-cz' ),
 			default                    => '',

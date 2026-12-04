@@ -216,6 +216,12 @@ by this core WordPress filter.
 | `GET` | `return/{gateway}` | Donor's return from the gateway. Asks the gateway for the status, then redirects to the thank-you page. |
 | `POST`, `GET` | `webhook/{gateway}` | Gateway notifications. No WordPress login: the adapter verifies every request (Stripe: signature; PayPal: verification call to PayPal; GoPay: the notification only names a payment, whose state is queried from GoPay). POST needs a JSON or form body, at most 256 KB; GET (GoPay) carries the payment ID in the query. Invalid requests are rate limited per IP. Answers only `{"received": true}` or `{"received": false}`. |
 
+### `GET /ares/{ico}`
+
+Company name and address from ARES for the form (only when the setting
+`ares_lookup` is on; 20 requests per IP in 10 minutes). Answers
+`{ok, name, street, city, zip}`, or 400, 404, 429, 502 with `{code}`.
+
 ## E-mail tags
 
 Templates in **Donate CZ → E-mails** accept these tags. Values are escaped in

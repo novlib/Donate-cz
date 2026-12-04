@@ -171,6 +171,8 @@ final class FormRenderer {
 			'preview'    => $this->is_preview(),
 			// Language of the page: e-mails to the donor are sent in it (spec 16).
 			'locale'     => determine_locale(),
+			// ARES lookup by IČO (company and address), when enabled.
+			'ares'       => (bool) $this->settings->get( 'ares_lookup' ),
 			'redirect'   => (string) $args['redirect'],
 			'sourcePage' => (int) get_queried_object_id(),
 			'methods'    => array_map(

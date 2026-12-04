@@ -343,6 +343,10 @@ final class Settings {
 				'type'    => 'bool',
 				'default' => false,
 			),
+			'ares_lookup'              => array(
+				'type'    => 'bool',
+				'default' => false,
+			),
 			'dashboard_widget'         => array(
 				'type'    => 'bool',
 				'default' => true,
