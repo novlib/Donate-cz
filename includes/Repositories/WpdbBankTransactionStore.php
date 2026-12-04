@@ -69,7 +69,7 @@ final class WpdbBankTransactionStore implements BankTransactionStore {
 			array(
 				'status'      => $transaction->status,
 				'donation_id' => $transaction->donation_id,
-				'raw'         => '' === $transaction->reason ? null : (string) wp_json_encode( array( 'reason' => $transaction->reason ) ),
+				'raw'         => $transaction->raw(),
 			),
 			array( 'id' => $transaction->id ),
 			array( '%s', '%d', '%s' ), // Null values are written as NULL whatever the format.
@@ -105,6 +105,20 @@ final class WpdbBankTransactionStore implements BankTransactionStore {
 			: $this->db->get_results( $this->db->prepare( "SELECT * FROM {$table} WHERE status = %s ORDER BY booked_at DESC, id DESC LIMIT %d", $status, $limit ), ARRAY_A );
 		// phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		return array_map( static fn( array $row ): BankTransaction => BankTransaction::from_row( $row ), is_array( $rows ) ? $rows : array() );
+	}
+
+	/**
+	 * Erases the payer's name, account and message of older movements.
+	 *
+	 * @param string $before UTC datetime.
+	 * @return int Rows changed.
+	 */
+	public function forget_counterparties( string $before ): int {
+		$table = $this->table();
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Whitelisted table name.
+		$sql    = $this->db->prepare( "UPDATE {$table} SET counterparty_name = '', counterparty_account = '', message = '' WHERE created_at < %s AND (counterparty_name <> '' OR counterparty_account <> '' OR message <> '')", $before );
+		$result = $this->db->query( (string) $sql ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- Prepared above.
+		return is_int( $result ) ? $result : 0;
 	}
 
 	/**

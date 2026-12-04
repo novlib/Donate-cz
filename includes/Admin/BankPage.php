@@ -49,6 +49,7 @@ final class BankPage {
 	 * @param BankTransactionStore $transactions Movements.
 	 * @param AuditLog             $audit        Audit log.
 	 * @param \Closure(): int      $clock        Unix time.
+	 * @param BankBoard|null       $board        Import and resolving.
 	 */
 	public function __construct(
 		private Settings $settings,
@@ -59,6 +60,7 @@ final class BankPage {
 		private BankTransactionStore $transactions,
 		private AuditLog $audit,
 		private \Closure $clock,
+		private ?BankBoard $board = null,
 	) {
 	}
 
@@ -69,6 +71,7 @@ final class BankPage {
 		add_action( 'admin_post_' . self::FETCH_ACTION, array( $this, 'handle_fetch' ) );
 		add_action( 'admin_post_' . self::TOKEN_ACTION, array( $this, 'handle_token' ) );
 		add_action( 'admin_notices', array( $this, 'token_notice' ) );
+		$this->board?->register();
 	}
 
 	/**
@@ -92,6 +95,7 @@ final class BankPage {
 			$this->render_token_form();
 		}
 		$this->render_movements();
+		$this->board?->render_import();
 		echo '</div>';
 	}
 
@@ -212,6 +216,7 @@ final class BankPage {
 			if ( null !== $tx->donation_id ) {
 				echo ' · <a href="' . esc_url( DonationsPage::detail_url( $tx->donation_id ) ) . '">' . esc_html__( 'Donation', 'donate-cz' ) . '</a>';
 			}
+			$this->board?->render_actions( $tx );
 			echo '</td></tr>';
 		}
 		echo '</tbody></table>';
@@ -225,7 +230,7 @@ final class BankPage {
 	public static function status_label( BankTransaction $tx ): string {
 		switch ( $tx->status ) {
 			case BankTransaction::STATUS_MATCHED:
-				return __( 'Matched', 'donate-cz' );
+				return Matcher::REASON_ENDED === $tx->reason ? __( 'Matched: payment for an ended standing order', 'donate-cz' ) : __( 'Matched', 'donate-cz' );
 			case BankTransaction::STATUS_AMOUNT_MISMATCH:
 				return __( 'Different amount', 'donate-cz' );
 			case BankTransaction::STATUS_IGNORED:
@@ -236,6 +241,8 @@ final class BankPage {
 			Matcher::REASON_ALREADY_PAID   => __( 'Unmatched: the donation is already paid', 'donate-cz' ),
 			Matcher::REASON_CANCELLED      => __( 'Unmatched: the donation is cancelled', 'donate-cz' ),
 			Matcher::REASON_STANDING_ORDER => __( 'Unmatched: standing order payment', 'donate-cz' ),
+			Matcher::REASON_NOT_APPLIED    => __( 'Unmatched: the payment could not be recorded', 'donate-cz' ),
+			Matcher::REASON_UNKNOWN_SYMBOL => __( 'Unmatched: unknown variable symbol', 'donate-cz' ),
 			default                        => __( 'Unmatched', 'donate-cz' ),
 		};
 	}
@@ -289,7 +296,7 @@ final class BankPage {
 		if ( ! current_user_can( Capabilities::MANAGE_DONATIONS ) ) {
 			wp_die( esc_html__( 'You are not allowed to do this.', 'donate-cz' ), '', array( 'response' => 403 ) );
 		}
-		$this->finish( self::fetch_message( ( $this->sync )()->run() ) );
+		self::notify( self::fetch_message( ( $this->sync )()->run() ) );
 	}
 
 	/**
@@ -300,7 +307,7 @@ final class BankPage {
 		if ( ! current_user_can( Capabilities::MANAGE_SETTINGS ) ) {
 			wp_die( esc_html__( 'You are not allowed to do this.', 'donate-cz' ), '', array( 'response' => 403 ) );
 		}
-		$this->finish( $this->save_token( wp_unslash( $_POST ) ) );
+		self::notify( $this->save_token( wp_unslash( $_POST ) ) );
 	}
 
 	/**
@@ -372,7 +379,7 @@ final class BankPage {
 	 *
 	 * @param array{0: string, 1: string} $notice Notice.
 	 */
-	private function finish( array $notice ): void {
+	public static function notify( array $notice ): void {
 		set_transient( 'dcz_bank_notice_' . get_current_user_id(), $notice, 120 );
 		wp_safe_redirect( self::url() );
 		exit;

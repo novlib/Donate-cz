@@ -171,7 +171,9 @@ final class SubscriptionLifecycle {
 	 * @return array{0: string, 1: string, 2: int|null}
 	 */
 	private function renewed( Subscription $subscription, NormalizedEvent $event, string $now ): array {
-		if ( null === $event->amount || null === $event->currency || strtoupper( $event->currency ) !== $subscription->amount->currency || ! in_array( $event->amount, $this->accepted_amounts( $subscription ), true ) ) {
+		// A bank standing order may bring another amount; an administrator then approves it.
+		$approved = $event->amount_approved && RenewalMode::BankStandingOrder === $subscription->mode_of_renewal && null !== $event->amount && $event->amount > 0;
+		if ( null === $event->amount || null === $event->currency || strtoupper( $event->currency ) !== $subscription->amount->currency || ( ! $approved && ! in_array( $event->amount, $this->accepted_amounts( $subscription ), true ) ) ) {
 			return array( PaymentProcessor::ERROR, 'amount or currency mismatch', null );
 		}
 		if ( null === $event->gateway_payment_id || '' === $event->gateway_payment_id ) {
@@ -272,6 +274,7 @@ final class SubscriptionLifecycle {
 	 */
 	private function payment_received( Subscription $subscription, Donation $donation, string $now ): void {
 		$previous = $subscription->status;
+		$next_due = $subscription->next_payment_at;
 		$due      = is_string( $donation->gateway_extra['due'] ?? null ) ? $donation->gateway_extra['due'] : ( $donation->paid_at ?? $now );
 		if ( SubscriptionStatus::Pending === $previous ) {
 			$subscription->day_of_month = MonthlySchedule::day_of( $due );
@@ -280,6 +283,12 @@ final class SubscriptionLifecycle {
 		$subscription->failed_attempts = 0;
 		++$subscription->installments_paid;
 		$subscription->next_payment_at = MonthlySchedule::add_months( $due, $subscription->day_of_month );
+		if ( RenewalMode::BankStandingOrder === $subscription->mode_of_renewal && SubscriptionStatus::Pending !== $previous && null !== $next_due ) {
+			// A standing order payment covers one month, whenever it is matched
+			// (a statement may bring several months at once). A late payment
+			// covers the missed month, whose due date was already moved on.
+			$subscription->next_payment_at = SubscriptionStatus::PastDue === $previous ? $next_due : MonthlySchedule::add_months( $next_due, $subscription->day_of_month );
+		}
 		if ( null !== $subscription->installments_total && $subscription->installments_paid >= $subscription->installments_total ) {
 			$subscription->status          = SubscriptionStatus::Completed;
 			$subscription->next_payment_at = null;

@@ -335,6 +335,22 @@ namespace {
 	function wp_enqueue_script( string $handle ): void {
 		DczWpState::$enqueued[] = 'script:' . $handle;
 	}
+	function map_deep( mixed $value, callable $callback ): mixed {
+		if ( is_array( $value ) ) {
+			foreach ( $value as $key => $item ) {
+				$value[ $key ] = map_deep( $item, $callback );
+			}
+			return $value;
+		}
+		return $callback( $value );
+	}
+	function selected( mixed $selected, mixed $current = true, bool $display = true ): string {
+		$result = (string) $selected === (string) $current ? ' selected=\'selected\'' : '';
+		if ( $display ) {
+			echo $result; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Fixed attribute.
+		}
+		return $result;
+	}
 	function submit_button( string $text = 'Save', string $type = 'primary', string $name = 'submit', bool $wrap = true, array|string $other = array() ): void {
 		unset( $type, $name, $wrap );
 		$attributes = '';

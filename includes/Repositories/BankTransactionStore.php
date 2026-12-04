@@ -57,4 +57,13 @@ interface BankTransactionStore {
 	 * @return array<string, int>
 	 */
 	public function counts(): array;
+
+	/**
+	 * Erases the payer's name, account and message of movements stored
+	 * before a time (retention, owner decision 4. 12. 2026, point 5).
+	 *
+	 * @param string $before UTC datetime.
+	 * @return int Rows changed.
+	 */
+	public function forget_counterparties( string $before ): int;
 }

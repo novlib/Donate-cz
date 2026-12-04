@@ -51,6 +51,24 @@ final class MemoryBankTransactionStore implements BankTransactionStore {
 		return array_slice( array_map( static fn( array $r ): BankTransaction => BankTransaction::from_row( $r ), $rows ), 0, $limit );
 	}
 
+	public function forget_counterparties( string $before ): int {
+		$changed = 0;
+		foreach ( $this->rows as $id => $row ) {
+			if ( (string) $row['created_at'] < $before && ( '' !== $row['counterparty_name'] || '' !== $row['counterparty_account'] || '' !== $row['message'] ) ) {
+				$this->rows[ $id ] = array_merge(
+					$row,
+					array(
+						'counterparty_name'    => '',
+						'counterparty_account' => '',
+						'message'              => '',
+					)
+				);
+				++$changed;
+			}
+		}
+		return $changed;
+	}
+
 	public function counts(): array {
 		$out = array();
 		foreach ( $this->rows as $row ) {

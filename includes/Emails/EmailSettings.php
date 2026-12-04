@@ -38,6 +38,9 @@ final class EmailSettings {
 	public const DONOR_TRANSFER_REMINDER      = 'donor_transfer_reminder';
 	public const ADMIN_BANK_MISMATCH          = 'admin_bank_amount_mismatch';
 	public const ADMIN_BANK_TOKEN             = 'admin_bank_token';
+	public const ADMIN_BANK_LATE_PAYMENT      = 'admin_bank_late_payment';
+	public const DONOR_STANDING_ORDER_MISSED  = 'donor_standing_order_missed';
+	public const DONOR_STANDING_ORDER_ENDED   = 'donor_standing_order_ended';
 	public const ADMIN_SUBSCRIPTION_NEW       = 'admin_subscription_new';
 	public const ADMIN_SUBSCRIPTION_FAILED    = 'admin_subscription_payment_failed';
 	public const ADMIN_SUBSCRIPTION_CANCELLED = 'admin_subscription_cancelled';
@@ -139,6 +142,33 @@ Bank transfers: {bank_link}',
 					'donate-cz'
 				),
 				'tags'      => array( 'variable_symbol', 'amount', 'received_amount', 'campaign_title', 'donation_id', 'admin_link', 'bank_link', 'organization_name', 'site_name' ),
+			),
+			self::DONOR_STANDING_ORDER_MISSED  => array(
+				'recipient' => 'donor',
+				'label'     => __( 'Donor: standing order payment missing', 'donate-cz' ),
+				/* translators: Default e-mail subject. */
+				'subject'   => __( 'Your monthly donation by standing order has not arrived', 'donate-cz' ),
+				/* translators: Default e-mail body. Words in curly brackets are placeholders, keep them. */
+				'body'      => __( "{donor_salutation}\n\nwe have not received this month's payment of {amount} for your monthly donation to {campaign_title}. Please check your standing order in your bank:\n\nAccount: {bank_account}\nVariable symbol: {variable_symbol}\nAmount: {amount}\n\nIf the payment is on its way, please ignore this message. If you have ended the standing order on purpose, the monthly donation will end after the next missed payment. You can change or cancel it here: {manage_link}\n\n{organization_name}", 'donate-cz' ),
+				'tags'      => array_merge( $subscription_tags, array( 'bank_account', 'iban', 'variable_symbol' ) ),
+			),
+			self::DONOR_STANDING_ORDER_ENDED   => array(
+				'recipient' => 'donor',
+				'label'     => __( 'Donor: monthly donation by standing order ended', 'donate-cz' ),
+				/* translators: Default e-mail subject. */
+				'subject'   => __( 'Your monthly donation by standing order has ended', 'donate-cz' ),
+				/* translators: Default e-mail body. Words in curly brackets are placeholders, keep them. */
+				'body'      => __( "{donor_salutation}\n\nyour monthly donation of {amount} to {campaign_title} has ended. {attention_reason}\n\nWe cannot stop a standing order for you: please cancel it in your internet banking (payments to account {bank_account} with variable symbol {variable_symbol}), otherwise the money will keep coming.\n\nThank you for your support so far. If you would like to give monthly again, you can renew it here: {manage_link}\n\n{organization_name}", 'donate-cz' ),
+				'tags'      => array_merge( $donation_tags, array( 'manage_link', 'attention_reason', 'bank_account', 'iban', 'variable_symbol' ) ),
+			),
+			self::ADMIN_BANK_LATE_PAYMENT      => array(
+				'recipient' => 'admin',
+				'label'     => __( 'Administrator: payment for an ended standing order', 'donate-cz' ),
+				/* translators: Default e-mail subject. {variable_symbol} is a placeholder, keep it. */
+				'subject'   => __( 'Payment for an ended standing order (VS {variable_symbol})', 'donate-cz' ),
+				/* translators: Default e-mail body. Words in curly brackets are placeholders, keep them. */
+				'body'      => __( "Money arrived from a standing order whose monthly donation has already ended. It was recorded as a donation of this monthly donation; the donor probably did not cancel the standing order in the bank. Consider contacting the donor or returning the money.\n\nDonor: {donor_full_name} ({donor_email})\nVariable symbol: {variable_symbol}\nReceived: {received_amount}\nCampaign: {campaign_title}\n\nDonation: {admin_link}\nBank transfers: {bank_link}", 'donate-cz' ),
+				'tags'      => array( 'donor_full_name', 'donor_email', 'variable_symbol', 'received_amount', 'campaign_title', 'donation_id', 'admin_link', 'bank_link', 'organization_name', 'site_name' ),
 			),
 			self::ADMIN_BANK_TOKEN             => array(
 				'recipient' => 'admin',

@@ -10,12 +10,14 @@ declare(strict_types=1);
 namespace DonateCZ\Emails;
 
 use DonateCZ\Banking\BankTransaction;
+use DonateCZ\Banking\StandingOrderMonitor;
 use DonateCZ\Banking\TransferInstructions;
 use DonateCZ\Campaigns\CampaignSource;
 use DonateCZ\Core\Settings;
 use DonateCZ\Domain\Donation;
 use DonateCZ\Domain\Money;
 use DonateCZ\Domain\PaymentMethod;
+use DonateCZ\Domain\RenewalMode;
 use DonateCZ\Domain\Subscription;
 use DonateCZ\Domain\SubscriptionStatus;
 use DonateCZ\Payments\SubscriptionService;
@@ -79,6 +81,8 @@ final class Notifications {
 		add_action( 'dcz_transfer_awaiting', array( $this, 'transfer_awaiting' ), 10, 2 );
 		add_action( 'dcz_transfer_reminder', array( $this, 'transfer_reminder' ), 10, 2 );
 		add_action( 'dcz_bank_amount_mismatch', array( $this, 'bank_amount_mismatch' ), 10, 2 );
+		add_action( 'dcz_bank_standing_order_mismatch', array( $this, 'bank_standing_order_mismatch' ), 10, 2 );
+		add_action( 'dcz_bank_late_standing_order', array( $this, 'bank_late_standing_order' ), 10, 3 );
 		add_action( 'dcz_bank_token_expiring', array( $this, 'bank_token_expiring' ), 10, 2 );
 	}
 
@@ -131,7 +135,11 @@ final class Notifications {
 	public function subscription_payment_failed( Subscription $subscription, string $reason = '', bool $first = true ): void {
 		unset( $reason );
 		$values = $this->subscription_values( $subscription, null );
-		$this->send_template( EmailSettings::DONOR_SUBSCRIPTION_FAILED, array( $values['donor_email'] ), $values );
+		if ( RenewalMode::BankStandingOrder === $subscription->mode_of_renewal ) {
+			$this->send_template( EmailSettings::DONOR_STANDING_ORDER_MISSED, array( $values['donor_email'] ), $values + $this->standing_order_values( $subscription ) );
+		} else {
+			$this->send_template( EmailSettings::DONOR_SUBSCRIPTION_FAILED, array( $values['donor_email'] ), $values );
+		}
 		if ( $first ) {
 			$this->send_template( EmailSettings::ADMIN_SUBSCRIPTION_FAILED, $this->emails->admin_recipients( $this->admin_fallback() ), $values );
 		}
@@ -151,7 +159,15 @@ final class Notifications {
 			return;
 		}
 		$values = $this->subscription_values( $subscription, null );
-		$this->send_template( EmailSettings::DONOR_SUBSCRIPTION_CANCELLED, array( $values['donor_email'] ), $values );
+		if ( RenewalMode::BankStandingOrder === $subscription->mode_of_renewal ) {
+			// The plugin cannot stop a standing order: the donor has to cancel it in the bank.
+			$values['attention_reason'] = StandingOrderMonitor::REASON === $subscription->cancel_reason
+				? __( 'We have not received the last two payments of your standing order.', 'donate-cz' )
+				: '';
+			$this->send_template( EmailSettings::DONOR_STANDING_ORDER_ENDED, array( $values['donor_email'] ), $values + $this->standing_order_values( $subscription ) );
+		} else {
+			$this->send_template( EmailSettings::DONOR_SUBSCRIPTION_CANCELLED, array( $values['donor_email'] ), $values );
+		}
 		$this->send_template( EmailSettings::ADMIN_SUBSCRIPTION_CANCELLED, $this->emails->admin_recipients( $this->admin_fallback() ), $values );
 	}
 
@@ -228,6 +244,67 @@ final class Notifications {
 			'site_name'         => $base['site_name'],
 		);
 		$this->send_template( EmailSettings::ADMIN_BANK_MISMATCH, $this->emails->admin_recipients( $this->admin_fallback() ), $values );
+	}
+
+	/**
+	 * A standing order payment has another amount than the monthly donation.
+	 *
+	 * @param BankTransaction $transaction  Movement.
+	 * @param Subscription    $subscription Monthly donation.
+	 */
+	public function bank_standing_order_mismatch( BankTransaction $transaction, Subscription $subscription ): void {
+		$base   = $this->subscription_values( $subscription, null );
+		$values = array(
+			'variable_symbol'   => $transaction->variable_symbol,
+			'amount'            => $base['amount'],
+			'received_amount'   => Money::of( $transaction->amount, $transaction->currency )->format(),
+			'campaign_title'    => $base['campaign_title'],
+			'donation_id'       => $subscription->public_id,
+			'admin_link'        => admin_url( 'admin.php?page=donate-cz-subscriptions' ),
+			'bank_link'         => admin_url( 'admin.php?page=donate-cz-bank' ),
+			'organization_name' => $base['organization_name'],
+			'site_name'         => $base['site_name'],
+		);
+		$this->send_template( EmailSettings::ADMIN_BANK_MISMATCH, $this->emails->admin_recipients( $this->admin_fallback() ), $values );
+	}
+
+	/**
+	 * Money from a standing order arrived after the monthly donation ended.
+	 *
+	 * @param BankTransaction $transaction  Movement.
+	 * @param Subscription    $subscription Ended monthly donation.
+	 * @param Donation        $donation     Recorded payment.
+	 */
+	public function bank_late_standing_order( BankTransaction $transaction, Subscription $subscription, Donation $donation ): void {
+		$base   = $this->values( $donation );
+		$values = array(
+			'donor_full_name'   => $base['donor_full_name'],
+			'donor_email'       => $base['donor_email'],
+			'variable_symbol'   => (string) $subscription->variable_symbol,
+			'received_amount'   => Money::of( $transaction->amount, $transaction->currency )->format(),
+			'campaign_title'    => $base['campaign_title'],
+			'donation_id'       => $base['donation_id'],
+			'admin_link'        => $base['admin_link'],
+			'bank_link'         => admin_url( 'admin.php?page=donate-cz-bank' ),
+			'organization_name' => $base['organization_name'],
+			'site_name'         => $base['site_name'],
+		);
+		$this->send_template( EmailSettings::ADMIN_BANK_LATE_PAYMENT, $this->emails->admin_recipients( $this->admin_fallback() ), $values );
+	}
+
+	/**
+	 * Account and symbol of a standing order.
+	 *
+	 * @param Subscription $subscription Standing order.
+	 * @return array<string, string>
+	 */
+	private function standing_order_values( Subscription $subscription ): array {
+		$account = null === $this->transfers ? null : $this->transfers->account( $subscription->campaign_id );
+		return array(
+			'bank_account'    => null === $account ? '' : $account->local(),
+			'iban'            => null === $account ? '' : $account->iban(),
+			'variable_symbol' => (string) $subscription->variable_symbol,
+		);
 	}
 
 	/**
@@ -383,6 +460,9 @@ final class Notifications {
 			'iban'              => 'CZ65 0800 0000 1920 0014 5399',
 			'variable_symbol'   => '1234567890',
 			'transfer_message'  => __( 'Sample campaign', 'donate-cz' ),
+			'received_amount'   => Money::of( 45000 )->format(),
+			'bank_link'         => admin_url( 'admin.php?page=donate-cz-bank' ),
+			'attention_reason'  => __( 'We have not received the last two payments of your standing order.', 'donate-cz' ),
 		);
 		return $this->send_template( $template, array( $to ), $values, true );
 	}

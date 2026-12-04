@@ -135,6 +135,7 @@ final class SettingsPage {
 		add_settings_section( 'dcz_privacy', __( 'Privacy and data', 'donate-cz' ), '__return_null', $page );
 		$this->field( 'log_retention_days', __( 'Keep the operational log (days)', 'donate-cz' ), 'dcz_privacy' );
 		$this->field( 'audit_retention_days', __( 'Keep the audit log (days)', 'donate-cz' ), 'dcz_privacy' );
+		$this->field( 'bank_retention_days', __( 'Keep payer details of bank movements (days)', 'donate-cz' ), 'dcz_privacy' );
 		$this->field( 'delete_data_on_uninstall', __( 'Delete all data on uninstall', 'donate-cz' ), 'dcz_privacy' );
 
 		add_settings_section( 'dcz_advanced', __( 'Advanced', 'donate-cz' ), '__return_null', $page );
@@ -370,6 +371,7 @@ final class SettingsPage {
 			'transfer_reminder_days'   => __( 'The donor gets one e-mail with the payment details again. 0 = no reminder.', 'donate-cz' ),
 			'bank_fetch_interval'      => __( 'The Fio token and the "Download now" button are under Donate CZ → Bank transfers. Fio allows one request per 30 seconds; the minimum interval is 15 minutes.', 'donate-cz' ),
 			'transfer_abandon_days'    => __( 'A transfer that arrives later is still matched and recorded.', 'donate-cz' ),
+			'bank_retention_days'      => __( 'After this time the payer name, account and message of bank movements are erased. Date, amount, symbols and the matched donation stay.', 'donate-cz' ),
 			'consent_version'          => __( 'Change it whenever you change the consent text; it is stored with each donor.', 'donate-cz' ),
 			default                    => '',
 		};

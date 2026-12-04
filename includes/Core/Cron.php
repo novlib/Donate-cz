@@ -12,7 +12,9 @@ namespace DonateCZ\Core;
 use DonateCZ\Banking\BankSync;
 use DonateCZ\Banking\BankTokenMonitor;
 use DonateCZ\Banking\FioApiProvider;
+use DonateCZ\Banking\StandingOrderMonitor;
 use DonateCZ\Banking\TransferScheduler;
+use DonateCZ\Repositories\BankTransactionStore;
 use DonateCZ\Payments\PendingPayments;
 use DonateCZ\Payments\ReminderScheduler;
 use DonateCZ\Payments\RenewalScheduler;
@@ -87,6 +89,8 @@ final class Cron {
 		$this->container->get( Logger::class )->prune( (int) $settings->get( 'log_retention_days' ) );
 		$this->container->get( RateLimiter::class )->prune( time() );
 		$this->container->get( AuditLog::class )->prune( (int) $settings->get( 'audit_retention_days' ) );
+		// The payer's name, account and message of bank movements (decision 4. 12. 2026).
+		$this->container->get( BankTransactionStore::class )->forget_counterparties( gmdate( 'Y-m-d H:i:s', time() - max( 30, (int) $settings->get( 'bank_retention_days' ) ) * DAY_IN_SECONDS ) );
 		$this->container->get( TokenStore::class )->prune( gmdate( 'Y-m-d H:i:s' ) );
 		$this->container->get( OptionStore::class )->set( self::HEARTBEAT_OPTION, time(), false );
 		// Warnings before the bank token expires (14 and 3 days, spec 7.10).
@@ -119,6 +123,8 @@ final class Cron {
 		$this->container->get( ReminderScheduler::class )->run();
 		// Bank transfers that have not arrived: one reminder, then abandonment (spec 7.10).
 		$this->container->get( TransferScheduler::class )->run();
+		// Standing orders: past due 7 days after a missed payment, cancelled after two.
+		$this->container->get( StandingOrderMonitor::class )->run();
 		// Gateways that refused to cancel a replaced or duplicate monthly donation are asked again.
 		$this->container->get( SubscriptionService::class )->retry_cancellations();
 	}

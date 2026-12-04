@@ -12,6 +12,7 @@ namespace DonateCZ\Core;
 use DonateCZ\Banking\BankSync;
 use DonateCZ\Banking\BankTokenMonitor;
 use DonateCZ\Banking\FioApiProvider;
+use DonateCZ\Banking\Import\CsvParser;
 use DonateCZ\Campaigns\ProgressService;
 use DonateCZ\Domain\Campaign;
 use DonateCZ\Emails\EmailSettings;
@@ -50,6 +51,7 @@ final class Uninstaller {
 		FioApiProvider::STATE_OPTION,
 		BankSync::LAST_RUN_OPTION,
 		BankTokenMonitor::STATE_OPTION,
+		CsvParser::MAPPING_OPTION,
 	);
 
 	/**

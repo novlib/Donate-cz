@@ -284,6 +284,12 @@ final class Settings {
 				'min'     => 1,
 				'max'     => 365,
 			),
+			'bank_retention_days'      => array(
+				'type'    => 'int',
+				'default' => 365,
+				'min'     => 30,
+				'max'     => 3650,
+			),
 			'audit_retention_days'     => array(
 				'type'    => 'int',
 				'default' => 365,

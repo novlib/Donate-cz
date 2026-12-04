@@ -52,7 +52,10 @@ use DonateCZ\Payments\Gateways\TransferGateway;
 use DonateCZ\Banking\BankSync;
 use DonateCZ\Banking\BankTokenMonitor;
 use DonateCZ\Banking\FioApiProvider;
+use DonateCZ\Banking\Import\StatementImport;
 use DonateCZ\Banking\Matcher;
+use DonateCZ\Banking\Reconciliation;
+use DonateCZ\Banking\StandingOrderMonitor;
 use DonateCZ\Banking\TransferInstructions;
 use DonateCZ\Repositories\BankTransactionStore;
 use DonateCZ\Repositories\WpdbBankTransactionStore;
@@ -283,6 +286,9 @@ final class Plugin {
 				}
 			)
 		);
+		$c->set( StatementImport::class, static fn( Container $c ): StatementImport => new StatementImport( $c->get( BankTransactionStore::class ), $c->get( Matcher::class ), $c->get( Logger::class ), static fn(): int => time() ) );
+		$c->set( Reconciliation::class, static fn( Container $c ): Reconciliation => new Reconciliation( $c->get( DonationStore::class ), $c->get( BankTransactionStore::class ), $c->get( Matcher::class ), $c->get( CampaignRepository::class ), $c->get( AuditLog::class ), static fn(): int => time() ) );
+		$c->set( StandingOrderMonitor::class, static fn( Container $c ): StandingOrderMonitor => new StandingOrderMonitor( $c->get( DonationStore::class ), $c->get( PaymentProcessor::class )->subscriptions(), static fn(): int => time() ) );
 		$c->set( BankTokenMonitor::class, static fn( Container $c ): BankTokenMonitor => new BankTokenMonitor( $c->get( Settings::class ), $c->get( OptionStore::class ), $c->get( FioApiProvider::class ), static fn(): int => time() ) );
 		$c->set( TransferPayments::class, static fn( Container $c ): TransferPayments => new TransferPayments( $c->get( PaymentProcessor::class ), $c->get( AuditLog::class ) ) );
 		$c->set(

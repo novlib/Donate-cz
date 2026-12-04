@@ -2066,3 +2066,228 @@ msgstr "každých %d minut"
 
 msgid "{attention_reason}\n\nWithout a valid token, bank transfers are not matched automatically. Extend the token in Fio internet banking (Settings → API) or create a new one and save it here:\n\n{bank_link}"
 msgstr "{attention_reason}\n\nBez platného tokenu se bankovní převody nepárují automaticky. Prodlužte token v internetovém bankovnictví Fio (Nastavení → API) nebo vytvořte nový a uložte ho zde:\n\n{bank_link}"
+
+msgid "Accept a different amount"
+msgstr "Uznat jinou částku"
+
+msgid "Accept this amount"
+msgstr "Uznat tuto částku"
+
+msgid "Add the donor"
+msgstr "Doplnit dárce"
+
+msgid "Administrator: payment for an ended standing order"
+msgstr "Správce: platba ukončeného trvalého příkazu"
+
+msgid "After this time the payer name, account and message of bank movements are erased. Date, amount, symbols and the matched donation stay."
+msgstr "Po této době se u bankovních pohybů smaže jméno plátce, jeho účet a zpráva. Datum, částka, symboly a spárovaný dar zůstanou."
+
+msgid "Assign"
+msgstr "Přiřadit"
+
+msgid "At most %d MB."
+msgstr "Nejvýše %d MB."
+
+msgid "Booking date"
+msgstr "Datum zaúčtování"
+
+msgid "CSV"
+msgstr "CSV"
+
+msgid "CSV columns"
+msgstr "Sloupce CSV"
+
+msgid "Choose the format of the statement."
+msgstr "Vyberte formát výpisu."
+
+msgid "Comma (,)"
+msgstr "Čárka (,)"
+
+msgid "Constant symbol"
+msgstr "Konstantní symbol"
+
+msgid "Create a paid donation"
+msgstr "Vytvořit zaplacený dar"
+
+msgid "Currency"
+msgstr "Měna"
+
+msgid "Detect"
+msgstr "Rozpoznat"
+
+msgid "Donation number or monthly donation ID"
+msgstr "Číslo daru nebo ID měsíčního daru"
+
+msgid "Donor: monthly donation by standing order ended"
+msgstr "Dárce: měsíční dar trvalým příkazem skončil"
+
+msgid "Donor: standing order payment missing"
+msgstr "Dárce: chybí platba trvalého příkazu"
+
+msgid "E-mail (optional)"
+msgstr "E-mail (nepovinný)"
+
+msgid "Encoding"
+msgstr "Kódování"
+
+msgid "Enter a valid e-mail address. A donation that already has a donor cannot be changed here."
+msgstr "Zadejte platnou e-mailovou adresu. U daru, který už dárce má, ho zde změnit nelze."
+
+msgid "Enter the number of the column (1 = first) for each value, 0 if the file does not have it. Date and amount are required. The mapping is remembered."
+msgstr "Ke každému údaji zadejte číslo sloupce (1 = první), 0 pokud ho soubor nemá. Datum a částka jsou povinné. Nastavení sloupců se zapamatuje."
+
+msgid "File"
+msgstr "Soubor"
+
+msgid "For banks without an API: upload a statement exported from internet banking. The file is read once and not stored. Importing the same statement again is safe: movements already known are skipped."
+msgstr "Pro banky bez API: nahrajte výpis vyexportovaný z internetového bankovnictví. Soubor se jednou přečte a neukládá se. Opakovaný import stejného výpisu nevadí: už známé pohyby se přeskočí."
+
+msgid "Format"
+msgstr "Formát"
+
+msgid "GPC (ABO)"
+msgstr "GPC (ABO)"
+
+msgid "Import"
+msgstr "Importovat"
+
+msgid "Import a bank statement"
+msgstr "Import bankovního výpisu"
+
+msgid "Imported %1$d incoming payments: %2$d new, %3$d already known. Matched %4$d, different amount %5$d, unmatched %6$d. Unreadable rows: %7$d."
+msgstr "Importováno příchozích plateb: %1$d (nových %2$d, už známých %3$d). Spárováno %4$d, s jinou částkou %5$d, nespárováno %6$d. Nečitelné řádky: %7$d."
+
+msgid "Keep payer details of bank movements (days)"
+msgstr "Uchovávat údaje plátců u bankovních pohybů (dní)"
+
+msgid "Matched: payment for an ended standing order"
+msgstr "Spárováno: platba ukončeného trvalého příkazu"
+
+msgid "Money arrived from a standing order whose monthly donation has already ended. It was recorded as a donation of this monthly donation; the donor probably did not cancel the standing order in the bank. Consider contacting the donor or returning the money.\n\nDonor: {donor_full_name} ({donor_email})\nVariable symbol: {variable_symbol}\nReceived: {received_amount}\nCampaign: {campaign_title}\n\nDonation: {admin_link}\nBank transfers: {bank_link}"
+msgstr "Přišly peníze z trvalého příkazu, jehož měsíční dar už skončil. Platba je zaznamenaná jako dar k tomuto měsíčnímu daru; dárce trvalý příkaz v bance nejspíš nezrušil. Zvažte, zda dárce kontaktovat nebo peníze vrátit.\n\nDárce: {donor_full_name} ({donor_email})\nVariabilní symbol: {variable_symbol}\nPřijato: {received_amount}\nKampaň: {campaign_title}\n\nDar: {admin_link}\nBankovní převody: {bank_link}"
+
+msgid "Movement ID"
+msgstr "ID pohybu"
+
+msgid "No row could be read with these CSV columns. Check the separator and the column numbers of the date and the amount."
+msgstr "S tímto nastavením sloupců se nepodařilo přečíst žádný řádek. Zkontrolujte oddělovač a čísla sloupců data a částky."
+
+msgid "No such donation or monthly donation."
+msgstr "Takový dar ani měsíční dar neexistuje."
+
+msgid "Not a donation (ignore)"
+msgstr "Není to dar (ignorovat)"
+
+msgid "Only a bank transfer donation that is still waiting for its money, or a monthly donation by standing order, can be paid with a bank movement."
+msgstr "Bankovním pohybem lze zaplatit jen dar bankovním převodem, který na peníze ještě čeká, nebo měsíční dar trvalým příkazem."
+
+msgid "Payer account"
+msgstr "Účet plátce"
+
+msgid "Payer bank code"
+msgstr "Kód banky plátce"
+
+msgid "Payer name"
+msgstr "Jméno plátce"
+
+msgid "Payment for an ended standing order (VS {variable_symbol})"
+msgstr "Platba ukončeného trvalého příkazu (VS {variable_symbol})"
+
+msgid "Please check the campaign and the e-mail address."
+msgstr "Zkontrolujte prosím kampaň a e-mailovou adresu."
+
+msgid "Record the payment with the amount that arrived."
+msgstr "Zaznamenat platbu s částkou, která přišla."
+
+msgid "Resolve"
+msgstr "Vyřešit"
+
+msgid "Rows to skip at the top"
+msgstr "Přeskočit řádků na začátku"
+
+msgid "Save the donor"
+msgstr "Uložit dárce"
+
+msgid "Semicolon (;)"
+msgstr "Středník (;)"
+
+msgid "Separator"
+msgstr "Oddělovač"
+
+msgid "Some movements could not be saved. Import the file again; movements already saved are skipped."
+msgstr "Některé pohyby se nepodařilo uložit. Importujte soubor znovu; už uložené pohyby se přeskočí."
+
+msgid "Specific symbol"
+msgstr "Specifický symbol"
+
+msgid "Street"
+msgstr "Ulice"
+
+msgid "Tab"
+msgstr "Tabulátor"
+
+msgid "The XML file contains a document type declaration, which is not allowed in a bank statement."
+msgstr "Soubor XML obsahuje deklaraci typu dokumentu, která v bankovním výpisu není povolená."
+
+msgid "The amount differs. Tick \"Accept a different amount\" if the payment is right."
+msgstr "Částka se liší. Pokud je platba v pořádku, zaškrtněte „Uznat jinou částku“."
+
+msgid "The donor is saved."
+msgstr "Dárce je uložen."
+
+msgid "The file has too many movements. Export a shorter period."
+msgstr "Soubor má příliš mnoho pohybů. Vyexportujte kratší období."
+
+msgid "The file is empty."
+msgstr "Soubor je prázdný."
+
+msgid "The file is larger than %d MB."
+msgstr "Soubor je větší než %d MB."
+
+msgid "The file is not a statement in the chosen format."
+msgstr "Soubor není výpis ve zvoleném formátu."
+
+msgid "The file was not uploaded. Please try again."
+msgstr "Soubor se nenahrál. Zkuste to prosím znovu."
+
+msgid "The movement has already been resolved."
+msgstr "Pohyb už je vyřešený."
+
+msgid "The movement is marked as not a donation."
+msgstr "Pohyb je označen jako „není dar“."
+
+msgid "The payment could not be recorded. Please try again."
+msgstr "Platbu se nepodařilo zaznamenat. Zkuste to prosím znovu."
+
+msgid "The payment is recorded."
+msgstr "Platba je zaznamenaná."
+
+msgid "This donation has no donor yet. Add the e-mail and address, for example to issue a donation receipt. No e-mail is sent."
+msgstr "Tento dar zatím nemá dárce. Doplňte e-mail a adresu, například kvůli potvrzení o daru. Žádný e-mail se neodešle."
+
+msgid "Unmatched: the payment could not be recorded"
+msgstr "Nespárováno: platbu se nepodařilo zaznamenat"
+
+msgid "Unmatched: unknown variable symbol"
+msgstr "Nespárováno: neznámý variabilní symbol"
+
+msgid "We have not received the last two payments of your standing order."
+msgstr "Poslední dvě platby vašeho trvalého příkazu nám nepřišly."
+
+msgid "With an e-mail the donor gets the usual thank-you e-mail. Without one, add the donor later on the donation."
+msgstr "Se zadaným e-mailem dostane dárce obvyklé poděkování. Bez něj dárce doplníte později u daru."
+
+msgid "Your monthly donation by standing order has ended"
+msgstr "Váš měsíční dar trvalým příkazem skončil"
+
+msgid "Your monthly donation by standing order has not arrived"
+msgstr "Platba vašeho měsíčního daru trvalým příkazem nepřišla"
+
+msgid "camt.053 (XML)"
+msgstr "camt.053 (XML)"
+
+msgid "{donor_salutation}\n\nwe have not received this month's payment of {amount} for your monthly donation to {campaign_title}. Please check your standing order in your bank:\n\nAccount: {bank_account}\nVariable symbol: {variable_symbol}\nAmount: {amount}\n\nIf the payment is on its way, please ignore this message. If you have ended the standing order on purpose, the monthly donation will end after the next missed payment. You can change or cancel it here: {manage_link}\n\n{organization_name}"
+msgstr "{donor_salutation}\n\nplatba {amount} za tento měsíc k vašemu měsíčnímu daru pro {campaign_title} nám zatím nepřišla. Zkontrolujte prosím trvalý příkaz ve své bance:\n\nÚčet: {bank_account}\nVariabilní symbol: {variable_symbol}\nČástka: {amount}\n\nPokud je platba na cestě, tuto zprávu prosím ignorujte. Pokud jste trvalý příkaz zrušili záměrně, měsíční dar skončí po další chybějící platbě. Změnit nebo zrušit ho můžete zde: {manage_link}\n\n{organization_name}"
+
+msgid "{donor_salutation}\n\nyour monthly donation of {amount} to {campaign_title} has ended. {attention_reason}\n\nWe cannot stop a standing order for you: please cancel it in your internet banking (payments to account {bank_account} with variable symbol {variable_symbol}), otherwise the money will keep coming.\n\nThank you for your support so far. If you would like to give monthly again, you can renew it here: {manage_link}\n\n{organization_name}"
+msgstr "{donor_salutation}\n\nváš měsíční dar {amount} pro {campaign_title} skončil. {attention_reason}\n\nTrvalý příkaz za vás zrušit nemůžeme: zrušte ho prosím ve svém internetovém bankovnictví (platby na účet {bank_account} s variabilním symbolem {variable_symbol}), jinak budou peníze dál odcházet.\n\nDěkujeme za vaši dosavadní podporu. Pokud byste chtěli znovu přispívat měsíčně, můžete dar obnovit zde: {manage_link}\n\n{organization_name}"

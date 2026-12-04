@@ -249,9 +249,38 @@ Jak párování funguje:
 - Ukládají se jen **příchozí** pohyby. Stejný pohyb (stejné ID pohybu Fio) se nikdy nezpracuje dvakrát.
 - Pohyb se spáruje jen podle **variabilního symbolu a přesné částky** (a měny), nikdy podle jména plátce. Úvodní nuly ve VS nevadí.
 - **Spárováno:** dar se označí jako zaplacený a proběhne vše jako po platbě kartou (e-mail dárci, součty kampaně, u trvalého příkazu aktivace měsíčního daru). Pozdní převod zaplatí i nedokončený dar.
-- **Jiná částka:** VS souhlasí, částka ne. Dar se nezaplatí, správce dostane e-mail a pohyb je v seznamu oranžově. Uznání jiné částky a ruční přiřazení přijdou v další části M6.
-- **Nespárováno:** bez VS, neznámý VS, dar už zaplacený nebo zrušený, další platba běžícího trvalého příkazu (párování splátek trvalých příkazů přijde v další části M6).
+- **Jiná částka:** VS souhlasí, částka ne. Dar se nezaplatí, dokud ji správce neuzná. Správce dostane e-mail.
+- **Nespárováno:** bez VS, neznámý VS, dar už zaplacený nebo zrušený.
 - Seznam pohybů ukazuje účet plátce zkráceně (např. `…3333/2010`).
+
+### Import výpisu (ostatní banky)
+
+V **Donate CZ → Bankovní převody → Import bankovního výpisu** nahrajete výpis z internetového bankovnictví:
+
+- **GPC (ABO):** podle popisu Fio „Struktura GPC formátu“. Berou se jen kreditní položky (kód účtování 2), storna řeší správce ručně.
+- **camt.053 (XML):** libovolná verze 001.xx. Soubor s deklarací typu dokumentu (`<!DOCTYPE`) se odmítne (ochrana proti XXE). VS, SS a KS se čtou z `EndToEndId` ve tvaru `/VS…/SS…/KS…` nebo ze strukturované reference (bod 96 v OPEN-QUESTIONS).
+- **CSV:** nastavíte oddělovač, kódování (UTF-8 nebo Windows-1250), počet řádků hlavičky a čísla sloupců. Povinné jsou datum a částka. Nastavení se zapamatuje. Záporné částky (odchozí platby) se přeskočí, nečitelné řádky se spočítají.
+
+Soubor se přečte v paměti a nikam se neukládá (nejvýše 5 MB, 20 000 pohybů). Stejný výpis lze importovat opakovaně: pohyb s ID od banky se pozná podle ID, jinak podle otisku z data, částky, měny, VS, účtu plátce a zprávy. Dvě stejné platby v jednom souboru se rozliší pořadím. Stejná platba stažená z API i importovaná ze souboru se uloží dvakrát, ale podruhé se nezaplatí (dar je už zaplacený).
+
+### Ruční řešení pohybů
+
+U nespárovaných pohybů a pohybů s jinou částkou je v seznamu **Vyřešit**:
+
+- **Uznat tuto částku:** zaplatí dar (nebo splátku trvalého příkazu) s částkou, která přišla. U jednorázového daru se změní jeho částka a uhrazený poplatek se zruší.
+- **Přiřadit:** k číslu daru nebo k ID daru či měsíčního daru. Lze jen dar bankovním převodem, který na peníze čeká (i nedokončený), nebo trvalý příkaz. Jinou částku je třeba výslovně uznat.
+- **Vytvořit zaplacený dar** ve zvolené kampani. Jméno plátce z výpisu je předvyplněné. Se zadaným e-mailem dostane dárce obvyklé poděkování. Bez e-mailu lze dárce (e-mail a adresu) doplnit později u daru (**Doplnit dárce**), například kvůli potvrzení o daru.
+- **Není to dar (ignorovat).**
+
+Každá akce se zapíše do auditního logu a pohyb jde vyřešit jen jednou. Jméno, účet a zprávu plátce plugin po **Nastavení → Soukromí → Uchovávat údaje plátců u bankovních pohybů** (výchozí 365 dní) smaže. Datum, částka, symboly a spárovaný dar zůstanou.
+
+### Měsíční dar trvalým příkazem
+
+- První platba aktivuje měsíční dar a každá další je nová splátka. Každá platba posune příští splatnost o měsíc, i když jich výpis přinese víc najednou.
+- Jiná částka čeká na uznání správcem. Měsíční částka se uznáním nemění.
+- **7 dní po splatnosti** bez platby je měsíční dar po splatnosti. Dárce dostane e-mail s údaji trvalého příkazu, správce také.
+- **Po druhé vynechané platbě** se měsíční dar zruší. E-mail dárci připomene, že trvalý příkaz musí zrušit ve své bance, a obsahuje odkaz na obnovení.
+- Platba, která dorazí později, měsíční dar znovu aktivuje. Platba ke zrušenému měsíčnímu daru se zaznamená jako dar k němu, měsíční dar zůstane zrušený a správce dostane e-mail.
 
 Limity Fio:
 

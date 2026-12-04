@@ -253,8 +253,8 @@ final class BankMatchingTest extends WpTestCase {
 		$this->assertSame( SubscriptionStatus::Active, $this->f->store->find_subscription_by_id( (int) $donation->subscription_id )?->status );
 
 		$next = $this->download( array( FioApiProviderTest::payment( 511, 500.0, $this->symbol( $donation ) ) ) );
-		$this->assertSame( 1, $next['unmatched'], 'Renewals of a running standing order come with the standing-order part.' );
-		$this->assertSame( Matcher::REASON_STANDING_ORDER, $this->transactions->find( 2 )?->reason );
+		$this->assertSame( 1, $next['matched'], 'The next standing order payment is a new instalment.' );
+		$this->assertSame( 2, $this->f->store->find_subscription_by_id( (int) $donation->subscription_id )?->installments_paid );
 	}
 
 	public function test_rate_limit_message_tells_when_to_try_again(): void {

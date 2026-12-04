@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace DonateCZ\Admin;
 
 use DonateCZ\Campaigns\CampaignSource;
+use DonateCZ\Core\AuditLog;
 use DonateCZ\Core\Capabilities;
 use DonateCZ\Core\Uuid;
 use DonateCZ\Domain\Donation;
@@ -35,15 +36,18 @@ final class DonationsPage {
 	public const SLUG          = 'donate-cz-donations';
 	public const REFUND_ACTION = 'dcz_refund_donation';
 	public const PAID_ACTION   = 'dcz_mark_transfer_paid';
+	public const DONOR_ACTION  = 'dcz_add_donation_donor';
 
 	/**
 	 * Constructor.
 	 *
-	 * @param \Closure(): DonationList $listing Listing (built only on the list screen).
-	 * @param DonationStore            $store     Donations and donors.
-	 * @param CampaignSource           $campaigns Campaigns.
-	 * @param RefundService            $refunds   Refunds.
-	 * @param TransferPayments|null    $transfers Bank transfers marked paid by hand.
+	 * @param \Closure(): DonationList  $listing Listing (built only on the list screen).
+	 * @param DonationStore             $store     Donations and donors.
+	 * @param CampaignSource            $campaigns Campaigns.
+	 * @param RefundService             $refunds   Refunds.
+	 * @param TransferPayments|null     $transfers Bank transfers marked paid by hand.
+	 * @param AuditLog|null             $audit     Audit log (donor added later).
+	 * @param (\Closure(): string)|null $clock    UTC datetime.
 	 */
 	public function __construct(
 		private \Closure $listing,
@@ -51,6 +55,8 @@ final class DonationsPage {
 		private CampaignSource $campaigns,
 		private RefundService $refunds,
 		private ?TransferPayments $transfers = null,
+		private ?AuditLog $audit = null,
+		private ?\Closure $clock = null,
 	) {
 	}
 
@@ -60,6 +66,7 @@ final class DonationsPage {
 	public function register(): void {
 		add_action( 'admin_post_' . self::REFUND_ACTION, array( $this, 'handle_refund' ) );
 		add_action( 'admin_post_' . self::PAID_ACTION, array( $this, 'handle_mark_paid' ) );
+		add_action( 'admin_post_' . self::DONOR_ACTION, array( $this, 'handle_add_donor' ) );
 	}
 
 	/**
@@ -220,6 +227,7 @@ final class DonationsPage {
 		echo '</tbody></table>';
 
 		$this->render_mark_paid_form( $donation );
+		$this->render_donor_form( $donation );
 		$this->render_refund_form( $donation );
 		$this->render_events( $donation );
 		echo '</div>';
@@ -279,6 +287,93 @@ final class DonationsPage {
 		echo '<p><label><input type="checkbox" name="confirm" value="1" required> ' . esc_html( sprintf( __( 'I confirm that %s arrived in the bank account for this donation.', 'donate-cz' ), $donation->charged_amount()->format() ) ) . '</label></p>';
 		submit_button( __( 'Mark as paid', 'donate-cz' ), 'primary', 'submit', false );
 		echo '</form>';
+	}
+
+	/**
+	 * Donor details for a donation without a donor (e.g. created from a
+	 * bank movement), so a receipt can be issued (owner decision
+	 * 4. 12. 2026, point 5).
+	 *
+	 * @param Donation $donation Donation.
+	 */
+	private function render_donor_form( Donation $donation ): void {
+		if ( null !== $donation->donor_id || null === $this->audit || ! current_user_can( Capabilities::MANAGE_DONATIONS ) ) {
+			return;
+		}
+		echo '<h2>' . esc_html__( 'Add the donor', 'donate-cz' ) . '</h2>';
+		echo '<p>' . esc_html__( 'This donation has no donor yet. Add the e-mail and address, for example to issue a donation receipt. No e-mail is sent.', 'donate-cz' ) . '</p>';
+		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
+		echo '<input type="hidden" name="action" value="' . esc_attr( self::DONOR_ACTION ) . '"><input type="hidden" name="donation" value="' . esc_attr( (string) $donation->id ) . '">';
+		wp_nonce_field( self::DONOR_ACTION . '_' . $donation->public_id );
+		echo '<table class="form-table" role="presentation"><tbody>';
+		foreach ( self::donor_fields() as $key => $label ) {
+			echo '<tr><th scope="row"><label for="dcz-donor-' . esc_attr( $key ) . '">' . esc_html( $label ) . '</label></th><td><input type="' . ( 'email' === $key ? 'email' : 'text' ) . '" class="regular-text" id="dcz-donor-' . esc_attr( $key ) . '" name="donor[' . esc_attr( $key ) . ']"' . ( 'email' === $key ? ' required' : '' ) . '></td></tr>';
+		}
+		echo '</tbody></table>';
+		submit_button( __( 'Save the donor', 'donate-cz' ) );
+		echo '</form>';
+	}
+
+	/**
+	 * Donor fields of the form.
+	 *
+	 * @return array<string, string>
+	 */
+	private static function donor_fields(): array {
+		return array(
+			'email'      => __( 'E-mail', 'donate-cz' ),
+			'first_name' => __( 'First name', 'donate-cz' ),
+			'last_name'  => __( 'Last name', 'donate-cz' ),
+			'street'     => __( 'Street', 'donate-cz' ),
+			'city'       => __( 'City', 'donate-cz' ),
+			'zip'        => __( 'Postal code', 'donate-cz' ),
+		);
+	}
+
+	/**
+	 * Handles the donor form.
+	 */
+	public function handle_add_donor(): void {
+		$id       = isset( $_POST['donation'] ) ? absint( wp_unslash( $_POST['donation'] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Verified below with the donation's public ID.
+		$donation = $id > 0 ? $this->store->find_donation_by_id( $id ) : null;
+		if ( null === $donation ) {
+			wp_die( esc_html__( 'The donation does not exist.', 'donate-cz' ), '', array( 'response' => 404 ) );
+		}
+		check_admin_referer( self::DONOR_ACTION . '_' . $donation->public_id );
+		if ( null === $this->audit || ! current_user_can( Capabilities::MANAGE_DONATIONS ) ) {
+			wp_die( esc_html__( 'You are not allowed to do this.', 'donate-cz' ), '', array( 'response' => 403 ) );
+		}
+		$input  = isset( $_POST['donor'] ) && is_array( $_POST['donor'] ) ? map_deep( wp_unslash( $_POST['donor'] ), 'sanitize_text_field' ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Sanitized by map_deep.
+		$saved  = $this->add_donor( $donation, is_array( $input ) ? $input : array() );
+		$notice = $saved ? array( 'success', __( 'The donor is saved.', 'donate-cz' ) ) : array( 'error', __( 'Enter a valid e-mail address. A donation that already has a donor cannot be changed here.', 'donate-cz' ) );
+		set_transient( self::notice_key(), $notice, 120 );
+		wp_safe_redirect( self::detail_url( $donation->id ) );
+		exit;
+	}
+
+	/**
+	 * Adds a donor to a donation without one.
+	 *
+	 * @param Donation     $donation Donation.
+	 * @param array<mixed> $input    Sanitized input.
+	 */
+	public function add_donor( Donation $donation, array $input ): bool {
+		$email = sanitize_email( is_string( $input['email'] ?? null ) ? $input['email'] : '' );
+		if ( null !== $donation->donor_id || '' === $email || ! is_email( $email ) || null === $this->audit ) {
+			return false;
+		}
+		$donor = array( 'email' => $email );
+		foreach ( array_keys( self::donor_fields() ) as $key ) {
+			if ( 'email' !== $key && is_string( $input[ $key ] ?? null ) ) {
+				$donor[ $key ] = mb_substr( trim( $input[ $key ] ), 0, 'zip' === $key ? 20 : 100 );
+			}
+		}
+		$now                  = null === $this->clock ? gmdate( 'Y-m-d H:i:s' ) : ( $this->clock )();
+		$donation->donor_id   = $this->store->find_or_create_donor( $donor, $now );
+		$donation->updated_at = $now;
+		$this->store->update_donation( $donation );
+		$this->audit->record( 'donation.donor_added', 'donation', $donation->public_id );
+		return true;
 	}
 
 	/**

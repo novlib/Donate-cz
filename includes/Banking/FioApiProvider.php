@@ -86,6 +86,9 @@ final class FioApiProvider implements BankProviderInterface {
 	/**
 	 * Whether a token looks like a Fio token. The manual says 64
 	 * characters; letters and digits only keep it safe in the URL path.
+	 * TODO(donate-cz): the manual does not state the character set and its
+	 * examples are shorter, so 32 to 128 letters and digits are accepted
+	 * (OPEN-QUESTIONS 95).
 	 *
 	 * @param string $token Token.
 	 */

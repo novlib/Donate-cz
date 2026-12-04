@@ -52,6 +52,14 @@ final class BankTransaction {
 	public string $reason = '';
 
 	/**
+	 * Standing order (monthly donation) the movement belongs to, kept in
+	 * the raw JSON column.
+	 *
+	 * @var int|null
+	 */
+	public ?int $subscription_id = null;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param string $provider             Provider ID (fio, csv, gpc, camt).
@@ -105,7 +113,7 @@ final class BankTransaction {
 			'counterparty_account' => substr( $this->counterparty_account, 0, 64 ),
 			'status'               => $this->status,
 			'donation_id'          => $this->donation_id,
-			'raw'                  => '' === $this->reason ? null : (string) wp_json_encode( array( 'reason' => $this->reason ) ),
+			'raw'                  => $this->raw(),
 			'created_at'           => $now,
 		);
 	}
@@ -116,8 +124,8 @@ final class BankTransaction {
 	 * @param array<string, mixed> $row Row.
 	 */
 	public static function from_row( array $row ): self {
-		$text            = static fn( string $key ): string => is_scalar( $row[ $key ] ?? null ) ? (string) $row[ $key ] : '';
-		$tx              = new self(
+		$text                = static fn( string $key ): string => is_scalar( $row[ $key ] ?? null ) ? (string) $row[ $key ] : '';
+		$tx                  = new self(
 			$text( 'provider' ),
 			$text( 'account' ),
 			$text( 'external_id' ),
@@ -131,12 +139,34 @@ final class BankTransaction {
 			$text( 'counterparty_name' ),
 			$text( 'counterparty_account' )
 		);
-		$tx->id          = '' !== $text( 'id' ) ? (int) $text( 'id' ) : null;
-		$tx->status      = '' !== $text( 'status' ) ? $text( 'status' ) : self::STATUS_UNMATCHED;
-		$tx->donation_id = '' !== $text( 'donation_id' ) ? (int) $text( 'donation_id' ) : null;
-		$raw             = json_decode( $text( 'raw' ), true );
-		$tx->reason      = is_array( $raw ) && is_string( $raw['reason'] ?? null ) ? $raw['reason'] : '';
+		$tx->id              = '' !== $text( 'id' ) ? (int) $text( 'id' ) : null;
+		$tx->status          = '' !== $text( 'status' ) ? $text( 'status' ) : self::STATUS_UNMATCHED;
+		$tx->donation_id     = '' !== $text( 'donation_id' ) ? (int) $text( 'donation_id' ) : null;
+		$raw                 = json_decode( $text( 'raw' ), true );
+		$tx->reason          = is_array( $raw ) && is_string( $raw['reason'] ?? null ) ? $raw['reason'] : '';
+		$tx->subscription_id = is_array( $raw ) && is_int( $raw['subscription'] ?? null ) ? $raw['subscription'] : null;
 		return $tx;
+	}
+
+	/**
+	 * The raw JSON column: matching reason and standing order.
+	 */
+	public function raw(): ?string {
+		$raw = array();
+		if ( '' !== $this->reason ) {
+			$raw['reason'] = $this->reason;
+		}
+		if ( null !== $this->subscription_id ) {
+			$raw['subscription'] = $this->subscription_id;
+		}
+		return array() === $raw ? null : (string) wp_json_encode( $raw );
+	}
+
+	/**
+	 * Whether the administrator may still resolve the movement.
+	 */
+	public function is_open(): bool {
+		return self::STATUS_UNMATCHED === $this->status || self::STATUS_AMOUNT_MISMATCH === $this->status;
 	}
 
 	/**

@@ -12,6 +12,9 @@ namespace DonateCZ\Admin;
 use DonateCZ\Banking\BankSync;
 use DonateCZ\Banking\BankTokenMonitor;
 use DonateCZ\Banking\FioApiProvider;
+use DonateCZ\Banking\Import\StatementImport;
+use DonateCZ\Banking\Reconciliation;
+use DonateCZ\Banking\TransferInstructions;
 use DonateCZ\Banking\TransferPayments;
 use DonateCZ\Core\OptionStore;
 use DonateCZ\Repositories\BankTransactionStore;
@@ -24,6 +27,7 @@ use DonateCZ\Core\KeyStore;
 use DonateCZ\Core\Migrator;
 use DonateCZ\Core\SafeMode;
 use DonateCZ\Core\Settings;
+use DonateCZ\Domain\Campaign;
 use DonateCZ\Emails\EmailSettings;
 use DonateCZ\Emails\Notifications;
 use DonateCZ\Payments\GatewayRegistry;
@@ -96,7 +100,34 @@ final class Admin {
 			$c->get( BankTokenMonitor::class ),
 			$c->get( BankTransactionStore::class ),
 			$c->get( AuditLog::class ),
-			static fn(): int => time()
+			static fn(): int => time(),
+			new BankBoard(
+				$c->get( StatementImport::class ),
+				$c->get( Reconciliation::class ),
+				$c->get( TransferInstructions::class ),
+				$c->get( OptionStore::class ),
+				$c->get( AuditLog::class ),
+				static function (): array {
+					$out = array();
+					foreach ( get_posts(
+						array(
+							'post_type'      => Campaign::POST_TYPE,
+							'post_status'    => array( 'publish', 'draft', 'private' ),
+							'posts_per_page' => 200, // phpcs:ignore WordPress.WP.PostsPerPage.posts_per_page_posts_per_page -- Bounded admin dropdown.
+							'orderby'        => 'title',
+							'order'          => 'ASC',
+						)
+					) as $post ) {
+						$out[ (int) $post->ID ] = get_the_title( $post );
+					}
+					return $out;
+				},
+				static fn( mixed $file ): string => StatementImport::uploaded_bytes(
+					$file,
+					static fn( string $path ): bool => is_uploaded_file( $path ),
+					static fn( string $path ): string => (string) file_get_contents( $path ) // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- A local upload, read into memory and never stored.
+				)
+			)
 		);
 	}
 
@@ -113,7 +144,7 @@ final class Admin {
 	 */
 	private function donations_page(): DonationsPage {
 		$c = $this->container;
-		return new DonationsPage( static fn(): DonationList => $c->get( DonationList::class ), $c->get( DonationStore::class ), $c->get( CampaignRepository::class ), $c->get( RefundService::class ), $c->get( TransferPayments::class ) );
+		return new DonationsPage( static fn(): DonationList => $c->get( DonationList::class ), $c->get( DonationStore::class ), $c->get( CampaignRepository::class ), $c->get( RefundService::class ), $c->get( TransferPayments::class ), $c->get( AuditLog::class ) );
 	}
 
 	/**
