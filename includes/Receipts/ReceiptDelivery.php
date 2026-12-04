@@ -172,6 +172,22 @@ final class ReceiptDelivery {
 	}
 
 	/**
+	 * Day in January from which the annual run starts (setting, 1–31).
+	 */
+	public function annual_day(): int {
+		return max( 1, min( 31, (int) $this->settings->get( 'receipt_annual_day' ) ) );
+	}
+
+	/**
+	 * Reminds the administrators that annual receipts wait for them.
+	 *
+	 * @param int $year Tax year.
+	 */
+	public function remind_annual( int $year ): bool {
+		return $this->notifications->annual_receipts_due( $year );
+	}
+
+	/**
 	 * Sentence explaining a cancellation to the reader.
 	 *
 	 * @param string $reason Reason code.
@@ -180,7 +196,26 @@ final class ReceiptDelivery {
 		return match ( $reason ) {
 			ReceiptService::REASON_REFUND     => __( 'The donation was refunded.', 'donate-cz' ),
 			ReceiptService::REASON_CORRECTION => __( 'The details on the receipt were corrected.', 'donate-cz' ),
+			'wrong_details'                   => __( 'The details on the receipt were not correct.', 'donate-cz' ),
+			'duplicate'                       => __( 'The receipt was issued twice by mistake.', 'donate-cz' ),
+			'not_a_donation'                  => __( 'The payment was not a donation.', 'donate-cz' ),
+			'returned_outside'                => __( 'The donation was returned.', 'donate-cz' ),
 			default                           => __( 'The receipt was cancelled by the administrator.', 'donate-cz' ),
 		};
+	}
+
+	/**
+	 * Labels of the reasons the administrator chooses from.
+	 *
+	 * @return array<string, string> Code => label.
+	 */
+	public static function admin_reasons(): array {
+		return array(
+			'wrong_details'    => __( 'Wrong donor or donation details', 'donate-cz' ),
+			'duplicate'        => __( 'Issued twice by mistake', 'donate-cz' ),
+			'not_a_donation'   => __( 'The payment is not a donation', 'donate-cz' ),
+			'returned_outside' => __( 'Donation returned outside the plugin', 'donate-cz' ),
+			'other'            => __( 'Other (see the note)', 'donate-cz' ),
+		);
 	}
 }

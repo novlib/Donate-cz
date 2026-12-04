@@ -29,7 +29,7 @@ final class SettingsPage {
 	/**
 	 * Checkbox fields rendered on the page (an unchecked box is not submitted).
 	 */
-	private const CHECKBOXES = array( 'delete_data_on_uninstall', 'debug', 'marketing_consent', 'load_assets_everywhere', 'receipts_eligible', 'receipts_auto_send' );
+	private const CHECKBOXES = array( 'delete_data_on_uninstall', 'debug', 'marketing_consent', 'load_assets_everywhere', 'receipts_eligible', 'receipts_auto_send', 'receipt_birth_date' );
 
 	/**
 	 * Constructor.
@@ -143,6 +143,8 @@ final class SettingsPage {
 		$this->field( 'receipt_place', __( 'Place of issue', 'donate-cz' ), 'dcz_receipts' );
 		$this->field( 'receipt_signatory', __( 'Signed by', 'donate-cz' ), 'dcz_receipts' );
 		$this->field( 'receipt_signature_image', __( 'Stamp or signature image (attachment ID)', 'donate-cz' ), 'dcz_receipts' );
+		$this->field( 'receipt_annual_day', __( 'Annual receipts from', 'donate-cz' ), 'dcz_receipts' );
+		$this->field( 'receipt_birth_date', __( 'Ask for the date of birth', 'donate-cz' ), 'dcz_receipts' );
 		$this->field( 'receipt_form_info', __( 'Information for donors in the form', 'donate-cz' ), 'dcz_receipts' );
 
 		add_settings_section( 'dcz_privacy', __( 'Privacy and data', 'donate-cz' ), '__return_null', $page );
@@ -392,6 +394,8 @@ final class SettingsPage {
 			'receipt_title'            => __( 'Empty: "Donation receipt" (annual: "Annual donation receipt for <year>").', 'donate-cz' ),
 			'receipt_purpose'          => __( 'Used when the campaign has no purpose for receipts. The purpose must be one the law allows for a deduction.', 'donate-cz' ),
 			'receipt_signature_image'  => __( 'ID of a JPEG image from the media library (PNG needs the GD extension). 0 = none. The image is embedded, never loaded from a URL.', 'donate-cz' ),
+			'receipt_annual_day'       => __( 'Day in January from which annual receipts for the previous year are issued and sent automatically (1–31, default 10).', 'donate-cz' ),
+			'receipt_birth_date'       => __( 'Adds an optional date of birth field to the receipt details in the form. It is printed on the receipt when filled in. Off by default (data minimisation).', 'donate-cz' ),
 			'receipt_form_info'        => __( 'Shown when the donor asks for a receipt, e.g. the current conditions of the deduction. The conditions change, so they are not built into the plugin. Empty: no text.', 'donate-cz' ),
 			default                    => '',
 		};

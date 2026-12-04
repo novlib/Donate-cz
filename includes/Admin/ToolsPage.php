@@ -19,6 +19,8 @@ use DonateCZ\Core\OptionStore;
 use DonateCZ\Core\Requirements;
 use DonateCZ\Core\SafeMode;
 use DonateCZ\Core\Settings;
+use DonateCZ\Receipts\ReceiptFiles;
+use DonateCZ\Receipts\ReceiptStorageCheck;
 use DonateCZ\Repositories\LogRepository;
 
 defined( 'ABSPATH' ) || exit;
@@ -153,6 +155,7 @@ final class ToolsPage {
 		if ( array() !== $unreadable ) {
 			$rows[] = array( __( 'Stored secrets', 'donate-cz' ), 'error', __( 'Some stored secrets cannot be decrypted (the WordPress salts or DCZ_ENCRYPTION_KEY changed). Enter them again.', 'donate-cz' ) );
 		}
+		$rows[] = array_merge( array( __( 'Receipts folder', 'donate-cz' ) ), self::receipt_storage()->check() );
 		$rows[] = array(
 			__( 'Payment mode', 'donate-cz' ),
 			'ok',
@@ -175,6 +178,33 @@ final class ToolsPage {
 			);
 		}
 		echo '</tbody></table>';
+	}
+
+	/**
+	 * Check of the receipts folder with a real HTTP request (loopback).
+	 */
+	private static function receipt_storage(): ReceiptStorageCheck {
+		return new ReceiptStorageCheck(
+			ReceiptFiles::wordpress_base(),
+			defined( ReceiptFiles::CONSTANT ),
+			ABSPATH,
+			site_url(),
+			static function ( string $url ): ?array {
+				$response = wp_remote_get(
+					$url,
+					array(
+						'timeout'     => 5,
+						'redirection' => 0,
+						/** This filter is documented in wp-includes/class-wp-http-streams.php. */
+						'sslverify'   => (bool) apply_filters( 'https_local_ssl_verify', false ), // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Core filter.
+					)
+				);
+				if ( is_wp_error( $response ) ) {
+					return null;
+				}
+				return array( (int) wp_remote_retrieve_response_code( $response ), (string) wp_remote_retrieve_body( $response ) );
+			}
+		);
 	}
 
 	/**

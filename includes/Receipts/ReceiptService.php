@@ -57,6 +57,16 @@ final class ReceiptService {
 	public const REASON_CORRECTION = 'correction';
 
 	/**
+	 * Reasons the administrator chooses when cancelling (OPEN-QUESTIONS 108).
+	 */
+	public const ADMIN_REASONS = array( 'wrong_details', 'duplicate', 'not_a_donation', 'returned_outside', 'other' );
+
+	/**
+	 * Longest note kept with a cancellation (audit log only).
+	 */
+	public const NOTE_LENGTH = 200;
+
+	/**
 	 * Attempts when a parallel request took the number.
 	 */
 	private const ATTEMPTS = 5;
@@ -242,14 +252,15 @@ final class ReceiptService {
 	 * Cancels a receipt without replacement (administrator).
 	 *
 	 * @param Receipt $receipt Receipt.
-	 * @param string  $reason  Reason (kept, short).
+	 * @param string  $reason  Reason code (kept on the receipt).
+	 * @param string  $note    Administrator's note (audit log only, shortened).
 	 * @throws ReceiptError When it is already cancelled.
 	 */
-	public function void( Receipt $receipt, string $reason = self::REASON_ADMIN ): Receipt {
+	public function void( Receipt $receipt, string $reason = self::REASON_ADMIN, string $note = '' ): Receipt {
 		if ( ! $receipt->is_valid() ) {
 			throw new ReceiptError( ReceiptError::VOIDED );
 		}
-		$this->cancel( $receipt, $reason );
+		$this->cancel( $receipt, $reason, $note );
 		/**
 		 * Fires after a receipt was cancelled without replacement.
 		 *
@@ -318,6 +329,16 @@ final class ReceiptService {
 	 */
 	public function find( string $public_id ): ?Receipt {
 		return '' === $public_id ? null : $this->receipts->find_by_public_id( $public_id );
+	}
+
+	/**
+	 * A cancellation note: one line of plain text, at most NOTE_LENGTH characters.
+	 *
+	 * @param string $note Raw note.
+	 */
+	public static function note( string $note ): string {
+		$line = trim( (string) preg_replace( '/\s+/u', ' ', sanitize_text_field( $note ) ) );
+		return mb_substr( $line, 0, self::NOTE_LENGTH );
 	}
 
 	/**
@@ -509,9 +530,10 @@ final class ReceiptService {
 	 * receipt takes the remaining ones right after).
 	 *
 	 * @param Receipt $receipt Receipt.
-	 * @param string  $reason  Reason.
+	 * @param string  $reason  Reason code.
+	 * @param string  $note    Note for the audit log.
 	 */
-	private function cancel( Receipt $receipt, string $reason ): void {
+	private function cancel( Receipt $receipt, string $reason, string $note = '' ): void {
 		$receipt->voided_at   = gmdate( 'Y-m-d H:i:s', ( $this->clock )() );
 		$receipt->void_reason = substr( (string) preg_replace( '/[^a-z0-9_]/', '', strtolower( $reason ) ), 0, 40 );
 		foreach ( $receipt->donation_ids as $id ) {
@@ -529,6 +551,7 @@ final class ReceiptService {
 			array(
 				'number' => $receipt->number,
 				'reason' => $receipt->void_reason,
+				'note'   => self::note( $note ),
 			)
 		);
 	}

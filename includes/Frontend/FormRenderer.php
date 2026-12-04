@@ -326,6 +326,9 @@ final class FormRenderer {
 			$html .= '</div>';
 			$html .= $this->input( $uid, 'company', __( 'Company (optional)', 'donate-cz' ), 'text', 'organization', false, 200 );
 			$html .= $this->input( $uid, 'ico', __( 'Company ID (optional)', 'donate-cz' ), 'text', 'off', false, 8, 'numeric' );
+			if ( $this->settings->get( 'receipt_birth_date' ) ) {
+				$html .= $this->input( $uid, 'birth_date', __( 'Date of birth (optional)', 'donate-cz' ), 'date', 'bday', false, 10 );
+			}
 			$html .= '</div>';
 		}
 

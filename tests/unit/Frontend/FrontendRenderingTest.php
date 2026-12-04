@@ -116,6 +116,12 @@ final class FrontendRenderingTest extends WpTestCase {
 		$html = $this->renderer()->render( $campaign, $args, DonationFlow::NOW );
 		$this->assertStringContainsString( 'name="tax_receipt"', $html );
 		$this->assertStringNotContainsString( self::XSS, $html );
+		$this->assertStringNotContainsString( 'name="birth_date"', $html, 'Off by default.' );
+
+		$this->f->settings->update( array( 'receipt_birth_date' => true ) );
+		$html = $this->renderer()->render( $campaign, $args, DonationFlow::NOW );
+		$this->assertStringContainsString( 'type="date" id="', $html );
+		$this->assertMatchesRegularExpression( '/name="birth_date" autocomplete="bday" maxlength="10" aria-describedby/', $html, 'Optional: no required attribute.' );
 	}
 
 	public function test_campaign_and_settings_texts_are_escaped(): void {

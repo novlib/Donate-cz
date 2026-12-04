@@ -139,7 +139,8 @@ final class DonationService {
 			(int) $this->settings->get( 'card_min_amount' ) * 100,
 			array() !== $this->routing->available( $this->gateways, true ),
 			(bool) $this->settings->get( 'marketing_consent' ),
-			(bool) $this->settings->get( 'receipts_eligible' )
+			(bool) $this->settings->get( 'receipts_eligible' ),
+			(bool) $this->settings->get( 'receipt_birth_date' )
 		);
 		if ( ! $validator->validate( $input, $now ) ) {
 			return DonationOutcome::error( 422, 'invalid', __( 'Please check the highlighted fields.', 'donate-cz' ), $validator->errors() );
@@ -154,21 +155,23 @@ final class DonationService {
 		}
 
 		// Persist.
-		$utc      = gmdate( 'Y-m-d H:i:s', $now );
-		$donor_id = $this->store->find_or_create_donor(
-			array(
-				'email'      => (string) $data['email'],
-				'first_name' => (string) $data['first_name'],
-				'last_name'  => (string) $data['last_name'],
-				'company'    => (string) $data['company'],
-				'ico'        => (string) $data['ico'],
-				'phone'      => (string) $data['phone'],
-				'street'     => (string) $data['street'],
-				'city'       => (string) $data['city'],
-				'zip'        => (string) $data['zip'],
-			),
-			$utc
+		$utc   = gmdate( 'Y-m-d H:i:s', $now );
+		$donor = array(
+			'email'      => (string) $data['email'],
+			'first_name' => (string) $data['first_name'],
+			'last_name'  => (string) $data['last_name'],
+			'company'    => (string) $data['company'],
+			'ico'        => (string) $data['ico'],
+			'phone'      => (string) $data['phone'],
+			'street'     => (string) $data['street'],
+			'city'       => (string) $data['city'],
+			'zip'        => (string) $data['zip'],
 		);
+		if ( '' !== (string) ( $data['birth_date'] ?? '' ) ) {
+			// Only a real date: the column is DATE.
+			$donor['birth_date'] = (string) $data['birth_date'];
+		}
+		$donor_id = $this->store->find_or_create_donor( $donor, $utc );
 
 		$donation                        = new Donation( Money::of( (int) $data['amount'] ) );
 		$donation->public_id             = Uuid::v4();

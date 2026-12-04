@@ -209,6 +209,46 @@ final class DonationFlowTest extends WpTestCase {
 		$this->assertFalse( $this->f->store->only()->tax_receipt_requested );
 	}
 
+	public function test_the_date_of_birth_is_kept_only_when_the_setting_is_on_and_a_receipt_is_requested(): void {
+		$receipt = array(
+			'tax_receipt' => true,
+			'street'      => 'Květná 12',
+			'city'        => 'Brno',
+			'zip'         => '60200',
+			'birth_date'  => '1980-05-17',
+		);
+
+		// Off by default: the value is ignored.
+		$out = $this->create( $this->f->input( $receipt ) );
+		$this->assertSame( 200, $out->status, (string) json_encode( $out->body ) );
+		$this->assertArrayNotHasKey( 'birth_date', $this->f->store->donors[1] );
+
+		$this->f->settings->update( array( 'receipt_birth_date' => true ) );
+		foreach ( array( '17. 5. 1980', '1980-02-30', '1899-12-31', '2099-01-01', "1980-05-17\n" ) as $bad ) {
+			$this->f->counters->rows = array(); // Not the rate limit under test.
+			$out                     = $this->create( $this->f->input( array( 'birth_date' => $bad ) + $receipt ) );
+			$this->assertSame( 422, $out->status, $bad );
+			$this->assertArrayHasKey( 'birth_date', (array) $out->body['fields'], $bad );
+		}
+
+		// Without a receipt request it is not collected at all.
+		$this->f->counters->rows = array();
+		$out                     = $this->create(
+			$this->f->input(
+				array(
+					'email'      => 'petr@example.org',
+					'birth_date' => '1975-01-01',
+				)
+			)
+		);
+		$this->assertSame( 200, $out->status );
+		$this->assertArrayNotHasKey( 'birth_date', $this->f->store->donors[2] );
+
+		$out = $this->create( $this->f->input( array( 'email' => 'eva@example.org' ) + $receipt ) );
+		$this->assertSame( 200, $out->status, (string) json_encode( $out->body ) );
+		$this->assertSame( '1980-05-17', $this->f->store->donors[3]['birth_date'] );
+	}
+
 	public function test_monthly_is_rejected_without_a_recurring_method(): void {
 		$this->f->without_monthly();
 		$out = $this->create( $this->f->input( array( 'frequency' => 'monthly' ) ) );

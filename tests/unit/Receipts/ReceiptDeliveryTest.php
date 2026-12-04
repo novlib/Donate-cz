@@ -456,14 +456,39 @@ final class ReceiptDeliveryTest extends WpTestCase {
 		$this->assertSame( $receipt->id, $corrected->replaces_id );
 		$this->assertStringContainsString( 'Nová 5', (string) json_encode( $corrected->data, JSON_UNESCAPED_UNICODE ) );
 
-		$voided = $this->page->act(
+		foreach ( array( '', 'admin', 'refund', '<script>' ) as $reason ) {
+			$refused = $this->page->act(
+				array(
+					'do'      => 'void',
+					'receipt' => $corrected->public_id,
+					'confirm' => '1',
+					'reason'  => $reason,
+				)
+			);
+			$this->assertSame( 'error', $refused[0], 'Reason ' . $reason );
+		}
+		$this->assertTrue( $this->receipt( $corrected->id )->is_valid() );
+
+		$this->sent = array();
+		$voided     = $this->page->act(
 			array(
 				'do'      => 'void',
 				'receipt' => $corrected->public_id,
 				'confirm' => '1',
+				'reason'  => 'duplicate',
+				'note'    => "Dárce <b>poslal</b>\n dvakrát " . str_repeat( 'x', 300 ),
 			)
 		);
 		$this->assertSame( 'success', $voided[0] );
+		$this->assertSame( 'duplicate', $this->receipt( $corrected->id )->void_reason );
+		$entry = end( $this->audit_rows->rows['audit_log'] );
+		$this->assertSame( 'receipt.voided', $entry['action'] );
+		$context = json_decode( (string) $entry['context'], true );
+		$this->assertSame( 'duplicate', $context['reason'] );
+		$this->assertStringStartsWith( 'Dárce poslal dvakrát xxx', $context['note'] );
+		$this->assertSame( ReceiptService::NOTE_LENGTH, mb_strlen( $context['note'] ) );
+		$this->assertStringNotContainsString( 'poslal', implode( ' ', array_column( $this->sent, 'text' ) ), 'The note stays in the audit log.' );
+		$this->assertStringContainsString( 'issued twice by mistake', $this->sent_to( 'jana@example.org' )[0]['text'] );
 		$this->assertNull( $this->f->store->find_donation_by_id( $donation->id )?->receipt_id );
 		$this->assertSame(
 			'error',
@@ -494,10 +519,26 @@ final class ReceiptDeliveryTest extends WpTestCase {
 		$this->annual->run();
 		$this->assertSame( 0, count( $this->receipts->rows ) );
 
+		$this->clock = 1_799_100_000; // 4. 1. 2027: before the default 10th.
+		$this->annual->run();
+		$this->assertSame( 0, count( $this->receipts->rows ) );
+		$this->assertFalse( $this->annual->due() );
+
 		$this->clock = self::JAN_2027;
 		$this->enable( false );
+		$this->sent = array();
+		$this->assertTrue( $this->annual->needs_attention() );
+		$this->annual->run();
 		$this->annual->run();
 		$this->assertSame( 0, count( $this->receipts->rows ), 'Manual sending: the administrator starts it.' );
+		$reminder = $this->sent_to( 'spravce@example.org' );
+		$this->assertCount( 1, $reminder, 'One reminder a year.' );
+		$this->assertStringContainsString( '2026', $reminder[0]['subject'] );
+		$this->assertStringContainsString( 'page=donate-cz-receipts', $reminder[0]['text'] );
+
+		$this->f->settings->update( array( 'receipt_annual_day' => 20 ) );
+		$this->assertFalse( $this->annual->due(), 'The 15th is before the set day.' );
+		$this->f->settings->update( array( 'receipt_annual_day' => 10 ) );
 
 		$this->enable();
 		$first = $this->annual->step( 2026 );

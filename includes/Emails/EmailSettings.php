@@ -44,6 +44,7 @@ final class EmailSettings {
 	public const DONOR_RECEIPT                = 'donor_receipt';
 	public const DONOR_RECEIPT_VOIDED         = 'donor_receipt_voided';
 	public const ADMIN_RECEIPT_VOIDED         = 'admin_receipt_voided';
+	public const ADMIN_ANNUAL_RECEIPTS        = 'admin_annual_receipts';
 	public const ADMIN_SUBSCRIPTION_NEW       = 'admin_subscription_new';
 	public const ADMIN_SUBSCRIPTION_FAILED    = 'admin_subscription_payment_failed';
 	public const ADMIN_SUBSCRIPTION_CANCELLED = 'admin_subscription_cancelled';
@@ -211,6 +212,15 @@ Receipts: {receipts_link}',
 					'donate-cz'
 				),
 				'tags'      => array( 'donor_full_name', 'donor_email', 'receipt_number', 'receipt_year', 'amount', 'attention_reason', 'receipts_link', 'organization_name', 'site_name' ),
+			),
+			self::ADMIN_ANNUAL_RECEIPTS        => array(
+				'recipient' => 'admin',
+				'label'     => __( 'Administrator: annual receipts are waiting', 'donate-cz' ),
+				/* translators: Default e-mail subject. {receipt_year} is a placeholder, keep it. */
+				'subject'   => __( 'Annual donation receipts for {receipt_year} are waiting for you', 'donate-cz' ),
+				/* translators: Default e-mail body. Words in curly brackets are placeholders, keep them. */
+				'body'      => __( "Receipts are not sent automatically, so the annual donation receipts for {receipt_year} have not been issued yet. Issue them and send them to the donors on the Receipts screen:\n\n{receipts_link}", 'donate-cz' ),
+				'tags'      => array( 'receipt_year', 'receipts_link', 'organization_name', 'site_name' ),
 			),
 			self::ADMIN_BANK_LATE_PAYMENT      => array(
 				'recipient' => 'admin',

@@ -565,6 +565,24 @@ final class Notifications {
 	}
 
 	/**
+	 * Reminds the administrators to issue the annual receipts (manual sending).
+	 *
+	 * @param int $year Tax year.
+	 */
+	public function annual_receipts_due( int $year ): bool {
+		return $this->send_template(
+			EmailSettings::ADMIN_ANNUAL_RECEIPTS,
+			$this->emails->admin_recipients( $this->admin_fallback() ),
+			array(
+				'receipt_year'      => (string) $year,
+				'receipts_link'     => admin_url( 'admin.php?page=donate-cz-receipts' ),
+				'organization_name' => $this->organization(),
+				'site_name'         => $this->site_name,
+			)
+		);
+	}
+
+	/**
 	 * Salutation. Czech names are not declined automatically (spec 14.3).
 	 */
 	public static function salutation(): string {

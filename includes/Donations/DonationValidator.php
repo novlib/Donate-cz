@@ -48,6 +48,7 @@ final class DonationValidator {
 	 * @param bool                                                                                                     $recurring_available Monthly donations can be processed.
 	 * @param bool                                                                                                     $marketing_enabled   The marketing consent checkbox is shown.
 	 * @param bool                                                                                                     $receipts_enabled    The organization may issue receipts (setting).
+	 * @param bool                                                                                                     $birth_date_enabled  The optional date of birth field is shown (setting).
 	 */
 	public function __construct(
 		private Campaign $campaign,
@@ -56,6 +57,7 @@ final class DonationValidator {
 		private bool $recurring_available,
 		private bool $marketing_enabled = false,
 		private bool $receipts_enabled = true,
+		private bool $birth_date_enabled = false,
 	) {
 	}
 
@@ -174,6 +176,17 @@ final class DonationValidator {
 			$this->errors['zip'] = __( 'Enter a valid postal code (5 digits).', 'donate-cz' );
 		}
 		$this->data['zip'] = $zip;
+
+		// Optional date of birth for the receipt (setting, off by default).
+		$this->data['birth_date'] = '';
+		$birth                    = $receipt && $this->birth_date_enabled ? self::str( $input, 'birth_date' ) : '';
+		if ( '' !== $birth ) {
+			if ( 1 !== preg_match( '/^(\d{4})-(\d{2})-(\d{2})$/D', $birth, $m ) || ! checkdate( (int) $m[2], (int) $m[3], (int) $m[1] ) || (int) $m[1] < 1900 || $birth > gmdate( 'Y-m-d', $now ) ) {
+				$this->errors['birth_date'] = __( 'Enter a valid date of birth.', 'donate-cz' );
+			} else {
+				$this->data['birth_date'] = $birth;
+			}
+		}
 
 		// Optional extras, only where the campaign allows them.
 		$this->data['anonymous'] = (bool) $c->get( 'allow_anonymous' ) && self::flag( $input, 'anonymous' );

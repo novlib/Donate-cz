@@ -2648,3 +2648,96 @@ msgstr "{donor_salutation}\n\nděkujeme za vaši podporu. V příloze posíláme
 
 msgid "{donor_salutation}\n\nyour donation receipt {receipt_number} for {amount} is no longer valid because the donation was returned or corrected. Please do not use it for a tax deduction. {attention_reason}\n\n{organization_name}"
 msgstr "{donor_salutation}\n\nvaše potvrzení o daru {receipt_number} na {amount} už neplatí, protože dar byl vrácen nebo opraven. Prosíme, neuplatňujte ho při odpočtu z daní. {attention_reason}\n\n{organization_name}"
+
+msgid "Adds an optional date of birth field to the receipt details in the form. It is printed on the receipt when filled in. Off by default (data minimisation)."
+msgstr "Přidá do údajů pro potvrzení ve formuláři nepovinné pole s datem narození. Pokud ho dárce vyplní, vytiskne se na potvrzení. Ve výchozím stavu vypnuto (minimalizace údajů)."
+
+msgid "Administrator: annual receipts are waiting"
+msgstr "Správce: roční potvrzení čekají na vystavení"
+
+msgid "Annual donation receipts for {receipt_year} are waiting for you"
+msgstr "Roční potvrzení o daru za rok {receipt_year} čekají na vystavení"
+
+msgid "Annual receipts from"
+msgstr "Roční potvrzení od"
+
+msgid "Ask for the date of birth"
+msgstr "Zjišťovat datum narození"
+
+msgid "Choose the reason for the cancellation. Nothing was changed."
+msgstr "Zvolte důvod storna. Nic se nezměnilo."
+
+msgid "DCZ_RECEIPTS_DIR is not set. Recommended: define it in wp-config.php with a folder outside the web root."
+msgstr "Konstanta DCZ_RECEIPTS_DIR není nastavená. Doporučujeme ji definovat ve wp-config.php se složkou mimo webový kořen."
+
+msgid "DCZ_RECEIPTS_DIR is not set. The receipts folder is protected now, but a folder outside the web root (DCZ_RECEIPTS_DIR in wp-config.php) is safer."
+msgstr "Konstanta DCZ_RECEIPTS_DIR není nastavená. Složka s potvrzeními je teď chráněná, ale bezpečnější je složka mimo webový kořen (DCZ_RECEIPTS_DIR ve wp-config.php)."
+
+msgid "DCZ_RECEIPTS_DIR points inside the web root. The folder is protected now, but a folder outside the web root is safer."
+msgstr "DCZ_RECEIPTS_DIR ukazuje dovnitř webového kořene. Složka je teď chráněná, ale bezpečnější je složka mimo webový kořen."
+
+msgid "Date of birth (optional)"
+msgstr "Datum narození (nepovinné)"
+
+msgid "Day in January from which annual receipts for the previous year are issued and sent automatically (1–31, default 10)."
+msgstr "Den v lednu, od kterého se roční potvrzení za předchozí rok automaticky vystavují a odesílají (1–31, výchozí 10)."
+
+msgid "Donation returned outside the plugin"
+msgstr "Dar vrácen mimo plugin"
+
+msgid "Enter a valid date of birth."
+msgstr "Zadejte platné datum narození."
+
+msgid "Issue them now"
+msgstr "Vystavit je teď"
+
+msgid "Issued twice by mistake"
+msgstr "Omylem vystaveno dvakrát"
+
+msgid "Note (audit log only)"
+msgstr "Poznámka (jen do auditního logu)"
+
+msgid "Other (see the note)"
+msgstr "Jiný (viz poznámka)"
+
+msgid "Reason"
+msgstr "Důvod"
+
+msgid "Receipt files can be downloaded from the web: the server ignores .htaccess (for example nginx). Define DCZ_RECEIPTS_DIR in wp-config.php with a folder outside the web root, or deny access to the folder in the server configuration."
+msgstr "Soubory potvrzení jdou stáhnout z webu: server nečte .htaccess (například nginx). Definujte ve wp-config.php konstantu DCZ_RECEIPTS_DIR se složkou mimo webový kořen, nebo přístup ke složce zakažte v konfiguraci serveru."
+
+msgid "Receipts are not sent automatically, so the annual donation receipts for {receipt_year} have not been issued yet. Issue them and send them to the donors on the Receipts screen:\n\n{receipts_link}"
+msgstr "Potvrzení se neodesílají automaticky, proto roční potvrzení o daru za rok {receipt_year} ještě nejsou vystavená. Vystavte je a odešlete dárcům na obrazovce Potvrzení:\n\n{receipts_link}"
+
+msgid "Receipts are stored outside the web root (DCZ_RECEIPTS_DIR)."
+msgstr "Potvrzení jsou uložená mimo webový kořen (DCZ_RECEIPTS_DIR)."
+
+msgid "Receipts folder"
+msgstr "Složka potvrzení"
+
+msgid "The annual donation receipts for %d have not been issued yet (receipts are sent manually)."
+msgstr "Roční potvrzení o daru za rok %d ještě nejsou vystavená (potvrzení se odesílají ručně)."
+
+msgid "The details on the receipt were not correct."
+msgstr "Údaje na potvrzení nebyly správné."
+
+msgid "The donation was returned."
+msgstr "Dar byl vrácen."
+
+msgid "The payment is not a donation"
+msgstr "Platba není dar"
+
+msgid "The payment was not a donation."
+msgstr "Platba nebyla darem."
+
+msgid "The protection of the receipts folder could not be tested. Recommended: define DCZ_RECEIPTS_DIR in wp-config.php with a folder outside the web root."
+msgstr "Ochranu složky s potvrzeními se nepodařilo otestovat. Doporučujeme definovat ve wp-config.php konstantu DCZ_RECEIPTS_DIR se složkou mimo webový kořen."
+
+msgid "The receipt was issued twice by mistake."
+msgstr "Potvrzení bylo omylem vystaveno dvakrát."
+
+msgid "Wrong donor or donation details"
+msgstr "Chybné údaje dárce nebo daru"
+
+msgid "— choose —"
+msgstr "— vyberte —"

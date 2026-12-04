@@ -435,7 +435,7 @@
 			redirect: this.config.redirect || '',
 			utm: {},
 		};
-		[ 'first_name', 'last_name', 'email', 'phone', 'street', 'city', 'zip', 'company', 'ico', 'message', 'dedication_type', 'dedication_name' ].forEach( function ( name ) {
+		[ 'first_name', 'last_name', 'email', 'phone', 'street', 'city', 'zip', 'company', 'ico', 'birth_date', 'message', 'dedication_type', 'dedication_name' ].forEach( function ( name ) {
 			var el = self.field( name );
 			if ( el && ! el.closest( '[hidden]' ) ) {
 				data[ name ] = String( el.value ).trim();

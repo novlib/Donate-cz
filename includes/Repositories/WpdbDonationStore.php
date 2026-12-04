@@ -29,7 +29,7 @@ final class WpdbDonationStore implements DonationStore {
 	/**
 	 * Donor columns the public form may fill.
 	 */
-	private const DONOR_FIELDS = array( 'first_name', 'last_name', 'company', 'ico', 'dic', 'phone', 'street', 'city', 'zip', 'country' );
+	private const DONOR_FIELDS = array( 'first_name', 'last_name', 'company', 'ico', 'dic', 'phone', 'street', 'city', 'zip', 'country', 'birth_date' );
 
 	/**
 	 * Constructor.

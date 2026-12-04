@@ -327,6 +327,16 @@ final class Settings {
 				'default' => 0,
 				'min'     => 0,
 			),
+			'receipt_birth_date'       => array(
+				'type'    => 'bool',
+				'default' => false,
+			),
+			'receipt_annual_day'       => array(
+				'type'    => 'int',
+				'default' => 10,
+				'min'     => 1,
+				'max'     => 31,
+			),
 			'receipt_form_info'        => array(
 				'type'       => 'text',
 				'default'    => '',

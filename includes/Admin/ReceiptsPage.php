@@ -72,6 +72,7 @@ final class ReceiptsPage {
 		add_action( 'admin_post_' . self::ACTION, array( $this, 'handle' ) );
 		add_action( 'admin_post_' . self::DOWNLOAD, array( $this, 'handle_download' ) );
 		add_action( 'dcz_admin_donation_detail', array( $this, 'render_donation' ) );
+		add_action( 'admin_notices', array( $this, 'annual_notice' ) );
 	}
 
 	/**
@@ -190,7 +191,11 @@ final class ReceiptsPage {
 					if ( '1' !== ( $input['confirm'] ?? '' ) ) {
 						return array( 'error', __( 'Confirm the cancellation first. Nothing was changed.', 'donate-cz' ) );
 					}
-					$this->service->void( $receipt, ReceiptService::REASON_ADMIN );
+					$reason = is_string( $input['reason'] ?? null ) ? $input['reason'] : '';
+					if ( ! in_array( $reason, ReceiptService::ADMIN_REASONS, true ) ) {
+						return array( 'error', __( 'Choose the reason for the cancellation. Nothing was changed.', 'donate-cz' ) );
+					}
+					$this->service->void( $receipt, $reason, is_string( $input['note'] ?? null ) ? $input['note'] : '' );
 					/* translators: %s: receipt number. */
 					return array( 'success', sprintf( __( 'Receipt %s was cancelled.', 'donate-cz' ), $receipt->number ) );
 				case 'correct':
@@ -231,6 +236,22 @@ final class ReceiptsPage {
 		}
 		$this->render_list( $year, $page, $manage );
 		echo '</div>';
+	}
+
+	/**
+	 * January reminder on the admin screens when receipts are sent manually.
+	 */
+	public function annual_notice(): void {
+		if ( ! current_user_can( Capabilities::MANAGE_DONATIONS ) || ! $this->annual->needs_attention() ) {
+			return;
+		}
+		echo '<div class="notice notice-warning"><p>' . esc_html(
+			sprintf(
+				/* translators: %d: year. */
+				__( 'The annual donation receipts for %d have not been issued yet (receipts are sent manually).', 'donate-cz' ),
+				$this->annual->previous_year()
+			)
+		) . ' <a href="' . esc_url( self::url() ) . '">' . esc_html__( 'Issue them now', 'donate-cz' ) . '</a></p></div>';
 	}
 
 	/**
@@ -409,6 +430,11 @@ final class ReceiptsPage {
 		self::hidden( 'do', 'void' );
 		self::hidden( 'receipt', $receipt->public_id );
 		wp_nonce_field( self::ACTION );
+		echo '<p><label for="' . esc_attr( $id ) . '-reason">' . esc_html__( 'Reason', 'donate-cz' ) . '</label> <select name="reason" id="' . esc_attr( $id ) . '-reason" required><option value="">' . esc_html__( '— choose —', 'donate-cz' ) . '</option>';
+		foreach ( ReceiptDelivery::admin_reasons() as $code => $label ) {
+			echo '<option value="' . esc_attr( $code ) . '">' . esc_html( $label ) . '</option>';
+		}
+		echo '</select></p><p><label for="' . esc_attr( $id ) . '-note">' . esc_html__( 'Note (audit log only)', 'donate-cz' ) . '</label> <input type="text" name="note" id="' . esc_attr( $id ) . '-note" maxlength="' . (int) ReceiptService::NOTE_LENGTH . '" class="regular-text"></p>';
 		echo '<p><input type="checkbox" name="confirm" value="1" id="' . esc_attr( $id ) . '" required> <label for="' . esc_attr( $id ) . '">' . esc_html__( 'Cancel this receipt without replacement. The donor and the administrators are informed. It cannot be undone.', 'donate-cz' ) . '</label></p>';
 		submit_button( __( 'Cancel receipt', 'donate-cz' ), 'delete', 'submit', false );
 		echo '</form></details>';
