@@ -38,6 +38,10 @@ use DonateCZ\Receipts\AnnualReceipts;
 use DonateCZ\Receipts\ReceiptDelivery;
 use DonateCZ\Receipts\ReceiptService;
 use DonateCZ\Repositories\ReceiptStore;
+use DonateCZ\Repositories\DonorList;
+use DonateCZ\Repositories\DonorStore;
+use DonateCZ\Donors\DonorPrivacy;
+use DonateCZ\Donors\DonorService;
 use DonateCZ\Repositories\DonationList;
 use DonateCZ\Repositories\DonationStore;
 
@@ -75,6 +79,8 @@ final class Admin {
 		$this->emails_page()->register();
 		$this->bank_page()->register();
 		$this->receipts_page()->register();
+		$this->donors_page()->register();
+		$this->csv_export()->register();
 
 		add_action( 'admin_menu', array( $this, 'add_menu' ) );
 		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_assets' ) );
@@ -90,6 +96,49 @@ final class Admin {
 	private function subscriptions_page(): SubscriptionsPage {
 		$c = $this->container;
 		return new SubscriptionsPage( $c->get( DonationStore::class ), $c->get( CampaignRepository::class ), $c->get( SubscriptionService::class ) );
+	}
+
+	/**
+	 * Donors screen.
+	 */
+	private function donors_page(): DonorsPage {
+		$c = $this->container;
+		return new DonorsPage(
+			static fn(): DonorList => new DonorList( $GLOBALS['wpdb'] ),
+			$c->get( DonorStore::class ),
+			$c->get( DonorService::class ),
+			$c->get( DonorPrivacy::class ),
+			$c->get( DonationStore::class ),
+			$c->get( ReceiptStore::class ),
+			fn( int $id ): string => $this->campaign_title( $id )
+		);
+	}
+
+	/**
+	 * CSV export of the lists.
+	 */
+	private function csv_export(): CsvExport {
+		$c = $this->container;
+		return new CsvExport(
+			static fn( array $filters, int $offset, int $limit ): array => $c->get( DonationList::class )->export_rows( $filters, $offset, $limit ),
+			static fn( array $filters, int $offset, int $limit ): array => ( new DonorList( $GLOBALS['wpdb'] ) )->rows( $filters, $offset, $limit ),
+			fn( int $id ): string => $this->campaign_title( $id ),
+			static function ( string $utc ): string {
+				$time = strtotime( $utc . ' UTC' );
+				return false === $time ? '' : (string) wp_date( 'Y-m-d H:i', $time );
+			},
+			$c->get( AuditLog::class )
+		);
+	}
+
+	/**
+	 * Campaign title by ID.
+	 *
+	 * @param int $id Campaign ID.
+	 */
+	private function campaign_title( int $id ): string {
+		$campaign = $this->container->get( CampaignRepository::class )->find( $id );
+		return null === $campaign ? '' : $campaign->title;
 	}
 
 	/**
@@ -217,6 +266,7 @@ final class Admin {
 		$emails   = $this->emails_page();
 		$bank     = $this->bank_page();
 		$receipts = $this->receipts_page();
+		$donors   = $this->donors_page();
 
 		add_menu_page(
 			__( 'Donate CZ', 'donate-cz' ),
@@ -229,6 +279,7 @@ final class Admin {
 		);
 		add_submenu_page( self::MENU_SLUG, __( 'Overview', 'donate-cz' ), __( 'Overview', 'donate-cz' ), Capabilities::VIEW_DONATIONS, self::MENU_SLUG, array( $overview, 'render' ) );
 		add_submenu_page( self::MENU_SLUG, __( 'Donations', 'donate-cz' ), __( 'Donations', 'donate-cz' ), Capabilities::VIEW_DONATIONS, DonationsPage::SLUG, array( $donation, 'render' ) );
+		add_submenu_page( self::MENU_SLUG, __( 'Donors', 'donate-cz' ), __( 'Donors', 'donate-cz' ), Capabilities::VIEW_DONATIONS, DonorsPage::SLUG, array( $donors, 'render' ) );
 		add_submenu_page( self::MENU_SLUG, __( 'Monthly donations', 'donate-cz' ), __( 'Monthly donations', 'donate-cz' ), Capabilities::VIEW_DONATIONS, SubscriptionsPage::SLUG, array( $monthly, 'render' ) );
 		add_submenu_page( self::MENU_SLUG, __( 'Bank transfers', 'donate-cz' ), __( 'Bank transfers', 'donate-cz' ), Capabilities::MANAGE_DONATIONS, BankPage::SLUG, array( $bank, 'render' ) );
 		add_submenu_page( self::MENU_SLUG, __( 'Donation receipts', 'donate-cz' ), __( 'Receipts', 'donate-cz' ), Capabilities::VIEW_DONATIONS, ReceiptsPage::SLUG, array( $receipts, 'render' ) );

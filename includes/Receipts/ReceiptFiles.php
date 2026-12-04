@@ -97,6 +97,18 @@ final class ReceiptFiles {
 	}
 
 	/**
+	 * Deletes a stored PDF (anonymization). Unsafe paths are ignored.
+	 *
+	 * @param string $path Relative path.
+	 */
+	public function delete( string $path ): void {
+		$file = $this->absolute( $path );
+		if ( null !== $file ) {
+			unlink( $file );
+		}
+	}
+
+	/**
 	 * Absolute path of an existing file inside the directory.
 	 *
 	 * @param string $path Relative path.

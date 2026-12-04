@@ -80,6 +80,10 @@ use DonateCZ\Receipts\LocalTime;
 use DonateCZ\Receipts\PdfRenderer;
 use DonateCZ\Receipts\ReceiptFiles;
 use DonateCZ\Receipts\ReceiptService;
+use DonateCZ\Donors\DonorPrivacy;
+use DonateCZ\Donors\DonorService;
+use DonateCZ\Repositories\DonorStore;
+use DonateCZ\Repositories\WpdbDonorStore;
 use DonateCZ\Receipts\ReceiptDelivery;
 use DonateCZ\Receipts\AnnualReceipts;
 use DonateCZ\Rest\PayLinkController;
@@ -296,6 +300,21 @@ final class Plugin {
 		);
 		$c->set( StatementImport::class, static fn( Container $c ): StatementImport => new StatementImport( $c->get( BankTransactionStore::class ), $c->get( Matcher::class ), $c->get( Logger::class ), static fn(): int => time() ) );
 		$c->set( ReceiptStore::class, static fn(): ReceiptStore => new WpdbReceiptStore( $wpdb ) );
+		$c->set( DonorStore::class, static fn(): DonorStore => new WpdbDonorStore( $wpdb ) );
+		$c->set( DonorService::class, static fn( Container $c ): DonorService => new DonorService( $c->get( DonorStore::class ), $c->get( AuditLog::class ), static fn(): int => time() ) );
+		$c->set(
+			DonorPrivacy::class,
+			static fn( Container $c ): DonorPrivacy => new DonorPrivacy(
+				$c->get( DonorStore::class ),
+				$c->get( DonationStore::class ),
+				$c->get( ReceiptStore::class ),
+				$c->get( ReceiptFiles::class ),
+				$c->get( Settings::class ),
+				$c->get( AuditLog::class ),
+				static fn(): int => time(),
+				static fn(): array => array_values( array_map( static fn( $g ): string => $g->label(), array_filter( $c->get( GatewayRegistry::class )->configured(), static fn( $g ): bool => 'mock' !== $g->id() ) ) )
+			)
+		);
 		$c->set( ReceiptFiles::class, static fn(): ReceiptFiles => new ReceiptFiles( ReceiptFiles::wordpress_base() ) );
 		$c->set(
 			ReceiptService::class,
@@ -689,6 +708,7 @@ final class Plugin {
 		$c->get( SubscriptionService::class )->register();
 		$c->get( ReceiptService::class )->register();
 		$c->get( ReceiptDelivery::class )->register();
+		$c->get( DonorPrivacy::class )->register();
 
 		( new DonorPortal(
 			$c->get( PortalAuth::class ),

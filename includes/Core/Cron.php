@@ -20,6 +20,7 @@ use DonateCZ\Payments\ReminderScheduler;
 use DonateCZ\Payments\RenewalScheduler;
 use DonateCZ\Payments\SubscriptionService;
 use DonateCZ\Portal\TokenStore;
+use DonateCZ\Donors\DonorPrivacy;
 use DonateCZ\Receipts\AnnualReceipts;
 use DonateCZ\Security\RateLimiter;
 
@@ -94,6 +95,8 @@ final class Cron {
 		$this->container->get( BankTransactionStore::class )->forget_counterparties( gmdate( 'Y-m-d H:i:s', time() - max( 30, (int) $settings->get( 'bank_retention_days' ) ) * DAY_IN_SECONDS ) );
 		$this->container->get( TokenStore::class )->prune( gmdate( 'Y-m-d H:i:s' ) );
 		$this->container->get( OptionStore::class )->set( self::HEARTBEAT_OPTION, time(), false );
+		// Postponed and inactive-donor anonymization (OPEN-QUESTIONS 109, 111).
+		$this->container->get( DonorPrivacy::class )->run();
 		// Warnings before the bank token expires (14 and 3 days, spec 7.10).
 		$this->container->get( BankTokenMonitor::class )->run();
 	}

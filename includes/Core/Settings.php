@@ -349,6 +349,22 @@ final class Settings {
 				'min'     => 1,
 				'max'     => 365,
 			),
+			'receipt_retention_years'  => array(
+				'type'    => 'int',
+				'default' => 10,
+				'min'     => 1,
+				'max'     => 50,
+			),
+			'donor_retention_enabled'  => array(
+				'type'    => 'bool',
+				'default' => false,
+			),
+			'donor_retention_years'    => array(
+				'type'    => 'int',
+				'default' => 10,
+				'min'     => 1,
+				'max'     => 50,
+			),
 			'bank_retention_days'      => array(
 				'type'    => 'int',
 				'default' => 365,

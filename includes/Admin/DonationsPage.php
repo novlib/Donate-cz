@@ -128,6 +128,9 @@ final class DonationsPage {
 		}
 		submit_button( __( 'Filter', 'donate-cz' ), '', '', false );
 		echo '</div></div></form>';
+		if ( current_user_can( Capabilities::EXPORT ) ) {
+			echo CsvExport::form( 'donations', $filters ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped in CsvExport::form().
+		}
 
 		echo '<table class="wp-list-table widefat fixed striped"><thead><tr>';
 		echo '<th scope="col">' . $this->sort_link( 'date', __( 'Date', 'donate-cz' ), $filters ) . '</th>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped in sort_link().

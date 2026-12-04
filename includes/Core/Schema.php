@@ -92,13 +92,15 @@ final class Schema {
   donations_count int(10) unsigned NOT NULL DEFAULT 0,
   first_donation_at datetime DEFAULT NULL,
   last_donation_at datetime DEFAULT NULL,
+  anonymize_after datetime DEFAULT NULL,
   created_at datetime NOT NULL,
   updated_at datetime DEFAULT NULL,
   PRIMARY KEY  (id),
   UNIQUE KEY public_id (public_id),
   KEY email (email),
   KEY wp_user_id (wp_user_id),
-  KEY status (status)
+  KEY status (status),
+  KEY anonymize_after (anonymize_after)
 ) {$c};",
 
 			'donations'         => "CREATE TABLE {$t('donations')} (

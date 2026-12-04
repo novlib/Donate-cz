@@ -359,10 +359,16 @@ namespace {
 		}
 		echo '<button type="submit"' . $attributes . '>' . esc_html( $text ) . '</button>';
 	}
-	function wp_nonce_field( string $action = '-1', string $name = '_wpnonce' ): string {
+	function wp_nonce_field( string $action = '-1', string $name = '_wpnonce', bool $referer = true, bool $display = true ): string {
+		unset( $referer );
 		$field = '<input type="hidden" name="' . $name . '" value="' . DczWpState::$valid_nonce . ':' . $action . '">';
-		echo $field; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Test shim.
+		if ( $display ) {
+			echo $field; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Test shim.
+		}
 		return $field;
+	}
+	function get_userdata( int $user_id ): object|false {
+		return $user_id > 0 ? (object) array( 'display_name' => 'User ' . $user_id ) : false;
 	}
 	function wp_date( string $format, ?int $timestamp = null ): string {
 		return gmdate( $format, $timestamp ?? time() );

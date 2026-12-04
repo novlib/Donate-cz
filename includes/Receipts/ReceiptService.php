@@ -315,6 +315,9 @@ final class ReceiptService {
 	 * @throws \RuntimeException When the PDF cannot be drawn.
 	 */
 	public function pdf( Receipt $receipt ): string {
+		if ( ! empty( $receipt->data['anonymized'] ) ) {
+			throw new \RuntimeException( 'The receipt was anonymized.' );
+		}
 		$bytes = '' === $receipt->pdf_path ? null : $this->files->read( $receipt->pdf_path );
 		if ( null !== $bytes ) {
 			return $bytes;

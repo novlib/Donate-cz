@@ -34,7 +34,7 @@ final class MemoryDonationStore implements DonationStore {
 
 	public function find_or_create_donor( array $donor, string $now ): int {
 		foreach ( $this->donors as $id => $row ) {
-			if ( ( $donor['email'] ?? '' ) === $row['email'] ) {
+			if ( ( $donor['email'] ?? '' ) === $row['email'] && 'active' === ( $row['status'] ?? 'active' ) ) {
 				foreach ( $donor as $key => $value ) {
 					if ( '' === ( $row[ $key ] ?? '' ) && '' !== $value ) {
 						$this->donors[ $id ][ $key ] = $value;

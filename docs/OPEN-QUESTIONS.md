@@ -261,3 +261,23 @@ Seznam věcí, které vyžadují rozhodnutí zadavatele nebo ověření mimo vý
     - Správce při stornu vybere důvod ze seznamu: chybné údaje dárce nebo daru, omylem vystaveno dvakrát, platba není dar, dar vrácen mimo plugin, jiný. Bez důvodu a bez zaškrtnutého potvrzení se storno neprovede.
     - Volitelná krátká poznámka (nejvýše 200 znaků, jeden řádek prostého textu) se ukládá jen do auditního logu (`receipt.voided`) spolu s kódem důvodu.
     - Kód důvodu je i u potvrzení (`void_reason`). Dárce dostane jen obecnou větu podle kódu, poznámka se do e-mailu nedostane.
+
+## M8: Reporty, dárci, ostatní shortcody
+
+### Rozhodnutí vlastníka 4. 12. 2026
+
+109. ~~**Anonymizace dárce s vystaveným potvrzením.**~~ **ROZHODNUTO 4. 12. 2026:** Dary a potvrzení se zachovají. Plugin hned smaže údaje, které potvrzení nepotřebuje (telefon, zprávy a věnování u darů, otisky IP, UTM, poznámky, štítky, přihlašovací odkazy, souhlas s marketingem). Jméno, adresu a e-mail smaže až po skončení archivační lhůty potvrzení, která je nastavitelná (výchozí 10 let od vystavení posledního platného potvrzení). Pak se anonymizují i snímky údajů na potvrzeních a smažou se PDF. V evidenci zůstane číslo, rok a částka.
+110. ~~**Jména ve veřejném seznamu dárců.**~~ **ROZHODNUTO 4. 12. 2026:** `[donate_donors]` zobrazí křestní jméno a iniciálu příjmení (např. „Jana N.“), u firmy její název. Dárce, který zaškrtl „Nezobrazovat mé jméno“, je „Anonymní dárce“. Žádný další souhlas se nesbírá.
+111. ~~**Automatická anonymizace neaktivních dárců.**~~ **ROZHODNUTO 4. 12. 2026:** Ve výchozím stavu je vypnutá. Správce ji zapne v nastavení a zadá počet let od posledního daru. Postupuje se podle bodu 109.
+112. ~~**Postup milníku M8.**~~ **ROZHODNUTO 4. 12. 2026:** Čtyři části:
+    1. Dárci, nástroje GDPR a export CSV.
+    2. Přehled a reporty s vlastními grafy SVG a widgetem nástěnky.
+    3. Shortcody a bloky Gutenbergu bez build kroku.
+    4. Předvolby vzhledu, živý náhled, šablony a vzhled e-mailů.
+
+### Otevřené body M8
+
+113. **OVĚŘIT: archivační lhůta potvrzení o daru.** Plugin drží jméno, adresu a e-mail anonymizovaného dárce 10 let od vystavení posledního platného potvrzení (nastavitelné 1–50 let). Délku lhůty a od kdy se počítá (vystavení, konec roku, konec zdaňovacího období) musí potvrdit daňový poradce; zákon o účetnictví a daňový řád mohou vést k jiné délce. V kódu `TODO(donate-cz)` v `DonorPrivacy`.
+114. **Propojení dárců s účty WordPressu (spec 5, bod 4).** V této části není: dárci se přihlašují do portálu odkazem z e-mailu a s uživatelskými účty WordPressu se nepárují. Návrh: volitelné propojení podle ověřeného e-mailu až s portálem v M9, aby se přihlášený uživatel nemusel přihlašovat odkazem. Rozhodne vlastník.
+115. **Součet v seznamu dárců a v exportu jen v Kč.** Sloupec „Darováno celkem“ a „Celkem (Kč)“ počítá jen ostré zaplacené dary v CZK po odečtení vrácených částek; dary v jiných měnách ukazuje jen detail dárce (zvlášť po měnách). Přepočet kurzem by vyžadoval zdroj kurzů, což spec nežádá.
+116. **Hledání dárců podle textu (LIKE).** Hledání a filtr štítků používají `LIKE` bez fulltextového indexu. Při desítkách tisíc dárců může být seznam pomalejší; případný index nebo fulltext se dá doplnit, až bude potřeba.

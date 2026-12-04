@@ -59,7 +59,7 @@ final class WpdbDonationStore implements DonationStore {
 		$table = $this->t( 'donors' );
 		$email = $donor['email'] ?? '';
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Whitelisted table name.
-		$row = $this->db->get_row( $this->db->prepare( "SELECT * FROM {$table} WHERE email = %s ORDER BY id ASC LIMIT 1", $email ), ARRAY_A );
+		$row = $this->db->get_row( $this->db->prepare( "SELECT * FROM {$table} WHERE email = %s AND status = 'active' ORDER BY id ASC LIMIT 1", $email ), ARRAY_A );
 
 		if ( is_array( $row ) ) {
 			$fill = array();

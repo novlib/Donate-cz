@@ -38,6 +38,7 @@ final class DatabaseMigrations {
 			4 => fn() => $this->create_tables(), // Adds dcz_tokens (M4).
 			5 => fn() => $this->create_tables(), // Adds dcz_order_numbers (M5).
 			6 => fn() => $this->create_tables(), // Receipt numbering, snapshot and annual opt-in (M7).
+			7 => fn() => $this->create_tables(), // Postponed donor anonymization (M8).
 		);
 	}
 

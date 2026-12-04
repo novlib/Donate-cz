@@ -2741,3 +2741,222 @@ msgstr "Chybné údaje dárce nebo daru"
 
 msgid "— choose —"
 msgstr "— vyberte —"
+
+msgid "Add note"
+msgstr "Přidat poznámku"
+
+msgid "An anonymized donor keeps the name, address and e-mail for this many years after the latest valid receipt; then the receipts are anonymized too. Ask your tax adviser (default 10)."
+msgstr "Anonymizovaný dárce si ponechá jméno, adresu a e-mail tolik let po posledním platném potvrzení; potom se anonymizují i potvrzení. Ověřte u daňového poradce (výchozí 10)."
+
+msgid "Annual receipt"
+msgstr "Souhrnné potvrzení"
+
+msgid "Anonymize"
+msgstr "Anonymizace"
+
+msgid "Anonymize after (years without a donation)"
+msgstr "Anonymizovat po (letech bez daru)"
+
+msgid "Anonymize donor"
+msgstr "Anonymizovat dárce"
+
+msgid "Anonymize inactive donors"
+msgstr "Anonymizovat neaktivní dárce"
+
+msgid "Anonymize this donor. It cannot be undone."
+msgstr "Anonymizovat tohoto dárce. Nelze vrátit zpět."
+
+msgid "Anonymized"
+msgstr "Anonymizovaný"
+
+msgid "Archive donation receipts (years)"
+msgstr "Archivovat potvrzení o daru (let)"
+
+msgid "Choose two different donors."
+msgstr "Vyberte dva různé dárce."
+
+msgid "Company"
+msgstr "Firma"
+
+msgid "Company ID"
+msgstr "IČO"
+
+msgid "Confirm the anonymization first. Nothing was changed."
+msgstr "Nejdříve anonymizaci potvrďte. Nic se nezměnilo."
+
+msgid "Confirm the merge first. Nothing was changed."
+msgstr "Nejdříve sloučení potvrďte. Nic se nezměnilo."
+
+msgid "Country"
+msgstr "Země"
+
+msgid "Date of birth"
+msgstr "Datum narození"
+
+msgid "Donate CZ: donations"
+msgstr "Donate CZ: dary"
+
+msgid "Donate CZ: the name, address and e-mail are kept because donation receipts must be archived until %s. Everything else was removed; the rest is removed automatically then."
+msgstr "Donate CZ: jméno, adresa a e-mail zůstávají, protože potvrzení o daru se musí archivovat do %s. Vše ostatní bylo odstraněno; zbytek se tehdy odstraní automaticky."
+
+msgid "Donations stay in the statistics without personal data. If the donor has donation receipts that must still be archived, the name, address and e-mail are kept until the archiving period ends and removed automatically then."
+msgstr "Dary zůstanou ve statistikách bez osobních údajů. Pokud má dárce potvrzení o daru, která se ještě musí archivovat, jméno, adresa a e-mail zůstanou do konce archivační lhůty a pak se automaticky odstraní."
+
+msgid "Donors"
+msgstr "Dárci"
+
+msgid "E-mail, name, company or ID"
+msgstr "E-mail, jméno, firma nebo ID"
+
+msgid "Enter a two-letter country code, e.g. CZ."
+msgstr "Zadejte dvoupísmenný kód země, např. CZ."
+
+msgid "Enter the ID of the duplicate donor (shown in its detail)."
+msgstr "Zadejte ID duplicitního dárce (najdete ho v jeho detailu)."
+
+msgid "Everything that the receipts do not need was removed. The name, address and e-mail stay until %s because the donation receipts must be archived; then they are removed automatically."
+msgstr "Vše, co potvrzení nepotřebují, bylo odstraněno. Jméno, adresa a e-mail zůstanou do %s, protože potvrzení o daru se musí archivovat; pak se automaticky odstraní."
+
+msgid "Export CSV"
+msgstr "Exportovat CSV"
+
+msgid "First donation"
+msgstr "První dar"
+
+msgid "ID"
+msgstr "ID"
+
+msgid "ID of the duplicate donor"
+msgstr "ID duplicitního dárce"
+
+msgid "Last donation"
+msgstr "Poslední dar"
+
+msgid "Lifetime value"
+msgstr "Celkem darováno"
+
+msgid "Marketing consent"
+msgstr "Marketingový souhlas"
+
+msgid "Marketing consent given"
+msgstr "Marketingový souhlas udělen"
+
+msgid "Merge a duplicate"
+msgstr "Sloučit duplicitu"
+
+msgid "Merge donors"
+msgstr "Sloučit dárce"
+
+msgid "Merge the duplicate into this donor. It cannot be undone."
+msgstr "Sloučit duplicitu do tohoto dárce. Nelze vrátit zpět."
+
+msgid "New note"
+msgstr "Nová poznámka"
+
+msgid "No donors found."
+msgstr "Žádní dárci nenalezeni."
+
+msgid "No notes yet."
+msgstr "Zatím žádné poznámky."
+
+msgid "Notes"
+msgstr "Poznámky"
+
+msgid "Off by default. When on, the daily task anonymizes donors who have not donated for the number of years below."
+msgstr "Výchozí stav je vypnuto. Po zapnutí denní úloha anonymizuje dárce, kteří nedarovali po níže zadaný počet let."
+
+msgid "Only active donors can be edited."
+msgstr "Upravovat lze jen aktivní dárce."
+
+msgid "Only active donors can be merged."
+msgstr "Sloučit lze jen aktivní dárce."
+
+msgid "Open the donor"
+msgstr "Otevřít dárce"
+
+msgid "Paid donations"
+msgstr "Zaplacené dary"
+
+msgid "Payments are processed by the payment gateway you choose. We never see or store card numbers."
+msgstr "Platby zpracovává vámi zvolená platební brána. Čísla karet nikdy nevidíme ani neukládáme."
+
+msgid "Payments are processed by the payment gateway you choose: %s. We never see or store card numbers."
+msgstr "Platby zpracovává vámi zvolená platební brána: %s. Čísla karet nikdy nevidíme ani neukládáme."
+
+msgid "Phone"
+msgstr "Telefon"
+
+msgid "Profile"
+msgstr "Profil"
+
+msgid "Restricted (waiting for anonymization)"
+msgstr "Omezený (čeká na anonymizaci)"
+
+msgid "Save donor"
+msgstr "Uložit dárce"
+
+msgid "Search donors"
+msgstr "Hledat dárce"
+
+msgid "Separate tags with commas."
+msgstr "Štítky oddělte čárkami."
+
+msgid "Tag"
+msgstr "Štítek"
+
+msgid "Tags"
+msgstr "Štítky"
+
+msgid "The donor does not exist."
+msgstr "Dárce neexistuje."
+
+msgid "The donor was anonymized."
+msgstr "Dárce byl anonymizován."
+
+msgid "The donor was saved."
+msgstr "Dárce byl uložen."
+
+msgid "The donors were merged. The duplicate was deleted and its donations, monthly donations and receipts now belong to this donor."
+msgstr "Dárci byli sloučeni. Duplicita byla smazána a její dary, měsíční dary a potvrzení nyní patří tomuto dárci."
+
+msgid "The duplicate's donations, monthly donations, receipts and notes move to this donor, empty details are filled from it, and the duplicate is deleted. Details of this donor stay as they are."
+msgstr "Dary, měsíční dary, potvrzení a poznámky duplicity se přesunou k tomuto dárci, prázdné údaje se z ní doplní a duplicita se smaže. Údaje tohoto dárce zůstanou beze změny."
+
+msgid "The note was added."
+msgstr "Poznámka byla přidána."
+
+msgid "Total (CZK)"
+msgstr "Celkem (Kč)"
+
+msgid "Total given"
+msgstr "Darováno celkem"
+
+msgid "Unknown user"
+msgstr "Neznámý uživatel"
+
+msgid "VAT ID"
+msgstr "DIČ"
+
+msgid "Valid"
+msgstr "Platné"
+
+msgid "We store your IP address only as a salted hash to protect the form against abuse. Donation receipts are archived for the period the law requires; you can ask for your data to be exported or erased, and data that is not needed for receipts is erased at once."
+msgstr "Vaši IP adresu ukládáme jen jako solený otisk (hash) na ochranu formuláře před zneužitím. Potvrzení o daru archivujeme po dobu, kterou vyžaduje zákon; můžete požádat o export nebo výmaz svých údajů a údaje, které potvrzení nepotřebují, smažeme hned."
+
+msgid "When you donate, we store your name, e-mail address and the details of the donation. If you ask for a donation receipt, we also store your address and, if you enter them, your company ID and date of birth. A phone number and a message are optional."
+msgstr "Když darujete, ukládáme vaše jméno, e-mailovou adresu a údaje o daru. Pokud požádáte o potvrzení o daru, ukládáme také vaši adresu a, pokud je vyplníte, IČO a datum narození. Telefon a vzkaz jsou nepovinné."
+
+msgid "Write the note first."
+msgstr "Nejdříve napište poznámku."
+
+msgid "Years since the last donation (default 10)."
+msgstr "Počet let od posledního daru (výchozí 10)."
+
+msgid "Yes (%1$s, text version %2$s)"
+msgstr "Ano (%1$s, verze textu %2$s)"
+
+msgid "full anonymization on %s"
+msgstr "úplná anonymizace %s"
+
+msgid "← All donors"
+msgstr "← Všichni dárci"
