@@ -92,7 +92,7 @@ final class AresController {
 		if ( ! $this->limiter->hit( 'ares:ip', ( $this->ip_hash )(), self::LIMIT, self::WINDOW, ( $this->clock )() ) ) {
 			return self::json( array( 'code' => 'rate_limited' ), 429 );
 		}
-		$ico = (string) $request->get_param( 'ico' );
+		$ico = Param::text( $request, 'ico' );
 		if ( ! AresLookup::valid_ico( $ico ) ) {
 			return self::json( array( 'code' => 'invalid' ), 400 );
 		}

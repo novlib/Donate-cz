@@ -22,6 +22,7 @@ use DonateCZ\Payments\PaymentContext;
 use DonateCZ\Payments\PaymentResult;
 use DonateCZ\Payments\RefundResult;
 use DonateCZ\Payments\ReturnResult;
+use DonateCZ\Rest\Param;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -153,11 +154,12 @@ final class MockGateway implements GatewayInterface {
 	 * @param \WP_REST_Request<array<string, mixed>> $request Request.
 	 */
 	public function handle_return( \WP_REST_Request $request ): ReturnResult {
-		$public_id = (string) $request->get_param( 'donation' );
+		$public_id = Param::text( $request, 'donation' );
 		if ( 1 !== preg_match( '/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/', $public_id ) ) {
 			$public_id = '';
 		}
-		return new ReturnResult( $public_id, '1' === (string) $request->get_param( 'cancelled' ) );
+		$cancelled = Param::text( $request, 'cancelled' );
+		return new ReturnResult( $public_id, '1' === $cancelled );
 	}
 
 	/**

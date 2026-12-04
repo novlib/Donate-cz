@@ -95,6 +95,7 @@ a projekt používá [sémantické verzování](https://semver.org/lang/cs/).
 - Opakované odeslání e-mailů (milník M10, část 2): e-mail, který se nepodařilo odeslat, se zkusí znovu po 5 minutách, 30 minutách, 2, 6 a 24 hodinách.
 - Ověřený updater z GitHub Releases (milník M10, část 3): před instalací se ověří kontrolní součet SHA-256 a podpis Ed25519 balíčku veřejným klíčem v pluginu; při neshodě se aktualizace zruší s jasnou chybou. Beta kanál (Nastavení → Pokročilé), mezipaměť na 12 hodin s podmíněnými dotazy (ETag) a respektováním limitu GitHub API, vypnutí konstantou `DCZ_DISABLE_UPDATER` nebo v nastavení, soukromý repozitář s tokenem v konstantě `DCZ_GITHUB_TOKEN` (posílá se jen na api.github.com). Nová hlavní verze se neinstaluje automaticky; vydání se sekcí „Security“ v poznámkách zobrazí výrazné upozornění.
 - Audit log a upozornění správci (milník M10, část 4): do auditního logu se nově zapisuje přihlášení do portálu, změny rolí uživatelů a notifikace, které neprošly ověřením (nejvýše jedna za 10 minut na bránu). Správce dostane e-mail, když uživatel získá roli se správou darů nebo webu, když se změní přístupové údaje brány a když přijde mnoho neplatných notifikací. Stav systému ukazuje zastaralé kopie šablon v motivu, čekající notifikace z bezpečného režimu a e-maily čekající na opakované odeslání.
+- Bezpečnostní testy (milník M10, část 4): průchod všemi REST trasami a akcemi administrace pro role anonym, dárce, editor a správce; fuzz testy veřejných endpointů (špatné typy, extrémní délky, Unicode, pole místo hodnoty); kontrola, že tajné klíče nejsou v logu, uložených datech, frontách ani odpovědích; síťová volání jen přes HTTPS bez přesměrování a bez privátních adres.
 - Dokumentace (milník M9, část 5): kontrolní seznam pro ruční ověření v page builderech, s Polylangem/WPML a na síti webů (`docs/BUILDER-CHECKLIST.md`), rozšířený `readme.txt` (funkce, instalace, časté dotazy, externí služby, soukromí) a aktualizovaný `README.md`.
 - Test hlídá velikost skriptu a stylu formuláře (24 kB a 16 kB po minifikaci).
 
@@ -111,6 +112,8 @@ a projekt používá [sémantické verzování](https://semver.org/lang/cs/).
 ### Security
 
 - Vydání musí být podepsané: `release.yml` bez podpisového klíče skončí chybou a podpis ověří proti veřejnému klíči v pluginu (`bin/verify-release.php`).
+- Akce administrace (vrácení platby, ruční označení platby, doplnění dárce, zrušení měsíčního daru) nejdřív ověří oprávnění a teprve potom hledají záznam, takže uživatel bez oprávnění nezjistí, která ID darů existují.
+- Parametr poslaný jako pole (např. `?donation[]=x`) se u návratu z brány a u stavových dotazů čte jako prázdný místo varování PHP.
 - Tajné údaje jsou uložené šifrovaně a v administraci jen maskované; prázdné pole uložený údaj nepřepíše.
 - IP adresy se ukládají jen jako hash se solí; ve výchozím stavu se věří jen `REMOTE_ADDR`.
 - Administrátorské akce ověřují nonce i oprávnění; změny nastavení se zapisují do auditního logu (bez hodnot).

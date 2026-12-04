@@ -572,4 +572,48 @@ namespace {
 	function paginate_links( array $args = array() ): string {
 		return '';
 	}
+	if ( ! function_exists( 'is_wp_error' ) ) {
+		function is_wp_error( mixed $thing ): bool {
+			return $thing instanceof WP_Error;
+		}
+	}
+	/**
+	 * Records the call; answers with DczWpState::$http_response.
+	 *
+	 * @param array<string, mixed> $args Arguments.
+	 * @return array<string, mixed>|WP_Error
+	 */
+	function wp_safe_remote_request( string $url, array $args = array() ): array|WP_Error {
+		DczWpState::$http[] = array( $url, $args, 'wp_safe_remote_request' );
+		return DczWpState::$http_response;
+	}
+	/**
+	 * Records the call; answers with DczWpState::$http_response.
+	 *
+	 * @param array<string, mixed> $args Arguments.
+	 * @return array<string, mixed>|WP_Error
+	 */
+	function wp_remote_request( string $url, array $args = array() ): array|WP_Error {
+		DczWpState::$http[] = array( $url, $args, 'wp_remote_request' );
+		return DczWpState::$http_response;
+	}
+	/**
+	 * @param array<string, mixed> $response Response.
+	 * @return array<string, string>
+	 */
+	function wp_remote_retrieve_headers( array $response ): array {
+		return (array) ( $response['headers'] ?? array() );
+	}
+	/**
+	 * @param array<string, mixed> $response Response.
+	 */
+	function wp_remote_retrieve_response_code( array $response ): int {
+		return (int) ( $response['response']['code'] ?? 0 );
+	}
+	/**
+	 * @param array<string, mixed> $response Response.
+	 */
+	function wp_remote_retrieve_body( array $response ): string {
+		return (string) ( $response['body'] ?? '' );
+	}
 }

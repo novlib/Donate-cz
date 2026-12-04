@@ -189,15 +189,16 @@ final class SubscriptionsPage {
 	 * Handles the cancel form.
 	 */
 	public function handle_cancel(): void {
+		// Capability first: no lookup for users who may not manage donations.
+		if ( ! current_user_can( Capabilities::MANAGE_DONATIONS ) ) {
+			wp_die( esc_html__( 'You are not allowed to do this.', 'donate-cz' ), '', array( 'response' => 403 ) );
+		}
 		$public_id    = isset( $_POST['subscription'] ) ? sanitize_text_field( wp_unslash( $_POST['subscription'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Verified below, bound to this subscription.
 		$subscription = '' === $public_id ? null : $this->store->find_subscription( $public_id );
 		if ( null === $subscription ) {
 			wp_die( esc_html__( 'The monthly donation does not exist.', 'donate-cz' ), '', array( 'response' => 404 ) );
 		}
 		check_admin_referer( self::CANCEL_ACTION . '_' . $subscription->public_id );
-		if ( ! current_user_can( Capabilities::MANAGE_DONATIONS ) ) {
-			wp_die( esc_html__( 'You are not allowed to do this.', 'donate-cz' ), '', array( 'response' => 403 ) );
-		}
 		if ( '1' !== ( isset( $_POST['confirm'] ) ? sanitize_text_field( wp_unslash( $_POST['confirm'] ) ) : '' ) ) {
 			wp_safe_redirect( admin_url( 'admin.php?page=' . self::SLUG ) );
 			exit;

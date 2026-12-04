@@ -23,6 +23,7 @@ use DonateCZ\Payments\PaymentContext;
 use DonateCZ\Payments\PaymentResult;
 use DonateCZ\Payments\RefundResult;
 use DonateCZ\Payments\ReturnResult;
+use DonateCZ\Rest\Param;
 use DonateCZ\Payments\StatusUnavailable;
 
 defined( 'ABSPATH' ) || exit;
@@ -236,7 +237,8 @@ final class PaysGateway implements GatewayInterface {
 			$public_id = $request->get_param( 'MerchantOrderNumber' );
 		}
 		$public_id = is_string( $public_id ) && Uuid::is_valid( $public_id ) ? $public_id : '';
-		return new ReturnResult( $public_id, '2' === (string) $request->get_param( 'PaymentOrderStatusID' ) );
+		$state     = Param::text( $request, 'PaymentOrderStatusID' );
+		return new ReturnResult( $public_id, '2' === $state );
 	}
 
 	/**

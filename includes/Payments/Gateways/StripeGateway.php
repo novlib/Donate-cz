@@ -26,6 +26,7 @@ use DonateCZ\Payments\PaymentContext;
 use DonateCZ\Payments\PaymentResult;
 use DonateCZ\Payments\RefundResult;
 use DonateCZ\Payments\ReturnResult;
+use DonateCZ\Rest\Param;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -254,8 +255,8 @@ final class StripeGateway implements GatewayInterface {
 	 * @param \WP_REST_Request<array<string, mixed>> $request Request.
 	 */
 	public function handle_return( \WP_REST_Request $request ): ReturnResult {
-		$public_id = (string) $request->get_param( 'donation' );
-		return new ReturnResult( Uuid::is_valid( $public_id ) ? $public_id : '', '1' === (string) $request->get_param( 'cancelled' ) );
+		$public_id = Param::text( $request, 'donation' );
+		return new ReturnResult( Uuid::is_valid( $public_id ) ? $public_id : '', '1' === Param::text( $request, 'cancelled' ) );
 	}
 
 	/**

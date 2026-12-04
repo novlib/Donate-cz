@@ -346,13 +346,17 @@ final class DonationsPage {
 	 * Handles the donor form.
 	 */
 	public function handle_add_donor(): void {
+		// Capability first: no donation lookup for users who may not see donations.
+		if ( ! current_user_can( Capabilities::MANAGE_DONATIONS ) ) {
+			wp_die( esc_html__( 'You are not allowed to do this.', 'donate-cz' ), '', array( 'response' => 403 ) );
+		}
 		$id       = isset( $_POST['donation'] ) ? absint( wp_unslash( $_POST['donation'] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Verified below with the donation's public ID.
 		$donation = $id > 0 ? $this->store->find_donation_by_id( $id ) : null;
 		if ( null === $donation ) {
 			wp_die( esc_html__( 'The donation does not exist.', 'donate-cz' ), '', array( 'response' => 404 ) );
 		}
 		check_admin_referer( self::DONOR_ACTION . '_' . $donation->public_id );
-		if ( null === $this->audit || ! current_user_can( Capabilities::MANAGE_DONATIONS ) ) {
+		if ( null === $this->audit ) {
 			wp_die( esc_html__( 'You are not allowed to do this.', 'donate-cz' ), '', array( 'response' => 403 ) );
 		}
 		$input  = isset( $_POST['donor'] ) && is_array( $_POST['donor'] ) ? map_deep( wp_unslash( $_POST['donor'] ), 'sanitize_text_field' ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Sanitized by map_deep.
@@ -392,13 +396,17 @@ final class DonationsPage {
 	 * Handles the "Mark as paid" form.
 	 */
 	public function handle_mark_paid(): void {
+		// Capability first: no donation lookup for users who may not see donations.
+		if ( ! current_user_can( Capabilities::MANAGE_DONATIONS ) ) {
+			wp_die( esc_html__( 'You are not allowed to do this.', 'donate-cz' ), '', array( 'response' => 403 ) );
+		}
 		$id       = isset( $_POST['donation'] ) ? absint( wp_unslash( $_POST['donation'] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Verified below with the donation's public ID.
 		$donation = $id > 0 ? $this->store->find_donation_by_id( $id ) : null;
 		if ( null === $donation ) {
 			wp_die( esc_html__( 'The donation does not exist.', 'donate-cz' ), '', array( 'response' => 404 ) );
 		}
 		check_admin_referer( self::PAID_ACTION . '_' . $donation->public_id );
-		if ( null === $this->transfers || ! current_user_can( Capabilities::MANAGE_DONATIONS ) ) {
+		if ( null === $this->transfers ) {
 			wp_die( esc_html__( 'You are not allowed to do this.', 'donate-cz' ), '', array( 'response' => 403 ) );
 		}
 		$paid = false;
@@ -437,15 +445,16 @@ final class DonationsPage {
 	 * Handles the refund form.
 	 */
 	public function handle_refund(): void {
+		// Capability first: no donation lookup for users who may not refund.
+		if ( ! current_user_can( Capabilities::REFUND ) ) {
+			wp_die( esc_html__( 'You are not allowed to do this.', 'donate-cz' ), '', array( 'response' => 403 ) );
+		}
 		$id       = isset( $_POST['donation'] ) ? absint( wp_unslash( $_POST['donation'] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Verified below with the donation's public ID.
 		$donation = $id > 0 ? $this->store->find_donation_by_id( $id ) : null;
 		if ( null === $donation ) {
 			wp_die( esc_html__( 'The donation does not exist.', 'donate-cz' ), '', array( 'response' => 404 ) );
 		}
 		check_admin_referer( self::REFUND_ACTION . '_' . $donation->public_id );
-		if ( ! current_user_can( Capabilities::REFUND ) ) {
-			wp_die( esc_html__( 'You are not allowed to do this.', 'donate-cz' ), '', array( 'response' => 403 ) );
-		}
 
 		$result = null;
 		if ( '1' !== ( isset( $_POST['confirm'] ) ? sanitize_text_field( wp_unslash( $_POST['confirm'] ) ) : '' ) ) {

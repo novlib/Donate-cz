@@ -33,6 +33,10 @@ final class DczWpState {
 	public static array $meta = array();
 	/** @var array<string, array<string, mixed>> */
 	public static array $rest_routes = array();
+	/** @var list<array{0: string, 1: array<string, mixed>, 2: string}> HTTP calls: url, args, function. */
+	public static array $http = array();
+	/** @var array<string, mixed>|\WP_Error Next HTTP response. */
+	public static array|\WP_Error $http_response = array();
 	/** @var array<string, callable> */
 	public static array $shortcodes = array();
 	/** @var list<string> */
@@ -79,6 +83,8 @@ final class DczWpState {
 	}
 
 	public static function reset(): void {
+		self::$http                = array();
+		self::$http_response       = array();
 		self::$transients          = array();
 		self::$posts               = array();
 		self::$meta                = array();

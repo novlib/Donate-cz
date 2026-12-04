@@ -220,7 +220,7 @@ final class RestApi {
 		if ( ! $this->limiter->hit( 'status:ip', $this->ip_hash(), 120, 600, ( $this->clock )() ) ) {
 			return self::json( array( 'code' => 'rate_limited' ), 429 );
 		}
-		$donation = $this->store->find_donation( (string) $request->get_param( 'id' ) );
+		$donation = $this->store->find_donation( Param::text( $request, 'id' ) );
 		if ( null === $donation ) {
 			return self::json( array( 'code' => 'not_found' ), 404 );
 		}
@@ -285,7 +285,7 @@ final class RestApi {
 	 * @param \WP_REST_Request<array<string, mixed>> $request Request.
 	 */
 	public function payment_return( \WP_REST_Request $request ): \WP_REST_Response {
-		$gateway = $this->gateways->get( (string) $request->get_param( 'gateway' ) );
+		$gateway = $this->gateways->get( Param::text( $request, 'gateway' ) );
 		$home    = home_url( '/' );
 		if ( null === $gateway ) {
 			return self::redirect( $home );

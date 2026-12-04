@@ -107,7 +107,7 @@ final class WebhookController {
 	 * @param \WP_REST_Request<array<string, mixed>> $request Request.
 	 */
 	public function handle( \WP_REST_Request $request ): \WP_REST_Response {
-		$gateway = $this->gateways->get( (string) $request->get_param( 'gateway' ) );
+		$gateway = $this->gateways->get( Param::text( $request, 'gateway' ) );
 		if ( null === $gateway ) {
 			return self::reply( 404 );
 		}
