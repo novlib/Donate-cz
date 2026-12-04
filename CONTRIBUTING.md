@@ -29,6 +29,9 @@ composer phpstan        # PHPStan level 6
 composer test           # PHPUnit unit tests
 composer psalm-taint    # Psalm taint analysis (also runs in security.yml)
 composer build-zip      # build/donate-cz-<version>.zip, verified for dev files
+npm ci                  # esbuild (and jsQR for the QR test)
+npm run build           # assets/**/*.min.{js,css}: commit them after changing assets/
+npm run build:check     # fails if a committed .min file is stale (CI)
 ```
 
 ## Branches and commits

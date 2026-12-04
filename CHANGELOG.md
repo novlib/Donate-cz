@@ -90,6 +90,8 @@ a projekt používá [sémantické verzování](https://semver.org/lang/cs/).
 - Upozornění „Vytvořit stránky“: dokud není nastavená stránka poděkování nebo portálu, správce vidí tlačítko, které chybějící stránky se shortcody založí a nastaví. Plugin sám žádné stránky nezakládá.
 - Multisite: nový web v síti s aktivním pluginem se nainstaluje hned po založení, smazání webu odstraní i jeho tabulky pluginu.
 - Doplnění údajů firmy z ARES (milník M9, část 4): po zadání platného IČO formulář vyplní prázdný název firmy a adresu z veřejného registru ARES. Ve výchozím stavu vypnuto, zapíná se v nastavení potvrzení o daru. Dotaz jde ze serveru jen na pevnou adresu ARES, s omezením počtu dotazů a s jednodenní mezipamětí.
+- Dokumentace (milník M9, část 5): kontrolní seznam pro ruční ověření v page builderech, s Polylangem/WPML a na síti webů (`docs/BUILDER-CHECKLIST.md`), rozšířený `readme.txt` (funkce, instalace, časté dotazy, externí služby, soukromí) a aktualizovaný `README.md`.
+- Test hlídá velikost skriptu a stylu formuláře (24 kB a 16 kB po minifikaci).
 
 ### Changed
 

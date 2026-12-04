@@ -41,6 +41,17 @@ final class AssetUrlTest extends TestCase {
 		}
 	}
 
+	public function test_front_end_assets_stay_within_their_size_budget(): void {
+		// Spec 15 (performance): bytes the visitor downloads, minified and before gzip.
+		$budget = array(
+			'assets/js/donate-cz.min.js'   => 24 * 1024,
+			'assets/css/donate-cz.min.css' => 16 * 1024,
+		);
+		foreach ( $budget as $file => $max ) {
+			$this->assertLessThanOrEqual( $max, (int) filesize( self::root() . '/' . $file ), $file );
+		}
+	}
+
 	public function test_plugin_enqueues_assets_only_through_asset_url(): void {
 		foreach ( new \RecursiveIteratorIterator( new \RecursiveDirectoryIterator( self::root() . '/includes', \FilesystemIterator::SKIP_DOTS ) ) as $file ) {
 			$code = (string) file_get_contents( (string) $file );
