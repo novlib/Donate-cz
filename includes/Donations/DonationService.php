@@ -30,7 +30,9 @@ use DonateCZ\Payments\PaymentContext;
 use DonateCZ\Payments\PaymentResult;
 use DonateCZ\Portal\PortalAuth;
 use DonateCZ\Repositories\DonationStore;
+use DonateCZ\Security\CardGuard;
 use DonateCZ\Security\RateLimiter;
+use DonateCZ\Security\Turnstile;
 use DonateCZ\Security\SessionToken;
 
 defined( 'ABSPATH' ) || exit;
@@ -69,6 +71,8 @@ final class DonationService {
 	 * @param RateLimiter                                              $limiter   Rate limiter.
 	 * @param Logger                                                   $logger    Log.
 	 * @param \Closure(Donation, array<string, mixed>): PaymentContext $context_factory Builds the gateway context (URLs, donor) from the donation and validated data.
+	 * @param CardGuard|null                                           $guard     Card testing protection (spec 23.2).
+	 * @param (\Closure(): Turnstile)|null                             $turnstile Turnstile client, built only when needed.
 	 */
 	public function __construct(
 		private Settings $settings,
@@ -80,6 +84,8 @@ final class DonationService {
 		private RateLimiter $limiter,
 		private Logger $logger,
 		private \Closure $context_factory,
+		private ?CardGuard $guard = null,
+		private ?\Closure $turnstile = null,
 	) {
 	}
 
@@ -123,6 +129,26 @@ final class DonationService {
 			if ( ! $this->limiter->hit( $check[0], $check[1], $check[2], $check[3], $now ) ) {
 				$this->logger->warning( 'antispam', 'Rate limit exceeded.', array( 'bucket' => $check[0] ) );
 				return DonationOutcome::error( 429, 'rate_limited', __( 'Too many attempts. Please try again later.', 'donate-cz' ) );
+			}
+		}
+
+		// Card testing (spec 23.2 points 3 and 4).
+		if ( null !== $this->guard ) {
+			if ( '' !== $email && $this->guard->blocked_email( $email ) ) {
+				$message = __( 'Please use another e-mail address.', 'donate-cz' );
+				return DonationOutcome::error( 422, 'invalid', $message, array( 'email' => $message ) );
+			}
+			$this->guard->record_attempt( $ip_hash, $email );
+			if ( $this->guard->suspicious( $ip_hash ) ) {
+				$turnstile = null === $this->turnstile ? null : ( $this->turnstile )();
+				if ( ! $turnstile instanceof Turnstile || ! $turnstile->configured() ) {
+					$this->logger->warning( 'antispam', 'Suspicious activity, new payment refused.' );
+					return DonationOutcome::error( 429, 'suspended', __( 'We cannot accept the donation right now. Please try again in an hour or choose a bank transfer.', 'donate-cz' ) );
+				}
+				if ( ! $turnstile->verify( $input['captcha'] ?? null ) ) {
+					$this->logger->info( 'antispam', 'Turnstile check required.' );
+					return DonationOutcome::captcha( $turnstile->site_key() );
+				}
 			}
 		}
 

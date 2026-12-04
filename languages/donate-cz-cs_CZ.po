@@ -3724,3 +3724,99 @@ msgstr "Doplňovat údaje firmy z ARES"
 
 msgid "When a donor enters a company ID (IČO), the form fills in the empty company name and address from the public ARES register. Only the IČO is sent to ARES, from your server; the donor can change the values."
 msgstr "Když dárce zadá IČO, formulář doplní prázdný název firmy a adresu z veřejného registru ARES. Do ARES se posílá jen IČO, a to z vašeho serveru; dárce může údaje změnit."
+
+msgid "0 = never pause automatically. Only live payments count. The administrator gets an e-mail."
+msgstr "0 = nikdy nepozastavovat automaticky. Počítají se jen ostré platby. Správce dostane e-mail."
+
+msgid "Administrator: security alert"
+msgstr "Správce: bezpečnostní upozornění"
+
+msgid "Blocked e-mail domains"
+msgstr "Blokované e-mailové domény"
+
+msgid "Card payments"
+msgstr "Platby kartou"
+
+msgid "Card payments are accepted again."
+msgstr "Platby kartou jsou opět přijímány."
+
+msgid "Card payments are accepted."
+msgstr "Platby kartou jsou přijímány."
+
+msgid "Card payments are paused (emergency switch)."
+msgstr "Platby kartou jsou pozastavené (nouzový vypínač)."
+
+msgid "Card payments are paused automatically because of many failed card payments (possible card testing)."
+msgstr "Platby kartou jsou automaticky pozastavené kvůli mnoha neúspěšným platbám kartou (možný card testing)."
+
+msgid "Card payments are paused since %s. Donors can still give by bank transfer or other methods."
+msgstr "Platby kartou jsou pozastavené od %s. Dárci mohou dál darovat převodem nebo jinými metodami."
+
+msgid "Card payments are paused."
+msgstr "Platby kartou jsou pozastavené."
+
+msgid "Card payments were paused automatically: %d card payments failed within an hour, which looks like card testing. Check the donations and resume card payments in Donate CZ → Payment protection."
+msgstr "Platby kartou byly automaticky pozastaveny: během hodiny selhalo %d plateb kartou, což vypadá jako card testing. Zkontrolujte dary a platby kartou obnovte v Donate CZ → Ochrana plateb."
+
+msgid "Cloudflare Turnstile secret key"
+msgstr "Tajný klíč Cloudflare Turnstile"
+
+msgid "Cloudflare Turnstile site key"
+msgstr "Klíč webu Cloudflare Turnstile"
+
+msgid "If you use Cloudflare, add a bot rule for the page with the form."
+msgstr "Pokud používáte Cloudflare, přidejte pro stránku s formulářem pravidlo proti botům."
+
+msgid "Keep the minimum card payment at 100 CZK or more (Settings → Protection against abuse)."
+msgstr "Ponechte minimální platbu kartou alespoň 100 Kč (Nastavení → Ochrana proti zneužití)."
+
+msgid "Many card payments failed within the last hour. The donation form now asks for a check (Turnstile), or refuses new payments if Turnstile is not set up."
+msgstr "Během poslední hodiny selhalo mnoho plateb kartou. Darovací formulář teď vyžaduje ověření (Turnstile), nebo nové platby odmítá, pokud Turnstile není nastavený."
+
+msgid "One domain per line, e.g. disposable e-mail services. Subdomains are blocked too."
+msgstr "Jedna doména na řádek, např. služby s jednorázovými e-maily. Blokují se i subdomény."
+
+msgid "Pause card payments"
+msgstr "Pozastavit platby kartou"
+
+msgid "Pause card payments after this many failed card payments in an hour"
+msgstr "Pozastavit platby kartou po tolika neúspěšných platbách kartou za hodinu"
+
+msgid "Payment protection"
+msgstr "Ochrana plateb"
+
+msgid "Please confirm that you are not a robot, then send the form again."
+msgstr "Potvrďte prosím, že nejste robot, a odešlete formulář znovu."
+
+msgid "Please use another e-mail address."
+msgstr "Použijte prosím jinou e-mailovou adresu."
+
+msgid "Recommendations"
+msgstr "Doporučení"
+
+msgid "Resume card payments"
+msgstr "Obnovit platby kartou"
+
+msgid "Save"
+msgstr "Uložit"
+
+msgid "Saved – leave empty to keep it"
+msgstr "Uloženo – ponechte prázdné, pokud ho nechcete měnit"
+
+msgid "Security alert from Donate CZ – {site_name}"
+msgstr "Bezpečnostní upozornění z Donate CZ – {site_name}"
+
+msgid "Set in wp-config.php (DCZ_TURNSTILE_SECRET_KEY)."
+msgstr "Nastaveno ve wp-config.php (DCZ_TURNSTILE_SECRET_KEY)."
+
+msgid "Turn on the fraud protection of your gateway (Stripe Radar and 3-D Secure, the antifraud tools of GoPay, Comgate and others)."
+msgstr "Zapněte ochranu proti podvodům u své platební brány (Stripe Radar a 3-D Secure, antifraudové nástroje GoPay, Comgate a dalších)."
+
+msgid "We cannot accept the donation right now. Please try again in an hour or choose a bank transfer."
+msgstr "Dar teď nemůžeme přijmout. Zkuste to prosím znovu za hodinu, nebo zvolte bankovní převod."
+
+msgid "When activity looks like card testing, the form asks for a Turnstile check; its script is loaded from challenges.cloudflare.com only then. Without the keys, new payments are refused for an hour instead."
+msgstr "Když aktivita vypadá jako card testing, formulář vyžádá ověření Turnstile; jeho skript se načte z challenges.cloudflare.com jen v tu chvíli. Bez klíčů se místo toho nové platby na hodinu odmítají."
+
+msgid "{attention_reason}\n\nDetails are in the administration:\n\n{admin_link}"
+msgstr "{attention_reason}\n\nPodrobnosti najdete v administraci:\n\n{admin_link}"

@@ -11,6 +11,8 @@ namespace DonateCZ\Donations;
 
 use DonateCZ\Payments\PaymentResult;
 
+use DonateCZ\Security\Turnstile;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -44,6 +46,28 @@ final class DonationOutcome {
 				'code'    => $code,
 				'message' => $message,
 				'fields'  => (object) $fields,
+			)
+		);
+	}
+
+	/**
+	 * Suspicious activity: the form must pass a Turnstile check first
+	 * (spec 23.2 point 3).
+	 *
+	 * @param string $site_key Public Turnstile site key.
+	 */
+	public static function captcha( string $site_key ): self {
+		return new self(
+			403,
+			array(
+				'ok'      => false,
+				'code'    => 'captcha_required',
+				'message' => __( 'Please confirm that you are not a robot, then send the form again.', 'donate-cz' ),
+				'fields'  => (object) array(),
+				'captcha' => array(
+					'sitekey' => $site_key,
+					'script'  => Turnstile::SCRIPT_URL,
+				),
 			)
 		);
 	}

@@ -393,6 +393,25 @@ final class Notifications {
 	}
 
 	/**
+	 * Security alert to the administrator (spec 23.10), always sent.
+	 *
+	 * @param string $reason Text of the alert (fixed texts, no visitor input).
+	 * @param string $link   Admin screen with details.
+	 */
+	public function security_alert( string $reason, string $link ): bool {
+		return $this->send_template(
+			EmailSettings::ADMIN_SECURITY_ALERT,
+			$this->emails->admin_recipients( $this->admin_fallback() ),
+			array(
+				'attention_reason'  => $reason,
+				'admin_link'        => $link,
+				'organization_name' => $this->organization(),
+				'site_name'         => $this->site_name,
+			)
+		);
+	}
+
+	/**
 	 * Sends a portal sign-in link to a known donor.
 	 *
 	 * @param int    $donor_id Donor.

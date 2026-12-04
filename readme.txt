@@ -59,6 +59,7 @@ Plugin se připojuje k externím službám jen tehdy, když je správce nastaví
 * Platební brány (GoPay, Comgate, ThePay, Pays, ČSOB, GP webpay, Stripe, PayPal): při platbě se bráně předá částka, číslo daru a údaje potřebné k platbě; brána posílá zpět notifikace o stavu platby. Platí podmínky a zásady ochrany osobních údajů zvolené brány.
 * Fio banka (API): stahování pohybů na účtu kvůli párování převodů, jen se zadaným tokenem.
 * ARES (https://ares.gov.cz, Ministerstvo financí ČR): po zapnutí v nastavení se při zadání IČO odešle ze serveru jen toto IČO, aby se doplnil název firmy a adresa.
+* Cloudflare Turnstile (https://www.cloudflare.com/products/turnstile/): jen pokud správce vyplní klíče v Donate CZ → Ochrana plateb. Ověřovací skript z challenges.cloudflare.com se dárci načte, až když aktivita vypadá jako card testing; server pak Cloudflaru pošle jen token z ověření (IP adresu dárce neposílá). Platí zásady ochrany osobních údajů Cloudflare.
 * GitHub (https://github.com): kontrola nových verzí pluginu a stažení aktualizace z GitHub Releases. Neposílají se žádné údaje o dárcích.
 
 == Privacy ==

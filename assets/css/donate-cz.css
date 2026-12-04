@@ -311,6 +311,10 @@
 	font-weight: 600;
 }
 
+.dcz-captcha {
+	margin: 1rem 0 0;
+}
+
 .dcz-summary:empty,
 .dcz-status:empty {
 	display: none;

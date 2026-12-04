@@ -55,6 +55,7 @@ final class Uninstaller {
 		EmailSettings::OPTION,
 		Appearance::OPTION,
 		PageSetup::OPTION,
+		\DonateCZ\Security\CardGuard::PAUSE_OPTION,
 		PayPalGateway::CATALOG_OPTION,
 		FioApiProvider::STATE_OPTION,
 		BankSync::LAST_RUN_OPTION,

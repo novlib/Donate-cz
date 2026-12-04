@@ -12,6 +12,8 @@ namespace DonateCZ\Payments;
 use DonateCZ\Core\OptionStore;
 use DonateCZ\Domain\PaymentMethod;
 
+use DonateCZ\Security\CardGuard;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -134,8 +136,10 @@ final class MethodRouting {
 	 */
 	public function available( GatewayRegistry $registry, bool $monthly = false ): array {
 		$methods = array();
+		// Emergency switch or automatic pause (spec 23.2 point 5): no card payments.
+		$cards_paused = is_array( $this->options->get( CardGuard::PAUSE_OPTION, null ) );
 		foreach ( $this->all() as $id => $entry ) {
-			if ( ! $entry['enabled'] || ( $monthly && ! $entry['monthly'] ) ) {
+			if ( ! $entry['enabled'] || ( $monthly && ! $entry['monthly'] ) || ( $cards_paused && PaymentMethod::is_card( (string) $id ) ) ) {
 				continue;
 			}
 			$gateway = $this->resolve_gateway( $registry, $id, (string) $entry['gateway'], $monthly );

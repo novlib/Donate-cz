@@ -98,7 +98,10 @@ use DonateCZ\Payments\SubscriptionHistory;
 use DonateCZ\Receipts\ReceiptDelivery;
 use DonateCZ\Receipts\AnnualReceipts;
 use DonateCZ\Rest\PayLinkController;
+use DonateCZ\Admin\CardProtectionPage;
 use DonateCZ\Rest\AresController;
+use DonateCZ\Security\CardGuard;
+use DonateCZ\Security\Turnstile;
 use DonateCZ\Rest\RestApi;
 use DonateCZ\Rest\WebhookController;
 use DonateCZ\Security\RateLimiter;
@@ -204,6 +207,20 @@ final class Plugin {
 			)
 		);
 		$c->set( GatewayRegistry::class, static fn( Container $c ): GatewayRegistry => self::create_gateways( $c ) );
+		$c->set(
+			CardGuard::class,
+			static fn( Container $c ): CardGuard => new CardGuard(
+				$c->get( RateLimiter::class ),
+				$c->get( OptionStore::class ),
+				$c->get( Settings::class ),
+				static function ( string $kind, string $reason ) use ( $c ): void {
+					$c->get( Logger::class )->warning( 'antispam', 'Card protection alert.', array( 'kind' => $kind ) );
+					$c->get( AuditLog::class )->record( 'card_protection.' . $kind, '', '', array(), 'system' );
+					$c->get( Notifications::class )->security_alert( $reason, CardProtectionPage::url() );
+				},
+				static fn(): int => time()
+			)
+		);
 		$c->set( MethodRouting::class, static fn( Container $c ): MethodRouting => new MethodRouting( $c->get( OptionStore::class ) ) );
 		$c->set( CampaignRepository::class, static fn( Container $c ): CampaignRepository => new CampaignRepository( $c->get( Multilingual::class ) ) );
 		$c->set( DonationStore::class, static fn(): DonationStore => new WpdbDonationStore( $wpdb ) );
@@ -435,7 +452,13 @@ final class Plugin {
 					$c->get( SessionToken::class ),
 					$c->get( RateLimiter::class ),
 					$c->get( Logger::class ),
-					static fn( Donation $donation, array $data ): PaymentContext => self::payment_context( $donation, $data, $campaigns )
+					static fn( Donation $donation, array $data ): PaymentContext => self::payment_context( $donation, $data, $campaigns ),
+					$c->get( CardGuard::class ),
+					static fn(): Turnstile => new Turnstile(
+						$c->get( HttpClient::class ),
+						(string) $c->get( Settings::class )->get( 'turnstile_site_key' ),
+						$c->get( Settings::class )->get_secret( CardProtectionPage::SECRET )
+					)
 				);
 			}
 		);
@@ -764,6 +787,7 @@ final class Plugin {
 			}
 		);
 		( new DonorSummaries( static fn(): DonorStore => $c->get( DonorStore::class ) ) )->register();
+		$c->get( CardGuard::class )->register();
 
 		( new WebhookController(
 			$c->get( GatewayRegistry::class ),

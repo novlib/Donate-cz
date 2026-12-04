@@ -50,11 +50,12 @@ final class EmailSettings {
 	public const ADMIN_SUBSCRIPTION_FAILED    = 'admin_subscription_payment_failed';
 	public const ADMIN_SUBSCRIPTION_CANCELLED = 'admin_subscription_cancelled';
 	public const ADMIN_SUBSCRIPTION_ATTENTION = 'admin_subscription_attention';
+	public const ADMIN_SECURITY_ALERT         = 'admin_security_alert';
 
 	/**
 	 * Templates that cannot be switched off (the donor asked for them).
 	 */
-	public const ALWAYS_SENT = array( self::DONOR_PORTAL_LINK, self::ADMIN_SUBSCRIPTION_ATTENTION, self::DONOR_SUBSCRIPTION_REMINDER, self::ADMIN_BANK_TOKEN );
+	public const ALWAYS_SENT = array( self::DONOR_PORTAL_LINK, self::ADMIN_SUBSCRIPTION_ATTENTION, self::DONOR_SUBSCRIPTION_REMINDER, self::ADMIN_BANK_TOKEN, self::ADMIN_SECURITY_ALERT );
 
 	/**
 	 * Cached sanitized option.
@@ -288,6 +289,22 @@ Without a valid token, bank transfers are not matched automatically. Extend the 
 					'donate-cz'
 				),
 				'tags'      => array( 'attention_reason', 'bank_link', 'organization_name', 'site_name' ),
+			),
+			self::ADMIN_SECURITY_ALERT         => array(
+				'recipient' => 'admin',
+				'label'     => __( 'Administrator: security alert', 'donate-cz' ),
+				/* translators: Default e-mail subject. {site_name} is a placeholder, keep it. */
+				'subject'   => __( 'Security alert from Donate CZ – {site_name}', 'donate-cz' ),
+				/* translators: Default e-mail body. Words in curly brackets are placeholders, keep them. */
+				'body'      => __(
+					'{attention_reason}
+
+Details are in the administration:
+
+{admin_link}',
+					'donate-cz'
+				),
+				'tags'      => array( 'attention_reason', 'admin_link', 'organization_name', 'site_name' ),
 			),
 			self::DONOR_TRANSFER_REMINDER      => array(
 				'recipient' => 'donor',

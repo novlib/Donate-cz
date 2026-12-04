@@ -52,6 +52,8 @@ use DonateCZ\Banking\BankTransaction;
 use DonateCZ\Domain\DonationStatus;
 use DonateCZ\Repositories\DonationStore;
 
+use DonateCZ\Security\CardGuard;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -92,6 +94,7 @@ final class Admin {
 		$this->reports_page()->register();
 		$this->overview_page()->register( (bool) $this->container->get( Settings::class )->get( 'dashboard_widget' ) );
 		( new PageSetup( $this->container->get( Settings::class ) ) )->register();
+		$this->protection_page()->register();
 
 		add_action( 'admin_menu', array( $this, 'add_menu' ) );
 		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_assets' ) );
@@ -99,6 +102,14 @@ final class Admin {
 		add_action( 'admin_notices', array( $this->subscriptions_page(), 'attention_notice' ) );
 		add_action( 'admin_post_' . self::RETRY_ACTION, array( $this, 'handle_retry_migrations' ) );
 		add_action( 'update_option_' . Settings::OPTION, array( $this, 'audit_settings_change' ), 10, 2 );
+	}
+
+	/**
+	 * Payment protection screen.
+	 */
+	private function protection_page(): CardProtectionPage {
+		$c = $this->container;
+		return new CardProtectionPage( $c->get( CardGuard::class ), $c->get( Settings::class ), $c->get( AuditLog::class ) );
 	}
 
 	/**
@@ -412,6 +423,7 @@ final class Admin {
 		add_submenu_page( self::MENU_SLUG, __( 'Payment gateways', 'donate-cz' ), __( 'Payment gateways', 'donate-cz' ), Capabilities::MANAGE_SETTINGS, GatewaysPage::SLUG, array( $gateways, 'render' ) );
 		add_submenu_page( self::MENU_SLUG, __( 'E-mails', 'donate-cz' ), __( 'E-mails', 'donate-cz' ), Capabilities::MANAGE_SETTINGS, EmailsPage::SLUG, array( $emails, 'render' ) );
 		add_submenu_page( self::MENU_SLUG, __( 'Appearance', 'donate-cz' ), __( 'Appearance', 'donate-cz' ), Capabilities::MANAGE_SETTINGS, AppearancePage::SLUG, array( $look, 'render' ) );
+		add_submenu_page( self::MENU_SLUG, __( 'Payment protection', 'donate-cz' ), __( 'Payment protection', 'donate-cz' ), Capabilities::MANAGE_SETTINGS, CardProtectionPage::SLUG, array( $this->protection_page(), 'render' ) );
 		add_submenu_page( self::MENU_SLUG, __( 'Tools', 'donate-cz' ), __( 'Tools', 'donate-cz' ), Capabilities::MANAGE_SETTINGS, self::TOOLS_SLUG, array( $tools, 'render' ) );
 	}
 

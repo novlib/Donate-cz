@@ -286,6 +286,23 @@ final class Settings {
 				'min'     => 1,
 				'max'     => 100000,
 			),
+			// Card testing (spec 23.2): failed card payments per hour that pause card payments (0 = never).
+			'card_auto_pause'          => array(
+				'type'    => 'int',
+				'default' => 20,
+				'min'     => 0,
+				'max'     => 10000,
+			),
+			'blocked_email_domains'    => array(
+				'type'       => 'text',
+				'default'    => '',
+				'max_length' => 5000,
+			),
+			'turnstile_site_key'       => array(
+				'type'       => 'string',
+				'default'    => '',
+				'max_length' => 100,
+			),
 			'trusted_ip_header'        => array(
 				'type'    => 'enum',
 				'default' => 'off',

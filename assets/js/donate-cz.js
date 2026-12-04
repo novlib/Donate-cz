@@ -454,6 +454,7 @@
 		var self = this;
 		var data = {
 			token: token,
+			captcha: this.captchaToken || '',
 			website: this.value( 'website' ),
 			campaign: this.config.campaign,
 			frequency: this.value( 'frequency' ) || 'once',
@@ -555,7 +556,11 @@
 				if ( 403 === res.status && 'session_expired' === body.code && ! retried ) {
 					return self.send( true );
 				}
+				self.captchaToken = '';
 				self.setBusy( false );
+				if ( 403 === res.status && 'captcha_required' === body.code && body.captcha ) {
+					self.captcha( body.captcha );
+				}
 				if ( 422 === res.status && body.fields ) {
 					Object.keys( body.fields ).forEach( function ( name ) {
 						self.setError( name, body.fields[ name ] );
@@ -568,6 +573,78 @@
 				self.setBusy( false );
 				self.say( self.i18n.network, true );
 			} );
+	};
+
+	/*
+	 * Turnstile check, only after the server reported suspicious activity
+	 * (spec 23.2). The script is loaded from Cloudflare at that moment, never
+	 * on a normal page view. A solved check resubmits the form.
+	 */
+	var turnstileLoading = null;
+	var TURNSTILE_SCRIPT = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+
+	function loadTurnstile( src ) {
+		if ( window.turnstile ) {
+			return Promise.resolve( window.turnstile );
+		}
+		if ( src !== TURNSTILE_SCRIPT ) {
+			return Promise.reject( new Error( 'script' ) );
+		}
+		if ( ! turnstileLoading ) {
+			turnstileLoading = new Promise( function ( resolve, reject ) {
+				var script = document.createElement( 'script' );
+				script.src = TURNSTILE_SCRIPT;
+				script.async = true;
+				script.onload = function () {
+					if ( window.turnstile ) {
+						resolve( window.turnstile );
+					} else {
+						reject( new Error( 'script' ) );
+					}
+				};
+				script.onerror = function () {
+					turnstileLoading = null;
+					reject( new Error( 'script' ) );
+				};
+				document.head.appendChild( script );
+			} );
+		}
+		return turnstileLoading;
+	}
+
+	Form.prototype.captcha = function ( info ) {
+		var self = this;
+		if ( ! info.sitekey || ! /^[A-Za-z0-9_-]{1,100}$/.test( info.sitekey ) ) {
+			return;
+		}
+		if ( ! this.captchaBox ) {
+			this.captchaBox = document.createElement( 'div' );
+			this.captchaBox.className = 'dcz-captcha';
+			( this.status && this.status.parentNode ? this.status.parentNode : this.root ).insertBefore( this.captchaBox, this.status || null );
+		}
+		loadTurnstile( info.script ).then(
+			function ( turnstile ) {
+				if ( undefined !== self.captchaWidget ) {
+					turnstile.reset( self.captchaWidget );
+					return;
+				}
+				self.captchaWidget = turnstile.render( self.captchaBox, {
+					sitekey: info.sitekey,
+					callback: function ( value ) {
+						self.captchaToken = String( value || '' );
+						self.setBusy( true );
+						self.say( self.i18n.sending, false );
+						self.send( false );
+					},
+					'expired-callback': function () {
+						self.captchaToken = '';
+					},
+				} );
+			},
+			function () {
+				self.say( self.i18n.network, true );
+			}
+		);
 	};
 
 	Form.prototype.handleSuccess = function ( body ) {
