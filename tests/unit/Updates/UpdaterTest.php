@@ -265,6 +265,16 @@ final class UpdaterTest extends WpTestCase {
 		$this->assertSame( 'dcz_update_verification', $result->get_error_code() );
 	}
 
+	public function test_the_owners_release_key_is_built_in(): void {
+		$this->assertCount( 1, ReleaseVerifier::PUBLIC_KEYS );
+		$this->assertTrue( ( new ReleaseVerifier() )->has_keys(), 'Without a valid built-in key no site could update.' );
+		foreach ( ReleaseVerifier::PUBLIC_KEYS as $key ) {
+			$this->assertSame( SODIUM_CRYPTO_SIGN_PUBLICKEYBYTES, strlen( (string) base64_decode( $key, true ) ) );
+		}
+		// A package signed by anyone else is refused by the built-in key.
+		$this->assertSame( 'The package signature is not valid.', ( new ReleaseVerifier() )->check( $this->zip, $this->checksum( $this->zip ), $this->signature( $this->zip ) ) );
+	}
+
 	public function test_without_a_built_in_key_every_update_is_refused(): void {
 		$verifier = new ReleaseVerifier( array() );
 		$this->assertFalse( $verifier->has_keys() );

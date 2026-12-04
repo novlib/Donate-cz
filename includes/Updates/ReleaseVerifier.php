@@ -24,13 +24,16 @@ defined( 'ABSPATH' ) || exit;
 final class ReleaseVerifier {
 
 	/**
-	 * Base64 Ed25519 public keys that may sign releases.
-	 *
-	 * TODO(donate-cz): insert the owner's public key (OPEN-QUESTIONS 136, 143). Until then every update is refused.
+	 * Base64 Ed25519 public keys that may sign releases. The matching
+	 * secret key is only in the GitHub environment "release" (OPEN-QUESTIONS
+	 * 136, 143). Key rotation: SECURITY.md.
 	 *
 	 * @var list<string>
 	 */
-	public const PUBLIC_KEYS = array();
+	public const PUBLIC_KEYS = array(
+		// Release key since 4. 12. 2026.
+		'mDvuK2dRjs/AAlAi2tZanqwI0602rOUCVjHCR1i66L8=',
+	);
 
 	/**
 	 * Decoded public keys.
