@@ -353,6 +353,15 @@ namespace {
 		$html = (string) preg_replace( '#<(script|style)\b[^>]*>.*?</\1>#is', '', $html );
 		return (string) preg_replace( '#\s+on\w+\s*=\s*("[^"]*"|\'[^\']*\'|\S+)#i', '', $html );
 	}
+	function wp_tempnam( string $filename = '' ): string {
+		return (string) tempnam( sys_get_temp_dir(), 'dcz' );
+	}
+	function self_admin_url( string $path = '' ): string {
+		return 'https://example.org/wp-admin/' . ltrim( $path, '/' );
+	}
+	function get_file_data( string $file, array $headers ): array {
+		return array_map( static fn(): string => '', $headers );
+	}
 	function wpautop( string $text ): string {
 		return '<p>' . $text . '</p>';
 	}
@@ -471,6 +480,19 @@ namespace {
 			public string $blog_id = '0';
 			public function __construct( object $site ) {
 				$this->blog_id = (string) ( $site->blog_id ?? '0' );
+			}
+		}
+	}
+	if ( ! class_exists( 'WP_Error' ) ) {
+		/** Small subset of WP_Error. */
+		class WP_Error {
+			public function __construct( private string $code = '', private string $message = '' ) {
+			}
+			public function get_error_code(): string {
+				return $this->code;
+			}
+			public function get_error_message(): string {
+				return $this->message;
 			}
 		}
 	}

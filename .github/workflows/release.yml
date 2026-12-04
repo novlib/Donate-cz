@@ -145,11 +145,15 @@ jobs:
         run: |
           set -euo pipefail
           if [[ -z "${DCZ_SIGNING_SECRET_KEY}" ]]; then
-            # TODO(donate-cz): make the signature mandatory once the updater verifies it (M10).
-            echo "::warning::DCZ_SIGNING_SECRET_KEY is not set in the 'release' environment; the release is NOT signed."
-            exit 0
+            # The updater refuses unsigned packages (spec 22.3, 22.4).
+            echo "::error::DCZ_SIGNING_SECRET_KEY is not set in the 'release' environment; releases must be signed."
+            exit 1
           fi
           php bin/sign-release.php "dist/${PLUGIN_SLUG}-${VERSION}.zip"
+      - name: Verify the signature with the key built into the plugin
+        env:
+          VERSION: ${{ needs.verify.outputs.version }}
+        run: php bin/verify-release.php "dist/${PLUGIN_SLUG}-${VERSION}.zip"
       - name: Legacy asset name for the 0.1.x updater
         env:
           VERSION: ${{ needs.verify.outputs.version }}
@@ -165,10 +169,7 @@ jobs:
           PRERELEASE: ${{ needs.verify.outputs.prerelease }}
         run: |
           set -euo pipefail
-          assets=("dist/${PLUGIN_SLUG}-${VERSION}.zip" "dist/${PLUGIN_SLUG}-${VERSION}.zip.sha256" "dist/${PLUGIN_SLUG}.zip")
-          if [[ -f "dist/${PLUGIN_SLUG}-${VERSION}.zip.sig" ]]; then
-            assets+=("dist/${PLUGIN_SLUG}-${VERSION}.zip.sig")
-          fi
+          assets=("dist/${PLUGIN_SLUG}-${VERSION}.zip" "dist/${PLUGIN_SLUG}-${VERSION}.zip.sha256" "dist/${PLUGIN_SLUG}-${VERSION}.zip.sig" "dist/${PLUGIN_SLUG}.zip")
           flags=()
           if [[ "${PRERELEASE}" == "true" ]]; then
             flags+=(--prerelease)

@@ -58,6 +58,7 @@ final class Uninstaller {
 		\DonateCZ\Security\CardGuard::PAUSE_OPTION,
 		\DonateCZ\Payments\WebhookQueue::OPTION,
 		\DonateCZ\Emails\MailQueue::OPTION,
+		\DonateCZ\Updates\ReleaseSource::OPTION,
 		PayPalGateway::CATALOG_OPTION,
 		FioApiProvider::STATE_OPTION,
 		BankSync::LAST_RUN_OPTION,

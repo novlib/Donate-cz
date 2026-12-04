@@ -3823,3 +3823,36 @@ msgstr "{attention_reason}\n\nPodrobnosti najdete v administraci:\n\n{admin_link
 
 msgid "The database update of Donate CZ failed, so the plugin runs in safe mode: donation forms are off. Payment notifications are still verified and kept, and they are processed once the update succeeds. Open the administration and use \"Retry database update\"."
 msgstr "Aktualizace databáze pluginu Donate CZ selhala, plugin proto běží v bezpečném režimu: darovací formuláře jsou vypnuté. Notifikace o platbách se dál ověřují a ukládají a zpracují se, jakmile aktualizace proběhne. Otevřete administraci a použijte „Zopakovat aktualizaci databáze“."
+
+msgid "Back up the database before updating."
+msgstr "Před aktualizací zálohujte databázi."
+
+msgid "Donate CZ %s is a security update. Back up the database and update the plugin as soon as possible."
+msgstr "Donate CZ %s je bezpečnostní aktualizace. Zálohujte databázi a plugin co nejdříve aktualizujte."
+
+msgid "New major version: back up the database first. It is not installed automatically."
+msgstr "Nová hlavní verze: nejdřív zálohujte databázi. Automaticky se neinstaluje."
+
+msgid "Offer test versions (beta channel)"
+msgstr "Nabízet testovací verze (beta kanál)"
+
+msgid "Plugins"
+msgstr "Pluginy"
+
+msgid "Security update: please install it soon."
+msgstr "Bezpečnostní aktualizace: nainstalujte ji prosím brzy."
+
+msgid "The Donate CZ update could not be downloaded from GitHub. Try again later."
+msgstr "Aktualizaci Donate CZ se nepodařilo stáhnout z GitHubu. Zkuste to později."
+
+msgid "The Donate CZ update could not be saved to a temporary file."
+msgstr "Aktualizaci Donate CZ se nepodařilo uložit do dočasného souboru."
+
+msgid "The Donate CZ update package is not known. Check for updates again."
+msgstr "Balíček aktualizace Donate CZ není známý. Zkontrolujte aktualizace znovu."
+
+msgid "The Donate CZ update was cancelled because the package could not be verified: %s Download the release from GitHub and check it manually."
+msgstr "Aktualizace Donate CZ byla zrušena, protože balíček se nepodařilo ověřit: %s Stáhněte vydání z GitHubu a zkontrolujte ho ručně."
+
+msgid "Updates from GitHub (verified signature)"
+msgstr "Aktualizace z GitHubu (s ověřeným podpisem)"

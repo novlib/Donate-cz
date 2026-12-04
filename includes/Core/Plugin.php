@@ -112,6 +112,8 @@ use DonateCZ\Security\RedirectGuard;
 use DonateCZ\Security\SessionToken;
 use DonateCZ\Security\WpdbCounterStore;
 use DonateCZ\Updates\GitHubUpdater;
+use DonateCZ\Updates\ReleaseSource;
+use DonateCZ\Updates\ReleaseVerifier;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -697,7 +699,7 @@ final class Plugin {
 
 		( new Cron( $this->container ) )->register();
 		Multisite::for_wordpress()->register();
-		( new GitHubUpdater( DCZ_FILE ) )->register_hooks();
+		$this->register_updater();
 
 		if ( is_admin() ) {
 			( new Admin( $this->container ) )->register();
@@ -725,6 +727,32 @@ final class Plugin {
 		 * @param Plugin $plugin The plugin.
 		 */
 		do_action( 'dcz_loaded', $this );
+	}
+
+	/**
+	 * Verified updater from GitHub Releases (spec 22.3), also in safe mode so
+	 * a fixed version can be installed.
+	 */
+	private function register_updater(): void {
+		$c        = $this->container;
+		$settings = $c->get( Settings::class );
+		if ( GitHubUpdater::disabled( (bool) $settings->get( 'updater_enabled' ) ) ) {
+			return;
+		}
+		( new GitHubUpdater(
+			plugin_basename( DCZ_FILE ),
+			DCZ_VERSION,
+			new ReleaseSource(
+				$c->get( HttpClient::class ),
+				$c->get( OptionStore::class ),
+				// The token lives only in wp-config.php (spec 22.3).
+				static fn(): string => defined( 'DCZ_GITHUB_TOKEN' ) && is_string( DCZ_GITHUB_TOKEN ) ? trim( DCZ_GITHUB_TOKEN ) : '',
+				static fn(): int => time()
+			),
+			new ReleaseVerifier(),
+			$c->get( Logger::class ),
+			static fn(): bool => (bool) $settings->get( 'updater_beta' )
+		) )->register_hooks();
 	}
 
 	/**

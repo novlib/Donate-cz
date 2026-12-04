@@ -52,9 +52,9 @@ Tyto kroky nemůže provést Claude Code ani CI. Proveďte je jednou v repozitá
 
 - [ ] Do *Environment secrets* prostředí `release` přidejte secret **`DCZ_SIGNING_SECRET_KEY`** se **soukromým** klíčem z výstupu skriptu.
 - [ ] Soukromý klíč uložte i offline (správce hesel). Nikam jinam ho nevkládejte a nikdy ho necommitujte.
-- [ ] **Veřejný** klíč předejte vývojáři; vloží se do pluginu (updater, milník M10).
+- [ ] **Veřejný** klíč předejte vývojáři; vloží se do `PUBLIC_KEYS` v `includes/Updates/ReleaseVerifier.php`.
 
-Dokud secret neexistuje, `release.yml` vydání vytvoří **bez podpisu** a zobrazí varování.
+Podpis je povinný: bez secretu `release.yml` skončí chybou. Po podpisu workflow ještě ověří balíček skriptem `php bin/verify-release.php` proti veřejnému klíči v pluginu, takže vydání podepsané jiným klíčem se nezveřejní. Plugin bez platného podpisu aktualizaci odmítne.
 
 ## 6. Tagy
 

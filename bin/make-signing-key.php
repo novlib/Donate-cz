@@ -29,7 +29,7 @@ $dcz_lines = array(
 	'Release signing key pair (Ed25519)',
 	'==================================',
 	'',
-	'PUBLIC key (safe to publish, goes into the plugin updater in milestone M10):',
+	'PUBLIC key (safe to publish, goes into PUBLIC_KEYS in includes/Updates/ReleaseVerifier.php):',
 	'',
 	'  ' . $dcz_keys['public'],
 	'',

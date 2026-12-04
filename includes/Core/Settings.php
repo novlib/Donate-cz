@@ -419,6 +419,15 @@ final class Settings {
 				'default' => false,
 			),
 			// Advanced.
+			// Updates from GitHub Releases (spec 22.3); DCZ_DISABLE_UPDATER also switches them off.
+			'updater_enabled'          => array(
+				'type'    => 'bool',
+				'default' => true,
+			),
+			'updater_beta'             => array(
+				'type'    => 'bool',
+				'default' => false,
+			),
 			'debug'                    => array(
 				'type'    => 'bool',
 				'default' => false,

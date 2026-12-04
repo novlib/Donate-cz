@@ -29,7 +29,7 @@ final class SettingsPage {
 	/**
 	 * Checkbox fields rendered on the page (an unchecked box is not submitted).
 	 */
-	private const CHECKBOXES = array( 'delete_data_on_uninstall', 'debug', 'marketing_consent', 'load_assets_everywhere', 'receipts_eligible', 'receipts_auto_send', 'receipt_birth_date', 'ares_lookup', 'donor_retention_enabled', 'dashboard_widget' );
+	private const CHECKBOXES = array( 'delete_data_on_uninstall', 'debug', 'marketing_consent', 'load_assets_everywhere', 'receipts_eligible', 'receipts_auto_send', 'receipt_birth_date', 'ares_lookup', 'donor_retention_enabled', 'dashboard_widget', 'updater_enabled', 'updater_beta' );
 
 	/**
 	 * Constructor.
@@ -161,6 +161,8 @@ final class SettingsPage {
 		$this->field( 'debug', __( 'Debug logging', 'donate-cz' ), 'dcz_advanced' );
 		$this->field( 'load_assets_everywhere', __( 'Load scripts and styles on all pages', 'donate-cz' ), 'dcz_advanced' );
 		$this->field( 'dashboard_widget', __( 'Widget on the WordPress dashboard', 'donate-cz' ), 'dcz_advanced' );
+		$this->field( 'updater_enabled', __( 'Updates from GitHub (verified signature)', 'donate-cz' ), 'dcz_advanced' );
+		$this->field( 'updater_beta', __( 'Offer test versions (beta channel)', 'donate-cz' ), 'dcz_advanced' );
 	}
 
 	/**

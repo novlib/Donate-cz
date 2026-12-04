@@ -9,78 +9,57 @@ declare(strict_types=1);
 
 namespace DonateCZ\Updates;
 
-use WP_Error;
-use WP_Upgrader;
+use DonateCZ\Core\Logger;
+use DonateCZ\Http\HttpError;
 
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Feeds the native WordPress plugin update system with the latest stable
- * GitHub Release of the plugin.
+ * Verified updater (spec 22.3, 22.4).
  *
- * The main plugin file declares an "Update URI" header pointing to GitHub,
- * so WordPress core never asks WordPress.org about this plugin and instead
- * calls the `update_plugins_github.com` filter, handled here.
+ * The "Update URI" header points to GitHub, so WordPress asks the
+ * `update_plugins_github.com` filter instead of WordPress.org. The package
+ * offered to WordPress is the API URL of the release ZIP; when WordPress
+ * downloads it, `upgrader_pre_download` fetches the ZIP, its .sha256 and
+ * .sig files itself and hands over the file only after ReleaseVerifier has
+ * accepted it. A failed check cancels the update with a clear error.
  *
- * The repository is public, so no credentials are used or needed.
- *
- * TODO(donate-cz): M10 replaces this with the verified updater from spec 22.3
- * (SHA-256 + Ed25519 signature check, beta channel, ETag caching).
+ * Off with DCZ_DISABLE_UPDATER or the "Updates from GitHub" setting. Errors
+ * only go to the log; the updater never blocks the administration. MAJOR
+ * versions are never installed automatically, releases with a Security
+ * section are highlighted.
  */
 final class GitHubUpdater {
 
-	/**
-	 * GitHub repository in "owner/name" form.
-	 */
-	const REPOSITORY = 'novlib/Donate-cz';
-
-	/**
-	 * Plugin slug (directory name inside the release ZIP).
-	 */
-	const SLUG = 'donate-cz';
-
-	/**
-	 * Exact name of the release asset WordPress installs.
-	 */
-	const ASSET_NAME = 'donate-cz.zip';
-
-	/**
-	 * Transient holding the sanitized latest release data.
-	 */
-	const CACHE_KEY = 'dcz_github_release';
-
-	/**
-	 * Cache lifetime for a successful API response.
-	 */
-	const CACHE_TTL = 6 * HOUR_IN_SECONDS;
-
-	/**
-	 * Cache lifetime after a failed request, to avoid hammering the API
-	 * (unauthenticated GitHub API limit is 60 requests per hour per IP).
-	 */
-	const ERROR_CACHE_TTL = HOUR_IN_SECONDS;
-
-	/**
-	 * Plugin basename, e.g. "donate-cz/donate-cz.php".
-	 *
-	 * @var string
-	 */
-	private string $plugin_file;
-
-	/**
-	 * Latest release, memoized for the current request.
-	 *
-	 * @var array<string, string>|false|null Null when not loaded yet, false when unavailable.
-	 */
-	private array|false|null $release = null;
+	public const SLUG = ReleaseSource::SLUG;
 
 	/**
 	 * Constructor.
 	 *
-	 * @param string $plugin_main_file Absolute path to the main plugin file.
+	 * @param string           $plugin_file Plugin basename, e.g. "donate-cz/donate-cz.php".
+	 * @param string           $installed   Installed version.
+	 * @param ReleaseSource    $source      Releases.
+	 * @param ReleaseVerifier  $verifier    Integrity check.
+	 * @param Logger           $logger      Log.
+	 * @param \Closure(): bool $beta        Beta channel is on.
 	 */
-	public function __construct( string $plugin_main_file ) {
-		$this->plugin_file = plugin_basename( $plugin_main_file );
+	public function __construct(
+		private string $plugin_file,
+		private string $installed,
+		private ReleaseSource $source,
+		private ReleaseVerifier $verifier,
+		private Logger $logger,
+		private \Closure $beta
+	) {
+	}
+
+	/**
+	 * Whether the updater is switched off.
+	 *
+	 * @param bool $setting Value of the "updater_enabled" setting.
+	 */
+	public static function disabled( bool $setting ): bool {
+		return ! $setting || ( defined( 'DCZ_DISABLE_UPDATER' ) && DCZ_DISABLE_UPDATER );
 	}
 
 	/**
@@ -89,69 +68,160 @@ final class GitHubUpdater {
 	public function register_hooks(): void {
 		add_filter( 'update_plugins_github.com', array( $this, 'filter_update' ), 10, 3 );
 		add_filter( 'plugins_api', array( $this, 'filter_plugin_information' ), 10, 3 );
+		add_filter( 'upgrader_pre_download', array( $this, 'pre_download' ), 10, 2 );
+		add_filter( 'auto_update_plugin', array( $this, 'auto_update' ), 10, 2 );
 		add_action( 'upgrader_process_complete', array( $this, 'clear_cache_after_upgrade' ), 10, 2 );
+		add_action( 'admin_notices', array( $this, 'security_notice' ) );
 	}
 
 	/**
-	 * Provides update data for this plugin to wp_update_plugins().
+	 * Newest release or null; errors are logged, never shown.
 	 *
-	 * @param array<string, mixed>|false $update      Update data, false if none yet.
-	 * @param array<string, mixed>       $plugin_data Installed plugin header data.
-	 * @param string                     $plugin_file Plugin basename.
-	 * @return array<string, mixed>|false
+	 * @return array{version: string, tag: string, prerelease: bool, html_url: string, published_at: string, body: string, security: bool, zip: string, zip_digest: ?string, sig: string, sha256: string}|null
+	 */
+	private function release(): ?array {
+		try {
+			return $this->source->latest( ( $this->beta )() );
+		} catch ( HttpError $e ) {
+			$this->logger->warning( 'updater', 'Update check failed.', array( 'error' => $e->getMessage() ) );
+			return $this->source->cached( ( $this->beta )() );
+		}
+	}
+
+	/**
+	 * Update data for wp_update_plugins().
+	 *
+	 * @param mixed $update      Update data, false if none yet.
+	 * @param mixed $plugin_data Installed plugin header data.
+	 * @param mixed $plugin_file Plugin basename.
+	 * @return mixed
 	 */
 	public function filter_update( $update, $plugin_data, $plugin_file ) {
 		if ( $plugin_file !== $this->plugin_file ) {
 			return $update;
 		}
-
-		$release = $this->get_latest_release();
-		if ( ! $release ) {
+		$release = $this->release();
+		if ( null === $release ) {
 			return $update;
 		}
-
-		$installed_version = isset( $plugin_data['Version'] ) ? (string) $plugin_data['Version'] : '';
-		$is_newer          = version_compare( $release['version'], $installed_version, '>' );
-
-		$data = array(
-			'slug'         => self::SLUG,
-			'url'          => $release['html_url'],
-			'requires_php' => isset( $plugin_data['RequiresPHP'] ) ? $plugin_data['RequiresPHP'] : '',
-			'requires'     => isset( $plugin_data['RequiresWP'] ) ? $plugin_data['RequiresWP'] : '',
+		$data  = is_array( $plugin_data ) ? $plugin_data : array();
+		$newer = version_compare( $release['version'], $this->installed, '>' );
+		return array(
+			'id'             => 'github.com/' . ReleaseSource::REPOSITORY,
+			'slug'           => self::SLUG,
+			'plugin'         => $this->plugin_file,
+			'version'        => $newer ? $release['version'] : $this->installed,
+			'url'            => $release['html_url'],
+			// Listed under "no_update" when not newer: keeps the auto-update toggle without a reinstall.
+			'package'        => $newer ? $release['zip'] : '',
+			'requires_php'   => (string) ( $data['RequiresPHP'] ?? '' ),
+			'requires'       => (string) ( $data['RequiresWP'] ?? '' ),
+			'upgrade_notice' => $newer ? $this->upgrade_notice( $release ) : '',
 		);
-
-		if ( $is_newer ) {
-			$data['version'] = $release['version'];
-			$data['package'] = $release['package'];
-		} else {
-			// Listed under "no_update": keeps the auto-update toggle available
-			// without offering a reinstall or downgrade.
-			$data['version'] = $installed_version;
-			$data['package'] = '';
-		}
-
-		return $data;
 	}
 
 	/**
-	 * Supplies the "View details" modal content for this plugin.
+	 * Text shown under the plugin in the list of updates.
 	 *
-	 * @param false|object|array<string, mixed> $result The result object or array. Default false.
-	 * @param string                            $action The API action being performed.
-	 * @param mixed                             $args   Plugin API arguments.
-	 * @return false|object|array<string, mixed>
+	 * @param array{version: string, security: bool} $release Release.
+	 */
+	private function upgrade_notice( array $release ): string {
+		$notes = array();
+		if ( $release['security'] ) {
+			$notes[] = __( 'Security update: please install it soon.', 'donate-cz' );
+		}
+		$notes[] = self::is_major( $this->installed, $release['version'] )
+			? __( 'New major version: back up the database first. It is not installed automatically.', 'donate-cz' )
+			: __( 'Back up the database before updating.', 'donate-cz' );
+		return implode( ' ', $notes );
+	}
+
+	/**
+	 * Whether the update raises the MAJOR version.
+	 *
+	 * @param string $installed Installed version.
+	 * @param string $candidate New version.
+	 */
+	public static function is_major( string $installed, string $candidate ): bool {
+		return (int) explode( '.', $candidate )[0] > (int) explode( '.', $installed )[0];
+	}
+
+	/**
+	 * No automatic update to a new MAJOR version (spec 22.3).
+	 *
+	 * @param mixed $update Whether to update.
+	 * @param mixed $item   Update offer.
+	 * @return mixed
+	 */
+	public function auto_update( $update, $item ) {
+		if ( ! is_object( $item ) || ( $item->plugin ?? '' ) !== $this->plugin_file ) {
+			return $update;
+		}
+		$new = (string) ( $item->new_version ?? '' );
+		return '' !== $new && self::is_major( $this->installed, $new ) ? false : $update;
+	}
+
+	/**
+	 * Downloads and verifies the package before WordPress unpacks it.
+	 *
+	 * @param mixed $reply   False to let WordPress download.
+	 * @param mixed $package Package URL.
+	 * @return mixed File path, WP_Error or the unchanged reply.
+	 */
+	public function pre_download( $reply, $package ) {
+		if ( false !== $reply || ! is_string( $package ) ) {
+			return $reply;
+		}
+		$release = $this->source->cached( true );
+		if ( null === $release || $package !== $release['zip'] ) {
+			if ( str_starts_with( $package, ReleaseSource::API . '/' ) ) {
+				return new \WP_Error( 'dcz_update_unknown', __( 'The Donate CZ update package is not known. Check for updates again.', 'donate-cz' ) );
+			}
+			return $reply;
+		}
+		try {
+			$zip      = $this->source->download( $release['zip'] );
+			$checksum = $this->source->download( $release['sha256'], 4096 );
+			$sig      = $this->source->download( $release['sig'], 4096 );
+		} catch ( HttpError $e ) {
+			$this->logger->warning( 'updater', 'Update download failed.', array( 'error' => $e->getMessage() ) );
+			return new \WP_Error( 'dcz_update_download', __( 'The Donate CZ update could not be downloaded from GitHub. Try again later.', 'donate-cz' ) );
+		}
+		$problem = $this->verifier->check( $zip, $checksum, $sig, $release['zip_digest'] );
+		if ( '' !== $problem ) {
+			$this->logger->error(
+				'updater',
+				'Update refused: ' . $problem,
+				array( 'version' => $release['version'] )
+			);
+			/* translators: %s: reason in English. */
+			return new \WP_Error( 'dcz_update_verification', sprintf( __( 'The Donate CZ update was cancelled because the package could not be verified: %s Download the release from GitHub and check it manually.', 'donate-cz' ), $problem ) );
+		}
+		$file = wp_tempnam( self::SLUG . '-' . $release['version'] . '.zip' );
+		if ( '' === $file || false === file_put_contents( $file, $zip ) ) { // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- Temporary file for the upgrader.
+			return new \WP_Error( 'dcz_update_write', __( 'The Donate CZ update could not be saved to a temporary file.', 'donate-cz' ) );
+		}
+		$this->logger->info( 'updater', 'Update package verified.', array( 'version' => $release['version'] ) );
+		return $file;
+	}
+
+	/**
+	 * "View details" content.
+	 *
+	 * @param mixed $result Result.
+	 * @param mixed $action API action.
+	 * @param mixed $args   Arguments.
+	 * @return mixed
 	 */
 	public function filter_plugin_information( $result, $action, $args ) {
-		if ( 'plugin_information' !== $action || ! is_object( $args ) || empty( $args->slug ) || self::SLUG !== $args->slug ) {
+		if ( 'plugin_information' !== $action || ! is_object( $args ) || self::SLUG !== ( $args->slug ?? '' ) ) {
 			return $result;
 		}
-
-		$release = $this->get_latest_release();
-		if ( ! $release ) {
+		$release = $this->release();
+		if ( null === $release ) {
 			return $result;
 		}
-
-		$headers = get_file_data(
+		$headers   = get_file_data(
 			DCZ_FILE,
 			array(
 				'Name'        => 'Plugin Name',
@@ -162,17 +232,11 @@ final class GitHubUpdater {
 				'RequiresPHP' => 'Requires PHP',
 			)
 		);
-
 		$changelog = '' !== $release['body']
 			? wpautop( esc_html( $release['body'] ) )
 			: '<p>' . esc_html__( 'Release notes are not available.', 'donate-cz' ) . '</p>';
-
-		$changelog .= sprintf(
-			'<p><a href="%1$s" target="_blank" rel="noopener noreferrer">%2$s</a></p>',
-			esc_url( $release['html_url'] ),
-			esc_html__( 'View the release on GitHub', 'donate-cz' )
-		);
-
+		$changelog = '<p><strong>' . esc_html( $this->upgrade_notice( $release ) ) . '</strong></p>' . $changelog
+			. sprintf( '<p><a href="%1$s" target="_blank" rel="noopener noreferrer">%2$s</a></p>', esc_url( $release['html_url'] ), esc_html__( 'View the release on GitHub', 'donate-cz' ) );
 		return (object) array(
 			'name'          => $headers['Name'],
 			'slug'          => self::SLUG,
@@ -182,7 +246,7 @@ final class GitHubUpdater {
 			'requires'      => $headers['RequiresWP'],
 			'requires_php'  => $headers['RequiresPHP'],
 			'last_updated'  => $release['published_at'],
-			'download_link' => $release['package'],
+			'download_link' => $release['zip'],
 			'sections'      => array(
 				'description' => '<p>' . esc_html( $headers['Description'] ) . '</p>',
 				'changelog'   => $changelog,
@@ -191,172 +255,43 @@ final class GitHubUpdater {
 	}
 
 	/**
-	 * Drops the cached release after this plugin has been updated.
-	 *
-	 * @param WP_Upgrader $upgrader Upgrader instance.
-	 * @param mixed       $options  Details of the completed upgrade.
+	 * Prominent notice when a security update is waiting (cache only, no request).
 	 */
-	public function clear_cache_after_upgrade( $upgrader, $options ): void {
-		if ( ! is_array( $options ) || empty( $options['type'] ) || 'plugin' !== $options['type'] ) {
+	public function security_notice(): void {
+		if ( ! current_user_can( 'update_plugins' ) ) {
 			return;
 		}
-
-		$plugins = array();
-		if ( ! empty( $options['plugins'] ) && is_array( $options['plugins'] ) ) {
-			$plugins = $options['plugins'];
-		} elseif ( ! empty( $options['plugin'] ) ) {
-			$plugins = array( $options['plugin'] );
+		$release = $this->source->cached( ( $this->beta )() );
+		if ( null === $release || ! $release['security'] || ! version_compare( $release['version'], $this->installed, '>' ) ) {
+			return;
 		}
+		printf(
+			'<div class="notice notice-error"><p><strong>%1$s</strong> <a href="%2$s">%3$s</a></p></div>',
+			esc_html(
+				sprintf(
+					/* translators: %s: version number. */
+					__( 'Donate CZ %s is a security update. Back up the database and update the plugin as soon as possible.', 'donate-cz' ),
+					$release['version']
+				)
+			),
+			esc_url( self_admin_url( 'plugins.php' ) ),
+			esc_html__( 'Plugins', 'donate-cz' )
+		);
+	}
 
+	/**
+	 * Drops the cache after this plugin was updated.
+	 *
+	 * @param mixed $upgrader Upgrader.
+	 * @param mixed $options  Details.
+	 */
+	public function clear_cache_after_upgrade( $upgrader, $options ): void {
+		if ( ! is_array( $options ) || 'plugin' !== ( $options['type'] ?? '' ) ) {
+			return;
+		}
+		$plugins = is_array( $options['plugins'] ?? null ) ? $options['plugins'] : array( $options['plugin'] ?? '' );
 		if ( in_array( $this->plugin_file, $plugins, true ) ) {
-			self::clear_cache();
-		}
-	}
-
-	/**
-	 * Deletes the cached release data.
-	 */
-	public static function clear_cache(): void {
-		delete_site_transient( self::CACHE_KEY );
-	}
-
-	/**
-	 * Returns the latest stable release, from cache when possible.
-	 *
-	 * @return array<string, string>|false Sanitized release data, or false when unavailable.
-	 */
-	private function get_latest_release() {
-		if ( null !== $this->release ) {
-			return $this->release;
-		}
-
-		$cached = get_site_transient( self::CACHE_KEY );
-		if ( is_array( $cached ) ) {
-			$this->release = empty( $cached['error'] ) ? $cached : false;
-			return $this->release;
-		}
-
-		$release = $this->fetch_latest_release();
-
-		if ( is_wp_error( $release ) ) {
-			$this->log_error( $release );
-			set_site_transient( self::CACHE_KEY, array( 'error' => true ), self::ERROR_CACHE_TTL );
-			$this->release = false;
-			return false;
-		}
-
-		set_site_transient( self::CACHE_KEY, $release, self::CACHE_TTL );
-		$this->release = $release;
-
-		return $release;
-	}
-
-	/**
-	 * Requests the latest stable release from the GitHub API.
-	 *
-	 * @return array<string, string>|WP_Error Sanitized release data or an error.
-	 */
-	private function fetch_latest_release() {
-		$response = wp_remote_get(
-			'https://api.github.com/repos/' . self::REPOSITORY . '/releases/latest',
-			array(
-				'timeout'    => 10,
-				// Generic agent on purpose: do not disclose the site URL to GitHub.
-				'user-agent' => 'Donate-cz-Updater/' . DCZ_VERSION,
-				'headers'    => array(
-					'Accept'               => 'application/vnd.github+json',
-					'X-GitHub-Api-Version' => '2022-11-28',
-				),
-			)
-		);
-
-		if ( is_wp_error( $response ) ) {
-			return $response;
-		}
-
-		$code = (int) wp_remote_retrieve_response_code( $response );
-		if ( 200 !== $code ) {
-			return new WP_Error( 'dcz_http_status', sprintf( 'GitHub API returned HTTP %d.', $code ) );
-		}
-
-		$data = json_decode( wp_remote_retrieve_body( $response ), true );
-		if ( ! is_array( $data ) ) {
-			return new WP_Error( 'dcz_invalid_json', 'GitHub API returned invalid JSON.' );
-		}
-
-		return $this->parse_release( $data );
-	}
-
-	/**
-	 * Validates and sanitizes a GitHub release object.
-	 *
-	 * @param array<mixed> $data Decoded release JSON.
-	 * @return array<string, string>|WP_Error
-	 */
-	private function parse_release( array $data ) {
-		if ( ! empty( $data['draft'] ) || ! empty( $data['prerelease'] ) ) {
-			return new WP_Error( 'dcz_not_stable', 'Latest release is not a stable release.' );
-		}
-
-		$tag = isset( $data['tag_name'] ) && is_string( $data['tag_name'] ) ? $data['tag_name'] : '';
-		if ( ! preg_match( '/^v((?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*))$/', $tag, $matches ) ) {
-			return new WP_Error( 'dcz_invalid_tag', 'Release tag is not in the vMAJOR.MINOR.PATCH format.' );
-		}
-		$version = $matches[1];
-
-		$package = '';
-		if ( ! empty( $data['assets'] ) && is_array( $data['assets'] ) ) {
-			foreach ( $data['assets'] as $asset ) {
-				if ( is_array( $asset ) && isset( $asset['name'] ) && self::ASSET_NAME === $asset['name'] ) {
-					if ( isset( $asset['state'] ) && 'uploaded' !== $asset['state'] ) {
-						break;
-					}
-					$package = isset( $asset['browser_download_url'] ) && is_string( $asset['browser_download_url'] ) ? $asset['browser_download_url'] : '';
-					break;
-				}
-			}
-		}
-
-		// Only accept a download URL for this repository's own release asset.
-		$expected_package = 'https://github.com/' . self::REPOSITORY . '/releases/download/' . $tag . '/' . self::ASSET_NAME;
-		if ( $package !== $expected_package ) {
-			return new WP_Error( 'dcz_missing_asset', 'Release asset ' . self::ASSET_NAME . ' not found or has an unexpected URL.' );
-		}
-
-		$html_url = isset( $data['html_url'] ) && is_string( $data['html_url'] ) ? esc_url_raw( $data['html_url'] ) : '';
-		if ( 0 !== strpos( $html_url, 'https://github.com/' . self::REPOSITORY . '/' ) ) {
-			$html_url = 'https://github.com/' . self::REPOSITORY . '/releases';
-		}
-
-		$published_at = '';
-		if ( isset( $data['published_at'] ) && is_string( $data['published_at'] ) ) {
-			$timestamp = strtotime( $data['published_at'] );
-			if ( false !== $timestamp ) {
-				$published_at = gmdate( 'Y-m-d H:i:s', $timestamp );
-			}
-		}
-
-		$body = isset( $data['body'] ) && is_string( $data['body'] ) ? $data['body'] : '';
-		$body = sanitize_textarea_field( substr( $body, 0, 20000 ) );
-
-		return array(
-			'version'      => $version,
-			'package'      => esc_url_raw( $package ),
-			'html_url'     => $html_url,
-			'published_at' => $published_at,
-			'body'         => $body,
-		);
-	}
-
-	/**
-	 * Logs an updater error when debugging is enabled.
-	 *
-	 * @param WP_Error $error The error.
-	 */
-	private function log_error( WP_Error $error ): void {
-		if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
-			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Debug-only diagnostics.
-			error_log( 'Donate CZ updater: ' . $error->get_error_message() );
+			$this->source->clear();
 		}
 	}
 }
