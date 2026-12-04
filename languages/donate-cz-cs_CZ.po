@@ -3820,3 +3820,6 @@ msgstr "Když aktivita vypadá jako card testing, formulář vyžádá ověřen�
 
 msgid "{attention_reason}\n\nDetails are in the administration:\n\n{admin_link}"
 msgstr "{attention_reason}\n\nPodrobnosti najdete v administraci:\n\n{admin_link}"
+
+msgid "The database update of Donate CZ failed, so the plugin runs in safe mode: donation forms are off. Payment notifications are still verified and kept, and they are processed once the update succeeds. Open the administration and use \"Retry database update\"."
+msgstr "Aktualizace databáze pluginu Donate CZ selhala, plugin proto běží v bezpečném režimu: darovací formuláře jsou vypnuté. Notifikace o platbách se dál ověřují a ukládají a zpracují se, jakmile aktualizace proběhne. Otevřete administraci a použijte „Zopakovat aktualizaci databáze“."

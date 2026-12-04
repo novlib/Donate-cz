@@ -99,6 +99,9 @@ use DonateCZ\Receipts\ReceiptDelivery;
 use DonateCZ\Receipts\AnnualReceipts;
 use DonateCZ\Rest\PayLinkController;
 use DonateCZ\Admin\CardProtectionPage;
+use DonateCZ\Payments\WebhookQueue;
+use DonateCZ\Emails\MailQueue;
+use DonateCZ\Core\OptionQueue;
 use DonateCZ\Rest\AresController;
 use DonateCZ\Security\CardGuard;
 use DonateCZ\Security\Turnstile;
@@ -207,6 +210,29 @@ final class Plugin {
 			)
 		);
 		$c->set( GatewayRegistry::class, static fn( Container $c ): GatewayRegistry => self::create_gateways( $c ) );
+		$c->set(
+			WebhookQueue::class,
+			static fn( Container $c ): WebhookQueue => new WebhookQueue(
+				new OptionQueue( $c->get( OptionStore::class ), WebhookQueue::OPTION, static fn( string $name ): Lock => new DbLock( $wpdb, $name, 5 ), WebhookQueue::MAX )
+			)
+		);
+		$c->set(
+			MailQueue::class,
+			static fn( Container $c ): MailQueue => new MailQueue(
+				new OptionQueue( $c->get( OptionStore::class ), MailQueue::OPTION, static fn( string $name ): Lock => new DbLock( $wpdb, $name, 5 ), MailQueue::MAX )
+			)
+		);
+		$c->set(
+			Mailer::class,
+			static fn( Container $c ): Mailer => new Mailer(
+				$c->get( EmailSettings::class ),
+				$c->get( Logger::class ),
+				Mailer::wp_mail_transport(),
+				wp_specialchars_decode( (string) get_bloginfo( 'name' ), ENT_QUOTES ),
+				$c->get( MailQueue::class ),
+				static fn(): int => time()
+			)
+		);
 		$c->set(
 			CardGuard::class,
 			static fn( Container $c ): CardGuard => new CardGuard(
@@ -423,7 +449,7 @@ final class Plugin {
 				$site = wp_specialchars_decode( (string) get_bloginfo( 'name' ), ENT_QUOTES );
 				return new Notifications(
 					$c->get( EmailSettings::class ),
-					new Mailer( $c->get( EmailSettings::class ), $c->get( Logger::class ), Mailer::wp_mail_transport(), $site ),
+					$c->get( Mailer::class ),
 					$c->get( DonationStore::class ),
 					$c->get( CampaignRepository::class ),
 					$c->get( Settings::class ),
@@ -662,6 +688,7 @@ final class Plugin {
 			$result = $migrator->run();
 			if ( Migrator::FAILED === $result ) {
 				$this->container->get( Logger::class )->error( 'migrations', 'Database migration failed; safe mode is on.', array( 'version' => $migrator->current_version() ) );
+				$this->safe_mode_alert();
 			}
 		}
 		if ( DCZ_VERSION !== $stored ) {
@@ -684,8 +711,9 @@ final class Plugin {
 		Capabilities::register_role_label();
 
 		if ( $this->container->get( SafeMode::class )->is_active() ) {
-			// Safe mode: no new features until migrations succeed. Gateways retry
-			// webhooks for days; a queue for safe mode follows in M10.
+			// Safe mode: no new features until migrations succeed. Webhooks are
+			// still verified and their events queued (spec 22.1).
+			$this->webhook_controller( $this->container->get( WebhookQueue::class ) )->register();
 			return;
 		}
 
@@ -697,6 +725,38 @@ final class Plugin {
 		 * @param Plugin $plugin The plugin.
 		 */
 		do_action( 'dcz_loaded', $this );
+	}
+
+	/**
+	 * Webhook endpoint; with a queue it only stores verified events (safe mode).
+	 *
+	 * @param WebhookQueue|null $queue Safe mode queue.
+	 */
+	private function webhook_controller( ?WebhookQueue $queue ): WebhookController {
+		$c = $this->container;
+		return new WebhookController(
+			$c->get( GatewayRegistry::class ),
+			$c->get( PaymentProcessor::class ),
+			$c->get( Logger::class ),
+			$c->get( RateLimiter::class ),
+			static fn(): string => $c->get( ClientIp::class )->hash( ClientIp::detect( $_SERVER, (string) $c->get( Settings::class )->get( 'trusted_ip_header' ) ) ),
+			static fn(): int => time(),
+			$queue
+		);
+	}
+
+	/**
+	 * E-mail to the administrator when a migration fails (OPEN-QUESTIONS 27).
+	 */
+	private function safe_mode_alert(): void {
+		try {
+			$this->container->get( Notifications::class )->security_alert(
+				__( 'The database update of Donate CZ failed, so the plugin runs in safe mode: donation forms are off. Payment notifications are still verified and kept, and they are processed once the update succeeds. Open the administration and use "Retry database update".', 'donate-cz' ),
+				admin_url( 'admin.php?page=' . Admin::MENU_SLUG )
+			);
+		} catch ( \Throwable $e ) {
+			$this->container->get( Logger::class )->error( 'migrations', 'Safe mode alert could not be sent.', array( 'error' => get_class( $e ) ) );
+		}
 	}
 
 	/**
@@ -789,14 +849,7 @@ final class Plugin {
 		( new DonorSummaries( static fn(): DonorStore => $c->get( DonorStore::class ) ) )->register();
 		$c->get( CardGuard::class )->register();
 
-		( new WebhookController(
-			$c->get( GatewayRegistry::class ),
-			$c->get( PaymentProcessor::class ),
-			$c->get( Logger::class ),
-			$c->get( RateLimiter::class ),
-			static fn(): string => $c->get( ClientIp::class )->hash( ClientIp::detect( $_SERVER, (string) $c->get( Settings::class )->get( 'trusted_ip_header' ) ) ),
-			$clock
-		) )->register();
+		$this->webhook_controller( null )->register();
 
 		( new AresController(
 			$c->get( Settings::class ),

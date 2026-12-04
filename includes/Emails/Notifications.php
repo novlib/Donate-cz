@@ -608,7 +608,7 @@ final class Notifications {
 		$sent = false;
 		foreach ( $recipients as $to ) {
 			if ( '' !== $to ) {
-				$sent = $this->mailer->send( $to, $subject, $html, $text, $template, $attachments ) || $sent;
+				$sent = $this->mailer->send( $to, $subject, $html, $text, $template, $attachments, ! $force ) || $sent;
 			}
 		}
 		return $sent;

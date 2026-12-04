@@ -28,12 +28,16 @@ final class Mailer {
 	 * @param Logger                                                                              $logger   Log (addresses are masked by the logger).
 	 * @param \Closure(string, string, string, list<string>, string, array<string, string>): bool $transport Sends one message: to, subject, html, headers, text, attachments.
 	 * @param string                                                                              $site_name Fallback sender name.
+	 * @param MailQueue|null                                                                      $queue    Retries failed messages (OPEN-QUESTIONS 46).
+	 * @param (\Closure(): int)|null                                                              $clock    Unix time.
 	 */
 	public function __construct(
 		private EmailSettings $settings,
 		private Logger $logger,
 		private \Closure $transport,
 		private string $site_name = '',
+		private ?MailQueue $queue = null,
+		private ?\Closure $clock = null,
 	) {
 	}
 
@@ -75,16 +79,17 @@ final class Mailer {
 	 * @param string                $text     Plain-text alternative.
 	 * @param string                $template    Template ID (for the log).
 	 * @param array<string, string> $attachments PNG or PDF attachments: file name => bytes (others are dropped).
+	 * @param bool                  $retry       Keep the message for a later attempt when sending fails.
 	 */
-	public function send( string $to, string $subject, string $html, string $text, string $template, array $attachments = array() ): bool {
+	public function send( string $to, string $subject, string $html, string $text, string $template, array $attachments = array(), bool $retry = true ): bool {
 		$to = trim( $to );
 		if ( false === filter_var( $to, FILTER_VALIDATE_EMAIL ) || 1 === preg_match( '/[\r\n,;]/', $to ) ) {
 			$this->logger->warning( 'email', 'E-mail not sent: invalid recipient.', array( 'template' => $template ) );
 			return false;
 		}
 
+		$safe = array();
 		try {
-			$safe = array();
 			foreach ( $attachments as $name => $bytes ) {
 				if ( null !== self::attachment_type( $name, $bytes ) ) {
 					$safe[ $name ] = $bytes;
@@ -106,9 +111,10 @@ final class Mailer {
 				)
 			);
 		} else {
+			$queued = $retry && null !== $this->queue && $this->queue->push( $to, $subject, $html, $text, $template, $safe, null === $this->clock ? time() : ( $this->clock )() );
 			$this->logger->error(
 				'email',
-				'E-mail could not be sent.',
+				$queued ? 'E-mail could not be sent; it will be tried again.' : 'E-mail could not be sent.',
 				array(
 					'template' => $template,
 					'to'       => $to,

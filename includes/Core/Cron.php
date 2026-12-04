@@ -23,6 +23,12 @@ use DonateCZ\Portal\TokenStore;
 use DonateCZ\Donors\DonorPrivacy;
 use DonateCZ\Receipts\AnnualReceipts;
 use DonateCZ\Security\RateLimiter;
+use DonateCZ\Payments\WebhookQueue;
+use DonateCZ\Payments\NormalizedEvent;
+use DonateCZ\Payments\PaymentProcessor;
+use DonateCZ\Emails\MailQueue;
+use DonateCZ\Emails\Mailer;
+use DonateCZ\Core\Logger;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -164,8 +170,16 @@ final class Cron {
 	 * Pending payments: status queries and abandonment (spec 7.9).
 	 */
 	public function run_pending(): void {
+		// Failed e-mails need no tables, so they are retried in safe mode too.
+		$this->container->get( MailQueue::class )->retry_with( $this->container->get( Mailer::class ), time() );
 		if ( $this->container->get( SafeMode::class )->is_active() ) {
 			return;
+		}
+		$queue = $this->container->get( WebhookQueue::class );
+		if ( $queue->count() > 0 ) {
+			$processor = $this->container->get( PaymentProcessor::class );
+			$result    = $queue->drain( static fn( NormalizedEvent $event ): string => $processor->process( $event ), time() );
+			$this->container->get( Logger::class )->info( 'webhook', 'Queued notifications processed.', $result );
 		}
 		$this->container->get( OptionStore::class )->set( self::PENDING_OPTION, time(), false );
 		$this->container->get( PendingPayments::class )->run();

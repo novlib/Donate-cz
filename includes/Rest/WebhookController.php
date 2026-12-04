@@ -13,6 +13,7 @@ use DonateCZ\Core\Logger;
 use DonateCZ\Payments\GatewayRegistry;
 use DonateCZ\Payments\InvalidNotification;
 use DonateCZ\Payments\PaymentProcessor;
+use DonateCZ\Payments\WebhookQueue;
 use DonateCZ\Security\RateLimiter;
 
 defined( 'ABSPATH' ) || exit;
@@ -52,6 +53,7 @@ final class WebhookController {
 	 * @param RateLimiter        $limiter   Counter of invalid notifications.
 	 * @param \Closure(): string $ip_hash   Hashed IP of the request.
 	 * @param \Closure(): int    $clock     Unix time.
+	 * @param WebhookQueue|null  $queue     Safe mode: verified events are queued instead of processed (spec 22.1).
 	 */
 	public function __construct(
 		private GatewayRegistry $gateways,
@@ -60,6 +62,7 @@ final class WebhookController {
 		private RateLimiter $limiter,
 		private \Closure $ip_hash,
 		private \Closure $clock,
+		private ?WebhookQueue $queue = null,
 	) {
 	}
 
@@ -139,6 +142,20 @@ final class WebhookController {
 		} catch ( \Throwable $e ) {
 			$this->logger->error( 'webhook', 'Notification could not be verified.', self::error_context( $gateway->id(), $e ) );
 			return self::reply( 500 );
+		}
+
+		if ( null !== $this->queue ) {
+			foreach ( $events as $event ) {
+				if ( ! $this->queue->push( $event, $now ) ) {
+					// Queue full or busy: the gateway retries later.
+					$this->logger->error( 'webhook', 'Safe mode: notification could not be queued.', array( 'gateway' => $gateway->id() ) );
+					return self::reply( 503 );
+				}
+			}
+			if ( array() !== $events ) {
+				$this->logger->warning( 'webhook', 'Safe mode: notification queued.', array( 'gateway' => $gateway->id() ) );
+			}
+			return self::reply( 200 );
 		}
 
 		foreach ( $events as $event ) {
