@@ -45,6 +45,10 @@ final class SmartTags {
 		'cancel_reason',
 		'attention_reason',
 		'pay_link',
+		'bank_account',
+		'iban',
+		'variable_symbol',
+		'transfer_message',
 	);
 
 	/**

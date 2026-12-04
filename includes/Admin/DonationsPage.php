@@ -17,6 +17,7 @@ use DonateCZ\Domain\DonationStatus;
 use DonateCZ\Domain\Mode;
 use DonateCZ\Domain\Money;
 use DonateCZ\Domain\PaymentMethod;
+use DonateCZ\Banking\TransferPayments;
 use DonateCZ\Payments\RefundService;
 use DonateCZ\Repositories\DonationList;
 use DonateCZ\Repositories\DonationStore;
@@ -33,6 +34,7 @@ final class DonationsPage {
 
 	public const SLUG          = 'donate-cz-donations';
 	public const REFUND_ACTION = 'dcz_refund_donation';
+	public const PAID_ACTION   = 'dcz_mark_transfer_paid';
 
 	/**
 	 * Constructor.
@@ -41,12 +43,14 @@ final class DonationsPage {
 	 * @param DonationStore            $store     Donations and donors.
 	 * @param CampaignSource           $campaigns Campaigns.
 	 * @param RefundService            $refunds   Refunds.
+	 * @param TransferPayments|null    $transfers Bank transfers marked paid by hand.
 	 */
 	public function __construct(
 		private \Closure $listing,
 		private DonationStore $store,
 		private CampaignSource $campaigns,
 		private RefundService $refunds,
+		private ?TransferPayments $transfers = null,
 	) {
 	}
 
@@ -55,6 +59,7 @@ final class DonationsPage {
 	 */
 	public function register(): void {
 		add_action( 'admin_post_' . self::REFUND_ACTION, array( $this, 'handle_refund' ) );
+		add_action( 'admin_post_' . self::PAID_ACTION, array( $this, 'handle_mark_paid' ) );
 	}
 
 	/**
@@ -197,6 +202,7 @@ final class DonationsPage {
 			__( 'Campaign', 'donate-cz' )           => $this->campaign_title( $donation->campaign_id ),
 			__( 'Payment method', 'donate-cz' )     => $this->method_label( $donation->gateway_method, $donation->gateway ),
 			__( 'Gateway payment ID', 'donate-cz' ) => (string) $donation->gateway_payment_id,
+			__( 'Variable symbol', 'donate-cz' )    => $this->variable_symbol( $donation ),
 			__( 'Mode', 'donate-cz' )               => Mode::Live === $donation->mode ? __( 'Live', 'donate-cz' ) : __( 'Test', 'donate-cz' ),
 			__( 'Created', 'donate-cz' )            => $this->local_date( $donation->created_at ),
 			__( 'Paid', 'donate-cz' )               => null === $donation->paid_at ? '—' : $this->local_date( $donation->paid_at ),
@@ -213,6 +219,7 @@ final class DonationsPage {
 		}
 		echo '</tbody></table>';
 
+		$this->render_mark_paid_form( $donation );
 		$this->render_refund_form( $donation );
 		$this->render_events( $donation );
 		echo '</div>';
@@ -240,6 +247,63 @@ final class DonationsPage {
 		echo '<p><label><input type="checkbox" name="confirm" value="1" required> ' . esc_html__( 'I confirm the refund. The money will be returned to the donor and this cannot be undone.', 'donate-cz' ) . '</label></p>';
 		submit_button( __( 'Refund', 'donate-cz' ), 'delete', 'submit', false );
 		echo '</form>';
+	}
+
+	/**
+	 * Variable symbol of the donation or of its standing order.
+	 *
+	 * @param Donation $donation Donation.
+	 */
+	private function variable_symbol( Donation $donation ): string {
+		if ( null !== $donation->variable_symbol && '' !== $donation->variable_symbol ) {
+			return $donation->variable_symbol;
+		}
+		$subscription = null === $donation->subscription_id ? null : $this->store->find_subscription_by_id( $donation->subscription_id );
+		return null === $subscription || null === $subscription->variable_symbol ? '—' : $subscription->variable_symbol;
+	}
+
+	/**
+	 * "Mark as paid" for a bank transfer (dcz_manage_donations).
+	 *
+	 * @param Donation $donation Donation.
+	 */
+	private function render_mark_paid_form( Donation $donation ): void {
+		if ( null === $this->transfers || ! current_user_can( Capabilities::MANAGE_DONATIONS ) || ! TransferPayments::can_mark_paid( $donation ) ) {
+			return;
+		}
+		echo '<h2>' . esc_html__( 'Bank transfer', 'donate-cz' ) . '</h2>';
+		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
+		echo '<input type="hidden" name="action" value="' . esc_attr( self::PAID_ACTION ) . '"><input type="hidden" name="donation" value="' . esc_attr( (string) $donation->id ) . '">';
+		wp_nonce_field( self::PAID_ACTION . '_' . $donation->public_id );
+		/* translators: %s: expected amount. */
+		echo '<p><label><input type="checkbox" name="confirm" value="1" required> ' . esc_html( sprintf( __( 'I confirm that %s arrived in the bank account for this donation.', 'donate-cz' ), $donation->charged_amount()->format() ) ) . '</label></p>';
+		submit_button( __( 'Mark as paid', 'donate-cz' ), 'primary', 'submit', false );
+		echo '</form>';
+	}
+
+	/**
+	 * Handles the "Mark as paid" form.
+	 */
+	public function handle_mark_paid(): void {
+		$id       = isset( $_POST['donation'] ) ? absint( wp_unslash( $_POST['donation'] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Verified below with the donation's public ID.
+		$donation = $id > 0 ? $this->store->find_donation_by_id( $id ) : null;
+		if ( null === $donation ) {
+			wp_die( esc_html__( 'The donation does not exist.', 'donate-cz' ), '', array( 'response' => 404 ) );
+		}
+		check_admin_referer( self::PAID_ACTION . '_' . $donation->public_id );
+		if ( null === $this->transfers || ! current_user_can( Capabilities::MANAGE_DONATIONS ) ) {
+			wp_die( esc_html__( 'You are not allowed to do this.', 'donate-cz' ), '', array( 'response' => 403 ) );
+		}
+		$paid = false;
+		if ( '1' !== ( isset( $_POST['confirm'] ) ? sanitize_text_field( wp_unslash( $_POST['confirm'] ) ) : '' ) ) {
+			$message = __( 'Please confirm that the money arrived.', 'donate-cz' );
+		} else {
+			$paid    = $this->transfers->mark_paid( $donation );
+			$message = $paid ? __( 'The donation is marked as paid.', 'donate-cz' ) : __( 'The donation could not be marked as paid. It may have been paid or cancelled in the meantime.', 'donate-cz' );
+		}
+		set_transient( self::notice_key(), array( $paid ? 'success' : 'error', $message ), 120 );
+		wp_safe_redirect( self::detail_url( $donation->id ) );
+		exit;
 	}
 
 	/**

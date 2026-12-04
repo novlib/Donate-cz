@@ -542,9 +542,65 @@
 			window.location.assign( body.redirect );
 			return;
 		}
-		// Inline and transfer results are handled from M3/M6 on.
+		if ( 'transfer' === body.action && body.data && body.data.variable_symbol ) {
+			this.showTransfer( body.data );
+			return;
+		}
 		this.setBusy( false );
 		this.say( this.i18n.generic, true );
+	};
+
+	/*
+	 * Bank transfer details. Everything is set as text; the QR code is the
+	 * server's SVG shown as an image, so it cannot run scripts.
+	 */
+	Form.prototype.showTransfer = function ( data ) {
+		var i18n = this.i18n;
+		var box = document.createElement( 'div' );
+		var heading = document.createElement( 'h3' );
+		var intro = document.createElement( 'p' );
+		var list = document.createElement( 'dl' );
+		box.className = 'dcz-transfer';
+		box.setAttribute( 'tabindex', '-1' );
+		heading.textContent = i18n.transferTitle || '';
+		intro.textContent = data.standing_order ? i18n.transferStanding || '' : i18n.transferIntro || '';
+		box.appendChild( heading );
+		box.appendChild( intro );
+		[
+			[ i18n.transferAccount, data.account ],
+			[ 'IBAN', data.iban ],
+			[ i18n.transferBank, data.bank ],
+			[ i18n.transferSymbol, data.variable_symbol ],
+			[ i18n.transferAmount, data.amount ],
+			[ i18n.transferMessage, data.message ],
+		].forEach( function ( row ) {
+			if ( ! row[ 1 ] ) {
+				return;
+			}
+			var dt = document.createElement( 'dt' );
+			var dd = document.createElement( 'dd' );
+			dt.textContent = row[ 0 ] || '';
+			dd.textContent = String( row[ 1 ] );
+			list.appendChild( dt );
+			list.appendChild( dd );
+		} );
+		box.appendChild( list );
+		if ( 'string' === typeof data.qr_svg && 0 === data.qr_svg.indexOf( '<svg ' ) ) {
+			var img = document.createElement( 'img' );
+			img.className = 'dcz-transfer__qr';
+			img.alt = i18n.transferQr || '';
+			img.width = 200;
+			img.height = 200;
+			img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent( data.qr_svg );
+			box.appendChild( img );
+		}
+		var note = document.createElement( 'p' );
+		note.textContent = i18n.transferEmail || '';
+		box.appendChild( note );
+		this.form.hidden = true;
+		this.form.parentNode.insertBefore( box, this.form.nextSibling );
+		this.say( '', false );
+		box.focus();
 	};
 
 	/* After returning from the gateway: ?dcz_donation=<uuid>. */

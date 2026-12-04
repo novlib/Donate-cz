@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace DonateCZ\Admin;
 
+use DonateCZ\Banking\TransferPayments;
 use DonateCZ\Campaigns\CampaignRepository;
 use DonateCZ\Campaigns\ProgressService;
 use DonateCZ\Core\AuditLog;
@@ -89,7 +90,7 @@ final class Admin {
 	 */
 	private function donations_page(): DonationsPage {
 		$c = $this->container;
-		return new DonationsPage( static fn(): DonationList => $c->get( DonationList::class ), $c->get( DonationStore::class ), $c->get( CampaignRepository::class ), $c->get( RefundService::class ) );
+		return new DonationsPage( static fn(): DonationList => $c->get( DonationList::class ), $c->get( DonationStore::class ), $c->get( CampaignRepository::class ), $c->get( RefundService::class ), $c->get( TransferPayments::class ) );
 	}
 
 	/**

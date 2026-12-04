@@ -48,6 +48,11 @@ use DonateCZ\Payments\PayLink;
 use DonateCZ\Payments\PaymentContext;
 use DonateCZ\Payments\PaymentProcessor;
 use DonateCZ\Payments\PendingPayments;
+use DonateCZ\Payments\Gateways\TransferGateway;
+use DonateCZ\Banking\TransferInstructions;
+use DonateCZ\Banking\TransferPayments;
+use DonateCZ\Banking\TransferScheduler;
+use DonateCZ\Banking\VariableSymbols;
 use DonateCZ\Payments\RefundService;
 use DonateCZ\Payments\ReminderScheduler;
 use DonateCZ\Payments\RenewalScheduler;
@@ -246,6 +251,18 @@ final class Plugin {
 				static fn(): array => array( (int) $c->get( Settings::class )->get( 'reminder_days_before' ), (int) $c->get( Settings::class )->get( 'reminder_missed_limit' ) )
 			)
 		);
+		$c->set( TransferInstructions::class, static fn( Container $c ): TransferInstructions => new TransferInstructions( $c->get( Settings::class ), $c->get( CampaignRepository::class ) ) );
+		$c->set( TransferPayments::class, static fn( Container $c ): TransferPayments => new TransferPayments( $c->get( PaymentProcessor::class ), $c->get( AuditLog::class ) ) );
+		$c->set(
+			TransferScheduler::class,
+			static fn( Container $c ): TransferScheduler => new TransferScheduler(
+				$c->get( DonationStore::class ),
+				$c->get( PaymentProcessor::class ),
+				$c->get( Logger::class ),
+				static fn(): array => array( (int) $c->get( Settings::class )->get( 'transfer_reminder_days' ), (int) $c->get( Settings::class )->get( 'transfer_abandon_days' ) ),
+				static fn(): int => time()
+			)
+		);
 		$c->set( PayLink::class, static fn(): PayLink => new PayLink( PayLink::wordpress_key(), rest_url( RestApi::NAMESPACE . '/pay' ), static fn(): int => time() ) );
 		$c->set( KeyStore::class, static fn( Container $c ): KeyStore => new KeyStore( $c->get( Settings::class ) ) );
 		$c->set( OrderNumbers::class, static fn( Container $c ): OrderNumbers => new WpdbOrderNumbers( $wpdb, $c->get( OptionStore::class ), static fn(): int => time() ) );
@@ -269,7 +286,8 @@ final class Plugin {
 					static fn( int $id ): string => DonationsPage::detail_url( $id ),
 					$site,
 					static fn( Subscription $subscription ): string => add_query_arg( $c->get( PortalAuth::class )->manage_args( $subscription ), self::portal_url( $c ) ),
-					static fn( Donation $renewal ): string => $c->get( PayLink::class )->url( $renewal )
+					static fn( Donation $renewal ): string => $c->get( PayLink::class )->url( $renewal ),
+					$c->get( TransferInstructions::class )
 				);
 			}
 		);
@@ -416,6 +434,12 @@ final class Plugin {
 					$donation = $store->find_donation( $public_id );
 					return null === $donation || null === $donation->subscription_id ? null : $store->find_subscription_by_id( $donation->subscription_id )?->public_id;
 				}
+			)
+		);
+		$registry->register(
+			new TransferGateway(
+				$c->get( TransferInstructions::class ),
+				new VariableSymbols( $c->get( DonationStore::class ), (int) $settings->get( 'variable_symbol_length' ) )
 			)
 		);
 		$registry->register(

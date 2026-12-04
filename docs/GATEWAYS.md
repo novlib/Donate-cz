@@ -222,6 +222,22 @@ Platba kartou a online bankovním převodem přes **ThePay** (REST API). Plugin 
 - Když ThePay u některého endpointu pošle hlavičku `Deprecated`, plugin to zapíše do logu (**Nástroje → Log**) jako varování. Znamená to, že plugin bude potřebovat aktualizaci.
 - ThePay při údržbě odpovídá 503. Platbu pak nelze založit a dárce dostane obecnou chybu.
 
+## Bankovní převod a QR platba
+
+Způsob platby **Bankovní převod** nepotřebuje žádnou bránu (zadání kap. 7.10):
+
+1. V **Nastavení → Bankovní převod a párování** vyplňte číslo účtu (`předčíslí-číslo/kód banky` nebo IBAN), název banky a zprávu pro příjemce (nejvýše 60 znaků, značky `{campaign}` a `{vs}`). Neplatné číslo účtu (kontrola modulo 11, u IBAN modulo 97) se neuloží. Kampaň může mít vlastní účet (**Bankovní účet pro tuto kampaň**); neplatný účet kampaně se ignoruje a použije se účet webu.
+2. V **Nastavení → Způsoby platby** zapněte „Bankovní převod“ a vyberte bránu „Bankovní převod“.
+
+Jak to funguje:
+
+- Po odeslání formuláře vznikne dar ve stavu **čeká na převod** s vlastním náhodným variabilním symbolem (výchozí 10 číslic, nikdy nezačíná nulou, kontroluje se proti darům i měsíčním darům). Dárce hned uvidí číslo účtu, IBAN, VS, částku, zprávu a QR platbu a stejné údaje dostane e-mailem. QR kód je v e-mailu jako příloha `qr-platba.png` (e-mailové programy nezobrazují SVG).
+- E-mail s údaji k převodu se posílá před zaplacením, proto obsahuje jen pevné texty a platební údaje, nikdy jméno ani vzkaz dárce. Platí limity formuláře na e-mail a IP adresu.
+- **Měsíční dar převodem** je trvalý příkaz: dárce dostane instrukce s **stálým VS měsíčního daru** a příkaz si nastaví ve své bance. Zrušit nebo změnit ho může jen dárce v bance.
+- Po 7 dnech bez platby dostane dárce jednu připomínku (0 = vypnuto), po 14 dnech se dar označí jako nedokončený. Obě lhůty nastavíte. Převod, který dorazí později, se přesto spáruje.
+- Dar zaplatí jen spárovaný bankovní pohyb (od další části milníku M6) nebo správce tlačítkem **Označit jako zaplacený** v detailu daru (oprávnění `dcz_manage_donations`, potvrzení a záznam v auditním logu). Návrat dárce ani žádná adresa na webu stav nemění.
+- Vrácení převodu proveďte převodem ze své banky.
+
 ## Měsíční dary placené ručně (režim připomínky)
 
 Brány bez automatických opakovaných plateb (Pays, GP webpay, Fio) nabízejí měsíční dar v **režimu připomínky** (zadání kap. 8.3):

@@ -1760,3 +1760,108 @@ msgstr "ThePay není nastavená pro režim tohoto daru."
 
 msgid "ThePay refused the refund (%s)."
 msgstr "ThePay vrácení odmítla (%s)."
+
+msgid "A transfer that arrives later is still matched and recorded."
+msgstr "Převod, který dorazí později, se přesto spáruje a zaznamená."
+
+msgid "Account"
+msgstr "Účet"
+
+msgid "Account number"
+msgstr "Číslo účtu"
+
+msgid "Bank"
+msgstr "Banka"
+
+msgid "Bank account"
+msgstr "Bankovní účet"
+
+msgid "Bank transfer and matching"
+msgstr "Bankovní převod a párování"
+
+msgid "Czech account (prefix-number/bank code) or IBAN. The IBAN and the QR payment are derived from it. An invalid number is not saved."
+msgstr "Český účet (předčíslí-číslo/kód banky) nebo IBAN. Odvodí se z něj IBAN a QR platba. Neplatné číslo se neuloží."
+
+msgid "Donor: bank transfer details (with QR payment)"
+msgstr "Dárce: údaje k bankovnímu převodu (s QR platbou)"
+
+msgid "Donor: reminder of an unpaid bank transfer"
+msgstr "Dárce: připomínka nezaplaceného převodu"
+
+msgid "Donor: standing order details for a monthly donation"
+msgstr "Dárce: údaje k trvalému příkazu pro měsíční dar"
+
+msgid "Each transfer gets its own random variable symbol; a monthly donation keeps one for its standing order. Shorter symbols are easier to type but run out sooner."
+msgstr "Každý převod dostane vlastní náhodný variabilní symbol; měsíční dar má jeden stálý pro trvalý příkaz. Kratší symboly se snáz opisují, ale dříve dojdou."
+
+msgid "I confirm that %s arrived in the bank account for this donation."
+msgstr "Potvrzuji, že na účet přišlo %s za tento dar."
+
+msgid "Mark an unpaid transfer as abandoned after (days)"
+msgstr "Označit nezaplacený převod jako nedokončený po (dnech)"
+
+msgid "Mark as paid"
+msgstr "Označit jako zaplacený"
+
+msgid "Message for the recipient"
+msgstr "Zpráva pro příjemce"
+
+msgid "Payment details for your donation to {organization_name}"
+msgstr "Platební údaje k vašemu daru pro {organization_name}"
+
+msgid "Please confirm that the money arrived."
+msgstr "Potvrďte prosím, že peníze dorazily."
+
+msgid "Please set up a monthly standing order with these details. The variable symbol stays the same every month."
+msgstr "Nastavte si prosím měsíční trvalý příkaz s těmito údaji. Variabilní symbol zůstává každý měsíc stejný."
+
+msgid "Remind an unpaid transfer after (days)"
+msgstr "Připomenout nezaplacený převod po (dnech)"
+
+msgid "Return a bank transfer by a transfer from your bank."
+msgstr "Bankovní převod vraťte převodem ze své banky."
+
+msgid "Set the account, the message for the recipient and the matching of bank movements under Settings, section \"Bank transfer and matching\"."
+msgstr "Účet, zprávu pro příjemce a párování bankovních pohybů nastavíte v Nastavení, v sekci „Bankovní převod a párování“."
+
+msgid "Shown in the donor's bank, at most 60 characters. Placeholders: {campaign}, {vs}. Empty: the campaign name."
+msgstr "Zobrazí se v bance dárce, nejvýše 60 znaků. Zástupné značky: {campaign}, {vs}. Prázdné: název kampaně."
+
+msgid "Standing order details for your monthly donation to {organization_name}"
+msgstr "Údaje k trvalému příkazu pro váš měsíční dar pro {organization_name}"
+
+msgid "Thank you! Please send the donation by bank transfer"
+msgstr "Děkujeme! Pošlete prosím dar bankovním převodem"
+
+msgid "The donation could not be marked as paid. It may have been paid or cancelled in the meantime."
+msgstr "Dar se nepodařilo označit jako zaplacený. Mezitím mohl být zaplacen nebo zrušen."
+
+msgid "The donation is marked as paid."
+msgstr "Dar je označen jako zaplacený."
+
+msgid "The donor gets one e-mail with the payment details again. 0 = no reminder."
+msgstr "Dárce dostane ještě jednou e-mail s platebními údaji. 0 = bez připomínky."
+
+msgid "Use these details or scan the QR payment in your banking app. Please always fill in the variable symbol."
+msgstr "Použijte tyto údaje nebo načtěte QR platbu v bankovní aplikaci. Vždy prosím vyplňte variabilní symbol."
+
+msgid "Variable symbol"
+msgstr "Variabilní symbol"
+
+msgid "Variable symbol length (digits)"
+msgstr "Délka variabilního symbolu (číslic)"
+
+msgid "We have also sent these details to your e-mail."
+msgstr "Tyto údaje jsme vám poslali také e-mailem."
+
+msgid "We have not received your donation to {organization_name} yet"
+msgstr "Váš dar pro {organization_name} jsme zatím neobdrželi"
+
+msgid "{donor_salutation}\n\nthank you for choosing to support {campaign_title}. Please send {amount} by bank transfer:\n\nAccount: {bank_account}\nIBAN: {iban}\nVariable symbol: {variable_symbol}\nMessage for the recipient: {transfer_message}\n\nYou can also scan the attached QR payment in your banking app. Please always fill in the variable symbol, it lets us match your payment.\n\n{organization_name}"
+msgstr "{donor_salutation}\n\nděkujeme, že chcete podpořit {campaign_title}. Pošlete prosím {amount} bankovním převodem:\n\nÚčet: {bank_account}\nIBAN: {iban}\nVariabilní symbol: {variable_symbol}\nZpráva pro příjemce: {transfer_message}\n\nPřiloženou QR platbu můžete také načíst v bankovní aplikaci. Vždy prosím vyplňte variabilní symbol, podle něj vaši platbu spárujeme.\n\n{organization_name}"
+
+msgid "{donor_salutation}\n\nthank you for your monthly donation to {campaign_title}. Please set up a monthly standing order of {amount} in your bank:\n\nAccount: {bank_account}\nIBAN: {iban}\nVariable symbol: {variable_symbol}\nMessage for the recipient: {transfer_message}\n\nThe variable symbol stays the same every month. The attached QR payment fills in the details of the first payment. You can change or cancel the standing order in your bank at any time.\n\n{organization_name}"
+msgstr "{donor_salutation}\n\nděkujeme za váš měsíční dar pro {campaign_title}. Nastavte si prosím ve své bance měsíční trvalý příkaz na {amount}:\n\nÚčet: {bank_account}\nIBAN: {iban}\nVariabilní symbol: {variable_symbol}\nZpráva pro příjemce: {transfer_message}\n\nVariabilní symbol zůstává každý měsíc stejný. Přiložená QR platba vyplní údaje první platby. Trvalý příkaz můžete ve své bance kdykoli změnit nebo zrušit.\n\n{organization_name}"
+
+msgid "{donor_salutation}\n\nwe have not received your bank transfer of {amount} for {campaign_title} yet. If you have already sent it, thank you, there is nothing more to do. Otherwise please use these details:\n\nAccount: {bank_account}\nIBAN: {iban}\nVariable symbol: {variable_symbol}\nMessage for the recipient: {transfer_message}\n\nThe QR payment is attached again.\n\n{organization_name}"
+msgstr "{donor_salutation}\n\nváš bankovní převod {amount} pro {campaign_title} jsme zatím neobdrželi. Pokud jste ho už poslali, děkujeme, nic dalšího není třeba. Jinak prosím použijte tyto údaje:\n\nÚčet: {bank_account}\nIBAN: {iban}\nVariabilní symbol: {variable_symbol}\nZpráva pro příjemce: {transfer_message}\n\nQR platbu přikládáme znovu.\n\n{organization_name}"

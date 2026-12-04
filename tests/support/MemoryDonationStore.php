@@ -178,6 +178,38 @@ final class MemoryDonationStore implements DonationStore {
 		return array_slice( array_map( static fn( array $r ): Donation => Donation::from_row( $r ), array_values( $rows ) ), 0, $limit );
 	}
 
+	public function variable_symbol_taken( string $variable_symbol ): bool {
+		foreach ( array_merge( $this->donations, $this->subscriptions ) as $row ) {
+			if ( ( $row['variable_symbol'] ?? null ) === $variable_symbol ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	public function find_donation_by_variable_symbol( string $variable_symbol ): ?Donation {
+		foreach ( $this->donations as $row ) {
+			if ( ( $row['variable_symbol'] ?? null ) === $variable_symbol ) {
+				return Donation::from_row( $row );
+			}
+		}
+		return null;
+	}
+
+	public function find_subscription_by_variable_symbol( string $variable_symbol ): ?Subscription {
+		foreach ( $this->subscriptions as $row ) {
+			if ( ( $row['variable_symbol'] ?? null ) === $variable_symbol ) {
+				return Subscription::from_row( $row );
+			}
+		}
+		return null;
+	}
+
+	public function awaiting_transfers( string $created_before, int $limit ): array {
+		$rows = array_filter( $this->donations, static fn( array $r ): bool => 'awaiting_transfer' === $r['status'] && $r['created_at'] < $created_before );
+		return array_slice( array_map( static fn( array $r ): Donation => Donation::from_row( $r ), array_values( $rows ) ), 0, $limit );
+	}
+
 	public function find_donor_by_email( string $email ): ?int {
 		foreach ( $this->donors as $id => $row ) {
 			if ( '' !== $email && ( $row['email'] ?? '' ) === $email && 'active' === ( $row['status'] ?? 'active' ) ) {

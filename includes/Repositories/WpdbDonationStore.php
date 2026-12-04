@@ -324,6 +324,60 @@ final class WpdbDonationStore implements DonationStore {
 	}
 
 	/**
+	 * Whether a variable symbol is used by a donation or a subscription.
+	 *
+	 * @param string $variable_symbol Variable symbol.
+	 */
+	public function variable_symbol_taken( string $variable_symbol ): bool {
+		foreach ( array( 'donations', 'subscriptions' ) as $name ) {
+			$table = $this->t( $name );
+			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Whitelisted table name.
+			if ( null !== $this->db->get_var( $this->db->prepare( "SELECT id FROM {$table} WHERE variable_symbol = %s LIMIT 1", $variable_symbol ) ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Donation with a variable symbol.
+	 *
+	 * @param string $variable_symbol Variable symbol.
+	 */
+	public function find_donation_by_variable_symbol( string $variable_symbol ): ?Donation {
+		$table = $this->t( 'donations' );
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Whitelisted table name.
+		$row = $this->db->get_row( $this->db->prepare( "SELECT * FROM {$table} WHERE variable_symbol = %s LIMIT 1", $variable_symbol ), ARRAY_A );
+		return is_array( $row ) ? Donation::from_row( $row ) : null;
+	}
+
+	/**
+	 * Subscription with a variable symbol.
+	 *
+	 * @param string $variable_symbol Variable symbol.
+	 */
+	public function find_subscription_by_variable_symbol( string $variable_symbol ): ?Subscription {
+		$table = $this->t( 'subscriptions' );
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Whitelisted table name.
+		$row = $this->db->get_row( $this->db->prepare( "SELECT * FROM {$table} WHERE variable_symbol = %s LIMIT 1", $variable_symbol ), ARRAY_A );
+		return is_array( $row ) ? Subscription::from_row( $row ) : null;
+	}
+
+	/**
+	 * Donations awaiting a bank transfer created before a time.
+	 *
+	 * @param string $created_before UTC datetime, exclusive.
+	 * @param int    $limit          Maximum rows.
+	 * @return list<Donation>
+	 */
+	public function awaiting_transfers( string $created_before, int $limit ): array {
+		$table = $this->t( 'donations' );
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Whitelisted table name.
+		$rows = $this->db->get_results( $this->db->prepare( "SELECT * FROM {$table} WHERE status = 'awaiting_transfer' AND created_at < %s ORDER BY created_at ASC, id ASC LIMIT %d", $created_before, max( 1, $limit ) ), ARRAY_A );
+		return array_map( static fn( array $row ): Donation => Donation::from_row( $row ), is_array( $rows ) ? $rows : array() );
+	}
+
+	/**
 	 * Active donor ID for an e-mail address.
 	 *
 	 * @param string $email Normalized e-mail.

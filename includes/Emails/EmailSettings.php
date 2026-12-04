@@ -33,6 +33,9 @@ final class EmailSettings {
 	public const DONOR_SUBSCRIPTION_CANCELLED = 'donor_subscription_cancelled';
 	public const DONOR_SUBSCRIPTION_REMINDER  = 'donor_subscription_reminder';
 	public const DONOR_PORTAL_LINK            = 'donor_portal_link';
+	public const DONOR_TRANSFER               = 'donor_transfer_instructions';
+	public const DONOR_STANDING_ORDER         = 'donor_standing_order_instructions';
+	public const DONOR_TRANSFER_REMINDER      = 'donor_transfer_reminder';
 	public const ADMIN_SUBSCRIPTION_NEW       = 'admin_subscription_new';
 	public const ADMIN_SUBSCRIPTION_FAILED    = 'admin_subscription_payment_failed';
 	public const ADMIN_SUBSCRIPTION_CANCELLED = 'admin_subscription_cancelled';
@@ -66,7 +69,78 @@ final class EmailSettings {
 	public static function definitions(): array {
 		$donation_tags     = array( 'donor_salutation', 'donor_first_name', 'donor_last_name', 'donor_full_name', 'amount', 'campaign_title', 'donation_date', 'donation_id', 'payment_method', 'organization_name', 'site_name' );
 		$subscription_tags = array_merge( $donation_tags, array( 'next_payment_date', 'manage_link' ) );
+		// Sent before any payment, so without the donor's own words (spec 23.1).
+		$transfer_tags = array( 'donor_salutation', 'amount', 'campaign_title', 'donation_id', 'organization_name', 'site_name', 'bank_account', 'iban', 'variable_symbol', 'transfer_message' );
 		return array(
+			self::DONOR_TRANSFER               => array(
+				'recipient' => 'donor',
+				'label'     => __( 'Donor: bank transfer details (with QR payment)', 'donate-cz' ),
+				/* translators: Default e-mail subject. {organization_name} is a placeholder, keep it. */
+				'subject'   => __( 'Payment details for your donation to {organization_name}', 'donate-cz' ),
+				/* translators: Default e-mail body. Words in curly brackets are placeholders, keep them. */
+				'body'      => __(
+					'{donor_salutation}
+
+thank you for choosing to support {campaign_title}. Please send {amount} by bank transfer:
+
+Account: {bank_account}
+IBAN: {iban}
+Variable symbol: {variable_symbol}
+Message for the recipient: {transfer_message}
+
+You can also scan the attached QR payment in your banking app. Please always fill in the variable symbol, it lets us match your payment.
+
+{organization_name}',
+					'donate-cz'
+				),
+				'tags'      => $transfer_tags,
+			),
+			self::DONOR_STANDING_ORDER         => array(
+				'recipient' => 'donor',
+				'label'     => __( 'Donor: standing order details for a monthly donation', 'donate-cz' ),
+				/* translators: Default e-mail subject. {organization_name} is a placeholder, keep it. */
+				'subject'   => __( 'Standing order details for your monthly donation to {organization_name}', 'donate-cz' ),
+				/* translators: Default e-mail body. Words in curly brackets are placeholders, keep them. */
+				'body'      => __(
+					'{donor_salutation}
+
+thank you for your monthly donation to {campaign_title}. Please set up a monthly standing order of {amount} in your bank:
+
+Account: {bank_account}
+IBAN: {iban}
+Variable symbol: {variable_symbol}
+Message for the recipient: {transfer_message}
+
+The variable symbol stays the same every month. The attached QR payment fills in the details of the first payment. You can change or cancel the standing order in your bank at any time.
+
+{organization_name}',
+					'donate-cz'
+				),
+				'tags'      => $transfer_tags,
+			),
+			self::DONOR_TRANSFER_REMINDER      => array(
+				'recipient' => 'donor',
+				'label'     => __( 'Donor: reminder of an unpaid bank transfer', 'donate-cz' ),
+				/* translators: Default e-mail subject. {organization_name} is a placeholder, keep it. */
+				'subject'   => __( 'We have not received your donation to {organization_name} yet', 'donate-cz' ),
+				/* translators: Default e-mail body. Words in curly brackets are placeholders, keep them. */
+				'body'      => __(
+					'{donor_salutation}
+
+we have not received your bank transfer of {amount} for {campaign_title} yet. If you have already sent it, thank you, there is nothing more to do. Otherwise please use these details:
+
+Account: {bank_account}
+IBAN: {iban}
+Variable symbol: {variable_symbol}
+Message for the recipient: {transfer_message}
+
+The QR payment is attached again.
+
+{organization_name}',
+					'donate-cz'
+				),
+				'tags'      => $transfer_tags,
+			),
 			self::DONOR_RECEIVED               => array(
 				'recipient' => 'donor',
 				'label'     => __( 'Donor: donation received', 'donate-cz' ),

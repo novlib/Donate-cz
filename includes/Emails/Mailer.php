@@ -24,10 +24,10 @@ final class Mailer {
 	/**
 	 * Constructor.
 	 *
-	 * @param EmailSettings                                                $settings Sender settings.
-	 * @param Logger                                                       $logger   Log (addresses are masked by the logger).
-	 * @param \Closure(string, string, string, list<string>, string): bool $transport Sends one message: to, subject, html, headers, text.
-	 * @param string                                                       $site_name Fallback sender name.
+	 * @param EmailSettings                                                                       $settings Sender settings.
+	 * @param Logger                                                                              $logger   Log (addresses are masked by the logger).
+	 * @param \Closure(string, string, string, list<string>, string, array<string, string>): bool $transport Sends one message: to, subject, html, headers, text, attachments.
+	 * @param string                                                                              $site_name Fallback sender name.
 	 */
 	public function __construct(
 		private EmailSettings $settings,
@@ -40,13 +40,21 @@ final class Mailer {
 	/**
 	 * Transport over wp_mail() with the text alternative set on PHPMailer.
 	 *
-	 * @return \Closure(string, string, string, list<string>, string): bool
+	 * Attachments are generated in memory (the QR payment PNG) and added
+	 * with PHPMailer::addStringAttachment(), so no temporary file is written.
+	 *
+	 * @return \Closure(string, string, string, list<string>, string, array<string, string>): bool
 	 */
 	public static function wp_mail_transport(): \Closure {
-		return static function ( string $to, string $subject, string $html, array $headers, string $text ): bool {
-			$alt = static function ( $phpmailer ) use ( $text ): void {
+		return static function ( string $to, string $subject, string $html, array $headers, string $text, array $attachments = array() ): bool {
+			$alt = static function ( $phpmailer ) use ( $text, $attachments ): void {
 				if ( is_object( $phpmailer ) && property_exists( $phpmailer, 'AltBody' ) ) {
 					$phpmailer->AltBody = $text; // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase -- PHPMailer property.
+				}
+				if ( is_object( $phpmailer ) && method_exists( $phpmailer, 'addStringAttachment' ) ) {
+					foreach ( $attachments as $name => $bytes ) {
+						$phpmailer->addStringAttachment( $bytes, $name, 'base64', 'image/png' );
+					}
 				}
 			};
 			add_action( 'phpmailer_init', $alt );
@@ -61,13 +69,14 @@ final class Mailer {
 	/**
 	 * Sends one message.
 	 *
-	 * @param string $to       Recipient.
-	 * @param string $subject  Subject (one line).
-	 * @param string $html     Full HTML document.
-	 * @param string $text     Plain-text alternative.
-	 * @param string $template Template ID (for the log).
+	 * @param string                $to       Recipient.
+	 * @param string                $subject  Subject (one line).
+	 * @param string                $html     Full HTML document.
+	 * @param string                $text     Plain-text alternative.
+	 * @param string                $template    Template ID (for the log).
+	 * @param array<string, string> $attachments PNG attachments: file name => bytes.
 	 */
-	public function send( string $to, string $subject, string $html, string $text, string $template ): bool {
+	public function send( string $to, string $subject, string $html, string $text, string $template, array $attachments = array() ): bool {
 		$to = trim( $to );
 		if ( false === filter_var( $to, FILTER_VALIDATE_EMAIL ) || 1 === preg_match( '/[\r\n,;]/', $to ) ) {
 			$this->logger->warning( 'email', 'E-mail not sent: invalid recipient.', array( 'template' => $template ) );
@@ -75,7 +84,13 @@ final class Mailer {
 		}
 
 		try {
-			$sent = ( $this->transport )( $to, EmailSettings::line( $subject, 250 ), $html, $this->headers(), $text );
+			$safe = array();
+			foreach ( $attachments as $name => $bytes ) {
+				if ( 1 === preg_match( '/^[a-z0-9-]{1,40}\.png$/D', $name ) && str_starts_with( $bytes, '‰PNG' ) ) {
+					$safe[ $name ] = $bytes;
+				}
+			}
+			$sent = ( $this->transport )( $to, EmailSettings::line( $subject, 250 ), $html, $this->headers(), $text, $safe );
 		} catch ( \Throwable $e ) {
 			$sent = false;
 			unset( $e );

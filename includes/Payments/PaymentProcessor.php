@@ -142,14 +142,15 @@ final class PaymentProcessor {
 		}
 		try {
 			$donation = $this->store->find_donation( $public_id );
-			if ( null === $donation || DonationStatus::Pending !== $donation->status ) {
+			if ( null === $donation || ! $donation->status->is_open() ) {
 				return false;
 			}
+			$previous             = $donation->status;
 			$this->now            = gmdate( 'Y-m-d H:i:s', ( $this->clock )() );
 			$donation->status     = DonationStatus::Abandoned;
 			$donation->updated_at = $this->now;
 			$this->store->update_donation( $donation );
-			$this->after_change( $donation, DonationStatus::Pending );
+			$this->after_change( $donation, $previous );
 			return true;
 		} finally {
 			$lock?->release();

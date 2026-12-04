@@ -566,33 +566,43 @@ final class FormRenderer {
 	 */
 	private function js_strings(): array {
 		return array(
-			'required'     => __( 'This field is required.', 'donate-cz' ),
-			'email'        => __( 'Enter a valid e-mail address.', 'donate-cz' ),
-			'amount'       => __( 'Enter the amount you want to give.', 'donate-cz' ),
+			'required'         => __( 'This field is required.', 'donate-cz' ),
+			'email'            => __( 'Enter a valid e-mail address.', 'donate-cz' ),
+			'amount'           => __( 'Enter the amount you want to give.', 'donate-cz' ),
 			/* translators: %s: amount. */
-			'amountMin'    => __( 'The minimum donation is %s.', 'donate-cz' ),
+			'amountMin'        => __( 'The minimum donation is %s.', 'donate-cz' ),
 			/* translators: %s: amount. */
-			'amountMax'    => __( 'The maximum donation is %s.', 'donate-cz' ),
+			'amountMax'        => __( 'The maximum donation is %s.', 'donate-cz' ),
 			/* translators: %s: amount. */
-			'cardMin'      => __( 'The minimum card payment is %s.', 'donate-cz' ),
-			'zip'          => __( 'Enter a valid postal code (5 digits).', 'donate-cz' ),
-			'consent'      => __( 'Please agree to the processing of your personal data.', 'donate-cz' ),
-			'method'       => __( 'Choose a payment method.', 'donate-cz' ),
+			'cardMin'          => __( 'The minimum card payment is %s.', 'donate-cz' ),
+			'zip'              => __( 'Enter a valid postal code (5 digits).', 'donate-cz' ),
+			'consent'          => __( 'Please agree to the processing of your personal data.', 'donate-cz' ),
+			'method'           => __( 'Choose a payment method.', 'donate-cz' ),
 			/* translators: %s: amount. */
-			'summaryOnce'  => __( 'You are giving %s.', 'donate-cz' ),
+			'summaryOnce'      => __( 'You are giving %s.', 'donate-cz' ),
 			/* translators: %s: amount. */
-			'summaryMonth' => __( 'You are giving %s every month.', 'donate-cz' ),
+			'summaryMonth'     => __( 'You are giving %s every month.', 'donate-cz' ),
 			/* translators: %s: amount including the fee. */
-			'summaryFee'   => __( 'Including the fee: %s.', 'donate-cz' ),
+			'summaryFee'       => __( 'Including the fee: %s.', 'donate-cz' ),
 			/* translators: %s: rounded monthly amount, e.g. "260 Kč". */
-			'summaryRound' => __( 'Monthly PayPal donations are rounded to whole tens of crowns: you will give %s every month.', 'donate-cz' ),
-			'sending'      => __( 'Submitting…', 'donate-cz' ),
-			'redirecting'  => __( 'Redirecting to the payment…', 'donate-cz' ),
-			'network'      => __( 'The connection failed. Please check your internet connection and try again.', 'donate-cz' ),
-			'generic'      => __( 'The donation could not be submitted. Please try again.', 'donate-cz' ),
-			'fixErrors'    => __( 'Please check the highlighted fields.', 'donate-cz' ),
-			'preview'      => __( 'Preview: the form cannot be submitted in the editor.', 'donate-cz' ),
-			'checking'     => __( 'Checking the payment…', 'donate-cz' ),
+			'summaryRound'     => __( 'Monthly PayPal donations are rounded to whole tens of crowns: you will give %s every month.', 'donate-cz' ),
+			'sending'          => __( 'Submitting…', 'donate-cz' ),
+			'redirecting'      => __( 'Redirecting to the payment…', 'donate-cz' ),
+			'network'          => __( 'The connection failed. Please check your internet connection and try again.', 'donate-cz' ),
+			'generic'          => __( 'The donation could not be submitted. Please try again.', 'donate-cz' ),
+			'fixErrors'        => __( 'Please check the highlighted fields.', 'donate-cz' ),
+			'preview'          => __( 'Preview: the form cannot be submitted in the editor.', 'donate-cz' ),
+			'checking'         => __( 'Checking the payment…', 'donate-cz' ),
+			'transferTitle'    => __( 'Thank you! Please send the donation by bank transfer', 'donate-cz' ),
+			'transferIntro'    => __( 'Use these details or scan the QR payment in your banking app. Please always fill in the variable symbol.', 'donate-cz' ),
+			'transferStanding' => __( 'Please set up a monthly standing order with these details. The variable symbol stays the same every month.', 'donate-cz' ),
+			'transferAccount'  => __( 'Account', 'donate-cz' ),
+			'transferBank'     => __( 'Bank', 'donate-cz' ),
+			'transferSymbol'   => __( 'Variable symbol', 'donate-cz' ),
+			'transferAmount'   => __( 'Amount', 'donate-cz' ),
+			'transferMessage'  => __( 'Message for the recipient', 'donate-cz' ),
+			'transferQr'       => __( 'QR payment', 'donate-cz' ),
+			'transferEmail'    => __( 'We have also sent these details to your e-mail.', 'donate-cz' ),
 		);
 	}
 

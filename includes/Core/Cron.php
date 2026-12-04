@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace DonateCZ\Core;
 
+use DonateCZ\Banking\TransferScheduler;
 use DonateCZ\Payments\PendingPayments;
 use DonateCZ\Payments\ReminderScheduler;
 use DonateCZ\Payments\RenewalScheduler;
@@ -93,6 +94,8 @@ final class Cron {
 		$this->container->get( RenewalScheduler::class )->run();
 		// Monthly donations paid by hand: reminder e-mails with a payment link (spec 8.3).
 		$this->container->get( ReminderScheduler::class )->run();
+		// Bank transfers that have not arrived: one reminder, then abandonment (spec 7.10).
+		$this->container->get( TransferScheduler::class )->run();
 		// Gateways that refused to cancel a replaced or duplicate monthly donation are asked again.
 		$this->container->get( SubscriptionService::class )->retry_cancellations();
 	}

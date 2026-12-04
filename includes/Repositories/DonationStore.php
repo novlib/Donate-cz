@@ -11,6 +11,7 @@ namespace DonateCZ\Repositories;
 
 use DonateCZ\Domain\Donation;
 use DonateCZ\Domain\Mode;
+use DonateCZ\Domain\Subscription;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -162,4 +163,35 @@ interface DonationStore extends SubscriptionStore {
 	 * @return list<Donation>
 	 */
 	public function stale_donations( string $created_before, int $limit ): array;
+
+	/**
+	 * Whether a variable symbol is used by a donation or a subscription
+	 * (OPEN-QUESTIONS 17: the generator checks both tables).
+	 *
+	 * @param string $variable_symbol Variable symbol.
+	 */
+	public function variable_symbol_taken( string $variable_symbol ): bool;
+
+	/**
+	 * Donation awaiting a bank transfer with a variable symbol.
+	 *
+	 * @param string $variable_symbol Variable symbol.
+	 */
+	public function find_donation_by_variable_symbol( string $variable_symbol ): ?Donation;
+
+	/**
+	 * Subscription with a variable symbol (standing orders).
+	 *
+	 * @param string $variable_symbol Variable symbol.
+	 */
+	public function find_subscription_by_variable_symbol( string $variable_symbol ): ?Subscription;
+
+	/**
+	 * Donations awaiting a bank transfer created before a time, oldest first.
+	 *
+	 * @param string $created_before UTC datetime, exclusive.
+	 * @param int    $limit          Maximum rows.
+	 * @return list<Donation>
+	 */
+	public function awaiting_transfers( string $created_before, int $limit ): array;
 }

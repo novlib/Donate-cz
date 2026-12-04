@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace DonateCZ\Core;
 
+use DonateCZ\Banking\TransferInstructions;
 use DonateCZ\Domain\Mode;
 
 defined( 'ABSPATH' ) || exit;
@@ -72,7 +73,8 @@ final class Settings {
 	/**
 	 * Field definitions: type, default and constraints.
 	 *
-	 * Types: bool, int, string, text (multi-line), email, enum, page, ico.
+	 * Types: bool, int, string, text (multi-line), email, enum, page, ico,
+	 * bank_account (Czech account or Czech IBAN).
 	 *
 	 * @return array<string, array{type: string, default: mixed, choices?: list<string>, min?: int, max?: int, max_length?: int}>
 	 */
@@ -195,6 +197,39 @@ final class Settings {
 				'default' => 24,
 				'min'     => 1,
 				'max'     => 168,
+			),
+			// Bank transfer and matching (spec 7.10).
+			'bank_account'             => array(
+				'type'    => 'bank_account',
+				'default' => '',
+			),
+			'bank_name'                => array(
+				'type'       => 'string',
+				'default'    => '',
+				'max_length' => 100,
+			),
+			'transfer_message'         => array(
+				'type'       => 'string',
+				'default'    => '',
+				'max_length' => 60,
+			),
+			'variable_symbol_length'   => array(
+				'type'    => 'int',
+				'default' => 10,
+				'min'     => 6,
+				'max'     => 10,
+			),
+			'transfer_reminder_days'   => array(
+				'type'    => 'int',
+				'default' => 7,
+				'min'     => 0,
+				'max'     => 60,
+			),
+			'transfer_abandon_days'    => array(
+				'type'    => 'int',
+				'default' => 14,
+				'min'     => 1,
+				'max'     => 365,
 			),
 			// Anti-abuse (spec 6.2 and 23.2).
 			'honeypot_min_seconds'     => array(
@@ -386,6 +421,13 @@ final class Settings {
 
 			case 'page':
 				return absint( $value );
+
+			case 'bank_account':
+				if ( '' === trim( $value ) ) {
+					return '';
+				}
+				$parsed = TransferInstructions::account_of( sanitize_text_field( $value ) );
+				return null === $parsed ? $current : $parsed->local();
 
 			case 'text':
 				return mb_substr( sanitize_textarea_field( $value ), 0, $field['max_length'] ?? 2000 );

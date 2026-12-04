@@ -202,3 +202,22 @@ Seznam věcí, které vyžadují rozhodnutí zadavatele nebo ověření mimo vý
     - **adresa platební stránky v demu** – specifikace uvádí jen `gate.thepay.cz`; plugin přijme jakoukoli adresu HTTPS na doménách `thepay.cz` a `thepay.eu`;
     - **opakovaná platba po vypršení** – nový pokus o zaplacení stejného daru pošle stejné `uid`; ověřit, co ThePay vrátí u vypršené platby (plugin čeká buď odkaz na platbu, nebo chybu);
     - chování demo hodnot `description_for_merchant` (`error_parent_invalid`, `waiting_for_confirmation_paid` aj.) – plugin do tohoto pole posílá `Donate CZ #<ID daru>`, demo scénáře je třeba vyzkoušet ručně.
+
+## M6: Bankovní převod, QR platba a párování
+
+### Rozhodnutí vlastníka 4. 12. 2026
+
+87. ~~**Platnost tokenu Fio.**~~ **ROZHODNUTO 4. 12. 2026:** API platnost tokenu nevrací, proto ji správce zadá u tokenu ručně (nejvýše 180 dní). Plugin upozorní 14 dní a podruhé 3 dny před koncem platnosti (administrace i e-mail správci). V administraci zobrazuje trvalé upozornění, dokud správce token neobnoví. Odpověď HTTP 500 („neexistující nebo neaktivní token“) plugin oznámí stejně.
+88. ~~**Formáty importu výpisů.**~~ **ROZHODNUTO 4. 12. 2026:** CSV (s mapováním sloupců), GPC (ABO) a camt.053. Soubor se zpracuje v paměti a neukládá se. U formátů bez jedinečného ID pohybu se duplicity poznají podle otisku z data, částky, VS, protiúčtu a zprávy.
+89. ~~**Připomínka neuhrazeného převodu.**~~ **ROZHODNUTO 4. 12. 2026:** E-mail dárci po 7 dnech (lze vypnout), po 14 dnech dar přejde na „opuštěný“. Pozdější platba se přesto spáruje (rozhodnutí 18).
+90. ~~**Měsíční dar trvalým příkazem.**~~ **ROZHODNUTO 4. 12. 2026:** Když platba se stálým VS nepřijde do 7 dnů po termínu, měsíční dar je „po splatnosti“ a dárce i správce dostanou e-mail. Po 2 zmeškaných platbách (stejné nastavení jako u režimu připomínky) se měsíční dar ukončí. E-mail o ukončení musí říct, že trvalý příkaz si dárce ruší sám v bance, a obsahovat odkaz na obnovení. Platba s jinou částkou je „nesoulad částky“ ke schválení správcem. Pozdní platba na ukončený měsíční dar se spáruje, přiřadí se k tomuto měsíčnímu daru a správce dostane upozornění.
+91. ~~**Nespárovaný pohyb.**~~ **ROZHODNUTO 4. 12. 2026:** Správce ho přiřadí k existujícímu daru, nebo z něj vytvoří nový zaplacený dar do zvolené kampaně se jménem a účtem z výpisu. K takovému daru lze dodatečně doplnit e-mail a údaje dárce (kvůli potvrzení). Číslo protiúčtu se zobrazuje zkráceně a řídí se nastavenou dobou uchování.
+
+### Ověřeno v dokumentaci (4. 12. 2026)
+
+92. **Fio API bankovnictví** (oficiální příručka `API_Bankovnictvi.pdf`, verze 16. 10. 2025): adresa `https://fioapi.fio.cz/v1/rest/`, pohyby od posledního stažení `last/{token}/transactions.json`, zarážky `set-last-id` a `set-last-date`, token 64 znaků použitelný 5 minut po autorizaci a platný nejvýše 180 dní, nejvýše jeden dotaz za 30 s (jinak HTTP 409), HTTP 500 = neexistující nebo neaktivní token, 413 = víc než 50 000 pohybů, 422 = data starší 90 dní. Struktura JSON `accountStatement.info` a `transactionList.transaction[].columnN` (`{"value", "name", "id"}` nebo `null`). **OVĚŘIT:** tabulka v příručce uvádí datum pohybu (`column0`) jako `rrrr-mm-dd+GMT`, příklad v příručce má milisekundy od roku 1970; plugin přijme oba tvary.
+93. **QR platba (SPAYD)** podle specifikace na qr-platba.cz: hlavička `SPD*1.0*`, povinné jen `ACC` (IBAN, nejvýše 46 znaků), `AM` nejvýše 10 znaků s tečkou a 2 desetinnými místy, `CC` 3 písmena, `MSG` nejvýše 60 znaků, `X-VS` nejvýše 10 číslic, `RN` nejvýše 35 znaků, hvězdička uvnitř hodnoty jako `%2A`, doporučená úroveň korekce QR kódu M. Generátor je ověřený testy proti normě ISO/IEC 18004 (Reed–Solomon z ukázkového příkladu „HELLO WORLD“ 1-M, formátové a verzní informace, struktura symbolu).
+
+### Neověřeno lokálně
+
+94. **OVĚŘIT – načtení QR platby v bankovních aplikacích.** Vlastní generátor QR kódu (bajtový režim, korekce M, verze 1–15) nebyl ověřen dekodérem: kontrolní dekódování knihovnou jsQR v dočasném adresáři nebylo v tomto prostředí povoleno. Před vydáním naskenovat QR z formuláře i z přílohy e-mailu aplikacemi několika bank (např. Fio, ČSOB, Česká spořitelna, KB, Air Bank) a ověřit účet, částku, VS a zprávu. Neověřené zůstává i chování bank u zprávy psané velkými písmeny bez diakritiky (plugin ji tak posílá kvůli kompatibilitě).

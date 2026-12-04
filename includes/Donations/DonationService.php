@@ -566,6 +566,44 @@ final class DonationService {
 			$this->store->update_subscription( $subscription );
 		}
 
+		if ( PaymentResult::TRANSFER === $result->kind ) {
+			$this->await_transfer( $donation, $subscription, $result, $utc );
+		}
+
 		return DonationOutcome::success( $donation->public_id, $result );
+	}
+
+	/**
+	 * A bank transfer: the donation waits for the money under its variable
+	 * symbol (a standing order uses the symbol of the subscription, so its
+	 * payments carry no symbol of their own, OPEN-QUESTIONS 17).
+	 *
+	 * @param Donation          $donation     Donation.
+	 * @param Subscription|null $subscription Monthly donation, if any.
+	 * @param PaymentResult     $result       Transfer instructions.
+	 * @param string            $utc          UTC datetime.
+	 */
+	private function await_transfer( Donation $donation, ?Subscription $subscription, PaymentResult $result, string $utc ): void {
+		$symbol = is_string( $result->data['variable_symbol'] ?? null ) ? $result->data['variable_symbol'] : '';
+		if ( null === $subscription ) {
+			$donation->variable_symbol = $symbol;
+		} else {
+			$subscription->variable_symbol = $symbol;
+			$this->store->update_subscription( $subscription );
+		}
+		// The initial state of a transfer donation (spec 7.10), set before
+		// anyone could pay it; not a transition of a started card payment.
+		$donation->status     = DonationStatus::AwaitingTransfer;
+		$donation->updated_at = $utc;
+		$this->store->update_donation( $donation );
+
+		/**
+		 * Fires when a donation starts waiting for a bank transfer (the
+		 * donor gets the instructions by e-mail).
+		 *
+		 * @param Donation          $donation     Donation.
+		 * @param Subscription|null $subscription Monthly donation (standing order), if any.
+		 */
+		do_action( 'dcz_transfer_awaiting', $donation, $subscription );
 	}
 }

@@ -115,6 +115,14 @@ final class SettingsPage {
 		$this->field( 'pending_check_minutes', __( 'Check pending payments every (minutes)', 'donate-cz' ), 'dcz_payments' );
 		$this->field( 'abandon_after_hours', __( 'Mark unpaid donations as abandoned after (hours)', 'donate-cz' ), 'dcz_payments' );
 
+		add_settings_section( 'dcz_bank', __( 'Bank transfer and matching', 'donate-cz' ), '__return_null', $page );
+		$this->field( 'bank_account', __( 'Account number', 'donate-cz' ), 'dcz_bank' );
+		$this->field( 'bank_name', __( 'Bank', 'donate-cz' ), 'dcz_bank' );
+		$this->field( 'transfer_message', __( 'Message for the recipient', 'donate-cz' ), 'dcz_bank' );
+		$this->field( 'variable_symbol_length', __( 'Variable symbol length (digits)', 'donate-cz' ), 'dcz_bank' );
+		$this->field( 'transfer_reminder_days', __( 'Remind an unpaid transfer after (days)', 'donate-cz' ), 'dcz_bank' );
+		$this->field( 'transfer_abandon_days', __( 'Mark an unpaid transfer as abandoned after (days)', 'donate-cz' ), 'dcz_bank' );
+
 		add_settings_section( 'dcz_antispam', __( 'Protection against abuse', 'donate-cz' ), '__return_null', $page );
 		$this->field( 'card_min_amount', __( 'Minimum card payment (CZK)', 'donate-cz' ), 'dcz_antispam' );
 		$this->field( 'rate_limit_ip', __( 'Attempts per IP address in 10 minutes', 'donate-cz' ), 'dcz_antispam' );
@@ -355,6 +363,11 @@ final class SettingsPage {
 			'renewal_retry_days'       => __( 'For monthly payments the plugin charges itself (GoPay). The donor gets an e-mail after every failed payment.', 'donate-cz' ),
 			'load_assets_everywhere'   => __( 'Turn on when a page builder loads forms in popups or by AJAX and they appear unstyled.', 'donate-cz' ),
 			'consent_text'             => __( 'Leave empty for the default text. Links to the privacy policy and terms pages are added automatically.', 'donate-cz' ),
+			'bank_account'             => __( 'Czech account (prefix-number/bank code) or IBAN. The IBAN and the QR payment are derived from it. An invalid number is not saved.', 'donate-cz' ),
+			'transfer_message'         => __( 'Shown in the donor\'s bank, at most 60 characters. Placeholders: {campaign}, {vs}. Empty: the campaign name.', 'donate-cz' ),
+			'variable_symbol_length'   => __( 'Each transfer gets its own random variable symbol; a monthly donation keeps one for its standing order. Shorter symbols are easier to type but run out sooner.', 'donate-cz' ),
+			'transfer_reminder_days'   => __( 'The donor gets one e-mail with the payment details again. 0 = no reminder.', 'donate-cz' ),
+			'transfer_abandon_days'    => __( 'A transfer that arrives later is still matched and recorded.', 'donate-cz' ),
 			'consent_version'          => __( 'Change it whenever you change the consent text; it is stored with each donor.', 'donate-cz' ),
 			default                    => '',
 		};

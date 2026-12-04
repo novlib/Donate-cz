@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace DonateCZ\Emails;
 
+use DonateCZ\Banking\TransferInstructions;
 use DonateCZ\Campaigns\CampaignSource;
 use DonateCZ\Core\Settings;
 use DonateCZ\Domain\Donation;
@@ -45,6 +46,7 @@ final class Notifications {
 	 * @param string                              $site_name   Site name.
 	 * @param \Closure(Subscription): string|null $manage_link Subscription → signed management URL.
 	 * @param \Closure(Donation): string|null     $pay_link   Reminder instalment → signed payment URL.
+	 * @param TransferInstructions|null           $transfers  Bank transfer details and QR payment.
 	 */
 	public function __construct(
 		private EmailSettings $emails,
@@ -57,6 +59,7 @@ final class Notifications {
 		private string $site_name,
 		private ?\Closure $manage_link = null,
 		private ?\Closure $pay_link = null,
+		private ?TransferInstructions $transfers = null,
 	) {
 	}
 
@@ -72,6 +75,8 @@ final class Notifications {
 		add_action( 'dcz_subscription_cancelled', array( $this, 'subscription_cancelled' ), 10, 2 );
 		add_action( 'dcz_subscription_needs_attention', array( $this, 'subscription_needs_attention' ), 10, 2 );
 		add_action( 'dcz_subscription_reminder', array( $this, 'subscription_reminder' ), 10, 2 );
+		add_action( 'dcz_transfer_awaiting', array( $this, 'transfer_awaiting' ), 10, 2 );
+		add_action( 'dcz_transfer_reminder', array( $this, 'transfer_reminder' ), 10, 2 );
 	}
 
 	/**
@@ -145,6 +150,59 @@ final class Notifications {
 		$values = $this->subscription_values( $subscription, null );
 		$this->send_template( EmailSettings::DONOR_SUBSCRIPTION_CANCELLED, array( $values['donor_email'] ), $values );
 		$this->send_template( EmailSettings::ADMIN_SUBSCRIPTION_CANCELLED, $this->emails->admin_recipients( $this->admin_fallback() ), $values );
+	}
+
+	/**
+	 * A donation waits for a bank transfer: the payment details and the QR
+	 * payment as a PNG attachment (e-mail clients do not show SVG). Only
+	 * fixed texts and payment data are sent, never the donor's own words,
+	 * and the form limits apply per address and IP (spec 23.1).
+	 *
+	 * @param Donation          $donation     Donation.
+	 * @param Subscription|null $subscription Standing order, if any.
+	 */
+	public function transfer_awaiting( Donation $donation, ?Subscription $subscription = null ): void {
+		$this->send_transfer( null === $subscription ? EmailSettings::DONOR_TRANSFER : EmailSettings::DONOR_STANDING_ORDER, $donation, $subscription );
+	}
+
+	/**
+	 * The transfer has not arrived yet: the details once more.
+	 *
+	 * @param Donation          $donation     Donation.
+	 * @param Subscription|null $subscription Standing order, if any.
+	 */
+	public function transfer_reminder( Donation $donation, ?Subscription $subscription = null ): void {
+		$this->send_transfer( EmailSettings::DONOR_TRANSFER_REMINDER, $donation, $subscription );
+	}
+
+	/**
+	 * Sends a transfer template with the QR attachment.
+	 *
+	 * @param string            $template     Template ID.
+	 * @param Donation          $donation     Donation.
+	 * @param Subscription|null $subscription Standing order, if any.
+	 */
+	private function send_transfer( string $template, Donation $donation, ?Subscription $subscription ): bool {
+		$symbol = null === $subscription ? $donation->variable_symbol : $subscription->variable_symbol;
+		$data   = null === $this->transfers ? null : $this->transfers->for_donation( $donation, $symbol );
+		if ( null === $data ) {
+			return false;
+		}
+		$base   = $this->values( $donation );
+		$values = array(
+			'donor_salutation'  => $base['donor_salutation'],
+			'amount'            => $data['amount'],
+			'campaign_title'    => $base['campaign_title'],
+			'donation_id'       => $base['donation_id'],
+			'organization_name' => $base['organization_name'],
+			'site_name'         => $base['site_name'],
+			'bank_account'      => $data['account'],
+			'iban'              => $data['iban'],
+			'variable_symbol'   => $data['variable_symbol'],
+			'transfer_message'  => $data['message'],
+		);
+		$png    = $this->transfers->png( $donation, $symbol );
+		return $this->send_template( $template, array( $base['donor_email'] ), $values, false, '' === $png ? array() : array( 'qr-platba.png' => $png ) );
 	}
 
 	/**
@@ -271,6 +329,10 @@ final class Notifications {
 			'manage_link'       => home_url( '/' ),
 			'login_link'        => home_url( '/' ),
 			'cancel_reason'     => 'donor',
+			'bank_account'      => '19-2000145399/0800',
+			'iban'              => 'CZ65 0800 0000 1920 0014 5399',
+			'variable_symbol'   => '1234567890',
+			'transfer_message'  => __( 'Sample campaign', 'donate-cz' ),
 		);
 		return $this->send_template( $template, array( $to ), $values, true );
 	}
@@ -282,8 +344,9 @@ final class Notifications {
 	 * @param list<string>          $recipients Recipients.
 	 * @param array<string, string> $values     Tag values.
 	 * @param bool                  $force      Send even if the template is disabled (test).
+	 * @param array<string, string> $attachments PNG attachments.
 	 */
-	private function send_template( string $template, array $recipients, array $values, bool $force = false ): bool {
+	private function send_template( string $template, array $recipients, array $values, bool $force = false, array $attachments = array() ): bool {
 		$definition = $this->emails->template( $template );
 		$enabled    = $definition['enabled'] || in_array( $template, EmailSettings::ALWAYS_SENT, true );
 		if ( ( ! $enabled && ! $force ) || '' === $definition['body'] ) {
@@ -296,7 +359,7 @@ final class Notifications {
 		$sent = false;
 		foreach ( $recipients as $to ) {
 			if ( '' !== $to ) {
-				$sent = $this->mailer->send( $to, $subject, $html, $text, $template ) || $sent;
+				$sent = $this->mailer->send( $to, $subject, $html, $text, $template, $attachments ) || $sent;
 			}
 		}
 		return $sent;

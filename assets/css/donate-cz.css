@@ -570,3 +570,41 @@ html.dcz-scroll-lock {
 	font-size: 0.875em;
 	font-weight: 600;
 }
+
+/* Bank transfer details (spec 7.10). */
+.dcz-transfer {
+	padding: 1rem;
+	border-left: 4px solid var(--dcz-color-success);
+	border-radius: var(--dcz-radius);
+	background: var(--dcz-color-surface);
+}
+
+.dcz-transfer dl {
+	display: grid;
+	grid-template-columns: max-content 1fr;
+	gap: 0.25rem 1rem;
+	margin: 0 0 var(--dcz-gap);
+}
+
+.dcz-transfer dt {
+	font-weight: 600;
+}
+
+.dcz-transfer dd {
+	margin: 0;
+	overflow-wrap: anywhere;
+	font-variant-numeric: tabular-nums;
+}
+
+.dcz-transfer__qr {
+	display: block;
+	max-width: 100%;
+	height: auto;
+	background: #fff;
+}
+
+@media (max-width: 480px) {
+	.dcz-transfer dl {
+		grid-template-columns: 1fr;
+	}
+}
