@@ -3209,3 +3209,240 @@ msgstr "Brána odmítla platbu založit"
 
 msgid "receipts archived until %s"
 msgstr "potvrzení archivována do %s"
+
+msgid "Address to share (empty = this page)"
+msgstr "Adresa ke sdílení (prázdné = tato stránka)"
+
+msgid "All campaigns"
+msgstr "Všechny kampaně"
+
+msgid "Amounts (e.g. 200, 500, 1000)"
+msgstr "Částky (např. 200, 500, 1000)"
+
+msgid "Bar"
+msgstr "Pruh"
+
+msgid "Be the first to donate."
+msgstr "Buďte první, kdo přispěje."
+
+msgid "Button text"
+msgstr "Text tlačítka"
+
+msgid "Button that opens the donation form in a pop-up window."
+msgstr "Tlačítko, které otevře darovací formulář ve vyskakovacím okně."
+
+msgid "Button with a pop-up form"
+msgstr "Tlačítko s formulářem v okně"
+
+msgid "By title"
+msgstr "Podle názvu"
+
+msgid "Campaign card"
+msgstr "Karta kampaně"
+
+msgid "Campaign figure"
+msgstr "Číslo kampaně"
+
+msgid "Campaign list"
+msgstr "Seznam kampaní"
+
+msgid "Campaign progress"
+msgstr "Plnění kampaně"
+
+msgid "Circle"
+msgstr "Kruh"
+
+msgid "Columns"
+msgstr "Sloupce"
+
+msgid "Copy link"
+msgstr "Kopírovat odkaz"
+
+msgid "Default"
+msgstr "Výchozí"
+
+msgid "Donate button"
+msgstr "Tlačítko Darovat"
+
+msgid "Donation form"
+msgstr "Darovací formulář"
+
+msgid "Donation form of a campaign."
+msgstr "Darovací formulář kampaně."
+
+msgid "Ending soonest"
+msgstr "Nejdřív končící"
+
+msgid "Extra CSS classes"
+msgstr "Další třídy CSS"
+
+msgid "Figure"
+msgstr "Údaj"
+
+msgid "Filled"
+msgstr "Plné"
+
+msgid "Finished"
+msgstr "Ukončené"
+
+msgid "Form in the card"
+msgstr "Formulář v kartě"
+
+msgid "Grid of campaign cards."
+msgstr "Mřížka karet kampaní."
+
+msgid "How much of the goal has been raised."
+msgstr "Kolik z cíle se už vybralo."
+
+msgid "How to donate"
+msgstr "Způsob darování"
+
+msgid "Image above"
+msgstr "Obrázek nahoře"
+
+msgid "Image beside"
+msgstr "Obrázek vedle"
+
+msgid "Image, summary, progress and a way to donate."
+msgstr "Obrázek, shrnutí, plnění a možnost přispět."
+
+msgid "Latest donors"
+msgstr "Poslední dárci"
+
+msgid "Left to the goal"
+msgstr "Zbývá do cíle"
+
+msgid "Link"
+msgstr "Odkaz"
+
+msgid "Link copied."
+msgstr "Odkaz zkopírován."
+
+msgid "Link to a page"
+msgstr "Odkaz na stránku"
+
+msgid "Link to the donor portal"
+msgstr "Odkaz do portálu dárce"
+
+msgid "List"
+msgstr "Seznam"
+
+msgid "Monthly preselected"
+msgstr "Předvybrat měsíční"
+
+msgid "Networks (facebook, x, linkedin, whatsapp, telegram, email)"
+msgstr "Sítě (facebook, x, linkedin, whatsapp, telegram, email)"
+
+msgid "Newest first"
+msgstr "Nejnovější první"
+
+msgid "None (no campaign title)"
+msgstr "Žádná (bez názvu kampaně)"
+
+msgid "Number of campaigns (max. 24)"
+msgstr "Počet kampaní (max. 24)"
+
+msgid "Number of donors (max. 50)"
+msgstr "Počet dárců (max. 50)"
+
+msgid "Number only"
+msgstr "Jen číslo"
+
+msgid "Oldest first"
+msgstr "Nejstarší první"
+
+msgid "One number of a campaign for your own layout."
+msgstr "Jeden údaj kampaně pro vlastní rozvržení."
+
+msgid "One page"
+msgstr "Jedna stránka"
+
+msgid "One-time and monthly"
+msgstr "Jednorázově i měsíčně"
+
+msgid "Outline"
+msgstr "Obrys"
+
+msgid "Page with the form (for a link)"
+msgstr "Stránka s formulářem (pro odkaz)"
+
+msgid "Percent of the goal"
+msgstr "Procento cíle"
+
+msgid "Preselected amount"
+msgstr "Předvybraná částka"
+
+msgid "Result of the donation on the thank-you page, with the bank details for transfers."
+msgstr "Výsledek daru na stránce poděkování, u převodu s platebními údaji."
+
+msgid "Running"
+msgstr "Probíhající"
+
+msgid "Share campaign"
+msgstr "Sdílet kampaň"
+
+msgid "Share links without third-party scripts."
+msgstr "Odkazy ke sdílení bez skriptů třetích stran."
+
+msgid "Share:"
+msgstr "Sdílet:"
+
+msgid "Share…"
+msgstr "Sdílet…"
+
+msgid "Show amounts"
+msgstr "Zobrazit částky"
+
+msgid "Show dates"
+msgstr "Zobrazit data"
+
+msgid "Show the description"
+msgstr "Zobrazit popis"
+
+msgid "Show the goal"
+msgstr "Zobrazit cíl"
+
+msgid "Show the title"
+msgstr "Zobrazit název"
+
+msgid "Steps"
+msgstr "Kroky"
+
+msgid "Style"
+msgstr "Styl"
+
+msgid "Text to share"
+msgstr "Text ke sdílení"
+
+msgid "Thank you for your support!"
+msgstr "Děkujeme za vaši podporu!"
+
+msgid "Thanks to the latest donors (first name and initial, anonymous donors hidden)."
+msgstr "Poděkování posledním dárcům (křestní jméno a iniciála, anonymní dárci skrytí)."
+
+msgid "There are no campaigns to show."
+msgstr "Žádné kampaně k zobrazení."
+
+msgid "This campaign has not started yet."
+msgstr "Tato kampaň ještě nezačala."
+
+msgid "This campaign is no longer accepting donations."
+msgstr "Tato kampaň už dary nepřijímá."
+
+msgid "Update without reloading the page"
+msgstr "Aktualizovat bez načtení stránky"
+
+msgid "Wall"
+msgstr "Zeď"
+
+msgid "We could not find this donation."
+msgstr "Tento dar jsme nenašli."
+
+msgid "We will send the donation receipt by e-mail."
+msgstr "Potvrzení o daru vám pošleme e-mailem."
+
+msgid "With units"
+msgstr "S jednotkami"
+
+msgid "Your donations and receipts are in the donor portal."
+msgstr "Vaše dary a potvrzení najdete v portálu dárce."

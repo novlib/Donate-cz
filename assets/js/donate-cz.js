@@ -554,8 +554,7 @@
 	 * Bank transfer details. Everything is set as text; the QR code is the
 	 * server's SVG shown as an image, so it cannot run scripts.
 	 */
-	Form.prototype.showTransfer = function ( data ) {
-		var i18n = this.i18n;
+	function transferBox( data, i18n ) {
 		var box = document.createElement( 'div' );
 		var heading = document.createElement( 'h3' );
 		var intro = document.createElement( 'p' );
@@ -597,6 +596,11 @@
 		var note = document.createElement( 'p' );
 		note.textContent = i18n.transferEmail || '';
 		box.appendChild( note );
+		return box;
+	}
+
+	Form.prototype.showTransfer = function ( data ) {
+		var box = transferBox( data, this.i18n );
 		this.form.hidden = true;
 		this.form.parentNode.insertBefore( box, this.form.nextSibling );
 		this.say( '', false );
@@ -674,6 +678,125 @@
 		} );
 	}
 
+	/*
+	 * [donate_thankyou]: the result of ?dcz_donation=<uuid>. The status
+	 * endpoint returns no personal data; everything is set as text.
+	 */
+	function initThankyou( el ) {
+		var id;
+		try {
+			id = new URLSearchParams( window.location.search ).get( 'dcz_donation' );
+		} catch ( e ) {
+			id = null;
+		}
+		if ( ! id || ! UUID.test( id ) || document.querySelector( '[data-dcz-result-owner]' ) ) {
+			return;
+		}
+		el.setAttribute( 'data-dcz-result-owner', '1' );
+		var config = parseConfig( el );
+		var i18n = config.i18n || {};
+		var api = el.getAttribute( 'data-dcz-api' ) || '';
+		var attempts = 0;
+		var status = document.createElement( 'p' );
+		status.className = 'dcz-result';
+		status.setAttribute( 'role', 'status' );
+		status.textContent = i18n.checking || '';
+		el.textContent = '';
+		el.appendChild( status );
+
+		function render( body ) {
+			el.textContent = '';
+			status.className = 'dcz-result dcz-result--' + body.status;
+			status.textContent = body.message || '';
+			el.appendChild( status );
+			var list = document.createElement( 'dl' );
+			list.className = 'dcz-thankyou__summary';
+			[
+				[ i18n.amount, body.amount ],
+				[ i18n.campaign, body.campaign ],
+				[ i18n.frequency, body.monthly ? i18n.monthly : i18n.once ],
+			].forEach( function ( row ) {
+				if ( ! row[ 1 ] ) {
+					return;
+				}
+				var dt = document.createElement( 'dt' );
+				var dd = document.createElement( 'dd' );
+				dt.textContent = row[ 0 ] || '';
+				dd.textContent = String( row[ 1 ] );
+				list.appendChild( dt );
+				list.appendChild( dd );
+			} );
+			if ( 'failed' !== body.status ) {
+				el.appendChild( list );
+			}
+			if ( body.transfer && body.transfer.variable_symbol ) {
+				el.appendChild( transferBox( body.transfer, i18n ) );
+			}
+			if ( 'paid' === body.status && body.receipt ) {
+				var receipt = document.createElement( 'p' );
+				receipt.textContent = i18n.receipt || '';
+				el.appendChild( receipt );
+			}
+			if ( 'paid' === body.status && /^https?:\/\//i.test( config.portal || '' ) ) {
+				var p = document.createElement( 'p' );
+				var a = document.createElement( 'a' );
+				a.href = config.portal;
+				a.textContent = i18n.portal || '';
+				p.appendChild( a );
+				el.appendChild( p );
+			}
+		}
+
+		( function poll() {
+			request( api + 'donations/' + id + '/status' )
+				.then( function ( res ) {
+					if ( 200 !== res.status ) {
+						status.textContent = i18n.notFound || '';
+						return;
+					}
+					render( res.body );
+					if ( 'pending' === res.body.status && ! res.body.transfer && attempts++ < 5 ) {
+						setTimeout( poll, 3000 );
+					} else {
+						el.focus();
+					}
+				} )
+				.catch( function () {
+					status.textContent = i18n.notFound || '';
+				} );
+		} )();
+	}
+
+	/* [donate_share]: Web Share API when available, copy link. */
+	function initShare( el ) {
+		var url = el.getAttribute( 'data-dcz-url' ) || '';
+		var native = el.querySelector( '[data-dcz-share-native]' );
+		if ( native && navigator.share ) {
+			native.hidden = false;
+		}
+		el.addEventListener( 'click', function ( e ) {
+			var button = e.target.closest && e.target.closest( 'button' );
+			if ( ! button || ! /^https?:\/\//i.test( url ) ) {
+				return;
+			}
+			if ( button.hasAttribute( 'data-dcz-share-native' ) && navigator.share ) {
+				navigator.share( { url: url, title: el.getAttribute( 'data-dcz-title' ) || document.title } ).catch( function () {} );
+			} else if ( button.hasAttribute( 'data-dcz-copy' ) ) {
+				var done = function () {
+					var status = el.querySelector( '.dcz-share__status' );
+					if ( status ) {
+						status.textContent = button.getAttribute( 'data-dcz-copied' ) || '';
+					}
+				};
+				if ( navigator.clipboard && navigator.clipboard.writeText ) {
+					navigator.clipboard.writeText( url ).then( done ).catch( function () {} );
+				} else {
+					window.prompt( '', url );
+				}
+			}
+		} );
+	}
+
 	/* Modal: native <dialog> gives the focus trap and Esc; we restore focus and lock scroll. */
 	var lastTrigger = null;
 
@@ -733,6 +856,15 @@
 
 	function init( root ) {
 		root = root && root.querySelectorAll ? root : document;
+		// The thank-you block owns the payment result, so it runs before the forms.
+		Array.prototype.forEach.call( root.querySelectorAll( '[data-dcz-thankyou]:not([data-dcz-ready])' ), function ( el ) {
+			el.setAttribute( 'data-dcz-ready', '' );
+			initThankyou( el );
+		} );
+		Array.prototype.forEach.call( root.querySelectorAll( '[data-dcz-share]:not([data-dcz-ready])' ), function ( el ) {
+			el.setAttribute( 'data-dcz-ready', '' );
+			initShare( el );
+		} );
 		var forms = [];
 		if ( root.matches && root.matches( '[data-dcz-form]' ) ) {
 			forms.push( root );

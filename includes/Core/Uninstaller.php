@@ -16,6 +16,7 @@ use DonateCZ\Banking\Import\CsvParser;
 use DonateCZ\Campaigns\ProgressService;
 use DonateCZ\Domain\Campaign;
 use DonateCZ\Emails\EmailSettings;
+use DonateCZ\Frontend\CampaignShortcodes;
 use DonateCZ\Payments\CancellationQueue;
 use DonateCZ\Payments\Gateways\PayPalGateway;
 use DonateCZ\Payments\WpdbOrderNumbers;
@@ -57,6 +58,7 @@ final class Uninstaller {
 		CsvParser::MAPPING_OPTION,
 		AnnualReceipts::OPTION,
 		Reports::VERSION_OPTION,
+		CampaignShortcodes::VERSION_OPTION,
 	);
 
 	/**
@@ -105,8 +107,10 @@ final class Uninstaller {
 			delete_option( $option );
 		}
 		( new ReceiptFiles( ReceiptFiles::wordpress_base() ) )->delete_all();
-		// Cached reports (transients named dcz_report_*).
-		$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s OR option_name LIKE %s", $wpdb->esc_like( '_transient_dcz_report_' ) . '%', $wpdb->esc_like( '_transient_timeout_dcz_report_' ) . '%' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		// Cached reports and donor lists (transients named dcz_report_*, dcz_donors_*).
+		foreach ( array( 'dcz_report_', 'dcz_donors_' ) as $prefix ) {
+			$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s OR option_name LIKE %s", $wpdb->esc_like( '_transient_' . $prefix ) . '%', $wpdb->esc_like( '_transient_timeout_' . $prefix ) . '%' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		}
 
 		// Campaigns (posts with their meta) and cached progress.
 		$campaigns = get_posts(

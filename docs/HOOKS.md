@@ -87,12 +87,22 @@ actions of the donor or an administrator.
 | `dcz_subscription_amount_changed` | `Subscription $subscription, Money $previous` | The monthly amount was changed in place (Stripe, GoPay); it applies from the next payment. |
 | `dcz_subscription_cancelled` | `Subscription $subscription, SubscriptionStatus $previous` | Cancelled by the donor, an administrator, the gateway or after failed payments (`$subscription->cancel_reason`: `donor`, `admin`, `gateway`, `payment_failed`, `replaced` when a new monthly donation of the same donor took its place, `duplicate` when the same replacement was paid twice). |
 | `dcz_subscription_completed` | `Subscription $subscription` | The agreed number of payments was reached. |
+| `dcz_subscription_status_changed` | `Subscription $subscription, string $previous` | After any status change is saved, whatever caused it (`$previous` is `''` when the monthly donation was created). The plugin records it in `dcz_events` (gateway `dcz`) and in the audit log. |
 
 ```php
 add_action( 'dcz_subscription_cancelled', function ( \DonateCZ\Domain\Subscription $subscription, \DonateCZ\Domain\SubscriptionStatus $previous ) {
 	// ...
 }, 10, 2 );
 ```
+
+### Donors
+
+| Action | Arguments | When |
+|---|---|---|
+| `dcz_donor_updated` | `int $id` | An administrator changed the donor's details. |
+| `dcz_donors_merged` | `int $keep, int $remove` | Two donors were merged. |
+| `dcz_donor_restricted` | `int $id, string $until` | The donor was anonymized as far as the receipts allow (`$until`: UTC end of the archiving period). |
+| `dcz_donor_anonymized` | `int $id` | The donor was fully anonymized. |
 
 ### `dcz_before_form`, `dcz_after_form`
 
@@ -139,9 +149,11 @@ add_filter( 'dcz_form_args', function ( array $args, array $atts ) {
 
 ### `dcz_shortcode_atts_{tag}`
 
-Filters the raw attributes of `[donate_form]`, `[donate_progress]` and
-`[donate_button]` after typographic quotes from page builders are repaired.
-Only scalar values are kept.
+Filters the raw attributes of every `[donate_*]` shortcode (`donate_form`,
+`donate_progress`, `donate_button`, `donate_campaign`, `donate_campaigns`,
+`donate_donors`, `donate_stats`, `donate_share`, `donate_thankyou`) after
+typographic quotes from page builders are repaired. Only scalar values are
+kept. The blocks go through the same filters.
 
 ### `dcz_is_preview`
 
@@ -163,7 +175,7 @@ by this core WordPress filter.
 |---|---|---|
 | `GET` | `session` | Short-lived signed form token (never cached; the HTML carries no nonce). |
 | `POST` | `donations` | Creates a donation. JSON only, at most 16 KB, rate limited. |
-| `GET` | `donations/{uuid}/status` | Status, amount and a message only. No personal data. |
+| `GET` | `donations/{uuid}/status` | Status, amount, message, campaign title, whether it is monthly and whether a receipt was requested; for a donation awaiting a bank transfer also the organization's bank details and QR code. No personal data. |
 | `GET` | `campaigns/{id}/progress` | Public progress of a published campaign (cacheable for 60 s). |
 | `GET` | `return/{gateway}` | Donor's return from the gateway. Asks the gateway for the status, then redirects to the thank-you page. |
 | `POST`, `GET` | `webhook/{gateway}` | Gateway notifications. No WordPress login: the adapter verifies every request (Stripe: signature; PayPal: verification call to PayPal; GoPay: the notification only names a payment, whose state is queried from GoPay). POST needs a JSON or form body, at most 256 KB; GET (GoPay) carries the payment ID in the query. Invalid requests are rate limited per IP. Answers only `{"received": true}` or `{"received": false}`. |
@@ -200,6 +212,32 @@ sent with `no-cache` headers and `DONOTCACHEPAGE`. Forms post to
 |---|---|---|
 | `dcz_daily_maintenance` | daily | Log, audit and rate limit retention, expired portal tokens, heartbeat. |
 | `dcz_charge_renewals` | hourly | Charges due monthly payments the plugin collects itself (GoPay). Skipped in safe mode. |
+
+## Shortcodes and blocks
+
+| Shortcode | Block | Attributes |
+|---|---|---|
+| `[donate_form]` | Donation form | `id`, `layout`, `amounts`, `default_amount`, `frequency`, `methods`, `show_goal`, `show_title`, `show_description`, `button_text`, `redirect`, `class` |
+| `[donate_button]` | Donate button | `id`, `text`, `style` (`primary`, `outline`, `link`), `amount`, `frequency`, `class` |
+| `[donate_progress]` | Campaign progress | `id`, `show`, `style` (`bar`, `circle`), `live`, `class` |
+| `[donate_campaign]` | Campaign card | `id`, `layout` (`vertical`, `horizontal`), `show_form` (`modal`, `inline`, `link`), `url` (for `link`), `heading` (`h2`–`h4`), `class` |
+| `[donate_campaigns]` | Campaign list | `type`, `status` (`active`, `completed`, `all`), `limit` (max. 24), `columns` (1–4), `order` (`newest`, `oldest`, `title`, `ending`), plus the card attributes |
+| `[donate_donors]` | Latest donors | `id` (empty = all campaigns), `limit` (max. 50), `show_amount` (default no), `show_date`, `style` (`list`, `wall`), `class` |
+| `[donate_stats]` | Campaign figure | `id`, `show` (`raised`, `donors`, `donations`, `goal`, `percent`, `remaining`, `days_left`), `format` (`text`, `number`), `class` |
+| `[donate_share]` | Share campaign | `id` (title to share), `url` (default: this page), `text`, `networks` (`facebook`, `x`, `linkedin`, `whatsapp`, `telegram`, `email`), `class` |
+| `[donate_thankyou]` | Thank-you message | `show_receipt_link`, `class` |
+| `[donate_portal]` | – | see Donor portal |
+
+Without `id` the default campaign from the settings is used. Blocks are dynamic
+(category Widgets): they store only their attributes and render through the
+shortcode functions. `[donate_donors]` shows the first name and the initial of
+the last name, or the company name. Anonymous donations and donors who are no
+longer active (anonymized, restricted, merged) are shown as "Anonymous
+donor". The list is cached for 10 minutes; any payment or donor change
+clears the cache. `[donate_share]` uses plain links with no third-party
+scripts, plus copy link and the browser's share dialog. `[donate_thankyou]`
+reads `?dcz_donation=` and asks the status endpoint, so the page itself stays
+cacheable.
 
 ## JavaScript
 

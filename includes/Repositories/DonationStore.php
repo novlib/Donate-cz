@@ -119,6 +119,17 @@ interface DonationStore extends SubscriptionStore {
 	public function campaign_totals( int $campaign_id, Mode $mode ): array;
 
 	/**
+	 * Latest paid donations for the public donor list (renewals of monthly
+	 * donations aside, so a monthly donor appears once per start).
+	 *
+	 * @param int  $campaign_id Campaign (0 = all).
+	 * @param Mode $mode        Payment mode.
+	 * @param int  $limit       Rows (1-100).
+	 * @return list<array{first_name: string, last_name: string, company: string, donor_status: string, anonymous: bool, amount: int, currency: string, paid_at: string}>
+	 */
+	public function recent_public_donations( int $campaign_id, Mode $mode, int $limit ): array;
+
+	/**
 	 * Finds a donation by the gateway's payment ID.
 	 *
 	 * @param string $gateway    Gateway ID.

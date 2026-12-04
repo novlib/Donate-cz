@@ -199,6 +199,61 @@ final class WpdbDonationStore implements DonationStore {
 			'donors' => (int) ( $row['donors'] ?? 0 ),
 		);
 	}
+
+	/**
+	 * Latest paid donations for the public donor list (renewals of monthly
+	 * donations aside, so a monthly donor appears once per start).
+	 *
+	 * @param int  $campaign_id Campaign (0 = all).
+	 * @param Mode $mode        Payment mode.
+	 * @param int  $limit       Rows (1-100).
+	 * @return list<array{first_name: string, last_name: string, company: string, donor_status: string, anonymous: bool, amount: int, currency: string, paid_at: string}>
+	 */
+	public function recent_public_donations( int $campaign_id, Mode $mode, int $limit ): array {
+		$donations = $this->t( 'donations' );
+		$donors    = $this->t( 'donors' );
+		$campaign  = $campaign_id > 0 ? ' AND d.campaign_id = %d' : '';
+		$values    = array( $mode->value );
+		if ( $campaign_id > 0 ) {
+			$values[] = $campaign_id;
+		}
+		$values[] = max( 1, min( 100, $limit ) );
+		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Whitelisted table names; the campaign condition is a fixed placeholder.
+		$rows = $this->db->get_results(
+			$this->db->prepare(
+				"SELECT d.amount, d.fee_covered_amount, d.refunded_amount, d.currency, d.paid_at, d.is_anonymous, p.first_name, p.last_name, p.company, p.status AS donor_status FROM {$donations} d LEFT JOIN {$donors} p ON p.id = d.donor_id WHERE d.mode = %s AND d.status IN ('paid', 'partially_refunded') AND d.type <> 'recurring_renewal' AND d.paid_at IS NOT NULL{$campaign} ORDER BY d.paid_at DESC, d.id DESC LIMIT %d",
+				$values
+			),
+			ARRAY_A
+		);
+		// phpcs:enable
+		$out = array();
+		foreach ( is_array( $rows ) ? $rows : array() as $row ) {
+			$out[] = self::public_row( (array) $row );
+		}
+		return $out;
+	}
+
+	/**
+	 * Normalized row of the public donor list.
+	 *
+	 * @param array<string, mixed> $row Raw row.
+	 * @return array{first_name: string, last_name: string, company: string, donor_status: string, anonymous: bool, amount: int, currency: string, paid_at: string}
+	 */
+	public static function public_row( array $row ): array {
+		$amount = (int) ( $row['amount'] ?? 0 );
+		$net    = $amount + (int) ( $row['fee_covered_amount'] ?? 0 ) - (int) ( $row['refunded_amount'] ?? 0 );
+		return array(
+			'first_name'   => (string) ( $row['first_name'] ?? '' ),
+			'last_name'    => (string) ( $row['last_name'] ?? '' ),
+			'company'      => (string) ( $row['company'] ?? '' ),
+			'donor_status' => (string) ( $row['donor_status'] ?? '' ),
+			'anonymous'    => (bool) ( $row['is_anonymous'] ?? false ),
+			'amount'       => max( 0, min( $amount, $net ) ),
+			'currency'     => (string) ( $row['currency'] ?? 'CZK' ),
+			'paid_at'      => (string) ( $row['paid_at'] ?? '' ),
+		);
+	}
 	/**
 	 * Removes a recorded event.
 	 *

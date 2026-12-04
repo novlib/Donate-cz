@@ -82,6 +82,12 @@ final class DonorService {
 		$this->donors->update( $id, $values, $this->now() );
 		// Field names only: the audit log never holds the personal data itself.
 		$this->audit->record( 'donor.updated', 'donor', (string) $donor['public_id'], array( 'fields' => $changed ) );
+		/**
+		 * Fires after an administrator changed a donor's details.
+		 *
+		 * @param int $id Donor ID.
+		 */
+		do_action( 'dcz_donor_updated', $id );
 		return array();
 	}
 

@@ -38,4 +38,9 @@ final class ArrayCampaignSource implements CampaignSource {
 	public function find( int $id ): ?Campaign {
 		return $this->campaigns[ $id ] ?? null;
 	}
+
+	public function published( int $limit ): array {
+		$out = array_values( array_filter( array_reverse( $this->campaigns, true ), static fn( Campaign $c ): bool => $c->published ) );
+		return array_slice( $out, 0, max( 1, min( 100, $limit ) ) );
+	}
 }

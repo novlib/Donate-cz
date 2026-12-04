@@ -608,3 +608,175 @@ html.dcz-scroll-lock {
 		grid-template-columns: 1fr;
 	}
 }
+
+/* Campaign card and list ([donate_campaign], [donate_campaigns]). */
+.dcz-card {
+	display: flex;
+	flex-direction: column;
+	overflow: hidden;
+	border: 1px solid var(--dcz-color-border);
+	border-radius: var(--dcz-radius);
+	background: var(--dcz-color-bg);
+}
+
+.dcz-card--horizontal {
+	flex-direction: row;
+	flex-wrap: wrap;
+}
+
+.dcz-card--horizontal .dcz-card__media {
+	flex: 1 1 14rem;
+}
+
+.dcz-card--horizontal .dcz-card__body {
+	flex: 2 1 18rem;
+}
+
+.dcz-card__image {
+	display: block;
+	width: 100%;
+	height: auto;
+	aspect-ratio: 16 / 9;
+	object-fit: cover;
+}
+
+.dcz-card__body {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	gap: calc(var(--dcz-gap) * 0.75);
+	padding: var(--dcz-gap);
+}
+
+.dcz-card__title {
+	margin: 0;
+	font-size: 1.25em;
+	line-height: 1.3;
+}
+
+.dcz-card__excerpt,
+.dcz-card__closed {
+	margin: 0;
+}
+
+.dcz-card__closed {
+	color: var(--dcz-color-muted);
+}
+
+.dcz-card__action {
+	margin: auto 0 0;
+}
+
+.dcz-campaigns {
+	display: grid;
+	grid-template-columns: repeat(var(--dcz-columns, 3), minmax(0, 1fr));
+	gap: var(--dcz-gap);
+}
+
+.dcz-campaigns--cols-1 { --dcz-columns: 1; }
+.dcz-campaigns--cols-2 { --dcz-columns: 2; }
+.dcz-campaigns--cols-4 { --dcz-columns: 4; }
+
+@media (max-width: 960px) {
+	.dcz-campaigns--cols-3,
+	.dcz-campaigns--cols-4 { --dcz-columns: 2; }
+}
+
+@media (max-width: 600px) {
+	.dcz-campaigns { --dcz-columns: 1; }
+}
+
+/* Latest donors ([donate_donors]). */
+.dcz-donors {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.dcz-donors--list .dcz-donors__item {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0 0.75em;
+	padding: 0.4em 0;
+	border-bottom: 1px solid var(--dcz-color-surface);
+}
+
+.dcz-donors--wall {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5em;
+}
+
+.dcz-donors--wall .dcz-donors__item {
+	padding: 0.3em 0.75em;
+	border-radius: 999px;
+	background: var(--dcz-color-surface);
+}
+
+.dcz-donors__name {
+	font-weight: 600;
+}
+
+.dcz-donors__date {
+	color: var(--dcz-color-muted);
+}
+
+.dcz-empty {
+	color: var(--dcz-color-muted);
+}
+
+/* One figure ([donate_stats]): inherits the surrounding text. */
+.dcz-root.dcz-stat {
+	font: inherit;
+	color: inherit;
+}
+
+/* Sharing ([donate_share]). */
+.dcz-share {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5em;
+}
+
+.dcz-share__button {
+	display: inline-block;
+	padding: 0.35em 0.8em;
+	border: 1px solid var(--dcz-color-border);
+	border-radius: var(--dcz-radius);
+	background: var(--dcz-color-bg);
+	color: var(--dcz-color-text);
+	font: inherit;
+	text-decoration: none;
+	cursor: pointer;
+}
+
+.dcz-share__button:hover,
+.dcz-share__button:focus-visible {
+	border-color: var(--dcz-color-primary);
+	color: var(--dcz-color-primary);
+}
+
+.dcz-share__status {
+	color: var(--dcz-color-success);
+}
+
+/* Thank-you page ([donate_thankyou]). */
+.dcz-thankyou {
+	max-width: var(--dcz-max-width);
+}
+
+.dcz-thankyou__summary {
+	display: grid;
+	grid-template-columns: auto 1fr;
+	gap: 0.25em 1em;
+	margin: var(--dcz-gap) 0;
+}
+
+.dcz-thankyou__summary dt {
+	color: var(--dcz-color-muted);
+}
+
+.dcz-thankyou__summary dd {
+	margin: 0;
+}

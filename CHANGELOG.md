@@ -65,6 +65,14 @@ a projekt používá [sémantické verzování](https://semver.org/lang/cs/).
 - Důvod neúspěšné platby (OPEN-QUESTIONS 117): u každého neúspěšného daru se ukládá krátký kód od brány (např. `gopay_canceled`, `csob_status_6`) a očištěná zpráva bez údajů o kartě a osobních údajů. Report dělí neúspěšné platby i podle důvodu a detail daru důvod zobrazuje.
 - Historie stavů měsíčních darů (OPEN-QUESTIONS 118): každá změna stavu se zapíše do `dcz_events` a do auditního logu, aby šly odchody dárců později počítat přesně. Report vysvětluje, jak se počítají vrácené platby.
 - Index na příjmení dárce pro rychlejší hledání. Migrace databáze na verzi 9.
+- Další shortcody (milník M8, část 3):
+  - `[donate_campaign]`: karta kampaně s obrázkem, shrnutím, plněním a tlačítkem, formulářem nebo odkazem.
+  - `[donate_campaigns]`: mřížka kampaní s filtrem podle typu a stavu a s řazením.
+  - `[donate_donors]`: poslední dárci jako „Jana N.“ nebo název firmy. Anonymní a anonymizovaní dárci jsou „Anonymní dárce“. Částky jsou ve výchozím stavu skryté.
+  - `[donate_stats]`: jeden údaj kampaně.
+  - `[donate_share]`: sdílení prostými odkazy bez skriptů třetích stran, kopírování odkazu a sdílení přes prohlížeč.
+  - `[donate_thankyou]`: výsledek daru na stránce poděkování, u převodu s platebními údaji a QR platbou.
+- Bloky Gutenbergu pro všechny shortcody kromě portálu. Jsou dynamické, bez build kroku, a v editoru ukazují náhled bez možnosti platby.
 
 ### Changed
 

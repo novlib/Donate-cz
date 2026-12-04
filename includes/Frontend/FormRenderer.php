@@ -44,7 +44,8 @@ final class FormRenderer {
 	 * @param GatewayRegistry  $gateways Gateways.
 	 * @param ProgressRenderer $progress Progress bar.
 	 * @param string           $api_base REST base URL (…/wp-json/donate-cz/v1/).
-	 * @param bool             $preview  Editor preview (no submissions).
+	 * @param bool|\Closure    $preview  Editor preview (no submissions); a closure is asked at
+	 *                                    render time (the block editor renders over REST, after init).
 	 * @param bool             $test_badge Show the test mode label (administrators only).
 	 */
 	public function __construct(
@@ -53,9 +54,16 @@ final class FormRenderer {
 		private GatewayRegistry $gateways,
 		private ProgressRenderer $progress,
 		private string $api_base,
-		private bool $preview,
+		private bool|\Closure $preview,
 		private bool $test_badge = false,
 	) {
+	}
+
+	/**
+	 * Whether this render is an editor preview.
+	 */
+	private function is_preview(): bool {
+		return $this->preview instanceof \Closure ? (bool) ( $this->preview )() : $this->preview;
 	}
 
 	/**
@@ -148,7 +156,7 @@ final class FormRenderer {
 			'custom'     => (bool) $campaign->get( 'allow_custom_amount' ),
 			'currency'   => Money::DEFAULT_CURRENCY,
 			'layout'     => $stepper ? 'stepper' : 'single',
-			'preview'    => $this->preview,
+			'preview'    => $this->is_preview(),
 			'redirect'   => (string) $args['redirect'],
 			'sourcePage' => (int) get_queried_object_id(),
 			'methods'    => array_map(
@@ -398,8 +406,8 @@ final class FormRenderer {
 		if ( $stepper ) {
 			$html .= '<button type="button" class="dcz-button dcz-button--ghost" data-dcz-back>' . esc_html__( 'Back', 'donate-cz' ) . '</button>';
 		}
-		$html .= '<button type="submit" class="dcz-button dcz-button--primary dcz-submit" data-dcz-submit' . ( $this->preview ? ' disabled' : '' ) . '>' . esc_html( $button ) . '</button></div>';
-		if ( $this->preview ) {
+		$html .= '<button type="submit" class="dcz-button dcz-button--primary dcz-submit" data-dcz-submit' . ( $this->is_preview() ? ' disabled' : '' ) . '>' . esc_html( $button ) . '</button></div>';
+		if ( $this->is_preview() ) {
 			$html .= '<p class="dcz-notice">' . esc_html__( 'Preview: the form cannot be submitted in the editor.', 'donate-cz' ) . '</p>';
 		}
 		return $html . '</fieldset>';
@@ -574,33 +582,43 @@ final class FormRenderer {
 	 */
 	private function js_strings(): array {
 		return array(
-			'required'         => __( 'This field is required.', 'donate-cz' ),
-			'email'            => __( 'Enter a valid e-mail address.', 'donate-cz' ),
-			'amount'           => __( 'Enter the amount you want to give.', 'donate-cz' ),
+			'required'     => __( 'This field is required.', 'donate-cz' ),
+			'email'        => __( 'Enter a valid e-mail address.', 'donate-cz' ),
+			'amount'       => __( 'Enter the amount you want to give.', 'donate-cz' ),
 			/* translators: %s: amount. */
-			'amountMin'        => __( 'The minimum donation is %s.', 'donate-cz' ),
+			'amountMin'    => __( 'The minimum donation is %s.', 'donate-cz' ),
 			/* translators: %s: amount. */
-			'amountMax'        => __( 'The maximum donation is %s.', 'donate-cz' ),
+			'amountMax'    => __( 'The maximum donation is %s.', 'donate-cz' ),
 			/* translators: %s: amount. */
-			'cardMin'          => __( 'The minimum card payment is %s.', 'donate-cz' ),
-			'zip'              => __( 'Enter a valid postal code (5 digits).', 'donate-cz' ),
-			'consent'          => __( 'Please agree to the processing of your personal data.', 'donate-cz' ),
-			'method'           => __( 'Choose a payment method.', 'donate-cz' ),
+			'cardMin'      => __( 'The minimum card payment is %s.', 'donate-cz' ),
+			'zip'          => __( 'Enter a valid postal code (5 digits).', 'donate-cz' ),
+			'consent'      => __( 'Please agree to the processing of your personal data.', 'donate-cz' ),
+			'method'       => __( 'Choose a payment method.', 'donate-cz' ),
 			/* translators: %s: amount. */
-			'summaryOnce'      => __( 'You are giving %s.', 'donate-cz' ),
+			'summaryOnce'  => __( 'You are giving %s.', 'donate-cz' ),
 			/* translators: %s: amount. */
-			'summaryMonth'     => __( 'You are giving %s every month.', 'donate-cz' ),
+			'summaryMonth' => __( 'You are giving %s every month.', 'donate-cz' ),
 			/* translators: %s: amount including the fee. */
-			'summaryFee'       => __( 'Including the fee: %s.', 'donate-cz' ),
+			'summaryFee'   => __( 'Including the fee: %s.', 'donate-cz' ),
 			/* translators: %s: rounded monthly amount, e.g. "260 Kč". */
-			'summaryRound'     => __( 'Monthly PayPal donations are rounded to whole tens of crowns: you will give %s every month.', 'donate-cz' ),
-			'sending'          => __( 'Submitting…', 'donate-cz' ),
-			'redirecting'      => __( 'Redirecting to the payment…', 'donate-cz' ),
-			'network'          => __( 'The connection failed. Please check your internet connection and try again.', 'donate-cz' ),
-			'generic'          => __( 'The donation could not be submitted. Please try again.', 'donate-cz' ),
-			'fixErrors'        => __( 'Please check the highlighted fields.', 'donate-cz' ),
-			'preview'          => __( 'Preview: the form cannot be submitted in the editor.', 'donate-cz' ),
-			'checking'         => __( 'Checking the payment…', 'donate-cz' ),
+			'summaryRound' => __( 'Monthly PayPal donations are rounded to whole tens of crowns: you will give %s every month.', 'donate-cz' ),
+			'sending'      => __( 'Submitting…', 'donate-cz' ),
+			'redirecting'  => __( 'Redirecting to the payment…', 'donate-cz' ),
+			'network'      => __( 'The connection failed. Please check your internet connection and try again.', 'donate-cz' ),
+			'generic'      => __( 'The donation could not be submitted. Please try again.', 'donate-cz' ),
+			'fixErrors'    => __( 'Please check the highlighted fields.', 'donate-cz' ),
+			'preview'      => __( 'Preview: the form cannot be submitted in the editor.', 'donate-cz' ),
+			'checking'     => __( 'Checking the payment…', 'donate-cz' ),
+		) + self::transfer_strings();
+	}
+
+	/**
+	 * Texts of the bank transfer box (form and thank-you page).
+	 *
+	 * @return array<string, string>
+	 */
+	public static function transfer_strings(): array {
+		return array(
 			'transferTitle'    => __( 'Thank you! Please send the donation by bank transfer', 'donate-cz' ),
 			'transferIntro'    => __( 'Use these details or scan the QR payment in your banking app. Please always fill in the variable symbol.', 'donate-cz' ),
 			'transferStanding' => __( 'Please set up a monthly standing order with these details. The variable symbol stays the same every month.', 'donate-cz' ),

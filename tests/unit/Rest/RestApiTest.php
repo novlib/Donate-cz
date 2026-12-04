@@ -132,7 +132,8 @@ final class RestApiTest extends WpTestCase {
 		$request->set_param( 'id', $d->public_id );
 		$data = self::data( $this->api->donation_status( $request ) );
 
-		$this->assertSame( array( 'status', 'amount', 'message' ), array_keys( $data ) );
+		$this->assertSame( array( 'status', 'amount', 'message', 'campaign', 'monthly', 'receipt', 'transfer' ), array_keys( $data ) );
+		$this->assertNull( $data['transfer'], 'Bank details only while a transfer is awaited.' );
 		$this->assertSame( 'pending', $data['status'] );
 		$this->assertStringNotContainsString( 'jana', strtolower( (string) json_encode( $data ) ) );
 

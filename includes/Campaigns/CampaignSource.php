@@ -24,4 +24,12 @@ interface CampaignSource {
 	 * @param int $id Post ID.
 	 */
 	public function find( int $id ): ?Campaign;
+
+	/**
+	 * Published campaigns, newest first.
+	 *
+	 * @param int $limit At most this many (1-100).
+	 * @return list<Campaign>
+	 */
+	public function published( int $limit ): array;
 }

@@ -9,12 +9,15 @@ declare(strict_types=1);
 
 namespace DonateCZ\Rest;
 
+use DonateCZ\Banking\TransferInstructions;
 use DonateCZ\Campaigns\CampaignSource;
 use DonateCZ\Campaigns\ProgressService;
 use DonateCZ\Core\ClientIp;
 use DonateCZ\Core\Settings;
 use DonateCZ\Core\Uuid;
+use DonateCZ\Domain\Donation;
 use DonateCZ\Domain\DonationStatus;
+use DonateCZ\Domain\DonationType;
 use DonateCZ\Donations\DonationService;
 use DonateCZ\Payments\GatewayRegistry;
 use DonateCZ\Payments\PaymentProcessor;
@@ -54,6 +57,7 @@ final class RestApi {
 	 * @param ClientIp                  $ip        IP hashing.
 	 * @param \Closure(): int           $clock     Unix time.
 	 * @param \Closure(): RedirectGuard $redirects Redirect guard factory.
+	 * @param TransferInstructions|null $transfers Bank transfer details (thank-you page).
 	 */
 	public function __construct(
 		private Settings $settings,
@@ -68,6 +72,7 @@ final class RestApi {
 		private ClientIp $ip,
 		private \Closure $clock,
 		private \Closure $redirects,
+		private ?TransferInstructions $transfers = null,
 	) {
 	}
 
@@ -212,11 +217,38 @@ final class RestApi {
 		$campaign = $this->campaigns->find( $donation->campaign_id );
 		return self::json(
 			array(
-				'status'  => self::public_status( $donation->status ),
-				'amount'  => $donation->charged_amount()->format(),
-				'message' => self::status_message( $donation->status, null === $campaign ? '' : (string) $campaign->get( 'thank_you_message' ) ),
+				'status'   => self::public_status( $donation->status ),
+				'amount'   => $donation->charged_amount()->format(),
+				'message'  => self::status_message( $donation->status, null === $campaign ? '' : (string) $campaign->get( 'thank_you_message' ) ),
+				// Summary for [donate_thankyou]: nothing about the donor.
+				'campaign' => null === $campaign || ! $campaign->published ? '' : $campaign->title,
+				'monthly'  => DonationType::OneTime !== $donation->type,
+				'receipt'  => $donation->tax_receipt_requested,
+				'transfer' => $this->transfer( $donation ),
 			)
 		);
+	}
+
+	/**
+	 * Bank details of a donation still waiting for the transfer (the
+	 * organization's account, the symbol and the amount; no donor data).
+	 *
+	 * @param Donation $donation Donation.
+	 * @return array<string, mixed>|null
+	 */
+	private function transfer( Donation $donation ): ?array {
+		if ( null === $this->transfers || DonationStatus::AwaitingTransfer !== $donation->status ) {
+			return null;
+		}
+		$subscription = null === $donation->subscription_id ? null : $this->store->find_subscription_by_id( $donation->subscription_id );
+		$standing     = null !== $subscription && null !== $subscription->variable_symbol;
+		$data         = $this->transfers->for_donation( $donation, $standing ? $subscription->variable_symbol : null );
+		if ( null === $data ) {
+			return null;
+		}
+		unset( $data['spayd'] );
+		$data['standing_order'] = $standing;
+		return $data;
 	}
 
 	/**

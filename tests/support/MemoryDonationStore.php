@@ -137,6 +137,20 @@ final class MemoryDonationStore implements DonationStore {
 		);
 	}
 
+	public function recent_public_donations( int $campaign_id, Mode $mode, int $limit ): array {
+		$rows = array_filter(
+			$this->donations,
+			static fn( array $r ): bool => $r['mode'] === $mode->value && in_array( $r['status'], array( 'paid', 'partially_refunded' ), true ) && 'recurring_renewal' !== $r['type'] && null !== $r['paid_at'] && ( 0 === $campaign_id || (int) $r['campaign_id'] === $campaign_id )
+		);
+		usort( $rows, static fn( array $a, array $b ): int => array( $b['paid_at'], $b['id'] ) <=> array( $a['paid_at'], $a['id'] ) );
+		$out = array();
+		foreach ( array_slice( $rows, 0, max( 1, min( 100, $limit ) ) ) as $r ) {
+			$donor = $this->donors[ (int) $r['donor_id'] ] ?? array();
+			$out[] = WpdbDonationStore::public_row( $r + $donor + array( 'donor_status' => $donor['status'] ?? 'active' ) );
+		}
+		return $out;
+	}
+
 	/**
 	 * The only donation (helper for tests).
 	 *

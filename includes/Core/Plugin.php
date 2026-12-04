@@ -27,6 +27,8 @@ use DonateCZ\Frontend\MockCheckout;
 use DonateCZ\Frontend\Preview;
 use DonateCZ\Frontend\ProgressRenderer;
 use DonateCZ\Frontend\Shortcodes;
+use DonateCZ\Frontend\CampaignShortcodes;
+use DonateCZ\Frontend\Blocks;
 use DonateCZ\Http\HttpClient;
 use DonateCZ\Http\TokenCache;
 use DonateCZ\Http\TransientTokenCache;
@@ -676,10 +678,49 @@ final class Plugin {
 			'init',
 			static function () use ( $c, $clock, $api, $assets, $progress ): void {
 				$badge = Mode::Test === $c->get( Settings::class )->mode() && current_user_can( Capabilities::MANAGE_SETTINGS );
-				$form  = new FormRenderer( $c->get( Settings::class ), $c->get( MethodRouting::class ), $c->get( GatewayRegistry::class ), $progress, $api, Preview::is_active(), $badge );
-				( new Shortcodes( $c->get( Settings::class ), $c->get( CampaignRepository::class ), $form, $progress, $assets, $clock ) )->register();
+				$form  = new FormRenderer( $c->get( Settings::class ), $c->get( MethodRouting::class ), $c->get( GatewayRegistry::class ), $progress, $api, static fn(): bool => Preview::is_active(), $badge );
+				$base  = new Shortcodes( $c->get( Settings::class ), $c->get( CampaignRepository::class ), $form, $progress, $assets, $clock );
+				$base->register();
+				$more = new CampaignShortcodes(
+					$c->get( Settings::class ),
+					$c->get( CampaignRepository::class ),
+					$base,
+					$c->get( ProgressService::class ),
+					$progress,
+					$c->get( DonationStore::class ),
+					$assets,
+					$api,
+					$c->get( Settings::class )->mode(),
+					wp_timezone(),
+					$clock,
+					static function (): string {
+						$id  = get_queried_object_id();
+						$url = $id > 0 ? get_permalink( $id ) : false;
+						return is_string( $url ) ? $url : home_url( '/' );
+					},
+					static fn( string $key ): mixed => get_transient( $key ),
+					static function ( string $key, mixed $value ): void {
+						set_transient( $key, $value, CampaignShortcodes::DONORS_TTL );
+					}
+				);
+				$more->register();
+				( new Blocks(
+					array(
+						'form'      => array( $base, 'form' ),
+						'button'    => array( $base, 'button' ),
+						'progress'  => array( $base, 'progress' ),
+						'campaign'  => array( $more, 'campaign' ),
+						'campaigns' => array( $more, 'campaigns' ),
+						'donors'    => array( $more, 'donors' ),
+						'stats'     => array( $more, 'stats' ),
+						'share'     => array( $more, 'share' ),
+						'thankyou'  => array( $more, 'thankyou' ),
+					),
+					$c->get( CampaignRepository::class )
+				) )->register();
 			}
 		);
+		CampaignShortcodes::register_invalidation();
 
 		( new RestApi(
 			$c->get( Settings::class ),
@@ -693,7 +734,8 @@ final class Plugin {
 			$c->get( RateLimiter::class ),
 			$c->get( ClientIp::class ),
 			$clock,
-			static fn(): RedirectGuard => RedirectGuard::from_wordpress()
+			static fn(): RedirectGuard => RedirectGuard::from_wordpress(),
+			$c->get( TransferInstructions::class )
 		) )->register();
 
 		add_action(

@@ -37,6 +37,10 @@ final class DczWpState {
 	public static array $shortcodes = array();
 	/** @var list<string> */
 	public static array $enqueued = array();
+	/** @var array<string, array<string, mixed>> Registered blocks. */
+	public static array $blocks = array();
+	/** @var array<string, list<string>> Inline scripts by handle. */
+	public static array $inline_scripts = array();
 
 	/** Registers a fake post for get_post() and friends. */
 	public static function add_post( int $id, string $type, string $status = 'publish', string $title = '', string $content = '' ): \WP_Post {
@@ -55,18 +59,20 @@ final class DczWpState {
 	}
 
 	public static function reset(): void {
-		self::$transients  = array();
-		self::$posts       = array();
-		self::$meta        = array();
-		self::$rest_routes = array();
-		self::$shortcodes  = array();
-		self::$enqueued    = array();
-		self::$options     = array();
-		self::$user_caps   = array();
-		self::$user_id     = 0;
-		self::$roles       = array();
-		self::$filters     = array();
-		self::$redirects   = array();
+		self::$transients     = array();
+		self::$posts          = array();
+		self::$meta           = array();
+		self::$rest_routes    = array();
+		self::$shortcodes     = array();
+		self::$enqueued       = array();
+		self::$blocks         = array();
+		self::$inline_scripts = array();
+		self::$options        = array();
+		self::$user_caps      = array();
+		self::$user_id        = 0;
+		self::$roles          = array();
+		self::$filters        = array();
+		self::$redirects      = array();
 	}
 }
 

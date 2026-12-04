@@ -57,6 +57,20 @@ final class Campaign {
 	public bool $published = false;
 
 	/**
+	 * Post excerpt (plain text for campaign cards).
+	 *
+	 * @var string
+	 */
+	public string $excerpt = '';
+
+	/**
+	 * Featured image attachment ID (0 = none).
+	 *
+	 * @var int
+	 */
+	public int $image_id = 0;
+
+	/**
 	 * Settings (see defaults()).
 	 *
 	 * @var array<string, mixed>

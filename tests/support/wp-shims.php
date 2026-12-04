@@ -22,6 +22,12 @@ namespace {
 		define( 'HOUR_IN_SECONDS', 3600 );
 		define( 'DAY_IN_SECONDS', 86400 );
 	}
+	if ( ! defined( 'DCZ_FILE' ) ) {
+		define( 'DCZ_FILE', dirname( __DIR__, 2 ) . '/donate-cz.php' );
+	}
+	if ( ! defined( 'DCZ_VERSION' ) ) {
+		define( 'DCZ_VERSION', '0.0.0-test' );
+	}
 
 	if ( ! class_exists( 'WP_Role' ) ) {
 		class_alias( 'DczFakeRole', 'WP_Role' );
@@ -236,8 +242,48 @@ namespace {
 		}
 	}
 
+	function strip_shortcodes( string $content ): string {
+		return (string) preg_replace( '/\[\/?[a-z_-]+[^\]]*\]/i', '', $content );
+	}
+	function wp_rand( int $min = 0, int $max = 0 ): int {
+		return random_int( $min, $max );
+	}
 	function get_post( int $id ): ?WP_Post {
 		return DczWpState::$posts[ $id ] ?? null;
+	}
+	function get_post_thumbnail_id( mixed $post = null ): int|false {
+		$id = $post instanceof WP_Post ? $post->ID : (int) $post;
+		return (int) ( DczWpState::$meta[ $id ]['_thumbnail_id'] ?? 0 );
+	}
+	function get_posts( array $args = array() ): array {
+		$out = array();
+		foreach ( array_reverse( DczWpState::$posts, true ) as $id => $post ) {
+			if ( ( $args['post_type'] ?? 'post' ) === $post->post_type && ( $args['post_status'] ?? 'publish' ) === $post->post_status ) {
+				$out[] = 'ids' === ( $args['fields'] ?? '' ) ? $id : $post;
+			}
+		}
+		return array_slice( $out, 0, (int) ( $args['numberposts'] ?? 5 ) );
+	}
+	function wp_get_attachment_image( int $id, mixed $size = 'thumbnail', bool $icon = false, mixed $attr = '' ): string {
+		$class = is_array( $attr ) ? (string) ( $attr['class'] ?? '' ) : '';
+		return $id > 0 ? '<img src="https://example.org/image-' . $id . '.jpg" class="' . htmlspecialchars( $class, ENT_QUOTES ) . '" alt="">' : '';
+	}
+	function register_block_type( string $name, array $args = array() ): object {
+		DczWpState::$blocks[ $name ] = $args;
+		return (object) array( 'name' => $name );
+	}
+	function wp_register_script( string $handle, string|false $src, array $deps = array(), mixed $ver = false, mixed $args = array() ): bool {
+		return true;
+	}
+	function wp_add_inline_script( string $handle, string $data, string $position = 'after' ): bool {
+		DczWpState::$inline_scripts[ $handle ][] = $data;
+		return true;
+	}
+	function wp_set_script_translations( string $handle, string $domain = 'default', string $path = '' ): bool {
+		return true;
+	}
+	function plugins_url( string $path = '', string $plugin = '' ): string {
+		return 'https://example.org/wp-content/plugins/donate-cz/' . ltrim( $path, '/' );
 	}
 	function get_post_status( int $id ): string|false {
 		return isset( DczWpState::$posts[ $id ] ) ? DczWpState::$posts[ $id ]->post_status : false;
@@ -279,7 +325,7 @@ namespace {
 		return parse_url( $url, $component );
 	}
 	function esc_url( string $url ): string {
-		return 1 === preg_match( '#^(https?://|/|\?)#i', $url ) ? htmlspecialchars( $url, ENT_QUOTES ) : '';
+		return 1 === preg_match( '#^(https?://|mailto:|/|\?)#i', $url ) ? htmlspecialchars( $url, ENT_QUOTES ) : '';
 	}
 	function esc_url_raw( string $url, ?array $protocols = null ): string {
 		return 1 === preg_match( '#^https?://#i', $url ) ? $url : '';

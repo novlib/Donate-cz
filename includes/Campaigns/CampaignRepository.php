@@ -37,7 +37,37 @@ final class CampaignRepository implements CampaignSource {
 		$campaign->title       = (string) $post->post_title;
 		$campaign->description = (string) $post->post_content;
 		$campaign->published   = 'publish' === $post->post_status;
+		$campaign->excerpt     = (string) $post->post_excerpt;
+		$campaign->image_id    = (int) get_post_thumbnail_id( $post );
 		return $campaign;
+	}
+
+	/**
+	 * Published campaigns, newest first.
+	 *
+	 * @param int $limit At most this many (1-100).
+	 * @return list<Campaign>
+	 */
+	public function published( int $limit ): array {
+		$ids = get_posts(
+			array(
+				'post_type'        => Campaign::POST_TYPE,
+				'post_status'      => 'publish',
+				'numberposts'      => max( 1, min( 100, $limit ) ),
+				'orderby'          => 'date',
+				'order'            => 'DESC',
+				'fields'           => 'ids',
+				'suppress_filters' => true,
+			)
+		);
+		$out = array();
+		foreach ( $ids as $id ) {
+			$campaign = $this->find( (int) $id );
+			if ( null !== $campaign ) {
+				$out[] = $campaign;
+			}
+		}
+		return $out;
 	}
 
 	/**
