@@ -439,7 +439,7 @@ final class Plugin {
 				static fn(): int => time()
 			)
 		);
-		$c->set( PayLink::class, static fn(): PayLink => new PayLink( PayLink::wordpress_key(), rest_url( RestApi::NAMESPACE . '/pay' ), static fn(): int => time() ) );
+		$c->set( PayLink::class, static fn(): PayLink => new PayLink( PayLink::wordpress_key(), LazyUrl::rest( '/pay' ), static fn(): int => time() ) );
 		$c->set( KeyStore::class, static fn( Container $c ): KeyStore => new KeyStore( $c->get( Settings::class ) ) );
 		$c->set( OrderNumbers::class, static fn( Container $c ): OrderNumbers => new WpdbOrderNumbers( $wpdb, $c->get( OptionStore::class ), static fn(): int => time() ) );
 		$c->set( RefundService::class, static fn( Container $c ): RefundService => new RefundService( $c->get( GatewayRegistry::class ), $c->get( PaymentProcessor::class ), $c->get( AuditLog::class ) ) );
@@ -611,7 +611,7 @@ final class Plugin {
 				$settings->mode(),
 				static fn( string $name ): string => $settings->get_secret( $name ),
 				static fn(): int => time(),
-				rest_url( RestApi::NAMESPACE . '/webhook/' . ThePayGateway::ID ),
+				LazyUrl::rest( '/webhook/' . ThePayGateway::ID ),
 				static function ( string $public_id ) use ( $c ): ?string {
 					$store    = $c->get( DonationStore::class );
 					$donation = $store->find_donation( $public_id );
@@ -629,8 +629,8 @@ final class Plugin {
 			new PaysGateway(
 				$settings->mode(),
 				static fn( string $name ): string => $settings->get_secret( $name ),
-				rest_url( RestApi::NAMESPACE . '/return/' . PaysGateway::ID ),
-				rest_url( RestApi::NAMESPACE . '/webhook/' . PaysGateway::ID )
+				LazyUrl::rest( '/return/' . PaysGateway::ID ),
+				LazyUrl::rest( '/webhook/' . PaysGateway::ID )
 			)
 		);
 

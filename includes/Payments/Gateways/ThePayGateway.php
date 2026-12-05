@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace DonateCZ\Payments\Gateways;
 
+use DonateCZ\Core\LazyUrl;
 use DonateCZ\Core\Logger;
 use DonateCZ\Core\Uuid;
 use DonateCZ\Domain\Donation;
@@ -90,7 +91,7 @@ final class ThePayGateway implements GatewayInterface {
 	 * @param Mode                      $mode            Site payment mode (test = ThePay demo).
 	 * @param \Closure(string): string  $secret          Secret reader (Settings::get_secret).
 	 * @param \Closure(): int           $clock           Unix time.
-	 * @param string                    $webhook_url     Notification URL (renewal charges).
+	 * @param string|LazyUrl            $webhook_url     Notification URL (renewal charges).
 	 * @param \Closure(string): ?string $subscription_of Donation public ID → subscription public ID.
 	 */
 	public function __construct(
@@ -99,7 +100,7 @@ final class ThePayGateway implements GatewayInterface {
 		private Mode $mode,
 		private \Closure $secret,
 		private \Closure $clock,
-		private string $webhook_url,
+		private string|LazyUrl $webhook_url,
 		private \Closure $subscription_of,
 	) {
 	}
@@ -523,7 +524,7 @@ final class ThePayGateway implements GatewayInterface {
 				array(
 					'uid'                      => $renewal->public_id,
 					'description_for_merchant' => 'Donate CZ #' . $renewal->id,
-					'notif_url'                => $this->webhook_url,
+					'notif_url'                => LazyUrl::resolve( $this->webhook_url ),
 				)
 			);
 		} catch ( HttpError $e ) {

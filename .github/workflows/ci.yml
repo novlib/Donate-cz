@@ -260,7 +260,7 @@ jobs:
             echo "::error::dcz_manager must not manage settings."
             exit 1
           fi
-      - name: Smoke test - front end, REST API and administration answer 200
+      - name: Smoke test - pages answer 200 with WP_DEBUG, no PHP notice from the plugin
         working-directory: wp
         run: |
           set -euo pipefail
@@ -293,7 +293,34 @@ jobs:
           check /wp-admin/
           check '/wp-admin/admin.php?page=donate-cz'
           grep -q 'id="wpadminbar"' /tmp/page.html || { echo '::error::Not logged in to the administration.'; exit 1; }
+          check '/wp-admin/admin.php?page=donate-cz-donations'
+          check '/wp-admin/admin.php?page=donate-cz-settings'
+          check '/wp-cron.php?doing_wp_cron'
           php ../wp-cli.phar post delete "${page_id}" --force --quiet
+          # Custom intervals exist on every request (invalid_schedule otherwise).
+          php ../wp-cli.phar cron schedule list --fields=name,interval --format=csv | tee /tmp/schedules.csv
+          grep -qx 'dcz_bank,900' /tmp/schedules.csv
+          grep -qx 'dcz_pending,600' /tmp/schedules.csv
+          php ../wp-cli.phar cron event list --fields=hook,recurrence --format=csv | grep -q '^dcz_check_pending,'
+          php ../wp-cli.phar cron event list --fields=hook,recurrence --format=csv | grep -q '^dcz_fetch_bank,'
+          # A second copy (e.g. folder _donate-cz) cannot be activated ...
+          cp -r wp-content/plugins/donate-cz wp-content/plugins/_donate-cz
+          if php ../wp-cli.phar plugin activate _donate-cz; then
+            echo "::error::The second copy was activated."
+            exit 1
+          fi
+          # ... and when both are active anyway (e.g. a restored database), one runs and the administration warns.
+          php ../wp-cli.phar eval 'update_option( "active_plugins", array_values( array_unique( array_merge( (array) get_option( "active_plugins" ), array( "_donate-cz/donate-cz.php" ) ) ) ) );'
+          check /
+          check '/wp-admin/admin.php?page=donate-cz-donations'
+          grep -q 'Donate CZ is installed twice' /tmp/page.html || { echo '::error::No notice about the second copy.'; exit 1; }
+          php ../wp-cli.phar plugin deactivate _donate-cz
+          rm -rf wp-content/plugins/_donate-cz
+          # WP_DEBUG is on: any notice, warning or error from the plugin fails here, with the log.
+          if [ -f wp-content/debug.log ] && grep -i 'donate-cz' wp-content/debug.log; then
+            echo "::error::The plugin produced PHP notices, warnings or errors while serving pages."
+            exit 1
+          fi
       - name: Uninstall keeps data by default
         working-directory: wp
         run: |

@@ -12,9 +12,14 @@ declare(strict_types=1);
 
 namespace DonateCZ\Tests\Unit\Core;
 
+use DonateCZ\Admin\Admin;
+use DonateCZ\Admin\DonationsPage;
 use DonateCZ\Core\DatabaseMigrations;
 use DonateCZ\Core\Migrator;
 use DonateCZ\Core\Plugin;
+use DonateCZ\Payments\GatewayRegistry;
+use DonateCZ\Payments\PayLink;
+use DonateCZ\Payments\PaymentProcessor;
 use DonateCZ\Tests\Support\WpTestCase;
 
 final class BootTest extends WpTestCase {
@@ -85,6 +90,52 @@ final class BootTest extends WpTestCase {
 			$this->assertSame( 1, $loaded );
 			$this->assertSame( $admin, isset( \DczWpState::$filters['admin_menu'] ), 'Admin pages only in the administration.' );
 		}
+	}
+
+	/**
+	 * The 1.0.0 stack trace: Admin::register() → donations_page() →
+	 * PaymentProcessor → create_gateways() → rest_url(). Services and the
+	 * admin hooks must be creatable before $wp_rewrite exists; URLs are built
+	 * on first use.
+	 */
+	public function test_gateways_processor_pay_link_and_admin_need_no_rewrite(): void {
+		Plugin::boot();
+		$c = Plugin::instance()->container();
+
+		$gateways = $c->get( GatewayRegistry::class )->all();
+		$this->assertArrayHasKey( 'thepay', $gateways );
+		$this->assertArrayHasKey( 'pays', $gateways );
+		$c->get( PaymentProcessor::class );
+		$c->get( PayLink::class );
+
+		\DczWpState::$is_admin = true;
+		$admin                 = new Admin( $c );
+		$admin->register();
+		foreach ( array( 'admin_menu', 'admin_init' ) as $hook ) {
+			$this->assertContains( array( $admin, 'register_pages' ), \DczWpState::$filters[ $hook ] ?? array(), $hook );
+		}
+		$this->assertArrayNotHasKey( 'admin_post_' . DonationsPage::REFUND_ACTION, \DczWpState::$filters, 'Screens are created on the first admin hook, not on register().' );
+
+		// Later, with $wp_rewrite: the URLs are built from it.
+		\DczWpState::$rewrite_ready = true;
+		$this->assertSame( 'https://example.org/wp-json/donate-cz/v1/webhook/pays', $this->field( $gateways['pays'], 'pays_url_confirm' ) );
+		do_action( 'admin_init' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Core hook.
+		$this->assertArrayHasKey( 'admin_post_' . DonationsPage::REFUND_ACTION, \DczWpState::$filters );
+	}
+
+	/**
+	 * Description of a gateway settings field.
+	 *
+	 * @param object $gateway Gateway.
+	 * @param string $key     Field key.
+	 */
+	private function field( object $gateway, string $key ): string {
+		foreach ( $gateway->settings_fields() as $field ) {
+			if ( $key === $field['key'] ) {
+				return (string) $field['description'];
+			}
+		}
+		return '';
 	}
 
 	public function test_register_runtime_is_hooked_at_priority_zero(): void {

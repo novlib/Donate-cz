@@ -18,6 +18,9 @@ namespace {
 	if ( ! defined( 'ABSPATH' ) ) {
 		define( 'ABSPATH', sys_get_temp_dir() . '/dcz-wp/' );
 	}
+	if ( ! defined( 'MINUTE_IN_SECONDS' ) ) {
+		define( 'MINUTE_IN_SECONDS', 60 );
+	}
 	if ( ! defined( 'DB_NAME' ) ) {
 		define( 'DB_NAME', 'dcz_test' );
 	}
@@ -120,6 +123,7 @@ namespace {
 		return true;
 	}
 	function do_action( string $hook, mixed ...$args ): void {
+		DczWpState::$actions[ $hook ] = ( DczWpState::$actions[ $hook ] ?? 0 ) + 1;
 		// Like WP_Hook, callbacks added while the hook runs also run.
 		for ( $i = 0; $i < count( DczWpState::$filters[ $hook ] ?? array() ); $i++ ) {
 			( DczWpState::$filters[ $hook ][ $i ] )( ...$args );
@@ -518,7 +522,19 @@ namespace {
 			}
 		}
 	}
+	function did_action( string $hook ): int {
+		return DczWpState::$actions[ $hook ] ?? 0;
+	}
+	function register_activation_hook( string $file, callable $callback ): void {
+		add_action( 'activate_' . plugin_basename( $file ), $callback );
+	}
 	// Booting the whole plugin (tests/unit/Core/BootTest.php).
+	function register_setting( string $group, string $name, array $args = array() ): void {
+	}
+	function add_settings_section( string $id, string $title, mixed $callback, string $page, array $args = array() ): void {
+	}
+	function add_settings_field( string $id, string $title, mixed $callback, string $page, string $section = 'default', array $args = array() ): void {
+	}
 	function load_plugin_textdomain( string $domain, string|false $deprecated = false, string|false $path = false ): bool {
 		return true;
 	}

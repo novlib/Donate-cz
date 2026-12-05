@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace DonateCZ\Payments\Gateways;
 
+use DonateCZ\Core\LazyUrl;
 use DonateCZ\Core\Uuid;
 use DonateCZ\Domain\Donation;
 use DonateCZ\Domain\Mode;
@@ -65,14 +66,14 @@ final class PaysGateway implements GatewayInterface {
 	 *
 	 * @param Mode                     $mode        Site payment mode.
 	 * @param \Closure(string): string $secret      Secret reader (Settings::get_secret).
-	 * @param string                   $return_url  Return route of this gateway (shown for the Pays settings).
-	 * @param string                   $webhook_url Notification route of this gateway (shown for the Pays settings).
+	 * @param string|LazyUrl           $return_url  Return route of this gateway (shown for the Pays settings).
+	 * @param string|LazyUrl           $webhook_url Notification route of this gateway (shown for the Pays settings).
 	 */
 	public function __construct(
 		private Mode $mode,
 		private \Closure $secret,
-		private string $return_url,
-		private string $webhook_url,
+		private string|LazyUrl $return_url,
+		private string|LazyUrl $webhook_url,
 	) {
 	}
 
@@ -140,19 +141,19 @@ final class PaysGateway implements GatewayInterface {
 				'key'         => 'pays_url_ok',
 				'type'        => 'info',
 				'label'       => __( 'Successful payment address', 'donate-cz' ),
-				'description' => $this->return_url,
+				'description' => LazyUrl::resolve( $this->return_url ),
 			),
 			array(
 				'key'         => 'pays_url_error',
 				'type'        => 'info',
 				'label'       => __( 'Failed payment address', 'donate-cz' ),
-				'description' => $this->return_url,
+				'description' => LazyUrl::resolve( $this->return_url ),
 			),
 			array(
 				'key'         => 'pays_url_confirm',
 				'type'        => 'info',
 				'label'       => __( 'Background confirmation address', 'donate-cz' ),
-				'description' => $this->webhook_url,
+				'description' => LazyUrl::resolve( $this->webhook_url ),
 			),
 		);
 		foreach ( Mode::cases() as $mode ) {

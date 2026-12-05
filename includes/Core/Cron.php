@@ -78,7 +78,6 @@ final class Cron {
 		if ( false === wp_next_scheduled( self::RENEWALS ) ) {
 			wp_schedule_event( time() + 300, 'hourly', self::RENEWALS );
 		}
-		add_filter( 'cron_schedules', array( $this, 'add_schedule' ) ); // phpcs:ignore WordPress.WP.CronInterval -- 5 to 15 minutes by setting (spec 7.9).
 		add_action( self::PENDING, array( $this, 'run_pending' ) );
 		if ( false === wp_next_scheduled( self::PENDING ) ) {
 			wp_schedule_event( time() + 120, self::PENDING_SCHEDULE, self::PENDING );
@@ -142,26 +141,36 @@ final class Cron {
 	}
 
 	/**
-	 * The pending-payments interval (setting, 5 to 15 minutes).
+	 * Adds the plugin's intervals (cron_schedules filter).
+	 *
+	 * Hooked in donate-cz.php on every request, before anything else of the
+	 * plugin: WordPress rejects an event whose interval is unknown
+	 * (invalid_schedule), and the filter may run before init, during
+	 * activation, in safe mode or when WP-CLI lists events. So it needs no
+	 * container and reads the two settings straight from the option. Pending
+	 * payments: 5 to 15 minutes (default 10); bank: 15 to 1440 (default 15).
 	 *
 	 * @param mixed $schedules Registered schedules.
-	 * @return array<string, array{interval: int, display: string}>
+	 * @return array<mixed>
 	 */
-	public function add_schedule( mixed $schedules ): array {
+	public static function schedules( mixed $schedules ): array {
 		$schedules = is_array( $schedules ) ? $schedules : array();
-		$minutes   = max( 5, min( 15, (int) $this->container->get( Settings::class )->get( 'pending_check_minutes' ) ) );
+		$stored    = get_option( Settings::OPTION, array() );
+		$stored    = is_array( $stored ) ? $stored : array();
+		$pending   = max( 5, min( 15, (int) ( $stored['pending_check_minutes'] ?? 10 ) ) );
+		$bank      = max( 15, min( 1440, (int) ( $stored['bank_fetch_interval'] ?? 15 ) ) );
+		// Translations load on init; WordPress 6.7+ warns about earlier loading.
+		$translate = did_action( 'init' ) > 0;
 
-		$bank                             = max( 15, min( 1440, (int) $this->container->get( Settings::class )->get( 'bank_fetch_interval' ) ) );
-		$schedules[ self::BANK_SCHEDULE ] = array(
+		$schedules[ self::BANK_SCHEDULE ]    = array(
 			'interval' => $bank * MINUTE_IN_SECONDS,
 			/* translators: %d: number of minutes. */
-			'display'  => sprintf( __( 'Every %d minutes (Donate CZ, bank)', 'donate-cz' ), $bank ),
+			'display'  => sprintf( $translate ? __( 'Every %d minutes (Donate CZ, bank)', 'donate-cz' ) : 'Every %d minutes (Donate CZ, bank)', $bank ),
 		);
-
 		$schedules[ self::PENDING_SCHEDULE ] = array(
-			'interval' => $minutes * MINUTE_IN_SECONDS,
+			'interval' => $pending * MINUTE_IN_SECONDS,
 			/* translators: %d: number of minutes. */
-			'display'  => sprintf( __( 'Every %d minutes (Donate CZ)', 'donate-cz' ), $minutes ),
+			'display'  => sprintf( $translate ? __( 'Every %d minutes (Donate CZ)', 'donate-cz' ) : 'Every %d minutes (Donate CZ)', $pending ),
 		);
 		return $schedules;
 	}

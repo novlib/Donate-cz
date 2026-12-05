@@ -3910,3 +3910,12 @@ msgstr "Podezřelé: neúspěšné platby kartou na celém webu za hodinu"
 
 msgid "When a limit is reached, the form asks for a Turnstile check (or refuses new payments without Turnstile). Only live payments count. Defaults: %1$d, %2$d and %3$d."
 msgstr "Po dosažení limitu formulář vyžádá ověření Turnstile (bez Turnstile odmítne nové platby). Počítají se jen ostré platby. Výchozí hodnoty: %1$d, %2$d a %3$d."
+
+msgid "Another copy of Donate CZ is already active. Deactivate it before activating this one."
+msgstr "Jiná kopie pluginu Donate CZ už je aktivní. Před aktivací této kopie ji deaktivujte."
+
+msgid "Donate CZ is installed twice. The copy in %1$s is running; the copy in %2$s is not loaded. Deactivate and delete one of them."
+msgstr "Plugin Donate CZ je nainstalovaný dvakrát. Běží kopie ve složce %1$s, kopie ve složce %2$s se nenačítá. Jednu z nich deaktivujte a smažte."
+
+msgid "Plugin not activated"
+msgstr "Plugin nebyl aktivován"

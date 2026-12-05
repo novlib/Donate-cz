@@ -7,6 +7,15 @@ a projekt používá [sémantické verzování](https://semver.org/lang/cs/).
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-12-05
+
+### Fixed
+
+- Fatální chyba „Call to a member function using_index_permalinks() on null“ mohla dál nastat, když se platební brány nebo `PaymentProcessor` vytvořily dřív než v `init` (např. v administraci). Adresy webhooků, návratů a platebních odkazů se teď sestavují až při prvním použití a obrazovky administrace vznikají až v `admin_menu` nebo `admin_init`, ne při registraci. Nový statický test hlídá, že konstruktory, metody `register()` a továrny služeb nevolají `rest_url()`, `home_url()`, `admin_url()` ani další funkce závislé na `$wp_rewrite`.
+- WordPress hlásil `invalid_schedule` pro úlohy `dcz_check_pending` a `dcz_fetch_bank`: vlastní intervaly `dcz_pending` (výchozí 10 minut) a `dcz_bank` (výchozí 15 minut) se registrovaly jen podmíněně. Filtr `cron_schedules` se teď přidává při každém požadavku hned po načtení pluginu.
+- Když je plugin nainstalovaný dvakrát (např. i ve složce `_donate-cz`), druhá kopie se nenačte a nejde aktivovat; administrace ukáže upozornění místo varování o redefinici konstant.
+- CI: kouřový test v každé kombinaci WordPressu, PHP a databáze načítá také stránku s dary, nastavení a `wp-cron.php`, kontroluje intervaly cronu a druhou kopii pluginu a selže na jakékoli fatální chybě, varování nebo notice z pluginu (WP_DEBUG).
+
 ## [1.0.1] - 2026-12-05
 
 ### Fixed
@@ -192,7 +201,8 @@ První stabilní vydání: dary jednorázové i měsíční přes Stripe, PayPal
 - Základní struktura WordPress pluginu.
 - Workflow pro vydání přes GitHub Releases.
 
-[Unreleased]: https://github.com/novlib/Donate-cz/compare/v1.0.1...HEAD
+[Unreleased]: https://github.com/novlib/Donate-cz/compare/v1.0.2...HEAD
+[1.0.2]: https://github.com/novlib/Donate-cz/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/novlib/Donate-cz/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/novlib/Donate-cz/compare/v0.1.3...v1.0.0
 [0.1.3]: https://github.com/novlib/Donate-cz/compare/v0.1.2...v0.1.3

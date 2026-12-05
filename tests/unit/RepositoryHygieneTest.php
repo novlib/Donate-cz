@@ -193,7 +193,7 @@ final class RepositoryHygieneTest extends TestCase {
 	public function test_ci_smoke_tests_pages_with_pretty_permalinks(): void {
 		$ci = (string) file_get_contents( self::root() . '/.github/workflows/ci.yml' );
 		$this->assertStringContainsString( "rewrite structure '/%postname%/'", $ci );
-		foreach ( array( 'check /', 'check /wp-json/donate-cz/v1', 'check /wp-admin/', "check '/wp-admin/admin.php?page=donate-cz'" ) as $check ) {
+		foreach ( array( 'check /', 'check /wp-json/donate-cz/v1', 'check /wp-admin/', "check '/wp-admin/admin.php?page=donate-cz'", "check '/wp-admin/admin.php?page=donate-cz-donations'", "grep -qx 'dcz_bank,900'", "grep -qx 'dcz_pending,600'", 'plugins/_donate-cz', 'Donate CZ is installed twice' ) as $check ) {
 			$this->assertStringContainsString( $check, $ci );
 		}
 		$this->assertLessThan( strpos( $ci, 'Uninstall keeps data by default' ), strpos( $ci, 'Smoke test' ), 'Smoke test runs while the plugin is active.' );

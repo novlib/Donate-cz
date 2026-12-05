@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace DonateCZ\Payments;
 
+use DonateCZ\Core\LazyUrl;
 use DonateCZ\Core\Uuid;
 use DonateCZ\Domain\Donation;
 
@@ -31,11 +32,11 @@ final class PayLink {
 	 * Constructor.
 	 *
 	 * @param string          $key   Secret HMAC key (at least 32 bytes).
-	 * @param string          $base  Route URL without the donation ID.
+	 * @param string|LazyUrl  $base  Route URL without the donation ID.
 	 * @param \Closure(): int $clock Unix time.
 	 * @throws \InvalidArgumentException When the key is too short.
 	 */
-	public function __construct( private string $key, private string $base, private \Closure $clock ) {
+	public function __construct( private string $key, private string|LazyUrl $base, private \Closure $clock ) {
 		if ( strlen( $key ) < 32 ) {
 			throw new \InvalidArgumentException( 'Pay link key is too short.' );
 		}
@@ -60,7 +61,7 @@ final class PayLink {
 				'dcz_exp' => (string) $expires,
 				'dcz_sig' => $this->signature( $donation->public_id, $expires ),
 			),
-			rtrim( $this->base, '/' ) . '/' . $donation->public_id
+			rtrim( LazyUrl::resolve( $this->base ), '/' ) . '/' . $donation->public_id
 		);
 	}
 

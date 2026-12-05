@@ -76,9 +76,33 @@ final class Admin {
 	}
 
 	/**
-	 * Hooks.
+	 * Whether the screens were created on this request.
+	 *
+	 * @var bool
+	 */
+	private bool $pages_registered = false;
+
+	/**
+	 * Hooks only: the screens and the services they need (gateways, payment
+	 * processor) are created on the first administration hook, admin_menu on
+	 * admin screens or admin_init in admin-post.php and admin-ajax.php.
 	 */
 	public function register(): void {
+		add_action( 'admin_menu', array( $this, 'register_pages' ), 0 );
+		add_action( 'admin_init', array( $this, 'register_pages' ), 0 );
+	}
+
+	/**
+	 * Creates the screens and adds their hooks (once).
+	 *
+	 * @internal Called by WordPress.
+	 */
+	public function register_pages(): void {
+		if ( $this->pages_registered ) {
+			return;
+		}
+		$this->pages_registered = true;
+
 		$this->settings_page()->register();
 		( new CampaignEditor( $this->container->get( CampaignRepository::class ), $this->container->get( ProgressService::class ), $this->container->get( AuditLog::class ) ) )->register();
 
