@@ -33,6 +33,11 @@ final class DczWpState {
 	public static array $meta = array();
 	/** @var array<string, array<string, mixed>> */
 	public static array $rest_routes = array();
+	/**
+	 * Whether $wp_rewrite exists. WordPress creates it after plugins_loaded;
+	 * the shims of functions that need it throw while this is false.
+	 */
+	public static bool $rewrite_ready = true;
 	/** @var list<array{0: string, 1: array<string, mixed>, 2: string}> HTTP calls: url, args, function. */
 	public static array $http = array();
 	/** @var array<string, mixed>|\WP_Error Next HTTP response. */
@@ -56,6 +61,9 @@ final class DczWpState {
 	public static array $switch_log = array();
 
 	public static bool $multisite = false;
+	public static bool $is_admin  = false;
+	/** @var array<string, array<string, mixed>> Registered post types. */
+	public static array $post_types = array();
 
 	/** @var list<int> switch_to_blog() stack. */
 	public static array $blogs = array();
@@ -84,6 +92,9 @@ final class DczWpState {
 
 	public static function reset(): void {
 		self::$http                = array();
+		self::$rewrite_ready       = true;
+		self::$is_admin            = false;
+		self::$post_types          = array();
 		self::$http_response       = array();
 		self::$transients          = array();
 		self::$posts               = array();

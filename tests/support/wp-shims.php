@@ -18,6 +18,9 @@ namespace {
 	if ( ! defined( 'ABSPATH' ) ) {
 		define( 'ABSPATH', sys_get_temp_dir() . '/dcz-wp/' );
 	}
+	if ( ! defined( 'DB_NAME' ) ) {
+		define( 'DB_NAME', 'dcz_test' );
+	}
 	if ( ! defined( 'DAY_IN_SECONDS' ) ) {
 		define( 'HOUR_IN_SECONDS', 3600 );
 		define( 'DAY_IN_SECONDS', 86400 );
@@ -117,8 +120,19 @@ namespace {
 		return true;
 	}
 	function do_action( string $hook, mixed ...$args ): void {
-		foreach ( DczWpState::$filters[ $hook ] ?? array() as $callback ) {
-			$callback( ...$args );
+		// Like WP_Hook, callbacks added while the hook runs also run.
+		for ( $i = 0; $i < count( DczWpState::$filters[ $hook ] ?? array() ); $i++ ) {
+			( DczWpState::$filters[ $hook ][ $i ] )( ...$args );
+		}
+	}
+	/**
+	 * Throws like WordPress fatals when $wp_rewrite does not exist yet.
+	 *
+	 * @param string $function Function that needs $wp_rewrite.
+	 */
+	function dcz_test_require_rewrite( string $function ): void {
+		if ( ! DczWpState::$rewrite_ready ) {
+			throw new \LogicException( $function . '() needs $wp_rewrite, which does not exist before init.' );
 		}
 	}
 	function add_action( string $hook, callable $callback, int $priority = 10, int $accepted_args = 1 ): bool {
@@ -298,6 +312,7 @@ namespace {
 		return isset( DczWpState::$posts[ $id ] ) ? DczWpState::$posts[ $id ]->post_status : false;
 	}
 	function get_permalink( int $id ): string|false {
+		dcz_test_require_rewrite( __FUNCTION__ );
 		return isset( DczWpState::$posts[ $id ] ) ? 'https://example.org/?p=' . $id : false;
 	}
 	function get_post_meta( int $id, string $key = '', bool $single = false ): mixed {
@@ -328,6 +343,7 @@ namespace {
 		return 'https://example.org' . ( '' === $path ? '' : '/' . ltrim( $path, '/' ) );
 	}
 	function rest_url( string $path = '' ): string {
+		dcz_test_require_rewrite( __FUNCTION__ );
 		return 'https://example.org/wp-json/' . ltrim( $path, '/' );
 	}
 	function wp_parse_url( string $url, int $component = -1 ): mixed {
@@ -483,6 +499,12 @@ namespace {
 			}
 		}
 	}
+	if ( ! class_exists( 'wpdb' ) ) {
+		/** Empty stand-in: booting the plugin only stores it in factories. */
+		class wpdb {
+			public string $prefix = 'wp_';
+		}
+	}
 	if ( ! class_exists( 'WP_Error' ) ) {
 		/** Small subset of WP_Error. */
 		class WP_Error {
@@ -495,6 +517,44 @@ namespace {
 				return $this->message;
 			}
 		}
+	}
+	// Booting the whole plugin (tests/unit/Core/BootTest.php).
+	function load_plugin_textdomain( string $domain, string|false $deprecated = false, string|false $path = false ): bool {
+		return true;
+	}
+	function plugin_basename( string $file ): string {
+		return 'donate-cz/' . basename( $file );
+	}
+	function wp_next_scheduled( string $hook, array $args = array() ): int|false {
+		return false;
+	}
+	function wp_schedule_event( int $timestamp, string $recurrence, string $hook, array $args = array(), bool $wp_error = false ): bool {
+		return true;
+	}
+	function is_admin(): bool {
+		return DczWpState::$is_admin;
+	}
+	function wp_specialchars_decode( string $text, mixed $quote_style = ENT_NOQUOTES ): string {
+		return htmlspecialchars_decode( $text, ENT_QUOTES );
+	}
+	/**
+	 * @return array{basedir: string, baseurl: string}
+	 */
+	function wp_upload_dir( ?string $time = null, bool $create_dir = true, bool $refresh_cache = false ): array {
+		return array(
+			'basedir' => ABSPATH . 'wp-content/uploads',
+			'baseurl' => 'https://example.org/wp-content/uploads',
+		);
+	}
+	function wp_timezone(): \DateTimeZone {
+		return new \DateTimeZone( 'Europe/Prague' );
+	}
+	/**
+	 * @param array<string, mixed> $args Arguments.
+	 */
+	function register_post_type( string $post_type, array $args = array() ): object {
+		DczWpState::$post_types[ $post_type ] = $args;
+		return (object) array( 'name' => $post_type );
 	}
 	function is_multisite(): bool {
 		return DczWpState::$multisite;

@@ -186,6 +186,19 @@ final class RepositoryHygieneTest extends TestCase {
 		$this->assertSame( \DonateCZ\Core\Schema::TABLES, explode( ' ', $m[1] ) );
 	}
 
+	/**
+	 * 1.0.0 crashed only with pretty permalinks; the install job must load real
+	 * pages with them, not only run WP-CLI.
+	 */
+	public function test_ci_smoke_tests_pages_with_pretty_permalinks(): void {
+		$ci = (string) file_get_contents( self::root() . '/.github/workflows/ci.yml' );
+		$this->assertStringContainsString( "rewrite structure '/%postname%/'", $ci );
+		foreach ( array( 'check /', 'check /wp-json/donate-cz/v1', 'check /wp-admin/', "check '/wp-admin/admin.php?page=donate-cz'" ) as $check ) {
+			$this->assertStringContainsString( $check, $ci );
+		}
+		$this->assertLessThan( strpos( $ci, 'Uninstall keeps data by default' ), strpos( $ci, 'Smoke test' ), 'Smoke test runs while the plugin is active.' );
+	}
+
 	public function test_workflow_scripts_have_no_literal_escapes(): void {
 		foreach ( self::glob( self::root() . '/.github/workflows/*.yml' ) as $workflow ) {
 			foreach ( (array) file( $workflow ) as $number => $line ) {

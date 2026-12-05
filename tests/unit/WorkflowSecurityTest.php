@@ -103,7 +103,9 @@ final class WorkflowSecurityTest extends TestCase {
 		$content = $this->read( $file );
 		preg_match_all( '/^\s+(?:- name: .*\n\s+)?run: \|\n((?:\s{10,}.*\n?)+)/m', $content, $blocks );
 		foreach ( $blocks[1] as $block ) {
-			if ( preg_match( '/curl\s[^\n]*-[a-zA-Z]*[oO]/', $block ) ) {
+			// Requests to the job's own local web server download nothing.
+			$remote = preg_replace( '/^.*curl\s[^\n]*http:\/\/127\.0\.0\.1:8080[^\n]*$/m', '', $block ) ?? $block;
+			if ( preg_match( '/curl\s[^\n]*-[a-zA-Z]*[oO]/', $remote ) ) {
 				$this->assertMatchesRegularExpression( '/sha(256|512)sum -c/', $block, basename( $file ) . ': downloaded file is not checksum verified.' );
 			}
 		}

@@ -7,7 +7,7 @@ All names start with `dcz_`. This list grows with each milestone.
 
 ### `dcz_loaded`
 
-Fires on `plugins_loaded` once the plugin is fully loaded. It does not fire in
+Fires on `init` (priority 0) once the plugin is fully loaded. It does not fire in
 safe mode (after a failed database migration).
 
 ```php

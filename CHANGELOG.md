@@ -7,6 +7,14 @@ a projekt používá [sémantické verzování](https://semver.org/lang/cs/).
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-05
+
+### Fixed
+
+- Web se zapnutými trvalými odkazy (např. `/%postname%/`) po aktivaci pluginu spadl s fatální chybou „Call to a member function using_index_permalinks() on null“. Plugin sestavoval adresy REST API už při `plugins_loaded`, kdy WordPress ještě nemá `$wp_rewrite`. Háčky, trasy, shortcody a platební brány se teď registrují až v `init`; akce `dcz_loaded` proto nastává v `init` (priorita 0), ne v `plugins_loaded`.
+- Na PHP 8.1 měly částky do 99 Kč za číslem navíc nezlomitelnou mezeru (např. „50  Kč“). Opraveno pro všechny verze PHP.
+- CI: kontrola tabulek po aktivaci měla chybu ve skriptu a hlásila chybějící `wp_dcz_donors`, i když tabulky existovaly. Instalační úlohy teď také načítají úvodní stránku, stránku s formulářem, REST API a administraci se zapnutými trvalými odkazy.
+
 ## [1.0.0] - 2026-12-05
 
 První stabilní vydání: dary jednorázové i měsíční přes Stripe, PayPal, GoPay, Comgate, ThePay, Pays, GP webpay, ČSOB a bankovní převod s QR platbou a párováním plateb, dárcovský portál, potvrzení o daru v PDF, reporty, ochrana proti card testingu a ověřené aktualizace z GitHubu. Postup aktualizace a zpětně nekompatibilní změny popisuje `docs/UPGRADE.md`, ruční bezpečnostní kontrolu před vydáním `docs/SECURITY-CHECKLIST.md`.
@@ -114,10 +122,6 @@ První stabilní vydání: dary jednorázové i měsíční přes Stripe, PayPal
 
 - Starší třídy `Donate_Cz`, `Donate_Cz_Updater` a konstanty `DONATE_CZ_*`.
 
-### Fixed
-
-- Na PHP 8.1 měly částky do 99 Kč za číslem navíc nezlomitelnou mezeru (např. „50  Kč“). Opraveno pro všechny verze PHP.
-
 ### Security
 
 - Vydání musí být podepsané: `release.yml` bez podpisového klíče skončí chybou a podpis ověří proti veřejnému klíči v pluginu (`bin/verify-release.php`).
@@ -188,7 +192,8 @@ První stabilní vydání: dary jednorázové i měsíční přes Stripe, PayPal
 - Základní struktura WordPress pluginu.
 - Workflow pro vydání přes GitHub Releases.
 
-[Unreleased]: https://github.com/novlib/Donate-cz/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/novlib/Donate-cz/compare/v1.0.1...HEAD
+[1.0.1]: https://github.com/novlib/Donate-cz/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/novlib/Donate-cz/compare/v0.1.3...v1.0.0
 [0.1.3]: https://github.com/novlib/Donate-cz/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/novlib/Donate-cz/compare/v0.1.1...v0.1.2

@@ -691,13 +691,35 @@ final class Plugin {
 			$result = $migrator->run();
 			if ( Migrator::FAILED === $result ) {
 				$this->container->get( Logger::class )->error( 'migrations', 'Database migration failed; safe mode is on.', array( 'version' => $migrator->current_version() ) );
-				$this->safe_mode_alert();
+				// The e-mail is built on init, when links can be made.
+				add_action( 'init', array( $this, 'safe_mode_alert' ), 0 );
 			}
 		}
 		if ( DCZ_VERSION !== $stored ) {
 			$options->set( self::VERSION_OPTION, DCZ_VERSION );
 		}
 
+		// Plain filters that language plugins may read before init.
+		$c = $this->container;
+		$c->get( Multilingual::class )->register(
+			static fn(): array => $c->get( Settings::class )->translatable_strings() + $c->get( EmailSettings::class )->translatable_strings()
+		);
+		Capabilities::register_role_label();
+
+		// Everything else is registered on init: at plugins_loaded $wp_rewrite
+		// does not exist yet, so rest_url(), get_permalink() and the gateway
+		// and pay-link URLs built from them would end in a fatal error.
+		// Priority 0 keeps the init callbacks added below (post type,
+		// shortcodes, blocks) in this same init run.
+		add_action( 'init', array( $this, 'register_runtime' ), 0 );
+	}
+
+	/**
+	 * Hooks, routes, shortcodes and services (init, priority 0).
+	 *
+	 * @internal Called by WordPress.
+	 */
+	public function register_runtime(): void {
 		( new Cron( $this->container ) )->register();
 		Multisite::for_wordpress()->register();
 		$this->register_updater();
@@ -707,11 +729,6 @@ final class Plugin {
 		}
 
 		( new CampaignPostType() )->register();
-		$c = $this->container;
-		$c->get( Multilingual::class )->register(
-			static fn(): array => $c->get( Settings::class )->translatable_strings() + $c->get( EmailSettings::class )->translatable_strings()
-		);
-		Capabilities::register_role_label();
 
 		if ( $this->container->get( SafeMode::class )->is_active() ) {
 			// Safe mode: no new features until migrations succeed. Webhooks are
@@ -776,8 +793,10 @@ final class Plugin {
 
 	/**
 	 * E-mail to the administrator when a migration fails (OPEN-QUESTIONS 27).
+	 *
+	 * @internal Called by WordPress on init.
 	 */
-	private function safe_mode_alert(): void {
+	public function safe_mode_alert(): void {
 		try {
 			$this->container->get( Notifications::class )->security_alert(
 				__( 'The database update of Donate CZ failed, so the plugin runs in safe mode: donation forms are off. Payment notifications are still verified and kept, and they are processed once the update succeeds. Open the administration and use "Retry database update".', 'donate-cz' ),

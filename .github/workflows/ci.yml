@@ -225,7 +225,10 @@ jobs:
           php ../wp-cli.phar config set WP_DEBUG true --raw
           php ../wp-cli.phar config set WP_DEBUG_LOG true --raw
           php ../wp-cli.phar config set WP_DEBUG_DISPLAY false --raw
-          php ../wp-cli.phar core install --url=http://localhost --title=CI --admin_user=ci --admin_email=ci@example.org --skip-email --quiet
+          php ../wp-cli.phar core install --url=http://127.0.0.1:8080 --title=CI --admin_user=ci --admin_email=ci@example.org --skip-email --quiet
+          # Pretty permalinks as on real sites: only with them does rest_url() need
+          # $wp_rewrite, which does not exist on plugins_loaded (fatal error in 1.0.0).
+          php ../wp-cli.phar rewrite structure '/%postname%/'
       - name: Install and activate the plugin ZIP
         working-directory: wp
         run: |
@@ -257,6 +260,40 @@ jobs:
             echo "::error::dcz_manager must not manage settings."
             exit 1
           fi
+      - name: Smoke test - front end, REST API and administration answer 200
+        working-directory: wp
+        run: |
+          set -euo pipefail
+          page_id="$(php ../wp-cli.phar post create --post_type=page --post_status=publish --post_title='Donate' --post_content='[donate_form]' --porcelain)"
+          password="$(openssl rand -hex 16)"
+          php ../wp-cli.phar user update ci --user_pass="${password}" --skip-email --quiet
+          php -S 127.0.0.1:8080 -t . > /tmp/php-server.log 2>&1 &
+          for _ in $(seq 1 30); do
+            if curl -s -o /dev/null http://127.0.0.1:8080/wp-login.php; then break; fi
+            sleep 1
+          done
+          jar=/tmp/cookies.txt
+          check() {
+            local url="http://127.0.0.1:8080$1" body=/tmp/page.html code
+            code="$(curl -sL -o "${body}" -w '%{http_code}' -b "${jar}" -c "${jar}" "http://127.0.0.1:8080$1")"
+            if [ "${code}" != "200" ] || grep -qiE 'critical error|fatal error' "${body}"; then
+              echo "::error::${url} answered HTTP ${code} or with a fatal error."
+              head -c 2000 "${body}"
+              cat /tmp/php-server.log
+              exit 1
+            fi
+            echo "OK ${code} ${url}"
+          }
+          check /
+          check "/?page_id=${page_id}"
+          check /wp-json/donate-cz/v1
+          check '/?rest_route=/donate-cz/v1'
+          curl -s -o /dev/null -b "${jar}" -c "${jar}" http://127.0.0.1:8080/wp-login.php
+          curl -s -o /dev/null -b "${jar}" -c "${jar}" --data-urlencode log=ci --data-urlencode "pwd=${password}" --data-urlencode testcookie=1 http://127.0.0.1:8080/wp-login.php
+          check /wp-admin/
+          check '/wp-admin/admin.php?page=donate-cz'
+          grep -q 'id="wpadminbar"' /tmp/page.html || { echo '::error::Not logged in to the administration.'; exit 1; }
+          php ../wp-cli.phar post delete "${page_id}" --force --quiet
       - name: Uninstall keeps data by default
         working-directory: wp
         run: |

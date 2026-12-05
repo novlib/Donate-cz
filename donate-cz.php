@@ -3,7 +3,7 @@
  * Plugin Name:       Donate CZ
  * Plugin URI:        https://github.com/novlib/Donate-cz
  * Description:       Donations for Czech websites: one-time and monthly gifts, Czech payment gateways, QR payments and tax receipts.
- * Version:           1.0.0
+ * Version:           1.0.1
  * Requires at least: 6.4
  * Tested up to:      7.1
  * Requires PHP:      8.1
@@ -29,7 +29,7 @@ defined( 'ABSPATH' ) || exit;
  * always equal it; bin/check-version.php enforces this in CI and
  * bin/bump-version.php updates both at once.
  */
-define( 'DCZ_VERSION', '1.0.0' );
+define( 'DCZ_VERSION', '1.0.1' );
 define( 'DCZ_FILE', __FILE__ );
 define( 'DCZ_PATH', plugin_dir_path( __FILE__ ) );
 define( 'DCZ_URL', plugin_dir_url( __FILE__ ) );
