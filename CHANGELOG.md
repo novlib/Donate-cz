@@ -114,6 +114,10 @@ První stabilní vydání: dary jednorázové i měsíční přes Stripe, PayPal
 
 - Starší třídy `Donate_Cz`, `Donate_Cz_Updater` a konstanty `DONATE_CZ_*`.
 
+### Fixed
+
+- Na PHP 8.1 měly částky do 99 Kč za číslem navíc nezlomitelnou mezeru (např. „50  Kč“). Opraveno pro všechny verze PHP.
+
 ### Security
 
 - Vydání musí být podepsané: `release.yml` bez podpisového klíče skončí chybou a podpis ověří proti veřejnému klíči v pluginu (`bin/verify-release.php`).

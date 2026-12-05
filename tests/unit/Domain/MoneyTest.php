@@ -183,4 +183,18 @@ final class MoneyTest extends TestCase {
 			$this->assertSame( $amount, Money::parse( Money::of( $amount )->format( true ) )->amount );
 		}
 	}
+
+	/**
+	 * Amounts with one or two digits before the decimal point (str_split( '' )
+	 * returned array( '' ) before PHP 8.2 and left a trailing separator).
+	 */
+	public function test_small_amounts_have_no_stray_separator(): void {
+		$nbsp = "\u{00A0}";
+		$this->assertSame( '0' . $nbsp . 'Kč', Money::of( 0 )->format() );
+		$this->assertSame( '5' . $nbsp . 'Kč', Money::of( 500 )->format() );
+		$this->assertSame( '50' . $nbsp . 'Kč', Money::of( 5000 )->format() );
+		$this->assertSame( '500' . $nbsp . 'Kč', Money::of( 50000 )->format() );
+		$this->assertSame( '1' . $nbsp . '000' . $nbsp . 'Kč', Money::of( 100000 )->format() );
+		$this->assertSame( '10' . $nbsp . '000' . $nbsp . 'Kč', Money::of( 1000000 )->format() );
+	}
 }

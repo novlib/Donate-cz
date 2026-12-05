@@ -77,6 +77,29 @@ function dcz_prefix_remove( string $dir ): void {
 }
 
 /**
+ * Sorts the entries of Strauss's classmap by class name (byte order).
+ *
+ * @param string $file autoload-classmap.php.
+ */
+function dcz_prefix_sort_classmap( string $file ): void {
+	$lines = explode( "\n", str_replace( "\r\n", "\n", (string) file_get_contents( $file ) ) );
+	$open  = array_search( 'return array(', $lines, true );
+	$close = array_search( ');', $lines, true );
+	if ( false === $open || false === $close || $close <= $open ) {
+		dcz_prefix_fail( 'Unexpected format of autoload-classmap.php: check the Strauss update.' );
+	}
+	$entries = array_slice( $lines, $open + 1, $close - $open - 1 );
+	foreach ( $entries as $entry ) {
+		if ( 1 !== preg_match( "/^   '[^']+' => \\\$strauss_src \\. '[^']+',\$/", $entry ) ) {
+			dcz_prefix_fail( 'Unexpected classmap line: ' . $entry );
+		}
+	}
+	usort( $entries, 'strcmp' );
+	array_splice( $lines, $open + 1, $close - $open - 1, $entries );
+	file_put_contents( $file, implode( "\n", $lines ) );
+}
+
+/**
  * Runs the build.
  *
  * @param list<string> $args Command-line arguments.
@@ -97,6 +120,11 @@ function dcz_prefix_run( array $args ): void {
 	if ( 0 !== $status || ! is_file( $target . '/autoload.php' ) ) {
 		dcz_prefix_fail( 'Strauss failed.' );
 	}
+
+	// Strauss writes the classmap in the order the file system returns the
+	// files (alphabetical on NTFS, arbitrary on ext4), so the same input gave
+	// different files on Windows and on the Linux CI runner. Sort it.
+	dcz_prefix_sort_classmap( $target . '/autoload-classmap.php' );
 
 	// Dynamic class names Strauss does not rewrite.
 	$fixes = array(

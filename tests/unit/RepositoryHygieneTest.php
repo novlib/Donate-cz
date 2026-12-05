@@ -172,6 +172,29 @@ final class RepositoryHygieneTest extends TestCase {
 		}
 	}
 
+	public function test_prefixed_classmap_is_sorted_so_every_platform_builds_the_same_file(): void {
+		preg_match_all( "/^   '([^']+)' => /m", (string) file_get_contents( self::root() . '/vendor-prefixed/autoload-classmap.php' ), $m );
+		$this->assertNotEmpty( $m[1] );
+		$sorted = $m[1];
+		usort( $sorted, 'strcmp' );
+		$this->assertSame( $sorted, $m[1], 'Run php bin/prefix-dependencies.php (it sorts the classmap).' );
+	}
+
+	public function test_ci_checks_every_table_after_activation(): void {
+		$ci = (string) file_get_contents( self::root() . '/.github/workflows/ci.yml' );
+		$this->assertSame( 1, preg_match( '/^\s*for table in ([a-z_ ]+); do$/m', $ci, $m ), 'Table loop in the install job.' );
+		$this->assertSame( \DonateCZ\Core\Schema::TABLES, explode( ' ', $m[1] ) );
+	}
+
+	public function test_workflow_scripts_have_no_literal_escapes(): void {
+		foreach ( self::glob( self::root() . '/.github/workflows/*.yml' ) as $workflow ) {
+			foreach ( (array) file( $workflow ) as $number => $line ) {
+				// A "\n" outside quotes is a plain "n" in the shell (shellcheck SC1001), e.g. a broken line continuation.
+				$this->assertDoesNotMatchRegularExpression( '/\s\\\\n(\s|$)/', (string) $line, basename( $workflow ) . ':' . ( $number + 1 ) );
+			}
+		}
+	}
+
 	/**
 	 * @return list<string>
 	 */

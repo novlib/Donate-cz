@@ -73,6 +73,8 @@ jobs:
           cmp languages/donate-cz-cs_CZ.mo /tmp/committed.mo
       - name: Validate .po with msgfmt
         run: |
+          set -euo pipefail
+          sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends gettext > /dev/null
           msgfmt --check --check-format -o /dev/null languages/donate-cz-cs_CZ.po
 
@@ -237,8 +239,12 @@ jobs:
         working-directory: wp
         run: |
           set -euo pipefail
-          for table in donors donations subscriptions events receipts bank_transactions notes log audit_log; do
-            php ../wp-cli.phar db query "SHOW TABLES LIKE 'wp_dcz_${table}'" --skip-column-names | grep -qx "wp_dcz_${table}" \n              || { echo "::error::Table wp_dcz_${table} is missing."; exit 1; }
+          for table in donors donations subscriptions events receipts bank_transactions notes log audit_log rate_limits tokens order_numbers; do
+            found="$(php ../wp-cli.phar db query "SHOW TABLES LIKE 'wp_dcz_${table}'" --skip-column-names)"
+            if [ "${found}" != "wp_dcz_${table}" ]; then
+              echo "::error::Table wp_dcz_${table} is missing."
+              exit 1
+            fi
           done
           test "$(php ../wp-cli.phar option get dcz_db_version)" -ge 1
           if php ../wp-cli.phar option get dcz_safe_mode > /dev/null 2>&1; then

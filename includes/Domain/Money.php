@@ -208,7 +208,9 @@ final class Money {
 	 */
 	private static function group_thousands( string $digits ): string {
 		$head = strlen( $digits ) % 3;
-		$rest = str_split( substr( $digits, $head ), 3 );
+		$tail = substr( $digits, $head );
+		// str_split( '' ) is array( '' ) before PHP 8.2, which added a stray separator to 1–2 digit amounts.
+		$rest = '' === $tail ? array() : str_split( $tail, 3 );
 		return implode( self::NBSP, 0 === $head ? $rest : array_merge( array( substr( $digits, 0, $head ) ), $rest ) );
 	}
 

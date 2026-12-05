@@ -169,7 +169,8 @@ final class QrCode {
 	public static function codewords( string $data, int $version ): array {
 		$bits     = '0100' . str_pad( decbin( strlen( $data ) ), $version < 10 ? 8 : 16, '0', STR_PAD_LEFT );
 		$capacity = self::data_codewords( $version ) * 8;
-		foreach ( str_split( $data ) as $byte ) {
+		// str_split( '' ) is array( '' ) before PHP 8.2.
+		foreach ( '' === $data ? array() : str_split( $data ) as $byte ) {
 			$bits .= str_pad( decbin( ord( $byte ) ), 8, '0', STR_PAD_LEFT );
 		}
 		$bits  .= str_repeat( '0', min( 4, $capacity - strlen( $bits ) ) );
