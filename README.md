@@ -28,6 +28,7 @@ Další aktualizace nabídne administrace WordPressu sama (aktualizace z GitHub 
 - Shortcody, bloky, hooky a REST API: [`docs/HOOKS.md`](docs/HOOKS.md).
 - Ruční kontrola v page builderech, s Polylangem/WPML a na síti webů: [`docs/BUILDER-CHECKLIST.md`](docs/BUILDER-CHECKLIST.md).
 - Minifikované skripty a styly: po změně v `assets/` spusťte `npm ci` a `npm run build` a výsledné `*.min.*` soubory commitněte (CI to kontroluje).
+- Nová administrace (React, `src/admin`): `npm ci` a `npm run build:admin` ji sestaví do `assets/app/`. Složka není v repozitáři; balíček ZIP vydání ji obsahuje vždy a `composer build-zip` bez ní skončí chybou.
 - Otevřené otázky: [`docs/OPEN-QUESTIONS.md`](docs/OPEN-QUESTIONS.md).
 - Změny: [`CHANGELOG.md`](CHANGELOG.md).
 

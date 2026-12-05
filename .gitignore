@@ -55,3 +55,4 @@ desktop.ini
 
 # Real bank statements for local verification only (docs/BANK-IMPORT-CHECKLIST.md)
 /private-statements/
+/assets/app/

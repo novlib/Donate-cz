@@ -83,6 +83,13 @@ final class Admin {
 	private bool $pages_registered = false;
 
 	/**
+	 * Header and app screens.
+	 *
+	 * @var AdminShell|null
+	 */
+	private ?AdminShell $shell = null;
+
+	/**
 	 * Hooks only: the screens and the services they need (gateways, payment
 	 * processor) are created on the first administration hook, admin_menu on
 	 * admin screens or admin_init in admin-post.php and admin-ajax.php.
@@ -120,6 +127,7 @@ final class Admin {
 		( new PageSetup( $this->container->get( Settings::class ) ) )->register();
 		$this->protection_page()->register();
 
+		$this->shell()->register();
 		add_action( 'admin_menu', array( $this, 'add_menu' ) );
 		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_assets' ) );
 		add_action( 'admin_notices', array( $this, 'safe_mode_notice' ) );
@@ -227,67 +235,19 @@ final class Admin {
 		$c = $this->container;
 		return new OverviewPage(
 			$c->get( ReportStore::class ),
-			static function () use ( $c ): array {
-				$filters = DonationList::filters( array() );
-				return array_slice( $c->get( DonationList::class )->page( $filters )['rows'], 0, 10 );
-			},
-			static fn(): int => (int) ( $c->get( BankTransactionStore::class )->counts()[ BankTransaction::STATUS_UNMATCHED ] ?? 0 ),
-			fn(): array => $this->overview_warnings(),
-			fn( int $id ): string => $this->campaign_title( $id ),
-			static function ( string $utc ): string {
-				$time = strtotime( $utc . ' UTC' );
-				return false === $time ? '' : (string) wp_date( (string) get_option( 'date_format' ) . ' ' . (string) get_option( 'time_format' ), $time );
-			},
 			static fn(): int => time(),
 			wp_timezone(),
-			$c->get( Settings::class )->mode()
+			$c->get( Settings::class )->mode(),
+			$this->shell()
 		);
 	}
 
 	/**
-	 * Warnings on the overview: missing settings, no gateway, bank token,
-	 * unsuccessful payments in the last 7 days.
-	 *
-	 * @return list<array{0: string, 1: string, 2: string}>
+	 * Header with tabs and the admin app (one instance).
 	 */
-	private function overview_warnings(): array {
-		$c        = $this->container;
-		$settings = $c->get( Settings::class );
-		$out      = array();
-		$manage   = current_user_can( Capabilities::MANAGE_SETTINGS );
-		if ( '' === trim( (string) $settings->get( 'organization_name' ) ) ) {
-			$out[] = array( 'warning', __( 'The organization name is not filled in. It appears in e-mails and on receipts.', 'donate-cz' ), $manage ? admin_url( 'admin.php?page=' . self::SETTINGS_SLUG ) : '' );
-		}
-		$gateways = array_filter( $c->get( GatewayRegistry::class )->configured(), static fn( $g ): bool => 'mock' !== $g->id() );
-		if ( array() === $gateways ) {
-			$out[] = array( 'error', __( 'No payment gateway is set up, so donors cannot pay by card or bank button.', 'donate-cz' ), $manage ? admin_url( 'admin.php?page=' . GatewaysPage::SLUG ) : '' );
-		}
-		if ( null !== $c->get( BankTokenMonitor::class )->problem() ) {
-			$out[] = array( 'warning', __( 'The bank API token needs attention.', 'donate-cz' ), current_user_can( Capabilities::MANAGE_DONATIONS ) ? admin_url( 'admin.php?page=' . BankPage::SLUG ) : '' );
-		}
-		$due = $c->get( DonorPrivacy::class )->due_count();
-		if ( $due > 0 ) {
-			$out[] = array(
-				'warning',
-				/* translators: %s: number of donors. */
-				sprintf( _n( 'The archiving period of the receipts is over for %s donor. Review the donor and finish the anonymization.', 'The archiving period of the receipts is over for %s donors. Review them and finish the anonymization.', $due, 'donate-cz' ), (string) $due ),
-				current_user_can( Capabilities::MANAGE_DONORS ) ? admin_url( 'admin.php?page=' . DonorsPage::SLUG . '&due=1' ) : '',
-			);
-		}
-		$week   = Period::from_request( 'last30', '', '', time(), wp_timezone() );
-		$failed = 0;
-		foreach ( $c->get( ReportStore::class )->created_statuses( gmdate( 'Y-m-d H:i:s', time() - 7 * DAY_IN_SECONDS ), $week->utc_to(), $settings->mode() ) as $row ) {
-			$failed += DonationStatus::Failed->value === $row['status'] ? $row['count'] : 0;
-		}
-		if ( $failed > 0 ) {
-			$out[] = array(
-				'info',
-				/* translators: %s: number of payments. */
-				sprintf( _n( '%s payment failed in the last 7 days.', '%s payments failed in the last 7 days.', $failed, 'donate-cz' ), (string) $failed ),
-				admin_url( 'admin.php?page=' . DonationsPage::SLUG . '&status=failed' ),
-			);
-		}
-		return $out;
+	private function shell(): AdminShell {
+		$this->shell ??= new AdminShell( $this->container->get( Settings::class )->mode(), DCZ_PATH );
+		return $this->shell;
 	}
 
 	/**

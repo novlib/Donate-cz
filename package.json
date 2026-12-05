@@ -9,15 +9,35 @@
     "url": "git+https://github.com/novlib/Donate-cz.git"
   },
   "engines": {
-    "node": ">=20"
+    "node": "^22.22.2 || >=24.13"
   },
   "scripts": {
     "build": "node bin/build-assets.mjs",
     "test:qr": "php tests/qr/matrices.php | node tests/qr/decode.js",
-    "build:check": "node bin/build-assets.mjs --check"
+    "build:check": "node bin/build-assets.mjs --check",
+    "build:admin": "wp-scripts build --config webpack.config.js",
+    "test:js": "wp-scripts test-unit-js",
+    "lint:js": "wp-scripts lint-js src/admin tests/js webpack.config.js vitest.config.mjs"
   },
   "devDependencies": {
+    "@wordpress/api-fetch": "8.3.0",
+    "@wordpress/components": "45.1.0",
+    "@wordpress/dataviews": "22.2.0",
+    "@wordpress/dependency-extraction-webpack-plugin": "7.3.0",
+    "@wordpress/element": "10.3.0",
+    "@wordpress/i18n": "7.3.0",
+    "@wordpress/scripts": "37.3.0",
     "esbuild": "0.28.2",
-    "jsqr": "1.4.0"
+    "jsdom": "31.0.1",
+    "jsqr": "1.4.0",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "vite": "8.4.1",
+    "vitest": "5.1.2"
+  },
+  "overrides": {
+    "markdownlint-cli": "0.50.1",
+    "npm-packlist": "11.3.2",
+    "katex": "0.19.1"
   }
 }

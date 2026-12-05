@@ -1,0 +1,277 @@
+<?php
+/**
+ * Common header with tab navigation and the script of the new screens.
+ *
+ * @package DonateCZ
+ */
+
+declare(strict_types=1);
+
+namespace DonateCZ\Admin;
+
+use DonateCZ\Core\AssetUrl;
+use DonateCZ\Core\Capabilities;
+use DonateCZ\Domain\Campaign;
+use DonateCZ\Domain\Mode;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Renders the plugin header with the top tabs on every plugin screen and
+ * loads the design system styles there; loads the admin app script only on
+ * the screens that are built with it (spec M11, OPEN-QUESTIONS 147).
+ */
+final class AdminShell {
+
+	public const STYLE  = 'dcz-admin-ui';
+	public const SCRIPT = 'dcz-admin-app';
+
+	/**
+	 * Built script and its dependency list, relative to the plugin folder.
+	 */
+	public const APP_FILE   = 'assets/app/admin.js';
+	public const ASSET_FILE = 'assets/app/admin.asset.php';
+
+	/**
+	 * Screens rendered by the admin app (page slug => screen name).
+	 *
+	 * @var array<string, string>
+	 */
+	public const APP_SCREENS = array(
+		Admin::MENU_SLUG => 'dashboard',
+	);
+
+	/**
+	 * Constructor.
+	 *
+	 * @param Mode   $mode Payment mode.
+	 * @param string $root Plugin folder with a trailing slash.
+	 */
+	public function __construct( private Mode $mode, private string $root ) {
+	}
+
+	/**
+	 * Hooks the header and the assets.
+	 */
+	public function register(): void {
+		add_action( 'in_admin_header', array( $this, 'render_header' ) );
+		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue' ) );
+	}
+
+	/**
+	 * Tabs: key => label, URL, capability and the page slugs that belong to it.
+	 *
+	 * @return array<string, array{label: string, url: string, cap: string, pages: list<string>, children: array<string, string>}>
+	 */
+	public static function tabs(): array {
+		$page = static fn( string $slug ): string => admin_url( 'admin.php?page=' . $slug );
+		return array(
+			'dashboard' => array(
+				'label'    => __( 'Dashboard', 'donate-cz' ),
+				'url'      => $page( Admin::MENU_SLUG ),
+				'cap'      => Capabilities::VIEW_DONATIONS,
+				'pages'    => array( Admin::MENU_SLUG ),
+				'children' => array(),
+			),
+			'campaigns' => array(
+				'label'    => __( 'Campaigns', 'donate-cz' ),
+				'url'      => admin_url( 'edit.php?post_type=' . Campaign::POST_TYPE ),
+				'cap'      => 'edit_dcz_campaigns',
+				'pages'    => array(),
+				'children' => array(),
+			),
+			'donations' => array(
+				'label'    => __( 'Donations', 'donate-cz' ),
+				'url'      => $page( DonationsPage::SLUG ),
+				'cap'      => Capabilities::VIEW_DONATIONS,
+				'pages'    => array( DonationsPage::SLUG, SubscriptionsPage::SLUG ),
+				'children' => array(
+					DonationsPage::SLUG     => __( 'One-time donations and payments', 'donate-cz' ),
+					SubscriptionsPage::SLUG => __( 'Monthly donations', 'donate-cz' ),
+				),
+			),
+			'donors'    => array(
+				'label'    => __( 'Donors', 'donate-cz' ),
+				'url'      => $page( DonorsPage::SLUG ),
+				'cap'      => Capabilities::VIEW_DONATIONS,
+				'pages'    => array( DonorsPage::SLUG ),
+				'children' => array(),
+			),
+			'bank'      => array(
+				'label'    => __( 'Bank transfers', 'donate-cz' ),
+				'url'      => $page( BankPage::SLUG ),
+				'cap'      => Capabilities::MANAGE_DONATIONS,
+				'pages'    => array( BankPage::SLUG ),
+				'children' => array(),
+			),
+			'receipts'  => array(
+				'label'    => __( 'Receipts', 'donate-cz' ),
+				'url'      => $page( ReceiptsPage::SLUG ),
+				'cap'      => Capabilities::VIEW_DONATIONS,
+				'pages'    => array( ReceiptsPage::SLUG ),
+				'children' => array(),
+			),
+			'reports'   => array(
+				'label'    => __( 'Reports', 'donate-cz' ),
+				'url'      => $page( ReportsPage::SLUG ),
+				'cap'      => Capabilities::VIEW_REPORTS,
+				'pages'    => array( ReportsPage::SLUG ),
+				'children' => array(),
+			),
+			'settings'  => array(
+				'label'    => __( 'Settings', 'donate-cz' ),
+				'url'      => $page( Admin::SETTINGS_SLUG ),
+				'cap'      => Capabilities::MANAGE_SETTINGS,
+				'pages'    => array( Admin::SETTINGS_SLUG, GatewaysPage::SLUG, EmailsPage::SLUG, AppearancePage::SLUG, CardProtectionPage::SLUG ),
+				'children' => array(
+					Admin::SETTINGS_SLUG     => __( 'General', 'donate-cz' ),
+					GatewaysPage::SLUG       => __( 'Payment gateways', 'donate-cz' ),
+					EmailsPage::SLUG         => __( 'E-mails', 'donate-cz' ),
+					AppearancePage::SLUG     => __( 'Appearance', 'donate-cz' ),
+					CardProtectionPage::SLUG => __( 'Payment protection', 'donate-cz' ),
+				),
+			),
+			'tools'     => array(
+				'label'    => __( 'Tools', 'donate-cz' ),
+				'url'      => $page( Admin::TOOLS_SLUG ),
+				'cap'      => Capabilities::MANAGE_SETTINGS,
+				'pages'    => array( Admin::TOOLS_SLUG ),
+				'children' => array(),
+			),
+		);
+	}
+
+	/**
+	 * The plugin page of the current request: page slug, or the campaign
+	 * list. Empty on other screens.
+	 */
+	public static function current_page(): string {
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Read-only screen detection.
+		$page = isset( $_GET['page'] ) && is_string( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : '';
+		$type = isset( $_GET['post_type'] ) && is_string( $_GET['post_type'] ) ? sanitize_key( wp_unslash( $_GET['post_type'] ) ) : '';
+		// phpcs:enable WordPress.Security.NonceVerification.Recommended
+		foreach ( self::tabs() as $tab ) {
+			if ( '' !== $page && in_array( $page, $tab['pages'], true ) ) {
+				return $page;
+			}
+		}
+		$script = isset( $GLOBALS['pagenow'] ) && is_string( $GLOBALS['pagenow'] ) ? $GLOBALS['pagenow'] : '';
+		return 'edit.php' === $script && Campaign::POST_TYPE === $type ? 'campaigns' : '';
+	}
+
+	/**
+	 * Key of the active tab, empty when the screen is not the plugin's.
+	 *
+	 * @param string $page Current page (see current_page()).
+	 */
+	public static function active_tab( string $page ): string {
+		if ( 'campaigns' === $page ) {
+			return 'campaigns';
+		}
+		foreach ( self::tabs() as $key => $tab ) {
+			if ( '' !== $page && in_array( $page, $tab['pages'], true ) ) {
+				return $key;
+			}
+		}
+		return '';
+	}
+
+	/**
+	 * Header with the tabs the user may open.
+	 */
+	public function render_header(): void {
+		$page   = self::current_page();
+		$active = self::active_tab( $page );
+		if ( '' === $active ) {
+			return;
+		}
+		echo '<div class="dcz-ui dcz-shell"><div class="dcz-shell__top"><p class="dcz-shell__title">' . esc_html__( 'Donate CZ', 'donate-cz' ) . '</p>';
+		if ( Mode::Test === $this->mode ) {
+			echo '<span class="dcz-badge dcz-badge--warning">' . self::icon( 'warning' ) . esc_html__( 'Test mode', 'donate-cz' ) . '</span>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static SVG.
+		}
+		echo '</div><nav class="dcz-tabs" aria-label="' . esc_attr__( 'Donate CZ sections', 'donate-cz' ) . '"><ul class="dcz-tabs__list">';
+		$tabs = self::tabs();
+		foreach ( $tabs as $key => $tab ) {
+			if ( ! current_user_can( $tab['cap'] ) ) {
+				continue;
+			}
+			$current = $key === $active ? ' aria-current="page"' : '';
+			echo '<li><a class="dcz-tabs__tab" href="' . esc_url( $tab['url'] ) . '"' . $current . '>' . esc_html( $tab['label'] ) . '</a></li>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $current is static.
+		}
+		echo '</ul></nav>';
+		if ( array() !== $tabs[ $active ]['children'] ) {
+			echo '<nav class="dcz-subtabs" aria-label="' . esc_attr( $tabs[ $active ]['label'] ) . '"><ul class="dcz-subtabs__list">';
+			foreach ( $tabs[ $active ]['children'] as $slug => $label ) {
+				$current = $slug === $page ? ' aria-current="page"' : '';
+				echo '<li><a class="dcz-subtabs__tab" href="' . esc_url( admin_url( 'admin.php?page=' . $slug ) ) . '"' . $current . '>' . esc_html( $label ) . '</a></li>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $current is static.
+			}
+			echo '</ul></nav>';
+		}
+		echo '</div>';
+	}
+
+	/**
+	 * Styles on every plugin screen, the app script on its screens.
+	 *
+	 * @param string $hook_suffix Current screen.
+	 */
+	public function enqueue( string $hook_suffix ): void { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.Found -- Screens are detected from the request, like the header.
+		$page = self::current_page();
+		if ( '' === $page ) {
+			return;
+		}
+		wp_enqueue_style( self::STYLE, AssetUrl::url( 'assets/css/admin-ui.css' ), array(), DCZ_VERSION );
+		$scheme = (string) get_user_option( 'admin_color' );
+		$colors = $GLOBALS['_wp_admin_css_colors'][ $scheme ]->colors ?? array();
+		wp_add_inline_style( self::STYLE, '.dcz-ui{--dcz-accent:' . AdminAccent::for_scheme( $scheme, is_array( $colors ) ? array_values( array_map( 'strval', $colors ) ) : array() ) . '}' );
+
+		if ( ! isset( self::APP_SCREENS[ $page ] ) || ! $this->app_built() ) {
+			return;
+		}
+		$asset = require $this->root . self::ASSET_FILE;
+		$deps  = is_array( $asset ) && isset( $asset['dependencies'] ) && is_array( $asset['dependencies'] ) ? array_values( array_map( 'strval', $asset['dependencies'] ) ) : array();
+		$ver   = is_array( $asset ) && isset( $asset['version'] ) && is_string( $asset['version'] ) ? $asset['version'] : DCZ_VERSION;
+		wp_register_script(
+			self::SCRIPT,
+			plugins_url( self::APP_FILE, $this->root . 'donate-cz.php' ),
+			$deps,
+			$ver,
+			array( 'in_footer' => true )
+		);
+		wp_set_script_translations( self::SCRIPT, 'donate-cz', $this->root . 'languages' );
+		wp_enqueue_script( self::SCRIPT );
+	}
+
+	/**
+	 * The admin app was built (npm run build:admin; release ZIPs always contain it).
+	 */
+	public function app_built(): bool {
+		return is_file( $this->root . self::APP_FILE ) && is_file( $this->root . self::ASSET_FILE );
+	}
+
+	/**
+	 * Root element of an app screen, with a message when the script is missing.
+	 *
+	 * @param string $screen Screen name (see APP_SCREENS).
+	 * @param string $title  Screen title (visually hidden heading).
+	 */
+	public function render_app( string $screen, string $title ): void {
+		echo '<div class="wrap dcz-ui dcz-app-wrap"><h1 class="screen-reader-text">' . esc_html( $title ) . '</h1>';
+		if ( ! $this->app_built() ) {
+			echo '<div class="notice notice-error inline"><p>' . esc_html__( 'The administration scripts are missing. Install the plugin from a release ZIP, or build them with: npm run build:admin', 'donate-cz' ) . '</p></div>';
+		}
+		echo '<div id="dcz-admin-app" data-screen="' . esc_attr( $screen ) . '"><noscript><p>' . esc_html__( 'This screen needs JavaScript.', 'donate-cz' ) . '</p></noscript></div></div>';
+	}
+
+	/**
+	 * Small inline icon (aria-hidden; the label is always next to it).
+	 *
+	 * @param string $name Icon name.
+	 */
+	public static function icon( string $name ): string {
+		$paths = array(
+			'warning' => '<path d="M12 4l9 16H3z"/><path d="M12 10v4"/><path d="M12 17v.5"/>',
+		);
+		return '<svg class="dcz-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" focusable="false">' . ( $paths[ $name ] ?? '' ) . '</svg>';
+	}
+}

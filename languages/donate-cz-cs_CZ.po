@@ -3919,3 +3919,126 @@ msgstr "Plugin Donate CZ je nainstalovaný dvakrát. Běží kopie ve složce %1
 
 msgid "Plugin not activated"
 msgstr "Plugin nebyl aktivován"
+
+msgid "%s bank movement is not matched to a donation."
+msgid_plural "%s bank movements are not matched to a donation."
+msgstr[0] "%s bankovní pohyb není spárovaný s darem."
+msgstr[1] "%s bankovní pohyby nejsou spárované s darem."
+msgstr[2] "%s bankovních pohybů není spárovaných s darem."
+
+msgid "%s template copy in the theme is older than the plugin."
+msgid_plural "%s template copies in the theme are older than the plugin."
+msgstr[0] "%s kopie šablony v motivu je starší než plugin."
+msgstr[1] "%s kopie šablon v motivu jsou starší než plugin."
+msgstr[2] "%s kopií šablon v motivu je starších než plugin."
+
+msgid "Dashboard"
+msgstr "Nástěnka"
+
+msgid "Donate CZ sections"
+msgstr "Sekce Donate CZ"
+
+msgid "One-time donations and payments"
+msgstr "Jednorázové dary a platby"
+
+msgid "Test mode is on. No real payments are processed and the figures are test donations."
+msgstr "Testovací režim je zapnutý. Neprobíhají skutečné platby a čísla jsou z testovacích darů."
+
+msgid "The administration scripts are missing. Install the plugin from a release ZIP, or build them with: npm run build:admin"
+msgstr "Chybí skripty administrace. Nainstalujte plugin z balíčku ZIP vydání, nebo je sestavte příkazem: npm run build:admin"
+
+msgid "This screen needs JavaScript."
+msgstr "Tato obrazovka potřebuje JavaScript."
+
+msgid "%1$s waiting, %2$s failed"
+msgid_plural "%1$s waiting, %2$s failed"
+msgstr[0] "%1$s čeká, %2$s selhalo"
+msgstr[1] "%1$s čeká, %2$s selhalo"
+msgstr[2] "%1$s čeká, %2$s selhalo"
+
+msgid "%1$s: %2$s, %3$s donation"
+msgid_plural "%1$s: %2$s, %3$s donations"
+msgstr[0] "%1$s: %2$s, %3$s dar"
+msgstr[1] "%1$s: %2$s, %3$s dary"
+msgstr[2] "%1$s: %2$s, %3$s darů"
+
+msgid "%s against the previous period"
+msgstr "%s proti předchozímu období"
+
+msgid "%s. Use the arrow keys to read the values, or show the chart as a table."
+msgstr "%s. Hodnoty přečtete šipkami, nebo graf zobrazte jako tabulku."
+
+msgid "12 months"
+msgstr "12 měsíců"
+
+msgid "30 days"
+msgstr "30 dní"
+
+msgid "7 days"
+msgstr "7 dní"
+
+msgid "Active monthly donors"
+msgstr "Aktivní měsíční dárci"
+
+msgid "Average %s"
+msgstr "Průměr %s"
+
+msgid "Collected by day"
+msgstr "Vybráno po dnech"
+
+msgid "Collected by month"
+msgstr "Vybráno po měsících"
+
+msgid "Custom…"
+msgstr "Vlastní…"
+
+msgid "Day"
+msgstr "Den"
+
+msgid "Donations overview"
+msgstr "Přehled darů"
+
+msgid "Error:"
+msgstr "Chyba:"
+
+msgid "Loading…"
+msgstr "Načítám…"
+
+msgid "MRR %s"
+msgstr "MRR %s"
+
+msgid "Month"
+msgstr "Měsíc"
+
+msgid "No previous period to compare"
+msgstr "Není s čím porovnat"
+
+msgid "Note:"
+msgstr "Poznámka:"
+
+msgid "Paid donations in the period."
+msgstr "Zaplacené dary v období."
+
+msgid "Pending and failed payments"
+msgstr "Nevyřízené a neúspěšné platby"
+
+msgid "Recent donations"
+msgstr "Nedávné dary"
+
+msgid "Show as chart"
+msgstr "Zobrazit jako graf"
+
+msgid "Show as table"
+msgstr "Zobrazit jako tabulku"
+
+msgid "Show in Donations"
+msgstr "Zobrazit v Darech"
+
+msgid "The data could not be loaded."
+msgstr "Data se nepodařilo načíst."
+
+msgid "Total collected"
+msgstr "Celkem vybráno"
+
+msgid "Warning:"
+msgstr "Upozornění:"

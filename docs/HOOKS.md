@@ -222,6 +222,17 @@ Company name and address from ARES for the form (only when the setting
 `ares_lookup` is on; 20 requests per IP in 10 minutes). Answers
 `{ok, name, street, city, zip}`, or 400, 404, 429, 502 with `{code}`.
 
+### Administration routes (`/admin/…`)
+
+Used only by the plugin's own screens. Every route needs a logged-in user
+with the listed capability **and** a valid REST nonce in `X-WP-Nonce`
+(action `wp_rest`, sent by `wp.apiFetch`), so an application password alone
+is refused (401/403). Responses are never cached.
+
+| Method | Route | Capability | Purpose |
+|---|---|---|---|
+| `GET` | `admin/dashboard?period=7d\|30d\|12m\|custom&from=Y-m-d&to=Y-m-d` | `dcz_view_donations` | Dashboard tiles, chart series, latest 10 donations and system alerts of the current payment mode. An invalid period or range falls back to the last 30 days. |
+
 ## E-mail tags
 
 Templates in **Donate CZ → E-mails** accept these tags. Values are escaped in

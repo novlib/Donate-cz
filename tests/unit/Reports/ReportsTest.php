@@ -454,42 +454,20 @@ final class ReportsTest extends WpTestCase {
 	private function overview(): \DonateCZ\Admin\OverviewPage {
 		return new \DonateCZ\Admin\OverviewPage(
 			new MemoryReportStore( $this->store ),
-			static fn(): array => array(
-				array(
-					'id'                 => '1',
-					'created_at'         => '2027-03-02 09:00:00',
-					'status'             => 'paid',
-					'is_anonymous'       => '0',
-					'first_name'         => '<img src=x onerror=alert(1)>',
-					'last_name'          => 'N.',
-					'amount'             => '100000',
-					'fee_covered_amount' => '0',
-					'currency'           => 'CZK',
-				),
-			),
-			static fn(): int => 3,
-			static fn(): array => array( array( 'error', '<b>No gateway</b>', 'javascript:alert(1)' ) ),
-			static fn( int $id ): string => 'Kampaň ' . $id,
-			static fn( string $utc ): string => $utc,
 			static fn(): int => self::NOW,
 			$this->zone,
-			Mode::Live
+			Mode::Live,
+			new \DonateCZ\Admin\AdminShell( Mode::Live, sys_get_temp_dir() . '/dcz-no-build/' )
 		);
 	}
 
-	public function test_overview_shows_figures_and_escapes(): void {
+	public function test_overview_renders_the_app_and_needs_the_capability(): void {
 		$this->fixture();
 		\DczWpState::$user_caps = array( Capabilities::VIEW_DONATIONS => true );
 		ob_start();
 		$this->overview()->render();
-		$html = str_replace( "\u{00A0}", ' ', (string) ob_get_clean() );
-		$this->assertStringContainsString( '2 230 Kč', $html, 'This month.' );
-		$this->assertStringContainsString( 'Kampaň 1', $html );
-		$this->assertStringContainsString( '<p class="dcz-kpi-value">3</p>', $html, 'Unmatched bank movements.' );
-		$this->assertStringNotContainsString( '<img', $html );
-		$this->assertStringNotContainsString( '<b>No gateway', $html );
-		$this->assertStringNotContainsString( 'javascript:', $html );
-		$this->assertStringNotContainsString( 'page=donate-cz-reports', $html, 'No reports link without the capability.' );
+		$html = (string) ob_get_clean();
+		$this->assertStringContainsString( '<div id="dcz-admin-app" data-screen="dashboard">', $html );
 
 		$periods = $this->overview()->periods();
 		$this->assertSame( 0, $periods['today']['sum'] );

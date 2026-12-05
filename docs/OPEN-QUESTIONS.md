@@ -398,14 +398,40 @@ Seznam věcí, které vyžadují rozhodnutí zadavatele nebo ověření mimo vý
 
 Vlastník 5. 12. 2026 odsouhlasil rozdělení milníku a doporučení u bodů 145–151.
 
-145. **OVĚŘIT – WordPress 6.4 a `@wordpress/dataviews`.** DataViews nejspíš potřebuje novější `@wordpress/components`, než má WordPress 6.4. Přesné požadované verze ověřím v dokumentaci balíčku před první implementací. **ROZHODNUTO 5. 12. 2026:** když se verze rozcházejí, DataViews a `@wordpress/components` se přibalí do skriptu pluginu; minimum WordPressu 6.4 zůstává, i za cenu většího ZIPu.
-146. **Sestavování skriptů administrace.** **ROZHODNUTO 5. 12. 2026:** `@wordpress/scripts` s buildem v CI; hotové soubory jsou jen ve vydaném ZIPu, ne v repozitáři. Mění se tím rozhodnutí z M9 (minifikované soubory v repozitáři) pro skripty nové administrace. Patří k tomu sestavování překladů JS (`.json` z `.po`).
+145. ~~**OVĚŘIT – WordPress 6.4 a `@wordpress/dataviews`.**~~ **ROZHODNUTO 5. 12. 2026:** když se verze rozcházejí, DataViews a `@wordpress/components` se přibalí do skriptu pluginu; minimum WordPressu 6.4 zůstává, i za cenu většího ZIPu. **OVĚŘENO 5. 12. 2026** (`package.json` větví `wordpress-develop` a registr npm): WordPress 6.4 obsahuje `@wordpress/components` 25.8.14, `@wordpress/element` 5.19, React 18.2.0 a DataViews vůbec ne (v jádře od 6.6, verze 2.0.5). `@wordpress/dataviews` 22.2.0 vyžaduje `@wordpress/components` ^45.1 a React ^18 || ^19. Přibalí se tedy DataViews, komponenty i `@wordpress/element`; z WordPressu se převezme jen React, `wp-i18n` a `wp-api-fetch`. WordPress 6.4 nemá ani skript `react-jsx-runtime` (od 6.6), takže se přibalí také. `@wordpress/scripts` 37.3 vyžaduje Node 22.22+ nebo 24.15+, CI přejde z Node 20 na Node 24.
+146. **Sestavování skriptů administrace.** **ROZHODNUTO 5. 12. 2026:** `@wordpress/scripts` s buildem v CI; hotové soubory jsou jen ve vydaném ZIPu, ne v repozitáři. Mění se tím rozhodnutí z M9 (minifikované soubory v repozitáři) pro skripty nové administrace. Patří k tomu sestavování překladů JS (`.json` z `.po`). **HOTOVO 5. 12. 2026 (M11a):**
+    - Výstup je ve složce `assets/app/`, ne `assets/build/`. Bezpečnostní seznam builderu ZIPu (`Dist_Builder::ALWAYS_EXCLUDED`) vylučuje každou složku `build/` a ten jsem oslabovat nechtěl.
+    - `composer build-zip` bez sestavené aplikace skončí chybou. CI i `release.yml` ji sestavují v Node 24 z `package-lock.json`.
+    - `@wordpress/scripts` 37 spouští testy JS přes Vitest, ne přes Jest. Jsou v `tests/js/` (`npm run test:js`).
+    - Řetězce z JS kontroluje a do `languages/donate-cz-cs_CZ-dcz-admin-app.json` kompiluje `php bin/i18n.php`. Soubor je v repozitáři jako `.mo`.
+    - Audit npm hlásil u nástrojů přibalených k `@wordpress/scripts`, které nepoužíváme (`markdownlint-cli`, `npm-packlist`, `katex`), zranitelnosti s nízkou a střední závažností. Řeší je `overrides` v `package.json` novějšími verzemi; `npm audit --audit-level=low` je čistý.
 147. **Záložky.** **ROZHODNUTO 5. 12. 2026:** Nástěnka · Kampaně · Dary (podzáložky Jednorázové a platby / Měsíční dary) · Dárci · Bankovní převody · Potvrzení · Reporty · Nastavení · Nástroje. Bankovní převody jsou samostatná záložka (denní párování), ne pod Nástroji.
 148. **Větve nastavení proti kap. 13.1 zadání.** **ROZHODNUTO 5. 12. 2026:** Obecné ← Obecné + Formulář + Pokročilé; Platby ← Platby + Bankovní převod; E-maily; Potvrzení; Vzhled; Bezpečnost ← Ochrana plateb + Soukromí a data.
 149. **Staré stránky v PHP.** **ROZHODNUTO 5. 12. 2026:** každá se odstraní, jakmile ji nahradí nová; adresy `?page=` zůstanou kvůli záložkám v prohlížeči a odkazům v e-mailech.
 150. **Graf na nástěnce.** **ROZHODNUTO 5. 12. 2026:** vlastní SVG bez knihovny, s textovou alternativou a přepínačem na tabulku.
 151. **Screenshoty.** **ROZHODNUTO 5. 12. 2026:** generují se v CI jako artefakt; do `docs/screens/` se commitnou po schválení vlastníkem.
-152. **Design systém a drátěné modely (M11a).** Návrh je na plátně „Donate CZ M11 – design systém a drátěné modely“: barvy převzaté z barevného schématu administrace (`--wp-admin-theme-color`), systémové písmo, mřížka 4 px, štítky stavu s ikonou a textem, drátěné modely Nástěnky a Darů. Čeká na schválení; implementace začne až po něm.
+152. ~~**Design systém a drátěné modely (M11a).**~~ Návrh je na plátně „Donate CZ M11 – design systém a drátěné modely“: barvy převzaté z barevného schématu administrace (`--wp-admin-theme-color`), systémové písmo, mřížka 4 px, štítky stavu s ikonou a textem, drátěné modely Nástěnky a Darů. **SCHVÁLENO 5. 12. 2026:** platí i pro všechny další stránky (Kampaně, Dárci, Bankovní převody, Potvrzení, Reporty, Nastavení, Nástroje).
+
+### M11a: design systém, záložky a nástěnka
+
+153. **Barva akcentu.** Zadání chce respektovat barevné schéma administrace. Proměnnou `--wp-admin-theme-color` ale WordPress mimo editor bloků spolehlivě nenastavuje, proto plugin bere zvýrazňující barvu schématu uživatele (`AdminAccent::SCHEMES` pro 9 schémat jádra, u schémat z jiných pluginů jejich třetí barvu). Barvu ztmaví, dokud bílý text na ní a ona na bílé nemají kontrast aspoň 4,5 : 1 (WCAG AA). Výchozí schéma zůstává beze změny (`#2271b1`); světlá schémata (Ectoplasm, Ocean, Coffee, Light, Sunrise) mají akcent tmavší než ve WordPressu. Prosím o potvrzení.
+154. **Obsah původního přehledu.** Nová nástěnka obsahuje to, co chce zadání M11. Z původního přehledu (kap. 5, bod 1) se změnilo:
+    - nespárované bankovní pohyby jsou upozornění s odkazem na Bankovní převody, jen pro uživatele s oprávněním spravovat dary;
+    - převody čekající na platbu jsou v dlaždici Nevyřízené a neúspěšné platby;
+    - průměrný dar je pod počtem darů;
+    - **pět nejlepších kampaní měsíce už na nástěnce není**, zůstávají v Reportech.
+
+    Widget na Nástěnce WordPressu se nemění. Má se tabulka kampaní na nástěnku vrátit?
+155. **DataViews a styly v M11b (k rozhodnutí před M11b).** `@wordpress/dataviews` 22 a `@wordpress/components` 45 se přibalí (bod 145) i se svými styly. Ty používají třídy `components-…` a `dataviews-…`, ne předponu `dcz-`. Na WordPressu 6.4 se mohou krýt se staršími styly `wp-components` z jádra.
+    - Doporučení: načíst je jen na obrazovkách seznamů pluginu, obalené pod `.dcz-ui`, kde PostCSS při sestavení přidá předponu selektoru. Vlastní třídy zůstanou jen `dcz-`.
+    - Alternativa: seznamy bez DataViews, vlastní komponenty v design systému (víc kódu, menší ZIP).
+    - Odhad velikosti: DataViews a komponenty přidají do `assets/app/` řádově stovky kB (minifikováno, před gzip).
+156. **Ověření ve skutečném WordPressu.** Místně WordPress neběží, nástěnku jsem ověřil testy PHP, Vitest a sestavením ZIPu. Kouřový test v CI (všechny kombinace WordPress 6.4 a nejnovější, PHP 8.1–8.4, MySQL a MariaDB) teď kontroluje:
+    - že nástěnka obsahuje kořen aplikace, její skript a záložky;
+    - že trasa `admin/dashboard` s nonce vrací data;
+    - že bez nonce nebo bez přihlášení vrací 401 nebo 403.
+
+    Vzhled je potřeba zkontrolovat ručně nebo na screenshotech z M11d.
 
 ### Podetapy
 

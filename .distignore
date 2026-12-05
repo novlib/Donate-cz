@@ -8,6 +8,9 @@
 
 # Development tooling and documentation
 /bin/
+/src/
+/webpack.config.js
+/vitest.config.mjs
 /tests/
 /docs/
 /build/

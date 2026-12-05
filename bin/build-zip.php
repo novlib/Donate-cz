@@ -32,6 +32,14 @@ if ( ! is_dir( $dcz_dir ) && ! mkdir( $dcz_dir, 0755, true ) ) {
 	exit( 1 );
 }
 
+// The admin app is built, not committed (OPEN-QUESTIONS 146): no package without it.
+foreach ( array( 'assets/app/admin.js', 'assets/app/admin.asset.php', 'assets/app/index.php' ) as $dcz_app_file ) {
+	if ( ! is_file( $dcz_root . '/' . $dcz_app_file ) ) {
+		fwrite( STDERR, 'ERROR: ' . $dcz_app_file . " is missing. Run: npm ci && npm run build:admin\n" );
+		exit( 1 );
+	}
+}
+
 $dcz_builder = new DonateCZ\Dev\Dist_Builder( $dcz_root );
 
 try {

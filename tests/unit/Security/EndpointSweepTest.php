@@ -27,6 +27,10 @@ use DonateCZ\Rest\AresController;
 use DonateCZ\Rest\PayLinkController;
 use DonateCZ\Rest\RestApi;
 use DonateCZ\Rest\WebhookController;
+use DonateCZ\Rest\Admin\DashboardController;
+use DonateCZ\Reports\Reports;
+use DonateCZ\Tests\Support\ArrayOptionStore;
+use DonateCZ\Tests\Support\MemoryReportStore;
 use DonateCZ\Core\ClientIp;
 use DonateCZ\Security\RedirectGuard;
 use DonateCZ\Tests\Support\DonationFlow;
@@ -45,6 +49,13 @@ final class EndpointSweepTest extends WpTestCase {
 		'donate-cz/v1/return/(?P<gateway>[a-z][a-z0-9_]{1,31})' => 'Donor returns from the gateway; never changes state.',
 		WebhookController::class                      => 'Gateway notifications; verified by the gateway adapter.',
 		PayLinkController::class                      => 'Signed, expiring pay link from an e-mail; rate limited.',
+	);
+
+	/**
+	 * Administration routes (M11): capability; each also needs the REST nonce.
+	 */
+	private const ADMIN_ROUTES = array(
+		'donate-cz/v1/admin/dashboard' => Capabilities::VIEW_DONATIONS,
 	);
 
 	/**
@@ -92,6 +103,8 @@ final class EndpointSweepTest extends WpTestCase {
 		( new RestApi( $f->settings, $f->service, $f->store, $f->campaigns, new ProgressService( $f->store, Mode::Test ), $f->gateways, $f->processor, $f->tokens, $f->limiter, new ClientIp( str_repeat( 'i', 64 ) ), static fn(): int => DonationFlow::NOW, static fn(): RedirectGuard => new RedirectGuard( array( 'example.org' ) ) ) )->register_routes();
 		( new WebhookController( $f->gateways, $f->processor, $f->logger, $f->limiter, static fn(): string => 'ip', static fn(): int => DonationFlow::NOW ) )->register_routes();
 		( new PayLinkController( new PayLink( str_repeat( 'k', 32 ), 'https://example.org/pay', static fn(): int => DonationFlow::NOW ), $f->store, $f->service, $f->limiter, static fn(): string => 'ip', static fn(): int => DonationFlow::NOW, 'https://example.org/' ) )->register_routes();
+		$reports = new MemoryReportStore( $f->store );
+		( new DashboardController( new Reports( $reports, new ArrayOptionStore() ), $reports, static fn(): array => array(), static fn(): array => array(), static fn(): string => '', static fn( string $utc ): string => $utc, static fn(): int => DonationFlow::NOW, new \DateTimeZone( 'Europe/Prague' ), Mode::Test ) )->register_routes();
 		( new AresController( $f->settings, static fn(): AresLookup => throw new \LogicException( 'No lookup in this test.' ), $f->limiter, static fn(): string => 'ip', static fn(): int => DonationFlow::NOW ) )->register_routes();
 	}
 
@@ -100,7 +113,8 @@ final class EndpointSweepTest extends WpTestCase {
 		$routes   = \DczWpState::$rest_routes;
 		$expected = array_merge(
 			array_keys( array_filter( self::PUBLIC_ROUTES, static fn( string $k ): bool => ! class_exists( $k ), ARRAY_FILTER_USE_KEY ) ),
-			array( RestApi::NAMESPACE . WebhookController::ROUTE, RestApi::NAMESPACE . PayLinkController::ROUTE, RestApi::NAMESPACE . '/ares/(?P<ico>\d{8})' )
+			array( RestApi::NAMESPACE . WebhookController::ROUTE, RestApi::NAMESPACE . PayLinkController::ROUTE, RestApi::NAMESPACE . '/ares/(?P<ico>\d{8})' ),
+			array_keys( self::ADMIN_ROUTES )
 		);
 		sort( $expected );
 		$actual = array_keys( $routes );
@@ -109,7 +123,7 @@ final class EndpointSweepTest extends WpTestCase {
 
 		foreach ( array_keys( self::roles() ) as $role ) {
 			$this->as_role( $role );
-			foreach ( $routes as $route => $args ) {
+			foreach ( array_diff_key( $routes, self::ADMIN_ROUTES ) as $route => $args ) {
 				$this->assertNotSame( '__return_true', $args['permission_callback'], $route );
 				$allowed = (bool) call_user_func( $args['permission_callback'], new \WP_REST_Request( 'GET', '/' . $route ) );
 				if ( str_contains( $route, '/ares/' ) ) {
@@ -125,6 +139,31 @@ final class EndpointSweepTest extends WpTestCase {
 		foreach ( array_keys( self::roles() ) as $role ) {
 			$this->as_role( $role );
 			$this->assertTrue( (bool) call_user_func( \DczWpState::$rest_routes[ RestApi::NAMESPACE . '/ares/(?P<ico>\d{8})' ]['permission_callback'], new \WP_REST_Request( 'GET', '/' ) ) );
+		}
+	}
+
+	public function test_admin_rest_routes_need_the_capability_and_the_nonce(): void {
+		$this->register_routes( false );
+		$valid = \DczWpState::$valid_nonce . ':wp_rest';
+		foreach ( self::ADMIN_ROUTES as $route => $capability ) {
+			$this->assertStringStartsWith( 'donate-cz/v1/admin/', $route );
+			$check = \DczWpState::$rest_routes[ $route ]['permission_callback'];
+			foreach ( array_keys( self::roles() ) as $role ) {
+				$this->as_role( $role );
+				foreach ( array( null, 'forged', $valid ) as $nonce ) {
+					$request = new \WP_REST_Request( 'GET', '/' . $route );
+					if ( null !== $nonce ) {
+						$request->set_header( 'X-WP-Nonce', $nonce );
+					}
+					$expected = 'administrator' === $role && $valid === $nonce;
+					$this->assertSame( $expected, (bool) call_user_func( $check, $request ), "$route, $role, nonce " . ( $nonce ?? 'none' ) );
+				}
+			}
+			$this->as_role( 'editor' );
+			\DczWpState::$user_caps[ $capability ] = true;
+			$request                               = new \WP_REST_Request( 'GET', '/' . $route );
+			$request->set_header( 'X-WP-Nonce', $valid );
+			$this->assertTrue( (bool) call_user_func( $check, $request ), "$route needs only $capability." );
 		}
 	}
 

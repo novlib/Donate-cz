@@ -325,7 +325,7 @@ final class ReportsPage {
 	 *
 	 * @param string $key Y-m-d or Y-m.
 	 */
-	private static function short_date( string $key ): string {
+	public static function short_date( string $key ): string {
 		$parts = explode( '-', $key );
 		return 3 === count( $parts ) ? (int) $parts[2] . '. ' . (int) $parts[1] . '.' : (int) ( $parts[1] ?? 0 ) . '/' . $parts[0];
 	}

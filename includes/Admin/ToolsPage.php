@@ -233,7 +233,7 @@ final class ToolsPage {
 	/**
 	 * Check of the receipts folder with a real HTTP request (loopback).
 	 */
-	private static function receipt_storage(): ReceiptStorageCheck {
+	public static function receipt_storage(): ReceiptStorageCheck {
 		return new ReceiptStorageCheck(
 			ReceiptFiles::wordpress_base(),
 			defined( ReceiptFiles::CONSTANT ),

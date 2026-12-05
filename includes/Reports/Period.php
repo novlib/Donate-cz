@@ -17,7 +17,7 @@ defined( 'ABSPATH' ) || exit;
  */
 final class Period {
 
-	public const PRESETS = array( 'today', 'week', 'month', 'year', 'last30', 'custom' );
+	public const PRESETS = array( 'today', 'week', 'month', 'year', 'last7', 'last30', 'last12m', 'custom' );
 
 	/**
 	 * Longest custom range (days), to keep queries bounded.
@@ -58,6 +58,11 @@ final class Period {
 			case 'year':
 				$first = $today->setDate( (int) $today->format( 'Y' ), 1, 1 );
 				return new self( 'year', $first, $first->modify( '+1 year' ) );
+			case 'last7':
+				return new self( 'last7', $today->modify( '-6 days' ), $today->modify( '+1 day' ) );
+			case 'last12m':
+				$next = $today->setDate( (int) $today->format( 'Y' ), (int) $today->format( 'n' ), 1 )->modify( '+1 month' );
+				return new self( 'last12m', $next->modify( '-12 months' ), $next );
 			case 'last30':
 				return new self( 'last30', $today->modify( '-29 days' ), $today->modify( '+1 day' ) );
 			case 'custom':
@@ -81,7 +86,7 @@ final class Period {
 	public function previous(): self {
 		return match ( $this->preset ) {
 			'month' => new self( 'month', $this->start->modify( '-1 month' ), $this->start ),
-			'year'  => new self( 'year', $this->start->modify( '-1 year' ), $this->start ),
+			'year', 'last12m' => new self( $this->preset, $this->start->modify( '-1 year' ), $this->start ),
 			default => new self( $this->preset, $this->start->modify( '-' . $this->days() . ' days' ), $this->start ),
 		};
 	}

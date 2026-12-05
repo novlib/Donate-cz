@@ -7,6 +7,23 @@ a projekt používá [sémantické verzování](https://semver.org/lang/cs/).
 
 ## [Unreleased]
 
+### Added
+
+- Nová administrace, část M11a: společné záhlaví se záložkami (Nástěnka, Kampaně, Dary, Dárci, Bankovní převody, Potvrzení, Reporty, Nastavení, Nástroje) na všech stránkách pluginu. Každý uživatel vidí jen záložky, které smí otevřít; Dary a Nastavení mají podzáložky.
+- Nová Nástěnka:
+  - výběr období (7 dní, 30 dní, 12 měsíců, vlastní rozsah);
+  - dlaždice Celkem vybráno (se změnou proti předchozímu období), Počet darů, Aktivní měsíční dárci (MRR) a Nevyřízené a neúspěšné platby;
+  - graf vybraných částek po dnech nebo měsících, ovladatelný klávesnicí a přepínatelný na tabulku;
+  - tabulka nedávných darů se štítky stavu (ikona a text);
+  - upozornění systému: testovací režim, chybějící nebo nebezpečná složka potvrzení (`DCZ_RECEIPTS_DIR`), zastaralé kopie šablon v motivu, nespárované bankovní pohyby, chybějící brána a další.
+- Barva administrace pluginu se řídí barevným schématem uživatele ve WordPressu. Je ztmavená tak, aby text měl kontrast aspoň 4,5 : 1.
+
+### Changed
+
+- Data nástěnky poskytuje chráněná trasa REST `donate-cz/v1/admin/dashboard`, jen pro čtení. Vyžaduje oprávnění `dcz_view_donations` a platný nonce REST, takže ji nejde volat z jiných webů ani aplikačním heslem. Žádný nový veřejný endpoint nevznikl.
+- Skripty nové administrace se sestavují přes `@wordpress/scripts` při stavbě balíčku a nejsou v repozitáři. Ve vydaném ZIPu jsou vždy (`assets/app/`), i s českým překladem (`languages/donate-cz-cs_CZ-dcz-admin-app.json`). Plugin dál podporuje WordPress 6.4.
+- Seznam nejlepších kampaní z původního přehledu je teď jen v Reportech.
+
 ## [1.0.2] - 2026-12-05
 
 ### Fixed

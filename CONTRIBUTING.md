@@ -28,11 +28,16 @@ composer phpcs          # WordPress-Extra coding standard
 composer phpstan        # PHPStan level 6
 composer test           # PHPUnit unit tests
 composer psalm-taint    # Psalm taint analysis (also runs in security.yml)
-composer build-zip      # build/donate-cz-<version>.zip, verified for dev files
-npm ci                  # esbuild (and jsQR for the QR test)
+composer build-zip      # build/donate-cz-<version>.zip, verified for dev files (needs build:admin first)
+npm ci                  # Node 22.22+ or 24: esbuild, @wordpress/scripts, Vitest, jsQR
 npm run build           # assets/**/*.min.{js,css}: commit them after changing assets/
 npm run build:check     # fails if a committed .min file is stale (CI)
+npm run build:admin     # admin app src/admin -> assets/app/ (not committed; CI and release build it)
+npm run lint:js         # WordPress JavaScript standards for the admin app
+npm run test:js         # Vitest unit and component tests (tests/js)
 ```
+
+New admin strings in `src/admin` use `@wordpress/i18n` with the `donate-cz` domain; `php bin/i18n.php missing` lists them with the PHP strings and `php bin/i18n.php compile` writes `languages/donate-cz-cs_CZ-dcz-admin-app.json` next to the `.mo` file.
 
 ## Branches and commits
 

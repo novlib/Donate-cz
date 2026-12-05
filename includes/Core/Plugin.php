@@ -107,6 +107,8 @@ use DonateCZ\Security\CardGuard;
 use DonateCZ\Security\SecurityMonitor;
 use DonateCZ\Security\Turnstile;
 use DonateCZ\Rest\RestApi;
+use DonateCZ\Rest\Admin\DashboardController;
+use DonateCZ\Admin\SystemAlerts;
 use DonateCZ\Rest\WebhookController;
 use DonateCZ\Security\RateLimiter;
 use DonateCZ\Security\RedirectGuard;
@@ -792,6 +794,39 @@ final class Plugin {
 	}
 
 	/**
+	 * Read-only dashboard route of the administration (M11a).
+	 */
+	public function dashboard_controller(): DashboardController {
+		$c = $this->container;
+		return new DashboardController(
+			$c->get( Reports::class ),
+			$c->get( ReportStore::class ),
+			static fn(): array => $c->get( DonationList::class )->page( DonationList::filters( array( 'mode' => $c->get( Settings::class )->mode()->value ) ) )['rows'],
+			static fn(): array => SystemAlerts::for_container( $c )->all(),
+			static function ( int $id ) use ( $c ): string {
+				$campaign = $id > 0 ? $c->get( CampaignRepository::class )->find( $id ) : null;
+				return null === $campaign ? '' : $campaign->title;
+			},
+			static function ( string $utc ): string {
+				$time = strtotime( $utc . ' UTC' );
+				return false === $time ? '' : (string) wp_date( (string) get_option( 'date_format' ) . ' ' . (string) get_option( 'time_format' ), $time );
+			},
+			static fn(): int => time(),
+			wp_timezone(),
+			$c->get( Settings::class )->mode()
+		);
+	}
+
+	/**
+	 * Routes of the administration screens: built only when the REST API runs.
+	 *
+	 * @internal Called by WordPress on rest_api_init.
+	 */
+	public function register_admin_routes(): void {
+		$this->dashboard_controller()->register_routes();
+	}
+
+	/**
 	 * E-mail to the administrator when a migration fails (OPEN-QUESTIONS 27).
 	 *
 	 * @internal Called by WordPress on init.
@@ -910,6 +945,7 @@ final class Plugin {
 		) )->register();
 
 		$this->webhook_controller( null )->register();
+		add_action( 'rest_api_init', array( $this, 'register_admin_routes' ) );
 
 		( new AresController(
 			$c->get( Settings::class ),
