@@ -332,9 +332,6 @@ namespace {
 	function wp_json_encode( mixed $data, int $options = 0, int $depth = 512 ): string|false {
 		return json_encode( $data, $options, $depth );
 	}
-	function get_user_option( string $option, int $user = 0 ): mixed {
-		return DczWpState::$user_options[ $option ] ?? false;
-	}
 	function get_transient( string $key ): mixed {
 		return DczWpState::$transients[ $key ] ?? false;
 	}

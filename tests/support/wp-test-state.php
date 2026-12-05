@@ -27,8 +27,6 @@ final class DczWpState {
 	public static string $valid_nonce = 'valid-nonce';
 	/** @var array<string, mixed> */
 	public static array $transients = array();
-	/** @var array<string, mixed> User options (get_user_option). */
-	public static array $user_options = array();
 	/** @var array<int, \WP_Post> */
 	public static array $posts = array();
 	/** @var array<int, array<string, mixed>> */
@@ -102,7 +100,6 @@ final class DczWpState {
 		self::$post_types          = array();
 		self::$http_response       = array();
 		self::$transients          = array();
-		self::$user_options        = array();
 		self::$posts               = array();
 		self::$meta                = array();
 		self::$rest_routes         = array();

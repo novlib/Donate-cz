@@ -4,7 +4,7 @@
  *
  * Threat model rows (spec 23.1): privilege escalation (tabs only for screens
  * the user may open; WordPress still checks the capability of each page),
- * XSS (escaped output, only a hex color in the inline CSS).
+ * XSS (escaped output, no inline CSS).
  *
  * @package DonateCZ
  */
@@ -45,10 +45,6 @@ final class AdminShellTest extends WpTestCase {
 	private function build(): void {
 		file_put_contents( $this->root . 'assets/app/admin.js', '/* app */' );
 		file_put_contents( $this->root . 'assets/app/admin.asset.php', "<?php\nreturn array( 'dependencies' => array( 'react', 'wp-i18n' ), 'version' => 'abc' );\n" );
-	}
-
-	private static function inline_css(): string {
-		return implode( '', \DczWpState::$inline_styles[ AdminShell::STYLE ] ?? array() );
 	}
 
 	private function header( Mode $mode = Mode::Live ): string {
@@ -121,7 +117,7 @@ final class AdminShellTest extends WpTestCase {
 		$_GET = array( 'page' => 'donate-cz-donations' );
 		$shell->enqueue( 'donate-cz_page_donate-cz-donations' );
 		$this->assertSame( array( 'style:' . AdminShell::STYLE ), \DczWpState::$enqueued );
-		$this->assertSame( '.dcz-ui{--dcz-accent:#2271b1}', self::inline_css() );
+		$this->assertSame( array(), \DczWpState::$inline_styles, 'The look does not depend on the admin color scheme (OPEN-QUESTIONS 157).' );
 
 		\DczWpState::$enqueued      = array();
 		\DczWpState::$inline_styles = array();
@@ -130,13 +126,26 @@ final class AdminShellTest extends WpTestCase {
 		$this->assertSame( array( 'style:' . AdminShell::STYLE ), \DczWpState::$enqueued, 'Not built: no script.' );
 
 		$this->build();
-		\DczWpState::$enqueued                    = array();
-		\DczWpState::$inline_styles               = array();
-		\DczWpState::$user_options['admin_color'] = 'ectoplasm';
+		\DczWpState::$enqueued = array();
 		$shell->enqueue( 'toplevel_page_donate-cz' );
 		$this->assertSame( array( 'style:' . AdminShell::STYLE, 'script:' . AdminShell::SCRIPT ), \DczWpState::$enqueued );
-		$this->assertMatchesRegularExpression( '/^\.dcz-ui\{--dcz-accent:#[0-9a-f]{6}\}$/', self::inline_css() );
-		$this->assertStringNotContainsString( '#a3b745', self::inline_css() );
+	}
+
+	public function test_body_class_only_on_plugin_screens(): void {
+		$shell = new AdminShell( Mode::Live, $this->root );
+		$_GET  = array( 'page' => 'donate-cz-donations' );
+		$this->assertSame( 'folded dcz-screen', $shell->body_class( 'folded' ) );
+		$_GET = array( 'page' => 'other-plugin' );
+		$this->assertSame( 'folded', $shell->body_class( 'folded' ) );
+	}
+
+	public function test_test_mode_badge_follows_the_tabs_and_logo_is_static(): void {
+		$_GET['page']           = 'donate-cz';
+		\DczWpState::$user_caps = array( Capabilities::VIEW_DONATIONS => true );
+		$html                   = $this->header( Mode::Test );
+		$this->assertStringContainsString( 'class="dcz-shell__logo"><svg', $html );
+		$this->assertStringContainsString( 'dcz-badge--warning dcz-shell__mode', $html );
+		$this->assertLessThan( (int) strpos( $html, 'Test mode' ), (int) strpos( $html, '</nav>' ), 'The badge follows the tabs.' );
 	}
 
 	public function test_app_root_and_missing_build_message(): void {
@@ -145,7 +154,7 @@ final class AdminShellTest extends WpTestCase {
 		$shell->render_app( 'dashboard', 'Dashboard <script>' );
 		$html = (string) ob_get_clean();
 		$this->assertStringContainsString( '<div id="dcz-admin-app" data-screen="dashboard">', $html );
-		$this->assertStringContainsString( '<h1 class="screen-reader-text">Dashboard &lt;script&gt;</h1>', $html );
+		$this->assertStringContainsString( '<h1 class="dcz-title">Dashboard &lt;script&gt;</h1>', $html );
 		$this->assertStringContainsString( 'npm run build:admin', $html );
 
 		$this->build();

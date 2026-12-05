@@ -3962,8 +3962,8 @@ msgstr[0] "%1$s: %2$s, %3$s dar"
 msgstr[1] "%1$s: %2$s, %3$s dary"
 msgstr[2] "%1$s: %2$s, %3$s darů"
 
-msgid "%s against the previous period"
-msgstr "%s proti předchozímu období"
+msgid "against the previous period"
+msgstr "proti předchozímu období"
 
 msgid "%s. Use the arrow keys to read the values, or show the chart as a table."
 msgstr "%s. Hodnoty přečtete šipkami, nebo graf zobrazte jako tabulku."

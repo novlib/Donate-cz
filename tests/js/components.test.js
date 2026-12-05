@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import Alerts from '../../src/admin/components/Alerts';
-import LatestTable from '../../src/admin/components/LatestTable';
+import LatestTable, { initials } from '../../src/admin/components/LatestTable';
 import LineChart from '../../src/admin/components/LineChart';
 import StatusBadge from '../../src/admin/components/StatusBadge';
 import Tiles from '../../src/admin/components/Tiles';
@@ -109,6 +109,35 @@ describe( 'Tiles', () => {
 		);
 		expect( c.textContent ).toContain( 'No previous period to compare' );
 	} );
+
+	it( 'shows the change with an arrow and a sign, not only a color', async () => {
+		const up = await show( <Tiles tiles={ TILES } /> );
+		const badge = up.querySelector( '.dcz-tile__note .dcz-badge' );
+		expect( badge.className ).toContain( 'dcz-badge--success' );
+		expect(
+			badge.querySelector( 'svg[aria-hidden="true"]' )
+		).not.toBeNull();
+		expect( badge.textContent ).toMatch( /^[+]12[.,]5/ );
+		expect( up.textContent ).toContain( 'against the previous period' );
+
+		const down = await show(
+			<Tiles
+				tiles={ { ...TILES, total: { value: '1 Kč', change: -4 } } }
+			/>
+		);
+		expect(
+			down.querySelector( '.dcz-tile__note .dcz-badge' ).className
+		).toContain( 'dcz-badge--error' );
+
+		const flat = await show(
+			<Tiles
+				tiles={ { ...TILES, total: { value: '1 Kč', change: 0 } } }
+			/>
+		);
+		const neutral = flat.querySelector( '.dcz-tile__note .dcz-badge' );
+		expect( neutral.className ).toContain( 'dcz-badge--neutral' );
+		expect( neutral.querySelector( 'svg' ) ).toBeNull();
+	} );
 } );
 
 describe( 'LineChart', () => {
@@ -193,5 +222,34 @@ describe( 'LatestTable', () => {
 		expect( c.textContent ).toContain( '<b>Eva</b>' );
 		const empty = await show( <LatestTable rows={ [] } allUrl="" /> );
 		expect( empty.textContent ).toContain( 'No donations yet.' );
+	} );
+
+	it( 'draws decorative initials from the donor name', async () => {
+		expect( initials( 'Eva Nová' ) ).toBe( 'EN' );
+		expect( initials( '  jan  karel  svoboda ' ) ).toBe( 'JS' );
+		expect( initials( 'Šárka' ) ).toBe( 'Š' );
+		expect( initials( '' ) ).toBe( '?' );
+		expect( initials( null ) ).toBe( '?' );
+		const c = await show(
+			<LatestTable
+				rows={ [
+					{
+						id: 2,
+						date: '1. 1. 2027',
+						donor: 'Eva Nová',
+						campaign: '',
+						amount: '1 Kč',
+						status: 'paid',
+						status_label: 'Paid',
+						method: '',
+						url: '',
+					},
+				] }
+				allUrl=""
+			/>
+		);
+		const avatar = c.querySelector( '.dcz-avatar' );
+		expect( avatar.getAttribute( 'aria-hidden' ) ).toBe( 'true' );
+		expect( avatar.textContent ).toBe( 'EN' );
 	} );
 } );

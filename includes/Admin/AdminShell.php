@@ -18,8 +18,9 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * Renders the plugin header with the top tabs on every plugin screen and
- * loads the design system styles there; loads the admin app script only on
- * the screens that are built with it (spec M11, OPEN-QUESTIONS 147).
+ * loads the design system styles there (own look, OPEN-QUESTIONS 157); loads
+ * the admin app script only on the screens that are built with it (spec M11,
+ * OPEN-QUESTIONS 147).
  */
 final class AdminShell {
 
@@ -56,6 +57,16 @@ final class AdminShell {
 	public function register(): void {
 		add_action( 'in_admin_header', array( $this, 'render_header' ) );
 		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue' ) );
+		add_filter( 'admin_body_class', array( $this, 'body_class' ) );
+	}
+
+	/**
+	 * Marks the plugin screens so the page background follows the design system.
+	 *
+	 * @param string $classes Space-separated body classes.
+	 */
+	public function body_class( string $classes ): string {
+		return '' === self::current_page() ? $classes : $classes . ' dcz-screen';
 	}
 
 	/**
@@ -185,11 +196,8 @@ final class AdminShell {
 		if ( '' === $active ) {
 			return;
 		}
-		echo '<div class="dcz-ui dcz-shell"><div class="dcz-shell__top"><p class="dcz-shell__title">' . esc_html__( 'Donate CZ', 'donate-cz' ) . '</p>';
-		if ( Mode::Test === $this->mode ) {
-			echo '<span class="dcz-badge dcz-badge--warning">' . self::icon( 'warning' ) . esc_html__( 'Test mode', 'donate-cz' ) . '</span>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static SVG.
-		}
-		echo '</div><nav class="dcz-tabs" aria-label="' . esc_attr__( 'Donate CZ sections', 'donate-cz' ) . '"><ul class="dcz-tabs__list">';
+		echo '<div class="dcz-ui dcz-shell"><div class="dcz-shell__top"><p class="dcz-shell__brand"><span class="dcz-shell__logo">' . self::icon( 'heart', 16 ) . '</span>' . esc_html__( 'Donate CZ', 'donate-cz' ) . '</p>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static SVG.
+		echo '<nav class="dcz-tabs" aria-label="' . esc_attr__( 'Donate CZ sections', 'donate-cz' ) . '"><ul class="dcz-tabs__list">';
 		$tabs = self::tabs();
 		foreach ( $tabs as $key => $tab ) {
 			if ( ! current_user_can( $tab['cap'] ) ) {
@@ -199,6 +207,10 @@ final class AdminShell {
 			echo '<li><a class="dcz-tabs__tab" href="' . esc_url( $tab['url'] ) . '"' . $current . '>' . esc_html( $tab['label'] ) . '</a></li>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $current is static.
 		}
 		echo '</ul></nav>';
+		if ( Mode::Test === $this->mode ) {
+			echo '<span class="dcz-badge dcz-badge--warning dcz-shell__mode">' . self::icon( 'warning' ) . esc_html__( 'Test mode', 'donate-cz' ) . '</span>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static SVG.
+		}
+		echo '</div>';
 		if ( array() !== $tabs[ $active ]['children'] ) {
 			echo '<nav class="dcz-subtabs" aria-label="' . esc_attr( $tabs[ $active ]['label'] ) . '"><ul class="dcz-subtabs__list">';
 			foreach ( $tabs[ $active ]['children'] as $slug => $label ) {
@@ -221,9 +233,6 @@ final class AdminShell {
 			return;
 		}
 		wp_enqueue_style( self::STYLE, AssetUrl::url( 'assets/css/admin-ui.css' ), array(), DCZ_VERSION );
-		$scheme = (string) get_user_option( 'admin_color' );
-		$colors = $GLOBALS['_wp_admin_css_colors'][ $scheme ]->colors ?? array();
-		wp_add_inline_style( self::STYLE, '.dcz-ui{--dcz-accent:' . AdminAccent::for_scheme( $scheme, is_array( $colors ) ? array_values( array_map( 'strval', $colors ) ) : array() ) . '}' );
 
 		if ( ! isset( self::APP_SCREENS[ $page ] ) || ! $this->app_built() ) {
 			return;
@@ -256,7 +265,7 @@ final class AdminShell {
 	 * @param string $title  Screen title (visually hidden heading).
 	 */
 	public function render_app( string $screen, string $title ): void {
-		echo '<div class="wrap dcz-ui dcz-app-wrap"><h1 class="screen-reader-text">' . esc_html( $title ) . '</h1>';
+		echo '<div class="wrap dcz-ui dcz-app-wrap"><h1 class="dcz-title">' . esc_html( $title ) . '</h1>';
 		if ( ! $this->app_built() ) {
 			echo '<div class="notice notice-error inline"><p>' . esc_html__( 'The administration scripts are missing. Install the plugin from a release ZIP, or build them with: npm run build:admin', 'donate-cz' ) . '</p></div>';
 		}
@@ -267,11 +276,13 @@ final class AdminShell {
 	 * Small inline icon (aria-hidden; the label is always next to it).
 	 *
 	 * @param string $name Icon name.
+	 * @param int    $size Size in pixels.
 	 */
-	public static function icon( string $name ): string {
+	public static function icon( string $name, int $size = 14 ): string {
 		$paths = array(
 			'warning' => '<path d="M12 4l9 16H3z"/><path d="M12 10v4"/><path d="M12 17v.5"/>',
+			'heart'   => '<path d="M12 20s-7-4.4-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.6-7 10-7 10z"/>',
 		);
-		return '<svg class="dcz-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" focusable="false">' . ( $paths[ $name ] ?? '' ) . '</svg>';
+		return '<svg class="dcz-icon" width="' . $size . '" height="' . $size . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' . ( $paths[ $name ] ?? '' ) . '</svg>';
 	}
 }

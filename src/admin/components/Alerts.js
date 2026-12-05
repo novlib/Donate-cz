@@ -2,6 +2,7 @@
  * System alerts (plain text from the server, links only to the admin).
  */
 import { __ } from '@wordpress/i18n';
+import Icon from './Icon';
 import { safeUrl } from '../url';
 
 const LABELS = {
@@ -29,7 +30,8 @@ export default function Alerts( { alerts } ) {
 							key={ i }
 							className={ `dcz-alert dcz-alert--${ type }` }
 						>
-							<span>
+							<Icon name={ type } size={ 18 } />
+							<span className="dcz-alert__text">
 								<span className="dcz-visually-hidden">
 									{ LABELS[ type ]() }{ ' ' }
 								</span>

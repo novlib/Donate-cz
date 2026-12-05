@@ -16,7 +16,7 @@ a projekt používá [sémantické verzování](https://semver.org/lang/cs/).
   - graf vybraných částek po dnech nebo měsících, ovladatelný klávesnicí a přepínatelný na tabulku;
   - tabulka nedávných darů se štítky stavu (ikona a text);
   - upozornění systému: testovací režim, chybějící nebo nebezpečná složka potvrzení (`DCZ_RECEIPTS_DIR`), zastaralé kopie šablon v motivu, nespárované bankovní pohyby, chybějící brána a další.
-- Barva administrace pluginu se řídí barevným schématem uživatele ve WordPressu. Je ztmavená tak, aby text měl kontrast aspoň 4,5 : 1.
+- Administrace pluginu má vlastní moderní vzhled nezávislý na vzhledu WordPressu: světlá plocha, karty se zaoblenými rohy, jedna značková barva a systémové písmo, bez externích fontů a cizích ikon. Všechny barvy textu splňují kontrast WCAG AA. Levé menu a horní lišta WordPressu zůstávají beze změny.
 
 ### Changed
 

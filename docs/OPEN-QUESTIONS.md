@@ -414,7 +414,7 @@ Vlastník 5. 12. 2026 odsouhlasil rozdělení milníku a doporučení u bodů 14
 
 ### M11a: design systém, záložky a nástěnka
 
-153. **Barva akcentu.** Zadání chce respektovat barevné schéma administrace. Proměnnou `--wp-admin-theme-color` ale WordPress mimo editor bloků spolehlivě nenastavuje, proto plugin bere zvýrazňující barvu schématu uživatele (`AdminAccent::SCHEMES` pro 9 schémat jádra, u schémat z jiných pluginů jejich třetí barvu). Barvu ztmaví, dokud bílý text na ní a ona na bílé nemají kontrast aspoň 4,5 : 1 (WCAG AA). Výchozí schéma zůstává beze změny (`#2271b1`); světlá schémata (Ectoplasm, Ocean, Coffee, Light, Sunrise) mají akcent tmavší než ve WordPressu. Prosím o potvrzení.
+153. ~~**Barva akcentu.**~~ **ZRUŠENO 5. 12. 2026** bodem 157. Zadání chce respektovat barevné schéma administrace. Proměnnou `--wp-admin-theme-color` ale WordPress mimo editor bloků spolehlivě nenastavuje, proto plugin bere zvýrazňující barvu schématu uživatele (`AdminAccent::SCHEMES` pro 9 schémat jádra, u schémat z jiných pluginů jejich třetí barvu). Barvu ztmaví, dokud bílý text na ní a ona na bílé nemají kontrast aspoň 4,5 : 1 (WCAG AA). Výchozí schéma zůstává beze změny (`#2271b1`); světlá schémata (Ectoplasm, Ocean, Coffee, Light, Sunrise) mají akcent tmavší než ve WordPressu. Prosím o potvrzení.
 154. **Obsah původního přehledu.** Nová nástěnka obsahuje to, co chce zadání M11. Z původního přehledu (kap. 5, bod 1) se změnilo:
     - nespárované bankovní pohyby jsou upozornění s odkazem na Bankovní převody, jen pro uživatele s oprávněním spravovat dary;
     - převody čekající na platbu jsou v dlaždici Nevyřízené a neúspěšné platby;
@@ -422,7 +422,7 @@ Vlastník 5. 12. 2026 odsouhlasil rozdělení milníku a doporučení u bodů 14
     - **pět nejlepších kampaní měsíce už na nástěnce není**, zůstávají v Reportech.
 
     Widget na Nástěnce WordPressu se nemění. Má se tabulka kampaní na nástěnku vrátit?
-155. **DataViews a styly v M11b (k rozhodnutí před M11b).** `@wordpress/dataviews` 22 a `@wordpress/components` 45 se přibalí (bod 145) i se svými styly. Ty používají třídy `components-…` a `dataviews-…`, ne předponu `dcz-`. Na WordPressu 6.4 se mohou krýt se staršími styly `wp-components` z jádra.
+155. **DataViews a styly v M11b.** **ROZHODNUTO 5. 12. 2026** bodem 157: seznamy na vlastních komponentách, bez DataViews a `@wordpress/components`. `@wordpress/dataviews` 22 a `@wordpress/components` 45 se přibalí (bod 145) i se svými styly. Ty používají třídy `components-…` a `dataviews-…`, ne předponu `dcz-`. Na WordPressu 6.4 se mohou krýt se staršími styly `wp-components` z jádra.
     - Doporučení: načíst je jen na obrazovkách seznamů pluginu, obalené pod `.dcz-ui`, kde PostCSS při sestavení přidá předponu selektoru. Vlastní třídy zůstanou jen `dcz-`.
     - Alternativa: seznamy bez DataViews, vlastní komponenty v design systému (víc kódu, menší ZIP).
     - Odhad velikosti: DataViews a komponenty přidají do `assets/app/` řádově stovky kB (minifikováno, před gzip).
@@ -432,6 +432,37 @@ Vlastník 5. 12. 2026 odsouhlasil rozdělení milníku a doporučení u bodů 14
     - že bez nonce nebo bez přihlášení vrací 401 nebo 403.
 
     Vzhled je potřeba zkontrolovat ručně nebo na screenshotech z M11d.
+157. **Moderní vzhled nezávislý na WordPressu.** **SCHVÁLENO 5. 12. 2026** (varianta 2 i doporučení níže; nahrazuje bod 152 a ruší bod 153). Vlastník chce vzhled, který není vázaný na design WordPressu. Na plátně je varianta 2:
+    - vlastní paleta se značkovou barvou `#4f35e0` (bílý text 7,2 : 1) a plochou `#f7f7fb`;
+    - karty se zaoblením 14 px a jemným stínem, systémové písmo bez externích fontů;
+    - navigace v podobě pilulek, plovoucí lišty pro hromadné akce a neuložené změny, boční panel s detailem daru.
+
+    Dopady:
+    - Barva se už neřídí barevným schématem uživatele, takže bod 153 odpadá (`AdminAccent` se odstraní).
+    - Levé menu a horní lišta WordPressu zůstávají, plugin je nemůže bezpečně nahradit.
+    - Upraví se jen styly (`admin-ui.css`) a záhlaví v `AdminShell`, logika a REST zůstávají.
+    - Bod 155 platí dál: styly DataViews by se musely přestylovat do nového vzhledu, což mluví spíš pro vlastní seznamy bez DataViews.
+
+    **Doporučení:** schválit variantu 2 a v M11b postavit seznamy na vlastních komponentách design systému.
+158. **Nastavení v záložkách (požadavek 5. 12. 2026, M11c, ČEKÁ NA SCHVÁLENÍ).** Vlastník chce Nastavení › Obecné a Platební brány rozdělit do záložek. Návrh vychází ze skupin z bodu 148, druhá úroveň je řada záložek uvnitř stránky (přepíná se bez načtení stránky, adresa si záložku pamatuje v `#…`):
+    - **Obecné:** Organizace · Formulář · Pokročilé;
+    - **Platby:** Platební metody · Měsíční dary · Bankovní převod a párování · jedna záložka pro každou bránu (Stripe, GoPay, Comgate, ČSOB, GP webpay, PayPal, Pays, ThePay), u brány štítek Připojeno / Nenastaveno;
+    - **E-maily:** jedna záložka pro každou šablonu;
+    - **Potvrzení**, **Vzhled**: beze změny, jsou krátké;
+    - **Bezpečnost:** Ochrana proti zneužití · Ochrana plateb · Soukromí a data.
+
+    Uloží se celá stránka najednou, plovoucí lišta neuložených změn je vidět ze všech záložek a záložka s neuloženou změnou má tečku; záložka s chybou po uložení se otevře sama. **Doporučení:** schválit.
+159. **Stripe „jedním kliknutím“ (požadavek 5. 12. 2026, ČEKÁ NA ROZHODNUTÍ).** Ověřeno v dokumentaci Stripe (5. 12. 2026):
+    - **Úplně automaticky to bez prostředníka nejde.** Propojení přes OAuth (Stripe Connect) vyžaduje platformu: vlastní účet Stripe autora pluginu a jeho server, přes který by šly platby všech webů. Navíc OAuth už nevrací klíče propojeného účtu a Stripe ho novým platformám nedoporučuje (https://docs.stripe.com/connect/oauth-reference, https://docs.stripe.com/connect/oauth-standard-accounts).
+    - Druhá cesta je vlastní aplikace ve Stripe App Marketplace, která po instalaci vygeneruje omezený klíč; i tam ho ale uživatel musí zkopírovat (https://docs.stripe.com/stripe-apps/api-authentication/rak). Znamenalo by to publikovat a udržovat aplikaci u Stripe.
+    - **Co jde bez prostředníka:** uživatel vloží jediný klíč (omezený `rk_…` nebo tajný `sk_…`) a klikne na **Propojit se Stripe**. Plugin pak sám:
+      - ověří klíč a ukáže název účtu Stripe a zda smí přijímat platby (`GET /v1/account`);
+      - vytvoří webhook s adresou webu a přesným seznamem událostí (`POST /v1/webhook_endpoints`); Stripe podpisový klíč `whsec_…` vrací jen při vytvoření (https://docs.stripe.com/api/webhook_endpoints/create), plugin ho rovnou uloží šifrovaně jako dosud;
+      - pozná svůj starší webhook (podle `metadata`) a nahradí ho, aby nevznikaly duplicity; tlačítko **Odpojit** webhook smaže.
+    - Odpadne ruční vytváření webhooku a kopírování `whsec_…`, kde se snadno udělá chyba. Akce bude jen pro `dcz_manage_settings` s nonce a klíč se nikdy nepošle do prohlížeče.
+    - K ověření: přesný název oprávnění omezeného klíče pro webhooky (bod 44 – TODO); pokud omezený klíč webhook vytvořit nesmí, nápověda řekne, které právo přidat.
+
+    **Doporučení:** poloautomatické propojení (jeden klíč + tlačítko) v rámci M11c; OAuth ani Stripe App ne. U ostatních bran je potřeba zvlášť ověřit, co jejich API umí; do té doby zůstává ruční nastavení s tlačítkem Kopírovat u adresy pro oznámení.
 
 ### Podetapy
 
