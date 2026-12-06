@@ -116,17 +116,18 @@ final class ReceiptStorageCheckTest extends WpTestCase {
 	}
 
 	public function test_a_folder_php_cannot_write_to_is_an_error(): void {
-		if ( '\\' === DIRECTORY_SEPARATOR || 0 === ( function_exists( 'posix_geteuid' ) ? posix_geteuid() : 1 ) ) {
+		chmod( $this->dir . '/private', 0555 );
+		clearstatcache();
+		if ( is_writable( $this->dir . '/private' ) ) {
 			$this->markTestSkipped( 'File permissions cannot deny writing here (Windows or root).' );
 		}
-		chmod( $this->dir . '/private', 0555 );
 		$result = $this->check( $this->dir . '/private' );
 		$this->assertSame( 'error', $result[0] );
 		$this->assertStringContainsString( 'PHP cannot write to the folder ' . $this->dir . '/private', $result[1] );
 	}
 
 	public function test_a_folder_outside_open_basedir_is_reported_before_php_touches_it(): void {
-		$result = $this->check( $this->dir . '/private', 'deny', $this->dir . '/www' . PATH_SEPARATOR . '/tmp' );
+		$result = $this->check( $this->dir . '/private', 'deny', $this->dir . '/www' . PATH_SEPARATOR . '/dcz-no-such-dir' );
 		$this->assertSame( 'error', $result[0] );
 		$this->assertStringContainsString( 'outside the open_basedir setting (' . $this->dir . '/www', $result[1] );
 		$this->assertStringContainsString( $this->dir . '/private', $result[1] );
