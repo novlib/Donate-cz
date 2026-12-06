@@ -386,5 +386,140 @@ final class UpdaterTest extends WpTestCase {
 		$this->assertStringNotContainsString( 'the release is NOT signed', $workflow );
 		$this->assertStringContainsString( 'php bin/verify-release.php', $workflow );
 		$this->assertStringContainsString( '.zip.sig"', $workflow );
+		// The workflow checks with the key built into the plugin, so a release
+		// signed with another key never gets published.
+		$verify = (string) file_get_contents( dirname( __DIR__, 3 ) . '/bin/verify-release.php' );
+		$this->assertStringContainsString( '( new DonateCZ\Updates\ReleaseVerifier() )->check(', $verify );
+	}
+
+	/**
+	 * Runs the updater check the way WordPress does on Dashboard, Updates.
+	 *
+	 * @param bool $force "Check again" (force-check=1).
+	 */
+	private function offer_on_updates_screen( bool $force ): mixed {
+		$offer = null;
+		if ( $force ) {
+			$_GET['force-check'] = '1';
+		}
+		\DczWpState::$user_caps = array( 'update_plugins' => true );
+		add_action(
+			'load-update-core.php',
+			function () use ( &$offer ): void {
+				$offer = $this->offer();
+			}
+		);
+		do_action( 'load-update-core.php' ); // phpcs:ignore WordPress.NamingConventions.ValidHookName, WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Core hook.
+		unset( $_GET['force-check'], \DczWpState::$filters['load-update-core.php'] );
+		return $offer;
+	}
+
+	public function test_a_release_published_after_a_check_is_offered_on_check_again(): void {
+		$this->list_reply( array( self::release( '1.0.0' ) ), '"v1"' );
+		$this->assertSame( '', $this->offer()['package'], 'Up to date at the first check.' );
+
+		// 1.1.0 is published an hour later; the 12-hour cache still answers.
+		$this->now += HOUR_IN_SECONDS;
+		$this->list_reply( array( self::release( '1.1.0' ), self::release( '1.0.0' ) ), '"v2"' );
+		$this->assertSame( '', $this->offer_on_updates_screen( false )['package'], 'Visiting the screen does not skip the cache (spec 22.3).' );
+		$this->assertCount( 1, $this->http->requests );
+
+		$offer = $this->offer_on_updates_screen( true );
+		$this->assertSame( '1.1.0', $offer['version'], '"Check again" asks GitHub at once.' );
+		$this->assertCount( 2, $this->http->requests );
+		$this->assertSame( '"v1"', $this->http->requests[1]['headers']['If-None-Match'], 'Still a conditional request.' );
+
+		$_GET['force-check']    = '1';
+		\DczWpState::$user_caps = array( 'update_plugins' => true );
+		$this->offer();
+		unset( $_GET['force-check'] );
+		$this->assertCount( 2, $this->http->requests, 'The flag counts only on Dashboard, Updates.' );
+	}
+
+	public function test_a_forced_check_respects_the_rate_limit_and_records_errors(): void {
+		$this->http->queue[] = new HttpResponse( 403, '{}', array( 'x-ratelimit-reset' => (string) ( $this->now + 1800 ) ) );
+		$this->offer();
+		$status = $this->source()->status();
+		$this->assertSame( $this->now, $status['checked_at'] );
+		$this->assertStringContainsString( 'GitHub rate limit reached (HTTP 403)', $status['error'] );
+
+		$this->assertFalse( $this->offer_on_updates_screen( true ), 'Nothing cached, nothing offered.' );
+		$this->assertCount( 1, $this->http->requests, 'No request before the reset time, even when forced.' );
+
+		$this->now += 1900;
+		$this->list_reply( array( self::release( '1.1.0' ) ) );
+		$this->assertSame( '1.1.0', $this->offer()['version'] );
+		$this->assertSame( '', $this->source()->status()['error'], 'A successful check clears the error.' );
+	}
+
+	public function test_a_rejected_token_is_named_without_its_value(): void {
+		$this->token         = 'github_pat_' . bin2hex( random_bytes( 8 ) );
+		$this->http->queue[] = new HttpResponse( 401, '{"message":"Bad credentials"}' );
+		$this->offer();
+		$error = $this->source()->status()['error'];
+		$this->assertStringContainsString( 'GitHub rejected DCZ_GITHUB_TOKEN (HTTP 401)', $error );
+		$this->assertStringNotContainsString( $this->token, $error );
+		$this->assertStringNotContainsString( $this->token, (string) wp_json_encode( $this->options->get( ReleaseSource::STATUS_OPTION ) ) );
+	}
+
+	public function test_check_now_verifies_the_newest_package_and_refreshes_wordpress(): void {
+		$this->list_reply( array( self::release( '1.0.0' ) ), '"v1"' );
+		$this->offer();
+		$this->now += HOUR_IN_SECONDS;
+		$this->list_reply( array( self::release( '1.1.0' ) ) );
+		$this->downloads( $this->zip, $this->checksum( $this->zip ), $this->signature( $this->zip ) );
+
+		$this->updater()->check_now();
+		$status = $this->source()->status();
+		$this->assertSame( '1.1.0', $status['verified_version'] );
+		$this->assertSame( '', $status['verified_problem'] );
+		$this->assertSame( $this->now, $status['verified_at'] );
+		$this->assertSame( 1, did_action( 'delete_site_transient:update_plugins' ) );
+		$this->assertSame( 1, did_action( 'wp_update_plugins' ) );
+		$this->assertSame( '1.1.0', $this->updater()->cached_release()['version'] ?? '' );
+
+		// A package that does not match its signature is reported.
+		$this->now          += HOUR_IN_SECONDS;
+		$this->http->queue[] = new HttpResponse( 304, '' );
+		$this->downloads( $this->zip . 'x', $this->checksum( $this->zip . 'x' ), $this->signature( $this->zip ) );
+		$this->updater()->check_now();
+		$this->assertSame( 'The package signature is not valid.', $this->source()->status()['verified_problem'] );
+	}
+
+	public function test_updates_row_in_system_status(): void {
+		$date   = static fn( int $time ): string => gmdate( 'Y-m-d H:i', $time );
+		$status = array(
+			'checked_at'       => 0,
+			'error'            => '',
+			'next_check'       => 0,
+			'blocked_until'    => 0,
+			'verified_version' => '',
+			'verified_at'      => 0,
+			'verified_problem' => '',
+		);
+
+		$off = \DonateCZ\Admin\ToolsPage::updates_row( true, $status, null, '1.0.5', $date );
+		$this->assertSame( array( 'Updates', 'warning' ), array( $off[0], $off[1] ) );
+		$this->assertStringContainsString( 'DCZ_DISABLE_UPDATER', $off[2] );
+
+		$this->assertSame( 'warning', \DonateCZ\Admin\ToolsPage::updates_row( false, $status, null, '1.0.5', $date )[1], 'Never checked.' );
+
+		$status['checked_at']       = 1_800_000_000;
+		$status['verified_version'] = '1.0.6';
+		$status['verified_at']      = 1_800_000_060;
+		$row                        = \DonateCZ\Admin\ToolsPage::updates_row( false, $status, array( 'version' => '1.0.6' ), '1.0.5', $date );
+		$this->assertSame( 'ok', $row[1] );
+		$this->assertSame( 'Last check: 2027-01-15 08:00. Version 1.0.6 is available (installed 1.0.5). Signature and SHA-256 of 1.0.6: valid (checked 2027-01-15 08:01).', $row[2] );
+
+		$status['error'] = 'GitHub returned HTTP 500.';
+		$row             = \DonateCZ\Admin\ToolsPage::updates_row( false, $status, array( 'version' => '1.0.5' ), '1.0.5', $date );
+		$this->assertSame( 'warning', $row[1] );
+		$this->assertStringContainsString( 'Newest release 1.0.5, installed 1.0.5: up to date.', $row[2] );
+		$this->assertStringContainsString( 'Last error: GitHub returned HTTP 500.', $row[2] );
+
+		$status['verified_problem'] = 'The package signature is not valid.';
+		$row                        = \DonateCZ\Admin\ToolsPage::updates_row( false, $status, array( 'version' => '1.0.6' ), '1.0.5', $date );
+		$this->assertSame( 'error', $row[1] );
+		$this->assertStringContainsString( 'Package 1.0.6 refused: The package signature is not valid.', $row[2] );
 	}
 }

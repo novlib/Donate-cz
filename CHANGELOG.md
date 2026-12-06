@@ -7,6 +7,15 @@ a projekt používá [sémantické verzování](https://semver.org/lang/cs/).
 
 ## [Unreleased]
 
+### Added
+
+- Nástroje → Stav systému má řádek **Aktualizace**: čas poslední kontroly GitHubu, nalezená verze, výsledek ověření SHA-256 a podpisu a poslední chyba. Tlačítko **Zkontrolovat aktualizace teď** se zeptá GitHubu hned a ověří nejnovější balíček, nic neinstaluje.
+
+### Fixed
+
+- WordPress nenabízel nové vydání až 12 hodin po jeho zveřejnění a nepomohlo ani tlačítko „Zkontrolovat znovu“: plugin vracel seznam vydání z vlastní mezipaměti. „Zkontrolovat znovu“ v Nástěnka → Aktualizace a nové tlačítko ve Stavu systému teď mezipaměť obejdou. Limit dotazů GitHubu se dál dodržuje.
+- Odmítnutý `DCZ_GITHUB_TOKEN` (HTTP 401) se ve Stavu systému pojmenuje (bez hodnoty tokenu). Dosud se jen tiše zapsal do logu jako „HTTP 401“.
+
 ## [1.0.5] - 2026-12-06
 
 ### Changed

@@ -9,7 +9,11 @@ declare(strict_types=1);
 
 namespace DonateCZ\Updates;
 
+use DonateCZ\Core\Container;
 use DonateCZ\Core\Logger;
+use DonateCZ\Core\OptionStore;
+use DonateCZ\Core\Settings;
+use DonateCZ\Http\HttpClient;
 use DonateCZ\Http\HttpError;
 
 defined( 'ABSPATH' ) || exit;
@@ -28,6 +32,10 @@ defined( 'ABSPATH' ) || exit;
  * only go to the log; the updater never blocks the administration. MAJOR
  * versions are never installed automatically, releases with a Security
  * section are highlighted.
+ *
+ * Releases are cached for 12 hours (spec 22.3). "Check again" in Dashboard,
+ * Updates and "Check for updates now" in Tools, System status ask GitHub
+ * at once (OPEN-QUESTIONS 177).
  */
 final class GitHubUpdater {
 
@@ -54,6 +62,68 @@ final class GitHubUpdater {
 	}
 
 	/**
+	 * The updater as the plugin runs it.
+	 *
+	 * @param Container $c Services.
+	 */
+	public static function for_container( Container $c ): self {
+		$settings = $c->get( Settings::class );
+		return new self(
+			plugin_basename( DCZ_FILE ),
+			DCZ_VERSION,
+			new ReleaseSource(
+				$c->get( HttpClient::class ),
+				$c->get( OptionStore::class ),
+				// The token lives only in wp-config.php (spec 22.3).
+				static fn(): string => defined( 'DCZ_GITHUB_TOKEN' ) && is_string( DCZ_GITHUB_TOKEN ) ? trim( DCZ_GITHUB_TOKEN ) : '',
+				static fn(): int => time()
+			),
+			new ReleaseVerifier(),
+			$c->get( Logger::class ),
+			static fn(): bool => (bool) $settings->get( 'updater_beta' )
+		);
+	}
+
+	/**
+	 * Releases and the stored check results.
+	 */
+	public function source(): ReleaseSource {
+		return $this->source;
+	}
+
+	/**
+	 * Newest release in the channel of the site, from the cache only.
+	 *
+	 * @return array{version: string, tag: string, prerelease: bool, html_url: string, published_at: string, body: string, security: bool, zip: string, zip_digest: ?string, sig: string, sha256: string}|null
+	 */
+	public function cached_release(): ?array {
+		return $this->source->cached( ( $this->beta )() );
+	}
+
+	/**
+	 * "Check for updates now" (Tools): asks GitHub at once, verifies the
+	 * newest package (SHA-256 and signature, nothing is installed) and lets
+	 * WordPress rebuild its list of updates.
+	 */
+	public function check_now(): void {
+		$release = $this->release( true );
+		if ( null !== $release ) {
+			$this->fetch_verified( $release );
+		}
+		delete_site_transient( 'update_plugins' );
+		wp_update_plugins();
+	}
+
+	/**
+	 * Whether the site owner pressed "Check again" in Dashboard, Updates.
+	 * WordPress checks the plugins on that screen when it loads.
+	 */
+	public static function forced_by_wordpress(): bool {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only flag of a core screen; it only skips the cache.
+		return doing_action( 'load-update-core.php' ) && ! empty( $_GET['force-check'] ) && current_user_can( 'update_plugins' );
+	}
+
+	/**
 	 * Whether the updater is switched off.
 	 *
 	 * @param bool $setting Value of the "updater_enabled" setting.
@@ -77,11 +147,12 @@ final class GitHubUpdater {
 	/**
 	 * Newest release or null; errors are logged, never shown.
 	 *
+	 * @param bool $force Ask GitHub even when the cache is fresh.
 	 * @return array{version: string, tag: string, prerelease: bool, html_url: string, published_at: string, body: string, security: bool, zip: string, zip_digest: ?string, sig: string, sha256: string}|null
 	 */
-	private function release(): ?array {
+	private function release( bool $force = false ): ?array {
 		try {
-			return $this->source->latest( ( $this->beta )() );
+			return $this->source->latest( ( $this->beta )(), $force );
 		} catch ( HttpError $e ) {
 			$this->logger->warning( 'updater', 'Update check failed.', array( 'error' => $e->getMessage() ) );
 			return $this->source->cached( ( $this->beta )() );
@@ -100,7 +171,7 @@ final class GitHubUpdater {
 		if ( $plugin_file !== $this->plugin_file ) {
 			return $update;
 		}
-		$release = $this->release();
+		$release = $this->release( self::forced_by_wordpress() );
 		if ( null === $release ) {
 			return $update;
 		}
@@ -179,21 +250,11 @@ final class GitHubUpdater {
 			}
 			return $reply;
 		}
-		try {
-			$zip      = $this->source->download( $release['zip'] );
-			$checksum = $this->source->download( $release['sha256'], 4096 );
-			$sig      = $this->source->download( $release['sig'], 4096 );
-		} catch ( HttpError $e ) {
-			$this->logger->warning( 'updater', 'Update download failed.', array( 'error' => $e->getMessage() ) );
+		[ $zip, $problem ] = $this->fetch_verified( $release );
+		if ( null === $zip ) {
 			return new \WP_Error( 'dcz_update_download', __( 'The Donate CZ update could not be downloaded from GitHub. Try again later.', 'donate-cz' ) );
 		}
-		$problem = $this->verifier->check( $zip, $checksum, $sig, $release['zip_digest'] );
 		if ( '' !== $problem ) {
-			$this->logger->error(
-				'updater',
-				'Update refused: ' . $problem,
-				array( 'version' => $release['version'] )
-			);
 			/* translators: %s: reason in English. */
 			return new \WP_Error( 'dcz_update_verification', sprintf( __( 'The Donate CZ update was cancelled because the package could not be verified: %s Download the release from GitHub and check it manually.', 'donate-cz' ), $problem ) );
 		}
@@ -203,6 +264,31 @@ final class GitHubUpdater {
 		}
 		$this->logger->info( 'updater', 'Update package verified.', array( 'version' => $release['version'] ) );
 		return $file;
+	}
+
+	/**
+	 * Downloads a release with its checksum and signature and checks them;
+	 * the result is stored for Tools, System status.
+	 *
+	 * @param array{version: string, zip: string, zip_digest: ?string, sig: string, sha256: string} $release Release.
+	 * @return array{0: ?string, 1: string} ZIP bytes (null when the download failed) and the problem ('' = valid).
+	 */
+	private function fetch_verified( array $release ): array {
+		try {
+			$zip      = $this->source->download( $release['zip'] );
+			$checksum = $this->source->download( $release['sha256'], 4096 );
+			$sig      = $this->source->download( $release['sig'], 4096 );
+		} catch ( HttpError $e ) {
+			$this->logger->warning( 'updater', 'Update download failed.', array( 'error' => $e->getMessage() ) );
+			$this->source->record_verification( $release['version'], 'The package could not be downloaded: ' . $e->getMessage() );
+			return array( null, '' );
+		}
+		$problem = $this->verifier->check( $zip, $checksum, $sig, $release['zip_digest'] );
+		$this->source->record_verification( $release['version'], $problem );
+		if ( '' !== $problem ) {
+			$this->logger->error( 'updater', 'Update refused: ' . $problem, array( 'version' => $release['version'] ) );
+		}
+		return array( $zip, $problem );
 	}
 
 	/**

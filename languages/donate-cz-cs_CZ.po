@@ -20,6 +20,12 @@ msgstr "Všechny údaje potřebné pro aktuální platební režim jsou vyplněn
 msgid "Always sent"
 msgstr "Odesílá se vždy"
 
+msgid "Asks GitHub at once and checks the SHA-256 and signature of the newest release; nothing is installed."
+msgstr "Hned se zeptá GitHubu a ověří SHA-256 a podpis nejnovějšího vydání; nic se neinstaluje."
+
+msgid "Check for updates now"
+msgstr "Zkontrolovat aktualizace teď"
+
 msgid "Copy this line into wp-config.php above the line \"That's all, stop editing!\". The key was generated just now for you; the plugin does not store it and shows a new one each time this page loads."
 msgstr "Zkopírujte tento řádek do wp-config.php nad řádek „That's all, stop editing!“. Klíč se vygeneroval právě pro vás; plugin ho neukládá a při každém načtení stránky zobrazí nový."
 
@@ -180,6 +186,12 @@ msgstr "Uchovávat auditní log (dny)"
 msgid "Keep the operational log (days)"
 msgstr "Uchovávat provozní log (dny)"
 
+msgid "Last check: %s."
+msgstr "Poslední kontrola: %s."
+
+msgid "Last error: %s"
+msgstr "Poslední chyba: %s"
+
 msgid "Last run: %s"
 msgstr "Poslední běh: %s"
 
@@ -204,8 +216,17 @@ msgstr "Zpráva"
 msgid "Missing: %s."
 msgstr "Chybí: %s."
 
+msgid "Newest release %1$s, installed %2$s: up to date."
+msgstr "Nejnovější vydání %1$s, nainstalováno %2$s: aktuální."
+
+msgid "No check recorded yet."
+msgstr "Zatím není zaznamenaná žádná kontrola."
+
 msgid "No details of the current payment mode are set."
 msgstr "Pro aktuální platební režim není vyplněný žádný údaj."
+
+msgid "No usable release found."
+msgstr "Nenalezeno žádné použitelné vydání."
 
 msgid "Not started yet"
 msgstr "Ještě nezačala"
@@ -242,6 +263,9 @@ msgstr "PHP nesmí otevřít složku %1$s: je mimo nastavení open_basedir (%2$s
 
 msgid "PHP version"
 msgstr "Verze PHP"
+
+msgid "Package %1$s refused: %2$s"
+msgstr "Balíček %1$s odmítnut: %2$s"
 
 msgid "Paid"
 msgstr "Zaplaceno"
@@ -324,6 +348,12 @@ msgstr "Nastavení"
 msgid "Shared by all e-mails of the plugin."
 msgstr "Společné pro všechny e-maily pluginu."
 
+msgid "Signature and SHA-256 of %1$s: valid (checked %2$s)."
+msgstr "Podpis a SHA-256 verze %1$s: platné (ověřeno %2$s)."
+
+msgid "Signature: not checked yet (it is checked before every update and by the button below)."
+msgstr "Podpis: zatím neověřen (ověřuje se před každou aktualizací a tlačítkem níže)."
+
 msgid "Some stored secrets cannot be decrypted (the WordPress salts or DCZ_ENCRYPTION_KEY changed). Enter them again."
 msgstr "Některé uložené tajné údaje nelze dešifrovat (změnily se soli WordPressu nebo DCZ_ENCRYPTION_KEY). Zadejte je znovu."
 
@@ -353,6 +383,9 @@ msgstr "Chybí rozšíření PHP „curl“. Platební brány použijí pomalej�
 
 msgid "The PHP extension \"sodium\" is missing. Secrets are encrypted with OpenSSL AES-256-GCM instead of libsodium."
 msgstr "Chybí rozšíření PHP „sodium“. Tajné údaje se místo libsodium šifrují pomocí OpenSSL AES-256-GCM."
+
+msgid "The check for updates has finished; the result is in the Updates row. An available update is listed in Dashboard, Updates."
+msgstr "Kontrola aktualizací skončila; výsledek je v řádku Aktualizace. Dostupná aktualizace je v Nástěnka → Aktualizace."
 
 msgid "The folder %s from DCZ_RECEIPTS_DIR does not exist. Create it, or correct the path in wp-config.php."
 msgstr "Složka %s z DCZ_RECEIPTS_DIR neexistuje. Vytvořte ji, nebo opravte cestu ve wp-config.php."
@@ -384,8 +417,17 @@ msgstr "Nástroje"
 msgid "Unexpected format: %s."
 msgstr "Neočekávaný formát: %s."
 
+msgid "Updates"
+msgstr "Aktualizace"
+
+msgid "Updates from GitHub are off (the \"Updates from GitHub\" setting or DCZ_DISABLE_UPDATER). New versions have to be uploaded by hand."
+msgstr "Aktualizace z GitHubu jsou vypnuté (nastavení „Aktualizace z GitHubu“ nebo DCZ_DISABLE_UPDATER). Nové verze je nutné nahrávat ručně."
+
 msgid "Version %1$d of %2$d"
 msgstr "Verze %1$d z %2$d"
+
+msgid "Version %1$s is available (installed %2$s)."
+msgstr "K dispozici je verze %1$s (nainstalováno %2$s)."
 
 msgid "View the release on GitHub"
 msgstr "Zobrazit vydání na GitHubu"

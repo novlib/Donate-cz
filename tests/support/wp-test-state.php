@@ -64,6 +64,9 @@ final class DczWpState {
 	public static bool $is_admin  = false;
 	/** @var array<string, int> How often each action ran (did_action). */
 	public static array $actions = array();
+
+	/** @var list<string> Actions running now (doing_action()). */
+	public static array $running = array();
 	/** @var array<string, array<string, mixed>> Registered post types. */
 	public static array $post_types = array();
 
@@ -97,6 +100,7 @@ final class DczWpState {
 		self::$rewrite_ready       = true;
 		self::$is_admin            = false;
 		self::$actions             = array();
+		self::$running             = array();
 		self::$post_types          = array();
 		self::$http_response       = array();
 		self::$transients          = array();

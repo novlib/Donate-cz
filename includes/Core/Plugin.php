@@ -119,8 +119,6 @@ use DonateCZ\Security\RedirectGuard;
 use DonateCZ\Security\SessionToken;
 use DonateCZ\Security\WpdbCounterStore;
 use DonateCZ\Updates\GitHubUpdater;
-use DonateCZ\Updates\ReleaseSource;
-use DonateCZ\Updates\ReleaseVerifier;
 
 /**
  * Wires services and hooks. Runs on plugins_loaded.
@@ -761,20 +759,7 @@ final class Plugin {
 		if ( GitHubUpdater::disabled( (bool) $settings->get( 'updater_enabled' ) ) ) {
 			return;
 		}
-		( new GitHubUpdater(
-			plugin_basename( DCZ_FILE ),
-			DCZ_VERSION,
-			new ReleaseSource(
-				$c->get( HttpClient::class ),
-				$c->get( OptionStore::class ),
-				// The token lives only in wp-config.php (spec 22.3).
-				static fn(): string => defined( 'DCZ_GITHUB_TOKEN' ) && is_string( DCZ_GITHUB_TOKEN ) ? trim( DCZ_GITHUB_TOKEN ) : '',
-				static fn(): int => time()
-			),
-			new ReleaseVerifier(),
-			$c->get( Logger::class ),
-			static fn(): bool => (bool) $settings->get( 'updater_beta' )
-		) )->register_hooks();
+		GitHubUpdater::for_container( $c )->register_hooks();
 	}
 
 	/**

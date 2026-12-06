@@ -47,3 +47,17 @@ test( 'System status names the receipts folder it found', async ( {
 		'wp-content/uploads/donate-cz/private/receipts'
 	);
 } );
+
+test( 'System status shows the updater and a button to check now', async ( {
+	page,
+} ) => {
+	await page.goto( admin( 'tools' ) );
+	const row = page.getByRole( 'row' ).filter( { hasText: /^Updates/ } );
+	await expect( row ).toHaveCount( 1 );
+	// Opening the page sends no request: a fresh site has not checked yet.
+	await expect( row ).toContainText( /No check recorded yet\.|Last check:/ );
+	await expect( row ).toContainText( 'Signature' );
+	await expect(
+		page.getByRole( 'button', { name: 'Check for updates now' } )
+	).toBeVisible();
+} );

@@ -59,6 +59,7 @@ final class Uninstaller {
 		\DonateCZ\Payments\WebhookQueue::OPTION,
 		\DonateCZ\Emails\MailQueue::OPTION,
 		\DonateCZ\Updates\ReleaseSource::OPTION,
+		\DonateCZ\Updates\ReleaseSource::STATUS_OPTION,
 		PayPalGateway::CATALOG_OPTION,
 		FioApiProvider::STATE_OPTION,
 		BankSync::LAST_RUN_OPTION,
