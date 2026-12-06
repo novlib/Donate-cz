@@ -7,6 +7,8 @@ a projekt používá [sémantické verzování](https://semver.org/lang/cs/).
 
 ## [Unreleased]
 
+## [1.0.4] - 2026-12-06
+
 ### Added
 
 - Nástroje → Stav systému popisuje formát konstanty `DCZ_ENCRYPTION_KEY`: alespoň 32 znaků, doporučeno 64 hexadecimálních znaků. Dokud konstanta chybí, nabídne hotový řádek pro `wp-config.php` s novým náhodným klíčem a tlačítkem Kopírovat. Klíč se neukládá a nastavený klíč se nikdy nezobrazí. Krátký klíč hlásí varování. Postup je popsaný v `docs/GATEWAYS.md`.
@@ -269,7 +271,8 @@ První stabilní vydání: dary jednorázové i měsíční přes Stripe, PayPal
 - Základní struktura WordPress pluginu.
 - Workflow pro vydání přes GitHub Releases.
 
-[Unreleased]: https://github.com/novlib/Donate-cz/compare/v1.0.3...HEAD
+[Unreleased]: https://github.com/novlib/Donate-cz/compare/v1.0.4...HEAD
+[1.0.4]: https://github.com/novlib/Donate-cz/compare/v1.0.3...v1.0.4
 [1.0.3]: https://github.com/novlib/Donate-cz/compare/v1.0.2...v1.0.3
 [1.0.2]: https://github.com/novlib/Donate-cz/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/novlib/Donate-cz/compare/v1.0.0...v1.0.1
