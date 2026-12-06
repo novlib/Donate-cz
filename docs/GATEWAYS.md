@@ -2,6 +2,8 @@
 
 Návod na nastavení platebních bran v pluginu Donate CZ. Tajné údaje (klíče) se zadávají v administraci **Donate CZ → Nastavení → Platby** nebo jako konstanty ve `wp-config.php` (konstanta má přednost). V databázi se ukládají šifrovaně a v administraci se zobrazují jen maskované.
 
+Puntík u názvu brány ukazuje stav údajů pro **aktuální** platební režim: zelený plný = připraveno, oranžový poloviční = částečně, červený kroužek = nenastaveno. Po najetí myší se zobrazí, které údaje chybějí nebo nemají očekávaný formát. Zapnutí brány ve Způsobech platby je samostatné nastavení.
+
 ## Šifrovací klíč `DCZ_ENCRYPTION_KEY` (doporučeno)
 
 Tajné údaje bran se šifrují klíčem odvozeným ze solí WordPressu (`AUTH_SALT`, `SECURE_AUTH_SALT`). Konstanta `DCZ_ENCRYPTION_KEY` ve `wp-config.php` k nim přidá vlastní tajný klíč, takže únik databáze a solí sám nestačí.

@@ -1055,6 +1055,66 @@ body.dcz-screen .dcz-intabs__tab:focus-visible {
 	display: inline-block;
 }
 
+/*
+ * Two fixed rows (general tabs, then one tab per gateway). A row never
+ * wraps into the other; when it does not fit, it scrolls sideways.
+ */
+body.dcz-screen .dcz-intabs__list--rows {
+	flex-direction: column;
+	flex-wrap: nowrap;
+}
+
+.dcz-intabs__row {
+	display: flex;
+	gap: 4px;
+	max-width: 100%;
+	overflow-x: auto;
+}
+
+.dcz-intabs__row .dcz-intabs__tab {
+	flex: none;
+	white-space: nowrap;
+}
+
+/* State of a gateway: filled = ready, half = partly set up, ring = nothing set. */
+.dcz-state-dot {
+	flex: none;
+	box-sizing: border-box;
+	width: 10px;
+	height: 10px;
+	border: 2px solid;
+	border-radius: 50%;
+}
+
+.dcz-state-dot--ready {
+	border-color: #0f7a4f;
+	background: #0f7a4f;
+}
+
+.dcz-state-dot--partial {
+	border-color: #b35c00;
+	background: linear-gradient(90deg, #b35c00 50%, transparent 50%);
+}
+
+.dcz-state-dot--none {
+	border-color: #c4262e;
+	background: transparent;
+}
+
+@media (forced-colors: active) {
+	.dcz-state-dot {
+		border-color: CanvasText;
+	}
+
+	.dcz-state-dot--ready {
+		background: CanvasText;
+	}
+
+	.dcz-state-dot--partial {
+		background: linear-gradient(90deg, CanvasText 50%, transparent 50%);
+	}
+}
+
 /* With the script the tab names the panel; without it the headings stay. */
 .dcz-intabs--ready .dcz-intabs__title {
 	position: absolute;

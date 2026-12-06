@@ -23,25 +23,63 @@ final class Tabs {
 	/**
 	 * Starts the tabs: the container and the (hidden) tab list.
 	 *
-	 * @param string                                                             $label Accessible name of the tab list.
-	 * @param array<string, array{label: string, badge?: string, tone?: string}> $tabs  Tabs by key ([a-z0-9-]).
+	 * A tab may carry a state dot ("status": ready, partial or none) with a
+	 * short text for screen readers ("status_label") and a tooltip with the
+	 * details ("status_title"); the dot differs in shape too, so the colour
+	 * is never the only sign. Tabs with "row" 1 start a second row.
+	 *
+	 * @param string                                                                                                                                       $label Accessible name of the tab list.
+	 * @param array<string, array{label: string, badge?: string, tone?: string, status?: string, status_label?: string, status_title?: string, row?: int}> $tabs  Tabs by key ([a-z0-9-]).
 	 */
 	public static function open( string $label, array $tabs ): void {
 		echo '<div class="dcz-intabs" data-dcz-tabs data-dcz-unsaved="' . esc_attr__( 'unsaved changes', 'donate-cz' ) . '">';
 		if ( count( $tabs ) < 2 ) {
 			return;
 		}
-		echo '<div class="dcz-intabs__list" role="tablist" aria-label="' . esc_attr( $label ) . '" data-dcz-tablist hidden>';
+		$rows = array();
 		foreach ( $tabs as $key => $tab ) {
-			$key = self::key( $key );
-			echo '<button type="button" class="dcz-intabs__tab" role="tab" id="dcz-tab-' . esc_attr( $key ) . '-button" aria-controls="dcz-tab-' . esc_attr( $key ) . '" aria-selected="false" tabindex="-1">';
-			echo '<span>' . esc_html( $tab['label'] ) . '</span>';
-			if ( '' !== ( $tab['badge'] ?? '' ) ) {
-				echo ' <span class="dcz-badge dcz-badge--' . esc_attr( self::tone( $tab['tone'] ?? '' ) ) . '">' . esc_html( (string) $tab['badge'] ) . '</span>';
+			$second                          = isset( $tab['row'] ) && 1 === $tab['row'];
+			$rows[ $second ? 1 : 0 ][ $key ] = $tab;
+		}
+		ksort( $rows );
+		$split = count( $rows ) > 1;
+		echo '<div class="dcz-intabs__list' . ( $split ? ' dcz-intabs__list--rows' : '' ) . '" role="tablist" aria-label="' . esc_attr( $label ) . '" data-dcz-tablist hidden>';
+		foreach ( $rows as $row ) {
+			if ( $split ) {
+				echo '<div class="dcz-intabs__row" role="none">';
 			}
-			echo '<span class="dcz-intabs__dot" aria-hidden="true"></span></button>';
+			foreach ( $row as $key => $tab ) {
+				self::tab( (string) $key, $tab );
+			}
+			if ( $split ) {
+				echo '</div>';
+			}
 		}
 		echo '</div>';
+	}
+
+	/**
+	 * One tab button.
+	 *
+	 * @param string                                                                                                             $key Tab key.
+	 * @param array{label: string, badge?: string, tone?: string, status?: string, status_label?: string, status_title?: string} $tab Tab.
+	 */
+	private static function tab( string $key, array $tab ): void {
+		$key    = self::key( $key );
+		$status = in_array( $tab['status'] ?? '', array( 'ready', 'partial', 'none' ), true ) ? (string) $tab['status'] : '';
+		$title  = '' !== $status && '' !== ( $tab['status_title'] ?? '' ) ? ' title="' . esc_attr( (string) $tab['status_title'] ) . '"' : '';
+		echo '<button type="button" class="dcz-intabs__tab" role="tab" id="dcz-tab-' . esc_attr( $key ) . '-button" aria-controls="dcz-tab-' . esc_attr( $key ) . '" aria-selected="false" tabindex="-1"' . $title . '>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $title is escaped above.
+		if ( '' !== $status ) {
+			echo '<span class="dcz-state-dot dcz-state-dot--' . esc_attr( $status ) . '" aria-hidden="true"></span>';
+		}
+		echo '<span>' . esc_html( $tab['label'] ) . '</span>';
+		if ( '' !== $status && '' !== ( $tab['status_label'] ?? '' ) ) {
+			echo '<span class="screen-reader-text">' . esc_html( '(' . (string) $tab['status_label'] . ')' ) . '</span>';
+		}
+		if ( '' !== ( $tab['badge'] ?? '' ) ) {
+			echo ' <span class="dcz-badge dcz-badge--' . esc_attr( self::tone( $tab['tone'] ?? '' ) ) . '">' . esc_html( (string) $tab['badge'] ) . '</span>';
+		}
+		echo '<span class="dcz-intabs__dot" aria-hidden="true"></span></button>';
 	}
 
 	/**

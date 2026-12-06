@@ -15,6 +15,7 @@ use DonateCZ\Domain\Donation;
 use DonateCZ\Domain\Money;
 use DonateCZ\Domain\RenewalMode;
 use DonateCZ\Domain\Subscription;
+use DonateCZ\Payments\Credentials;
 use DonateCZ\Payments\GatewayInterface;
 use DonateCZ\Payments\InvalidNotification;
 use DonateCZ\Payments\NormalizedEvent;
@@ -90,7 +91,22 @@ final class TransferGateway implements GatewayInterface {
 	 * The site account is set and valid.
 	 */
 	public function is_configured(): bool {
-		return null !== $this->instructions->default_account();
+		return Credentials::complete( $this->credentials() );
+	}
+
+	/**
+	 * The site's bank account (set on the "Bank transfer and matching" tab).
+	 *
+	 * @return list<array{key: string, label: string, state: string}>
+	 */
+	public function credentials(): array {
+		return array(
+			array(
+				'key'   => 'transfer_settings',
+				'label' => __( 'Bank account', 'donate-cz' ),
+				'state' => null !== $this->instructions->default_account() ? Credentials::OK : Credentials::MISSING,
+			),
+		);
 	}
 
 	/**

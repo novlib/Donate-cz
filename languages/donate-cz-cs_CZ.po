@@ -11,6 +11,9 @@ msgstr ""
 msgid "Accepting donations"
 msgstr "Přijímá dary"
 
+msgid "All details needed in the current payment mode are set."
+msgstr "Všechny údaje potřebné pro aktuální platební režim jsou vyplněné."
+
 msgid "Copy this line into wp-config.php above the line \"That's all, stop editing!\". The key was generated just now for you; the plugin does not store it and shows a new one each time this page loads."
 msgstr "Zkopírujte tento řádek do wp-config.php nad řádek „That's all, stop editing!“. Klíč se vygeneroval právě pro vás; plugin ho neukládá a při každém načtení stránky zobrazí nový."
 
@@ -156,6 +159,12 @@ msgstr "Zapisuje podrobnější log. Tajné klíče a údaje o kartách se nezap
 msgid "Message"
 msgstr "Zpráva"
 
+msgid "Missing: %s."
+msgstr "Chybí: %s."
+
+msgid "No details of the current payment mode are set."
+msgstr "Pro aktuální platební režim není vyplněný žádný údaj."
+
 msgid "Not started yet"
 msgstr "Ještě nezačala"
 
@@ -188,6 +197,9 @@ msgstr "Zaplaceno"
 
 msgid "Partially refunded"
 msgstr "Částečně vráceno"
+
+msgid "Partly set up"
+msgstr "Částečně nastaveno"
 
 msgid "Past due"
 msgstr "Po splatnosti"
@@ -296,6 +308,9 @@ msgstr "Čas"
 
 msgid "Tools"
 msgstr "Nástroje"
+
+msgid "Unexpected format: %s."
+msgstr "Neočekávaný formát: %s."
 
 msgid "Version %1$d of %2$d"
 msgstr "Verze %1$d z %2$d"
@@ -956,6 +971,9 @@ msgstr "vybráno"
 
 msgid "raised of %s"
 msgstr "vybráno z %s"
+
+msgid "ČSOB public key (comes with the plugin)"
+msgstr "Veřejný klíč ČSOB (součást pluginu)"
 
 msgid "— Default from the settings —"
 msgstr "— Výchozí z nastavení —"

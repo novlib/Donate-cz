@@ -61,9 +61,20 @@ interface GatewayInterface {
 	public function methods(): array;
 
 	/**
-	 * Whether credentials for the current mode are complete.
+	 * Whether credentials for the current mode are complete: every item of
+	 * credentials() is "ok" (Credentials::complete()).
 	 */
 	public function is_configured(): bool;
+
+	/**
+	 * Credentials the current mode needs, stored or from a wp-config.php
+	 * constant (the constant wins), each with its state: "ok", "missing" or
+	 * "invalid" (set, but not in the expected format). Values are never
+	 * returned.
+	 *
+	 * @return list<array{key: string, label: string, state: string}>
+	 */
+	public function credentials(): array;
 
 	/**
 	 * Settings fields for automatic rendering.

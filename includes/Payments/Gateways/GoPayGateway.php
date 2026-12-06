@@ -19,6 +19,7 @@ use DonateCZ\Http\HttpClient;
 use DonateCZ\Http\HttpError;
 use DonateCZ\Http\HttpResponse;
 use DonateCZ\Http\TokenCache;
+use DonateCZ\Payments\Credentials;
 use DonateCZ\Payments\GatewayInterface;
 use DonateCZ\Payments\InvalidNotification;
 use DonateCZ\Payments\NormalizedEvent;
@@ -132,7 +133,22 @@ final class GoPayGateway implements GatewayInterface {
 	 * Credentials of the current mode are complete.
 	 */
 	public function is_configured(): bool {
-		return 1 === preg_match( '/^\d{10}$/D', $this->goid() ) && '' !== $this->credential( 'client_id' ) && '' !== $this->credential( 'client_secret' );
+		return Credentials::complete( $this->credentials() );
+	}
+
+	/**
+	 * GoID (ten digits), client ID and client secret of the current mode.
+	 *
+	 * @return list<array{key: string, label: string, state: string}>
+	 */
+	public function credentials(): array {
+		$names  = self::secret_names( $this->mode );
+		$fields = $this->settings_fields();
+		return array(
+			Credentials::item( $fields, $names['goid'], $this->goid(), 1 === preg_match( '/^\d{10}$/D', $this->goid() ) ),
+			Credentials::item( $fields, $names['client_id'], $this->credential( 'client_id' ), true ),
+			Credentials::item( $fields, $names['client_secret'], $this->credential( 'client_secret' ), true ),
+		);
 	}
 
 	/**

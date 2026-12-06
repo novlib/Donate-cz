@@ -19,6 +19,7 @@ use DonateCZ\Domain\Subscription;
 use DonateCZ\Http\HttpClient;
 use DonateCZ\Http\HttpError;
 use DonateCZ\Http\SoapXml;
+use DonateCZ\Payments\Credentials;
 use DonateCZ\Payments\GatewayInterface;
 use DonateCZ\Payments\InvalidNotification;
 use DonateCZ\Payments\NormalizedEvent;
@@ -160,10 +161,28 @@ final class GpWebpayGateway implements GatewayInterface {
 	 * Credentials of the current mode are complete.
 	 */
 	public function is_configured(): bool {
-		return 1 === preg_match( '/^\d{1,10}$/D', $this->credential( 'merchant' ) )
-			&& 1 === preg_match( '/^\d{4}$/D', $this->credential( 'provider' ) )
-			&& 'private' === RsaKey::kind( $this->key( 'private_key' ) )
-			&& 'public' === RsaKey::kind( $this->key( 'public_key' ) );
+		return Credentials::complete( $this->credentials() );
+	}
+
+	/**
+	 * Merchant number, provider code, private key and the GP webpay public
+	 * key of the current mode (the key password is optional).
+	 *
+	 * @return list<array{key: string, label: string, state: string}>
+	 */
+	public function credentials(): array {
+		$names   = $this->secret_names( $this->mode );
+		$fields  = $this->settings_fields();
+		$private = $this->key( 'private_key' );
+		$public  = $this->key( 'public_key' );
+		$is_priv = 'private' === RsaKey::kind( $private );
+		$is_pub  = 'public' === RsaKey::kind( $public );
+		return array(
+			Credentials::item( $fields, $names['merchant'], $this->credential( 'merchant' ), 1 === preg_match( '/^\d{1,10}$/D', $this->credential( 'merchant' ) ) ),
+			Credentials::item( $fields, $names['provider'], $this->credential( 'provider' ), 1 === preg_match( '/^\d{4}$/D', $this->credential( 'provider' ) ) ),
+			Credentials::item( $fields, $names['private_key'], $private, $is_priv ),
+			Credentials::item( $fields, $names['public_key'], $public, $is_pub ),
+		);
 	}
 
 	/**
