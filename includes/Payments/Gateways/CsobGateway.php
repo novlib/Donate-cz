@@ -18,6 +18,7 @@ use DonateCZ\Domain\RenewalMode;
 use DonateCZ\Domain\Subscription;
 use DonateCZ\Http\HttpClient;
 use DonateCZ\Http\HttpError;
+use DonateCZ\Payments\Credentials;
 use DonateCZ\Payments\GatewayInterface;
 use DonateCZ\Payments\InvalidNotification;
 use DonateCZ\Payments\NormalizedEvent;
@@ -153,9 +154,35 @@ final class CsobGateway implements GatewayInterface {
 	 * Credentials of the current mode are complete.
 	 */
 	public function is_configured(): bool {
-		return 1 === preg_match( '/^[A-Za-z0-9]{1,20}$/D', $this->credential( 'merchant' ) )
-			&& 'private' === RsaKey::kind( $this->private_key() )
-			&& 'public' === RsaKey::kind( $this->bank_key() );
+		return Credentials::complete( $this->credentials() );
+	}
+
+	/**
+	 * Merchant ID and private key of the current mode, and the bank's public
+	 * key that comes with the plugin (the key password is optional).
+	 *
+	 * @return list<array{key: string, label: string, state: string}>
+	 */
+	public function credentials(): array {
+		$names   = self::secret_names( $this->mode );
+		$fields  = $this->settings_fields();
+		$private = $this->private_key();
+		$bank    = $this->bank_key();
+		$is_key  = 'private' === RsaKey::kind( $private );
+		$items   = array(
+			Credentials::item( $fields, $names['merchant'], $this->credential( 'merchant' ), 1 === preg_match( '/^[A-Za-z0-9]{1,20}$/D', $this->credential( 'merchant' ) ) ),
+			Credentials::item( $fields, $names['private_key'], $private, $is_key ),
+		);
+		// The bank's key is not entered by the site owner: it is listed only
+		// when the plugin's copy is missing or broken (a damaged install).
+		if ( 'public' !== RsaKey::kind( $bank ) ) {
+			$items[] = array(
+				'key'   => 'csob_bank_key',
+				'label' => __( 'ČSOB public key (comes with the plugin)', 'donate-cz' ),
+				'state' => Credentials::INVALID,
+			);
+		}
+		return $items;
 	}
 
 	/**

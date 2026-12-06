@@ -18,6 +18,7 @@ use DonateCZ\Domain\DonationStatus;
 use DonateCZ\Domain\Mode;
 use DonateCZ\Donors\DonorPrivacy;
 use DonateCZ\Frontend\Templates;
+use DonateCZ\Payments\GatewayInterface;
 use DonateCZ\Payments\GatewayRegistry;
 use DonateCZ\Repositories\BankTransactionStore;
 use DonateCZ\Repositories\ReportStore;
@@ -64,6 +65,22 @@ final class SystemAlerts {
 	public const RECEIPTS_CACHE = 'dcz_receipts_folder_check';
 
 	/**
+	 * Whether a gateway for card or bank-button payments is set up. The bank
+	 * transfer (instructions only) and the development mock do not count:
+	 * until 1.0.3 a set bank account hid the "no payment gateway" alert.
+	 *
+	 * @param array<string, GatewayInterface> $configured Configured gateways.
+	 */
+	public static function has_online_gateway( array $configured ): bool {
+		foreach ( $configured as $gateway ) {
+			if ( ! in_array( $gateway->id(), array( 'mock', 'transfer' ), true ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
 	 * Alerts wired to the plugin services.
 	 *
 	 * @param Container $c Services.
@@ -73,7 +90,7 @@ final class SystemAlerts {
 		return new self(
 			$settings->mode(),
 			static fn(): string => (string) $settings->get( 'organization_name' ),
-			static fn(): bool => array() !== array_filter( $c->get( GatewayRegistry::class )->configured(), static fn( $g ): bool => 'mock' !== $g->id() ),
+			static fn(): bool => self::has_online_gateway( $c->get( GatewayRegistry::class )->configured() ),
 			static fn(): bool => null !== $c->get( BankTokenMonitor::class )->problem(),
 			static fn(): int => $c->get( DonorPrivacy::class )->due_count(),
 			static function () use ( $c, $settings ): int {

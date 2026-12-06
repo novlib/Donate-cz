@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace DonateCZ\Core;
 
+use DonateCZ\Domain\Campaign;
 use DonateCZ\Repositories\WpdbDonorStore;
 
 defined( 'ABSPATH' ) || exit;
@@ -44,7 +45,34 @@ final class DatabaseMigrations {
 			8  => fn() => $this->create_tables(), // Report index on donations (mode, paid_at) (M8).
 			9  => fn() => $this->create_tables(), // Failure reasons of donations, donor last name index (M8).
 			10 => fn() => $this->fill_donor_summaries(), // Stored donor totals (M9, OPEN-QUESTIONS 49).
+			11 => static fn() => self::campaign_draft_to_active(), // The post status decides whether a campaign is live (1.0.3).
 		);
+	}
+
+	/**
+	 * Campaigns stored with the old "draft" fundraising state get "active":
+	 * whether a campaign is live is now decided by its post status only, so a
+	 * published campaign is no longer shown as a draft. Other settings stay.
+	 * Runs on campaigns in every post status, the trash included.
+	 */
+	public static function campaign_draft_to_active(): void {
+		$ids = get_posts(
+			array(
+				'post_type'   => Campaign::POST_TYPE,
+				'post_status' => array( 'publish', 'future', 'draft', 'pending', 'private', 'trash' ),
+				'numberposts' => -1,
+				'fields'      => 'ids',
+			)
+		);
+		foreach ( $ids as $id ) {
+			$raw  = get_post_meta( (int) $id, Campaign::META_KEY, true );
+			$data = is_string( $raw ) && '' !== $raw ? json_decode( $raw, true, 8 ) : null;
+			if ( ! is_array( $data ) || 'draft' !== ( $data['status'] ?? null ) ) {
+				continue;
+			}
+			$data['status'] = 'active';
+			update_post_meta( (int) $id, Campaign::META_KEY, wp_slash( (string) wp_json_encode( $data ) ) );
+		}
 	}
 
 	/**

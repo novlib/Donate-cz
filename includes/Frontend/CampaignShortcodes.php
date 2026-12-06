@@ -309,8 +309,8 @@ final class CampaignShortcodes {
 	}
 
 	/**
-	 * Filters and orders campaigns (newest-first input). Drafts and archived
-	 * campaigns are never listed.
+	 * Filters and orders campaigns (newest-first input). Unpublished posts
+	 * (the post status decides) and archived campaigns are never listed.
 	 *
 	 * @param list<Campaign>                                                                              $campaigns Published campaigns, newest first.
 	 * @param array{type: string, status: string, limit: int, columns: int, order: string, class: string} $args      Arguments.
@@ -321,7 +321,7 @@ final class CampaignShortcodes {
 		$out = array();
 		foreach ( $campaigns as $campaign ) {
 			$status = $campaign->effective_status( $now );
-			if ( in_array( $status, array( 'draft', 'archived' ), true ) || ( '' !== $args['type'] && $campaign->get( 'type' ) !== $args['type'] ) ) {
+			if ( ! $campaign->published || 'archived' === $status || ( '' !== $args['type'] && $campaign->get( 'type' ) !== $args['type'] ) ) {
 				continue;
 			}
 			if ( 'all' !== $args['status'] && $status !== $args['status'] ) {

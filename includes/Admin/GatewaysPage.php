@@ -14,6 +14,7 @@ use DonateCZ\Core\Capabilities;
 use DonateCZ\Core\KeyStore;
 use DonateCZ\Core\Settings;
 use DonateCZ\Domain\Mode;
+use DonateCZ\Payments\Credentials;
 use DonateCZ\Payments\GatewayInterface;
 use DonateCZ\Payments\GatewayRegistry;
 use DonateCZ\Payments\Gateways\StripeConnect;
@@ -93,6 +94,46 @@ final class GatewaysPage {
 	}
 
 	/**
+	 * State dot of a gateway tab, from the credentials of the current mode
+	 * (stored or from wp-config.php). Whether the gateway is turned on in
+	 * "Payment methods" does not matter here. Gateway tabs form the second row.
+	 *
+	 * @param list<array{key: string, label: string, state: string}> $credentials Credentials.
+	 * @return array{status: string, status_label: string, status_title: string, row: int}
+	 */
+	public static function status_tab( array $credentials ): array {
+		$status = Credentials::summary( $credentials );
+		$label  = match ( $status ) {
+			Credentials::READY   => __( 'Ready', 'donate-cz' ),
+			Credentials::PARTIAL => __( 'Partly set up', 'donate-cz' ),
+			default              => __( 'Not configured', 'donate-cz' ),
+		};
+		$details = array();
+		if ( Credentials::READY === $status ) {
+			$details[] = __( 'All details needed in the current payment mode are set.', 'donate-cz' );
+		} elseif ( Credentials::NONE === $status ) {
+			$details[] = __( 'No details of the current payment mode are set.', 'donate-cz' );
+		} else {
+			$missing = Credentials::labels( $credentials, Credentials::MISSING );
+			$invalid = Credentials::labels( $credentials, Credentials::INVALID );
+			if ( array() !== $missing ) {
+				/* translators: %s: list of setting names. */
+				$details[] = sprintf( __( 'Missing: %s.', 'donate-cz' ), implode( ', ', $missing ) );
+			}
+			if ( array() !== $invalid ) {
+				/* translators: %s: list of setting names. */
+				$details[] = sprintf( __( 'Unexpected format: %s.', 'donate-cz' ), implode( ', ', $invalid ) );
+			}
+		}
+		return array(
+			'status'       => $status,
+			'status_label' => $label,
+			'status_title' => $label . ': ' . implode( ' ', $details ),
+			'row'          => 1,
+		);
+	}
+
+	/**
 	 * Renders the page.
 	 */
 	public function render(): void {
@@ -111,12 +152,7 @@ final class GatewaysPage {
 
 		$tabs = null !== $this->form ? $this->form->tab_labels( SettingsPage::PAYMENTS ) : array();
 		foreach ( $this->configurable() as $id => $gateway ) {
-			$ready                    = $gateway->is_configured();
-			$tabs[ 'gateway-' . $id ] = array(
-				'label' => $gateway->label(),
-				'badge' => $ready ? __( 'Ready', 'donate-cz' ) : __( 'Not configured', 'donate-cz' ),
-				'tone'  => $ready ? 'success' : '',
-			);
+			$tabs[ 'gateway-' . $id ] = array( 'label' => $gateway->label() ) + self::status_tab( $gateway->credentials() );
 		}
 		Tabs::open( __( 'Payments', 'donate-cz' ), $tabs );
 		$this->form?->render_panels( SettingsPage::PAYMENTS );

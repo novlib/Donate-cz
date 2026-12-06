@@ -22,8 +22,14 @@ final class Campaign {
 	public const POST_TYPE = 'dcz_campaign';
 	public const META_KEY  = '_dcz_campaign';
 
-	public const TYPES      = array( 'general', 'emergency', 'annual', 'tribute', 'community' );
-	public const STATUSES   = array( 'draft', 'active', 'paused', 'completed', 'archived' );
+	public const TYPES = array( 'general', 'emergency', 'annual', 'tribute', 'community' );
+	/**
+	 * Whether the campaign takes donations ("Donations" in the editor). It is
+	 * separate from the post status: only a published campaign is live, and
+	 * the post status is the one source of truth for that. "draft" was a
+	 * value here until 1.0.3 and is read as "active" (migration 11).
+	 */
+	public const STATUSES   = array( 'active', 'paused', 'completed', 'archived' );
 	public const GOAL_TYPES = array( 'amount', 'donations_count', 'none' );
 	public const RECURRING  = array( 'none', 'optional', 'forced_monthly' );
 	public const FREQUENCY  = array( 'once', 'monthly' );
@@ -94,7 +100,7 @@ final class Campaign {
 	public static function defaults(): array {
 		return array(
 			'type'                  => 'general',
-			'status'                => 'draft',
+			'status'                => 'active',
 			'goal_type'             => 'amount',
 			'goal_value'            => 0,
 			'start_at'              => '',

@@ -18,6 +18,7 @@ use DonateCZ\Domain\Subscription;
 use DonateCZ\Http\HttpClient;
 use DonateCZ\Http\HttpError;
 use DonateCZ\Http\HttpResponse;
+use DonateCZ\Payments\Credentials;
 use DonateCZ\Payments\GatewayInterface;
 use DonateCZ\Payments\InvalidNotification;
 use DonateCZ\Payments\NormalizedEvent;
@@ -136,7 +137,21 @@ final class ComgateGateway implements GatewayInterface {
 	 * Credentials of the current mode are complete.
 	 */
 	public function is_configured(): bool {
-		return 1 === preg_match( '/^\d{1,20}$/D', $this->credential( 'merchant' ) ) && '' !== $this->credential( 'secret' );
+		return Credentials::complete( $this->credentials() );
+	}
+
+	/**
+	 * Shop ID (digits) and password of the current mode.
+	 *
+	 * @return list<array{key: string, label: string, state: string}>
+	 */
+	public function credentials(): array {
+		$names  = self::secret_names( $this->mode );
+		$fields = $this->settings_fields();
+		return array(
+			Credentials::item( $fields, $names['merchant'], $this->credential( 'merchant' ), 1 === preg_match( '/^\d{1,20}$/D', $this->credential( 'merchant' ) ) ),
+			Credentials::item( $fields, $names['secret'], $this->credential( 'secret' ), true ),
+		);
 	}
 
 	/**

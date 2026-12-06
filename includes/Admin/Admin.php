@@ -398,7 +398,7 @@ final class Admin {
 			'dashicons-heart',
 			26
 		);
-		add_submenu_page( self::MENU_SLUG, __( 'Overview', 'donate-cz' ), __( 'Overview', 'donate-cz' ), Capabilities::VIEW_DONATIONS, self::MENU_SLUG, array( $overview, 'render' ) );
+		add_submenu_page( self::MENU_SLUG, __( 'Dashboard', 'donate-cz' ), __( 'Dashboard', 'donate-cz' ), Capabilities::VIEW_DONATIONS, self::MENU_SLUG, array( $overview, 'render' ) );
 		add_submenu_page( self::MENU_SLUG, __( 'Donations', 'donate-cz' ), __( 'Donations', 'donate-cz' ), Capabilities::VIEW_DONATIONS, DonationsPage::SLUG, array( $donation, 'render' ) );
 		add_submenu_page( self::MENU_SLUG, __( 'Donors', 'donate-cz' ), __( 'Donors', 'donate-cz' ), Capabilities::VIEW_DONATIONS, DonorsPage::SLUG, array( $donors, 'render' ) );
 		add_submenu_page( self::MENU_SLUG, __( 'Monthly donations', 'donate-cz' ), __( 'Monthly donations', 'donate-cz' ), Capabilities::VIEW_DONATIONS, SubscriptionsPage::SLUG, array( $monthly, 'render' ) );

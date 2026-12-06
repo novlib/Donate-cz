@@ -18,6 +18,7 @@ use DonateCZ\Domain\Subscription;
 use DonateCZ\Http\HttpClient;
 use DonateCZ\Http\HttpError;
 use DonateCZ\Http\HttpResponse;
+use DonateCZ\Payments\Credentials;
 use DonateCZ\Payments\GatewayInterface;
 use DonateCZ\Payments\InvalidNotification;
 use DonateCZ\Payments\NormalizedEvent;
@@ -136,17 +137,37 @@ final class StripeGateway implements GatewayInterface {
 	 * Whether the API key of the current mode and its webhook secret are set.
 	 */
 	public function is_configured(): bool {
-		return self::valid_key( $this->api_key(), $this->mode ) && str_starts_with( $this->webhook_secret(), 'whsec_' );
+		return Credentials::complete( $this->credentials() );
+	}
+
+	/**
+	 * Secret or restricted key and webhook signing secret of the current mode.
+	 *
+	 * @return list<array{key: string, label: string, state: string}>
+	 */
+	public function credentials(): array {
+		$names  = self::secret_names( $this->mode );
+		$fields = $this->settings_fields();
+		return array(
+			Credentials::item( $fields, $names['key'], $this->api_key(), self::valid_key( $this->api_key(), $this->mode ) ),
+			Credentials::item( $fields, $names['webhook'], $this->webhook_secret(), 1 === preg_match( '/^whsec_[\x21-\x7E]{8,}$/D', $this->webhook_secret() ) ),
+		);
 	}
 
 	/**
 	 * Whether a secret or restricted key belongs to the mode.
 	 *
+	 * Stripe documents only the prefixes (sk_/rk_ + test_/live_), not the
+	 * characters after them. Letters, digits, "_" and "-" are accepted
+	 * (until 1.0.3 only letters and digits); characters such as "/" or "."
+	 * stay refused.
+	 * TODO(donate-cz): OVĚŘIT the key alphabet in the Stripe documentation. OPEN-QUESTIONS 172.
+	 *
 	 * @param string $key  Key.
 	 * @param Mode   $mode Mode.
 	 */
 	public static function valid_key( string $key, Mode $mode ): bool {
-		return 1 === preg_match( '/^(sk|rk)_' . $mode->value . '_[A-Za-z0-9]{8,}$/D', $key );
+		return 1 === preg_match( '/^(sk|rk)_' . $mode->value . '_[A-Za-z0-9_-]{8,}$/D', $key );
 	}
 
 	/**

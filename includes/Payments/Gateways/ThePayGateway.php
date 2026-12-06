@@ -20,6 +20,7 @@ use DonateCZ\Domain\Subscription;
 use DonateCZ\Http\HttpClient;
 use DonateCZ\Http\HttpError;
 use DonateCZ\Http\HttpResponse;
+use DonateCZ\Payments\Credentials;
 use DonateCZ\Payments\GatewayInterface;
 use DonateCZ\Payments\InvalidNotification;
 use DonateCZ\Payments\NormalizedEvent;
@@ -166,9 +167,22 @@ final class ThePayGateway implements GatewayInterface {
 	 * Credentials of the current mode are complete.
 	 */
 	public function is_configured(): bool {
-		return 1 === preg_match( '/^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/D', $this->credential( 'merchant' ) )
-			&& 1 === preg_match( '/^[1-9]\d{0,9}$/D', $this->credential( 'project' ) )
-			&& '' !== $this->credential( 'password' );
+		return Credentials::complete( $this->credentials() );
+	}
+
+	/**
+	 * Merchant ID (UUID), project ID (number) and password of the current mode.
+	 *
+	 * @return list<array{key: string, label: string, state: string}>
+	 */
+	public function credentials(): array {
+		$names  = self::secret_names( $this->mode );
+		$fields = $this->settings_fields();
+		return array(
+			Credentials::item( $fields, $names['merchant'], $this->credential( 'merchant' ), 1 === preg_match( '/^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/D', $this->credential( 'merchant' ) ) ),
+			Credentials::item( $fields, $names['project'], $this->credential( 'project' ), 1 === preg_match( '/^[1-9]\d{0,9}$/D', $this->credential( 'project' ) ) ),
+			Credentials::item( $fields, $names['password'], $this->credential( 'password' ), true ),
+		);
 	}
 
 	/**

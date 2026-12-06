@@ -81,15 +81,18 @@ body.dcz-screen #wpbody-content {
 	border-bottom: 1px solid var(--dcz-border);
 }
 
+/* Brand and tabs on the left, the test mode badge always in the top-right corner. */
 .dcz-shell__top {
-	display: flex;
-	flex-wrap: wrap;
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr) auto;
+	grid-template-areas: "brand tabs mode";
 	align-items: center;
 	gap: var(--dcz-space-3) var(--dcz-space-5);
 	padding: 14px var(--dcz-space-6);
 }
 
 .dcz-shell__brand {
+	grid-area: brand;
 	display: flex;
 	align-items: center;
 	gap: 10px;
@@ -110,11 +113,68 @@ body.dcz-screen #wpbody-content {
 	color: #fff;
 }
 
-.dcz-shell__mode {
-	margin-left: auto;
+/* Same look on every screen: admin.css (older PHP screens) has its own .dcz-badge. */
+.dcz-ui .dcz-shell__mode {
+	grid-area: mode;
+	justify-self: end;
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	margin: 0;
+	padding: 2px 9px;
+	border-radius: 999px;
+	background: #fff4e0;
+	color: #8a4b00;
+	font-size: 12.5px;
+	font-weight: 600;
+	line-height: 1.5;
+	text-decoration: none;
+	white-space: nowrap;
+}
+
+.dcz-ui a.dcz-shell__mode:hover,
+.dcz-ui a.dcz-shell__mode:focus {
+	color: #5c3200;
+	text-decoration: underline;
+}
+
+/*
+ * Campaign editor: the block editor is a fixed layer under the admin bar,
+ * so it moves down by the height of the plugin header (one row of tabs, no
+ * sub-tabs on this screen) and the header stays visible above it.
+ */
+body.dcz-screen.block-editor-page {
+	--dcz-shell-height: 72px;
+}
+
+body.dcz-screen.block-editor-page .dcz-shell {
+	margin-left: 0;
+}
+
+body.dcz-screen.block-editor-page .interface-interface-skeleton {
+	top: calc(32px + var(--dcz-shell-height));
+}
+
+@media (max-width: 782px) {
+	body.dcz-screen.block-editor-page {
+		--dcz-shell-height: 150px;
+	}
+
+	body.dcz-screen.block-editor-page .interface-interface-skeleton {
+		top: calc(46px + var(--dcz-shell-height));
+	}
+}
+
+/* Below 600px WordPress lets the admin bar scroll and drops the space for it. */
+@media (max-width: 600px) {
+	body.dcz-screen.block-editor-page .dcz-shell {
+		margin-top: 46px;
+	}
 }
 
 .dcz-tabs {
+	grid-area: tabs;
+	justify-self: start;
 	min-width: 0;
 	max-width: 100%;
 }
@@ -995,6 +1055,66 @@ body.dcz-screen .dcz-intabs__tab:focus-visible {
 	display: inline-block;
 }
 
+/*
+ * Two fixed rows (general tabs, then one tab per gateway). A row never
+ * wraps into the other; when it does not fit, it scrolls sideways.
+ */
+body.dcz-screen .dcz-intabs__list--rows {
+	flex-direction: column;
+	flex-wrap: nowrap;
+}
+
+.dcz-intabs__row {
+	display: flex;
+	gap: 4px;
+	max-width: 100%;
+	overflow-x: auto;
+}
+
+.dcz-intabs__row .dcz-intabs__tab {
+	flex: none;
+	white-space: nowrap;
+}
+
+/* State of a gateway: filled = ready, half = partly set up, ring = nothing set. */
+.dcz-state-dot {
+	flex: none;
+	box-sizing: border-box;
+	width: 10px;
+	height: 10px;
+	border: 2px solid;
+	border-radius: 50%;
+}
+
+.dcz-state-dot--ready {
+	border-color: #0f7a4f;
+	background: #0f7a4f;
+}
+
+.dcz-state-dot--partial {
+	border-color: #b35c00;
+	background: linear-gradient(90deg, #b35c00 50%, transparent 50%);
+}
+
+.dcz-state-dot--none {
+	border-color: #c4262e;
+	background: transparent;
+}
+
+@media (forced-colors: active) {
+	.dcz-state-dot {
+		border-color: CanvasText;
+	}
+
+	.dcz-state-dot--ready {
+		background: CanvasText;
+	}
+
+	.dcz-state-dot--partial {
+		background: linear-gradient(90deg, CanvasText 50%, transparent 50%);
+	}
+}
+
 /* With the script the tab names the panel; without it the headings stay. */
 .dcz-intabs--ready .dcz-intabs__title {
 	position: absolute;
@@ -1081,8 +1201,15 @@ body.dcz-screen .dcz-connect h3 {
 		margin-left: -10px;
 	}
 
+	/* Narrow screens: the badge wraps under the tabs. */
 	.dcz-shell__top {
+		grid-template-columns: minmax(0, 1fr);
+		grid-template-areas: "brand" "tabs" "mode";
 		padding: var(--dcz-space-3) var(--dcz-space-4);
+	}
+
+	.dcz-ui .dcz-shell__mode {
+		justify-self: start;
 	}
 
 	.dcz-subtabs {
