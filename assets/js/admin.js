@@ -7,6 +7,11 @@
  * Settings tabs (includes/Admin/Tabs.php): <div data-dcz-tabs> with a
  * hidden [data-dcz-tablist] and role="tabpanel" sections. Without this
  * script every panel stays visible.
+ *
+ * E-mail editors (includes/Admin/EmailsPage.php): [data-dcz-email-picker]
+ * with a <select data-dcz-email-select> shows one [data-dcz-email] section;
+ * [data-dcz-insert] buttons put a tag into a field, [data-dcz-reset]
+ * empties an e-mail's subject and text (the default text applies).
  */
 ( function () {
 	'use strict';
@@ -168,8 +173,80 @@
 		}
 	}
 
+	document.addEventListener( 'click', function ( event ) {
+		var button = event.target instanceof Element ? event.target.closest( '[data-dcz-insert]' ) : null;
+		var field = button ? document.getElementById( button.getAttribute( 'data-dcz-target' ) || '' ) : null;
+		if ( ! field ) {
+			return;
+		}
+		var text = button.getAttribute( 'data-dcz-insert' ) || '';
+		var from = field.selectionStart === null ? field.value.length : field.selectionStart;
+		var to = field.selectionEnd === null ? from : field.selectionEnd;
+		field.value = field.value.slice( 0, from ) + text + field.value.slice( to );
+		field.focus();
+		field.setSelectionRange( from + text.length, from + text.length );
+		field.dispatchEvent( new Event( 'input', { bubbles: true } ) );
+	} );
+
+	function initEmailPicker( root ) {
+		var select = root.querySelector( '[data-dcz-email-select]' );
+		var sections = Array.prototype.slice.call( root.querySelectorAll( '[data-dcz-email]' ) );
+		if ( ! select || ! sections.length ) {
+			return;
+		}
+		var key = STORE + ':' + select.id;
+		var show = function ( id ) {
+			sections.forEach( function ( section ) {
+				section.hidden = section.getAttribute( 'data-dcz-email' ) !== id;
+			} );
+		};
+		var stored = null;
+		try {
+			stored = window.sessionStorage.getItem( key );
+			window.sessionStorage.removeItem( key );
+		} catch ( e ) {}
+		if ( stored && root.querySelector( '[data-dcz-email="' + stored + '"]' ) ) {
+			select.value = stored;
+		}
+		show( select.value );
+		select.addEventListener( 'change', function () {
+			show( select.value );
+		} );
+		Array.prototype.forEach.call( root.querySelectorAll( '[data-dcz-reset]' ), function ( button ) {
+			button.hidden = false;
+			button.addEventListener( 'click', function () {
+				var section = button.closest( '[data-dcz-email]' );
+				Array.prototype.forEach.call( section.querySelectorAll( 'input[type="text"], textarea' ), function ( field ) {
+					field.value = '';
+					field.dispatchEvent( new Event( 'input', { bubbles: true } ) );
+				} );
+			} );
+		} );
+		// A field the browser refuses opens its e-mail.
+		root.addEventListener(
+			'invalid',
+			function ( event ) {
+				var section = event.target instanceof Element ? event.target.closest( '[data-dcz-email]' ) : null;
+				if ( section && section.hidden ) {
+					select.value = section.getAttribute( 'data-dcz-email' ) || '';
+					show( select.value );
+				}
+			},
+			true
+		);
+		var form = root.closest( 'form' );
+		if ( form ) {
+			form.addEventListener( 'submit', function () {
+				try {
+					window.sessionStorage.setItem( key, select.value );
+				} catch ( e ) {}
+			} );
+		}
+	}
+
 	var start = function () {
 		Array.prototype.forEach.call( document.querySelectorAll( '[data-dcz-tabs]' ), initTabs );
+		Array.prototype.forEach.call( document.querySelectorAll( '[data-dcz-email-picker]' ), initEmailPicker );
 	};
 	if ( document.readyState === 'loading' ) {
 		document.addEventListener( 'DOMContentLoaded', start );

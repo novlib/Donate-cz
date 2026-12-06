@@ -17,8 +17,14 @@ msgstr "Přijímá dary"
 msgid "All details needed in the current payment mode are set."
 msgstr "Všechny údaje potřebné pro aktuální platební režim jsou vyplněné."
 
+msgid "Always sent"
+msgstr "Odesílá se vždy"
+
 msgid "Copy this line into wp-config.php above the line \"That's all, stop editing!\". The key was generated just now for you; the plugin does not store it and shows a new one each time this page loads."
 msgstr "Zkopírujte tento řádek do wp-config.php nad řádek „That's all, stop editing!“. Klíč se vygeneroval právě pro vás; plugin ho neukládá a při každém načtení stránky zobrazí nový."
+
+msgid "Custom text"
+msgstr "Vlastní text"
 
 msgid "DCZ_ENCRYPTION_KEY in wp-config.php is too short."
 msgstr "DCZ_ENCRYPTION_KEY ve wp-config.php je příliš krátký."
@@ -37,6 +43,12 @@ msgstr "DCZ_RECEIPTS_DIR ukazuje dovnitř webového kořene (%s) a ochranu slož
 
 msgid "DCZ_RECEIPTS_DIR points inside the web root (%s). The folder is protected now, but a folder outside the web root is safer."
 msgstr "DCZ_RECEIPTS_DIR ukazuje dovnitř webového kořene (%s). Složka je teď chráněná, ale bezpečnější je složka mimo webový kořen."
+
+msgid "Default text"
+msgstr "Výchozí text"
+
+msgid "Disabled"
+msgstr "Vypnuto"
 
 #. Plugin header: Description.
 msgid "Donations for Czech websites: one-time and monthly gifts, Czech payment gateways, QR payments and tax receipts."
@@ -113,6 +125,18 @@ msgstr "Správce darů"
 
 msgid "Donation statistics will appear here once the first donations arrive."
 msgstr "Statistiky darů se zde zobrazí, jakmile přijdou první dary."
+
+msgid "E-mail to edit"
+msgstr "Upravovaný e-mail"
+
+msgid "E-mails to administrators"
+msgstr "E-maily správcům"
+
+msgid "E-mails to donors"
+msgstr "E-maily dárcům"
+
+msgid "Empty: the default text. Available tags (click to insert):"
+msgstr "Prázdné = výchozí text. Dostupné značky (kliknutím vložíte):"
 
 msgid "Encryption key for wp-config.php"
 msgstr "Šifrovací klíč pro wp-config.php"
@@ -204,6 +228,9 @@ msgstr "Otevřít nástěnku"
 msgid "Organization name"
 msgstr "Název organizace"
 
+msgid "Other"
+msgstr "Ostatní"
+
 msgid "PHP %1$s or newer is required (this site runs %2$s)."
 msgstr "Je vyžadováno PHP %1$s nebo novější (tento web běží na %2$s)."
 
@@ -267,6 +294,9 @@ msgstr "Poznámky k vydání nejsou k dispozici."
 msgid "Requirements"
 msgstr "Požadavky"
 
+msgid "Restore the default text"
+msgstr "Obnovit výchozí text"
+
 msgid "Retry database update"
 msgstr "Zopakovat aktualizaci databáze"
 
@@ -285,8 +315,14 @@ msgstr "Šifrování tajných údajů"
 msgid "Secrets saved so far stay readable. Once the key is set, do not change or remove it: stored secrets could not be decrypted. To replace it, keep the old value as DCZ_ENCRYPTION_KEY_PREVIOUS and save the secrets again."
 msgstr "Dosud uložené tajné údaje zůstanou čitelné. Nastavený klíč už neměňte ani nemažte: uložené tajné údaje by nešly dešifrovat. Při výměně ponechte starou hodnotu jako DCZ_ENCRYPTION_KEY_PREVIOUS a tajné údaje uložte znovu."
 
+msgid "Send a test to my e-mail"
+msgstr "Poslat zkušební e-mail na můj e-mail"
+
 msgid "Settings"
 msgstr "Nastavení"
+
+msgid "Shared by all e-mails of the plugin."
+msgstr "Společné pro všechny e-maily pluginu."
 
 msgid "Some stored secrets cannot be decrypted (the WordPress salts or DCZ_ENCRYPTION_KEY changed). Enter them again."
 msgstr "Některé uložené tajné údaje nelze dešifrovat (změnily se soli WordPressu nebo DCZ_ENCRYPTION_KEY). Zadejte je znovu."
@@ -323,6 +359,9 @@ msgstr "Složka %s z DCZ_RECEIPTS_DIR neexistuje. Vytvořte ji, nebo opravte ces
 
 msgid "The log is empty."
 msgstr "Log je prázdný."
+
+msgid "The preview and the test use the saved text with sample data. Save your changes first."
+msgstr "Náhled i zkušební e-mail používají uložený text s ukázkovými údaji. Změny nejdřív uložte."
 
 msgid "The refund amount is not valid."
 msgstr "Částka k vrácení není platná."
@@ -1089,9 +1128,6 @@ msgstr "E-maily"
 msgid "Empty: the default text."
 msgstr "Prázdné: výchozí text."
 
-msgid "Empty: the default text. Available tags:"
-msgstr "Prázdné: výchozí text. Dostupné značky:"
-
 msgid "Event"
 msgstr "Událost"
 
@@ -1185,9 +1221,6 @@ msgstr "Tajné údaje se ukládají šifrovaně. Prázdné pole uloženou hodnot
 msgid "Send this e-mail"
 msgstr "Posílat tento e-mail"
 
-msgid "Send to my e-mail"
-msgstr "Poslat na můj e-mail"
-
 msgid "Sender"
 msgstr "Odesílatel"
 
@@ -1224,14 +1257,8 @@ msgstr "Předmět"
 msgid "Tax receipt"
 msgstr "Potvrzení o daru"
 
-msgid "Template"
-msgstr "Šablona"
-
 msgid "Test and live"
 msgstr "Testovací i ostré"
-
-msgid "Test e-mail"
-msgstr "Testovací e-mail"
 
 msgid "Test mode: no real payments are made."
 msgstr "Testovací režim: neprobíhají skutečné platby."
@@ -1268,9 +1295,6 @@ msgstr "Tuto platbu nelze vrátit online. Vraťte ji v administraci brány nebo 
 
 msgid "Use an address of your domain so that messages are not marked as spam. Empty: the WordPress default."
 msgstr "Použijte adresu na vaší doméně, aby zprávy nekončily ve spamu. Prázdné: výchozí adresa WordPressu."
-
-msgid "Uses sample data. Save your changes first."
-msgstr "Použijí se ukázková data. Nejdříve uložte změny."
 
 msgid "Webhook URL"
 msgstr "URL webhooku"
@@ -3688,14 +3712,8 @@ msgstr "Stíny"
 msgid "Shape and size"
 msgstr "Tvar a velikost"
 
-msgid "Show in a new tab"
-msgstr "Zobrazit v nové kartě"
-
 msgid "Shown under the organization details, e.g. a web address or a bank account. Plain text."
 msgstr "Zobrazí se pod údaji o organizaci, např. webová adresa nebo bankovní účet. Prostý text."
-
-msgid "Shows the saved template with sample data, nothing is sent."
-msgstr "Zobrazí uloženou šablonu s ukázkovými údaji, nic se neodešle."
 
 msgid "Small"
 msgstr "Malá"

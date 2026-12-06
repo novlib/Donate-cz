@@ -9,6 +9,7 @@ a projekt používá [sémantické verzování](https://semver.org/lang/cs/).
 
 ### Changed
 
+- Nastavení → E-maily: místo 27 záložek vedle sebe jsou tři: **Odesílatel a vzhled** (společné pro všechny e-maily), **E-maily dárcům** a **E-maily správcům**. E-mail k úpravě se vybírá z roletky rozdělené podle témat (Dary, Bankovní převod, Měsíční dary, Potvrzení…). U každého e-mailu je vidět, zda je zapnutý a zda má vlastní, nebo výchozí text. Značky se do textu vkládají kliknutím. Náhled, zkušební e-mail a „Obnovit výchozí text“ jsou přímo u e-mailu. Po uložení zůstane otevřený stejný e-mail. Pole „Upozornění správci posílat na“ je v záložce E-maily správcům. Uložená nastavení se nemění.
 - Levé menu: **Nástěnka** je první položkou nad Kampaněmi a kliknutí na „Donate CZ“ otevře Nástěnku (dosud Kampaně).
 - Nástroje → Stav systému, řádek **Složka potvrzení**: hlášky rozlišují, zda konstanta `DCZ_RECEIPTS_DIR` chybí (s cestou složky, kterou plugin používá, a upozorněním na konstantu s podobným názvem), je prázdná nebo není absolutní cesta, složka je mimo `open_basedir`, neexistuje, není zapisovatelná, je uvnitř webového kořene, nebo je vše v pořádku. Každá hláška uvádí zjištěnou cestu. Postup je v `docs/GATEWAYS.md`.
 
