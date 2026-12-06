@@ -131,6 +131,7 @@ final class Admin {
 
 		$this->shell()->register();
 		add_action( 'admin_menu', array( $this, 'add_menu' ) );
+		add_action( 'admin_menu', array( $this, 'dashboard_first' ), 1000 );
 		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_assets' ) );
 		add_action( 'admin_notices', array( $this, 'safe_mode_notice' ) );
 		add_action( 'admin_notices', array( $this->subscriptions_page(), 'attention_notice' ) );
@@ -372,6 +373,37 @@ final class Admin {
 			)
 		);
 	}
+	/**
+	 * Puts the Dashboard first in the plugin submenu, above Campaigns (added
+	 * by WordPress for the post type). The top-level "Donate CZ" link opens
+	 * the first item, so the Dashboard is also the default screen.
+	 */
+	public function dashboard_first(): void {
+		global $submenu;
+		if ( is_array( $submenu ) && isset( $submenu[ self::MENU_SLUG ] ) && is_array( $submenu[ self::MENU_SLUG ] ) ) {
+			$submenu[ self::MENU_SLUG ] = self::dashboard_on_top( $submenu[ self::MENU_SLUG ] ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Reordering the plugin's own submenu.
+		}
+	}
+
+	/**
+	 * Submenu items with the Dashboard (the menu slug) first, others in order.
+	 *
+	 * @param array<int|string, mixed> $items Items of $submenu[ MENU_SLUG ].
+	 * @return list<mixed>
+	 */
+	public static function dashboard_on_top( array $items ): array {
+		$first = array();
+		$rest  = array();
+		foreach ( $items as $item ) {
+			if ( is_array( $item ) && isset( $item[2] ) && self::MENU_SLUG === $item[2] ) {
+				$first[] = $item;
+			} else {
+				$rest[] = $item;
+			}
+		}
+		return array_merge( $first, $rest );
+	}
+
 	/**
 	 * Adds menu pages. Every page has its own capability.
 	 */

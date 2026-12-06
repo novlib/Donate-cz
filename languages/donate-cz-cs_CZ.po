@@ -8,17 +8,47 @@ msgstr ""
 "Plural-Forms: nplurals=3; plural=(n==1) ? 0 : (n>=2 && n<=4) ? 1 : 2;\n"
 "X-Domain: donate-cz\n"
 
+msgid "A constant with a similar name is defined: %s. Check the spelling (upper case, RECEIPTS) and that the line is above \"That's all, stop editing!\" in wp-config.php."
+msgstr "Je definovaná konstanta s podobným názvem: %s. Zkontrolujte pravopis (velká písmena, RECEIPTS) a že je řádek ve wp-config.php nad „That's all, stop editing!“."
+
 msgid "Accepting donations"
 msgstr "Přijímá dary"
 
 msgid "All details needed in the current payment mode are set."
 msgstr "Všechny údaje potřebné pro aktuální platební režim jsou vyplněné."
 
+msgid "Always sent"
+msgstr "Odesílá se vždy"
+
 msgid "Copy this line into wp-config.php above the line \"That's all, stop editing!\". The key was generated just now for you; the plugin does not store it and shows a new one each time this page loads."
 msgstr "Zkopírujte tento řádek do wp-config.php nad řádek „That's all, stop editing!“. Klíč se vygeneroval právě pro vás; plugin ho neukládá a při každém načtení stránky zobrazí nový."
 
+msgid "Custom text"
+msgstr "Vlastní text"
+
 msgid "DCZ_ENCRYPTION_KEY in wp-config.php is too short."
 msgstr "DCZ_ENCRYPTION_KEY ve wp-config.php je příliš krátký."
+
+msgid "DCZ_RECEIPTS_DIR is defined in wp-config.php but empty. Set it to the absolute path of a folder outside the web root."
+msgstr "Konstanta DCZ_RECEIPTS_DIR je ve wp-config.php definovaná, ale prázdná. Nastavte ji na absolutní cestu ke složce mimo webový kořen."
+
+msgid "DCZ_RECEIPTS_DIR is not set in wp-config.php (PHP does not see the constant), so receipts are stored in %s. Recommended: define it with a folder outside the web root."
+msgstr "Konstanta DCZ_RECEIPTS_DIR není ve wp-config.php nastavená (PHP ji nevidí), potvrzení se proto ukládají do %s. Doporučujeme ji definovat se složkou mimo webový kořen."
+
+msgid "DCZ_RECEIPTS_DIR must be an absolute path (starting with /), not \"%s\"."
+msgstr "DCZ_RECEIPTS_DIR musí být absolutní cesta (začínající /), ne „%s“."
+
+msgid "DCZ_RECEIPTS_DIR points inside the web root (%s) and the protection of the folder could not be tested. A folder outside the web root is safer."
+msgstr "DCZ_RECEIPTS_DIR ukazuje dovnitř webového kořene (%s) a ochranu složky se nepodařilo otestovat. Bezpečnější je složka mimo webový kořen."
+
+msgid "DCZ_RECEIPTS_DIR points inside the web root (%s). The folder is protected now, but a folder outside the web root is safer."
+msgstr "DCZ_RECEIPTS_DIR ukazuje dovnitř webového kořene (%s). Složka je teď chráněná, ale bezpečnější je složka mimo webový kořen."
+
+msgid "Default text"
+msgstr "Výchozí text"
+
+msgid "Disabled"
+msgstr "Vypnuto"
 
 #. Plugin header: Description.
 msgid "Donations for Czech websites: one-time and monthly gifts, Czech payment gateways, QR payments and tax receipts."
@@ -95,6 +125,18 @@ msgstr "Správce darů"
 
 msgid "Donation statistics will appear here once the first donations arrive."
 msgstr "Statistiky darů se zde zobrazí, jakmile přijdou první dary."
+
+msgid "E-mail to edit"
+msgstr "Upravovaný e-mail"
+
+msgid "E-mails to administrators"
+msgstr "E-maily správcům"
+
+msgid "E-mails to donors"
+msgstr "E-maily dárcům"
+
+msgid "Empty: the default text. Available tags (click to insert):"
+msgstr "Prázdné = výchozí text. Dostupné značky (kliknutím vložíte):"
 
 msgid "Encryption key for wp-config.php"
 msgstr "Šifrovací klíč pro wp-config.php"
@@ -186,8 +228,17 @@ msgstr "Otevřít nástěnku"
 msgid "Organization name"
 msgstr "Název organizace"
 
+msgid "Other"
+msgstr "Ostatní"
+
 msgid "PHP %1$s or newer is required (this site runs %2$s)."
 msgstr "Je vyžadováno PHP %1$s nebo novější (tento web běží na %2$s)."
+
+msgid "PHP cannot write to the folder %s from DCZ_RECEIPTS_DIR, so no receipt can be saved. Allow writing for the user PHP runs as."
+msgstr "PHP nemůže zapisovat do složky %s z DCZ_RECEIPTS_DIR, takže nepůjde uložit žádné potvrzení. Povolte zápis uživateli, pod kterým PHP běží."
+
+msgid "PHP may not open the folder %1$s: it is outside the open_basedir setting (%2$s). Add the folder to open_basedir in the hosting or PHP settings, or choose a folder inside it."
+msgstr "PHP nesmí otevřít složku %1$s: je mimo nastavení open_basedir (%2$s). Přidejte složku do open_basedir v nastavení hostingu nebo PHP, nebo zvolte složku uvnitř."
 
 msgid "PHP version"
 msgstr "Verze PHP"
@@ -219,6 +270,12 @@ msgstr "Verze pluginu"
 msgid "Privacy and data"
 msgstr "Soukromí a data"
 
+msgid "Receipt files in %s can be downloaded from the web: the server ignores .htaccess (for example nginx). Define DCZ_RECEIPTS_DIR in wp-config.php with a folder outside the web root, or deny access to the folder in the server configuration."
+msgstr "Soubory potvrzení v %s jdou stáhnout z webu: server nečte .htaccess (například nginx). Definujte ve wp-config.php konstantu DCZ_RECEIPTS_DIR se složkou mimo webový kořen, nebo přístup ke složce zakažte v konfiguraci serveru."
+
+msgid "Receipts are stored outside the web root in %s (DCZ_RECEIPTS_DIR)."
+msgstr "Potvrzení jsou uložená mimo webový kořen v %s (DCZ_RECEIPTS_DIR)."
+
 msgid "Recommendation"
 msgstr "Doporučení"
 
@@ -236,6 +293,9 @@ msgstr "Poznámky k vydání nejsou k dispozici."
 
 msgid "Requirements"
 msgstr "Požadavky"
+
+msgid "Restore the default text"
+msgstr "Obnovit výchozí text"
 
 msgid "Retry database update"
 msgstr "Zopakovat aktualizaci databáze"
@@ -255,8 +315,14 @@ msgstr "Šifrování tajných údajů"
 msgid "Secrets saved so far stay readable. Once the key is set, do not change or remove it: stored secrets could not be decrypted. To replace it, keep the old value as DCZ_ENCRYPTION_KEY_PREVIOUS and save the secrets again."
 msgstr "Dosud uložené tajné údaje zůstanou čitelné. Nastavený klíč už neměňte ani nemažte: uložené tajné údaje by nešly dešifrovat. Při výměně ponechte starou hodnotu jako DCZ_ENCRYPTION_KEY_PREVIOUS a tajné údaje uložte znovu."
 
+msgid "Send a test to my e-mail"
+msgstr "Poslat zkušební e-mail na můj e-mail"
+
 msgid "Settings"
 msgstr "Nastavení"
+
+msgid "Shared by all e-mails of the plugin."
+msgstr "Společné pro všechny e-maily pluginu."
 
 msgid "Some stored secrets cannot be decrypted (the WordPress salts or DCZ_ENCRYPTION_KEY changed). Enter them again."
 msgstr "Některé uložené tajné údaje nelze dešifrovat (změnily se soli WordPressu nebo DCZ_ENCRYPTION_KEY). Zadejte je znovu."
@@ -288,8 +354,14 @@ msgstr "Chybí rozšíření PHP „curl“. Platební brány použijí pomalej�
 msgid "The PHP extension \"sodium\" is missing. Secrets are encrypted with OpenSSL AES-256-GCM instead of libsodium."
 msgstr "Chybí rozšíření PHP „sodium“. Tajné údaje se místo libsodium šifrují pomocí OpenSSL AES-256-GCM."
 
+msgid "The folder %s from DCZ_RECEIPTS_DIR does not exist. Create it, or correct the path in wp-config.php."
+msgstr "Složka %s z DCZ_RECEIPTS_DIR neexistuje. Vytvořte ji, nebo opravte cestu ve wp-config.php."
+
 msgid "The log is empty."
 msgstr "Log je prázdný."
+
+msgid "The preview and the test use the saved text with sample data. Save your changes first."
+msgstr "Náhled i zkušební e-mail používají uložený text s ukázkovými údaji. Změny nejdřív uložte."
 
 msgid "The refund amount is not valid."
 msgstr "Částka k vrácení není platná."
@@ -1056,9 +1128,6 @@ msgstr "E-maily"
 msgid "Empty: the default text."
 msgstr "Prázdné: výchozí text."
 
-msgid "Empty: the default text. Available tags:"
-msgstr "Prázdné: výchozí text. Dostupné značky:"
-
 msgid "Event"
 msgstr "Událost"
 
@@ -1152,9 +1221,6 @@ msgstr "Tajné údaje se ukládají šifrovaně. Prázdné pole uloženou hodnot
 msgid "Send this e-mail"
 msgstr "Posílat tento e-mail"
 
-msgid "Send to my e-mail"
-msgstr "Poslat na můj e-mail"
-
 msgid "Sender"
 msgstr "Odesílatel"
 
@@ -1191,14 +1257,8 @@ msgstr "Předmět"
 msgid "Tax receipt"
 msgstr "Potvrzení o daru"
 
-msgid "Template"
-msgstr "Šablona"
-
 msgid "Test and live"
 msgstr "Testovací i ostré"
-
-msgid "Test e-mail"
-msgstr "Testovací e-mail"
 
 msgid "Test mode: no real payments are made."
 msgstr "Testovací režim: neprobíhají skutečné platby."
@@ -1235,9 +1295,6 @@ msgstr "Tuto platbu nelze vrátit online. Vraťte ji v administraci brány nebo 
 
 msgid "Use an address of your domain so that messages are not marked as spam. Empty: the WordPress default."
 msgstr "Použijte adresu na vaší doméně, aby zprávy nekončily ve spamu. Prázdné: výchozí adresa WordPressu."
-
-msgid "Uses sample data. Save your changes first."
-msgstr "Použijí se ukázková data. Nejdříve uložte změny."
 
 msgid "Webhook URL"
 msgstr "URL webhooku"
@@ -2712,15 +2769,6 @@ msgstr "Zjišťovat datum narození"
 msgid "Choose the reason for the cancellation. Nothing was changed."
 msgstr "Zvolte důvod storna. Nic se nezměnilo."
 
-msgid "DCZ_RECEIPTS_DIR is not set. Recommended: define it in wp-config.php with a folder outside the web root."
-msgstr "Konstanta DCZ_RECEIPTS_DIR není nastavená. Doporučujeme ji definovat ve wp-config.php se složkou mimo webový kořen."
-
-msgid "DCZ_RECEIPTS_DIR is not set. The receipts folder is protected now, but a folder outside the web root (DCZ_RECEIPTS_DIR in wp-config.php) is safer."
-msgstr "Konstanta DCZ_RECEIPTS_DIR není nastavená. Složka s potvrzeními je teď chráněná, ale bezpečnější je složka mimo webový kořen (DCZ_RECEIPTS_DIR ve wp-config.php)."
-
-msgid "DCZ_RECEIPTS_DIR points inside the web root. The folder is protected now, but a folder outside the web root is safer."
-msgstr "DCZ_RECEIPTS_DIR ukazuje dovnitř webového kořene. Složka je teď chráněná, ale bezpečnější je složka mimo webový kořen."
-
 msgid "Date of birth (optional)"
 msgstr "Datum narození (nepovinné)"
 
@@ -2748,14 +2796,8 @@ msgstr "Jiný (viz poznámka)"
 msgid "Reason"
 msgstr "Důvod"
 
-msgid "Receipt files can be downloaded from the web: the server ignores .htaccess (for example nginx). Define DCZ_RECEIPTS_DIR in wp-config.php with a folder outside the web root, or deny access to the folder in the server configuration."
-msgstr "Soubory potvrzení jdou stáhnout z webu: server nečte .htaccess (například nginx). Definujte ve wp-config.php konstantu DCZ_RECEIPTS_DIR se složkou mimo webový kořen, nebo přístup ke složce zakažte v konfiguraci serveru."
-
 msgid "Receipts are not sent automatically, so the annual donation receipts for {receipt_year} have not been issued yet. Issue them and send them to the donors on the Receipts screen:\n\n{receipts_link}"
 msgstr "Potvrzení se neodesílají automaticky, proto roční potvrzení o daru za rok {receipt_year} ještě nejsou vystavená. Vystavte je a odešlete dárcům na obrazovce Potvrzení:\n\n{receipts_link}"
-
-msgid "Receipts are stored outside the web root (DCZ_RECEIPTS_DIR)."
-msgstr "Potvrzení jsou uložená mimo webový kořen (DCZ_RECEIPTS_DIR)."
 
 msgid "Receipts folder"
 msgstr "Složka potvrzení"
@@ -2774,9 +2816,6 @@ msgstr "Platba není dar"
 
 msgid "The payment was not a donation."
 msgstr "Platba nebyla darem."
-
-msgid "The protection of the receipts folder could not be tested. Recommended: define DCZ_RECEIPTS_DIR in wp-config.php with a folder outside the web root."
-msgstr "Ochranu složky s potvrzeními se nepodařilo otestovat. Doporučujeme definovat ve wp-config.php konstantu DCZ_RECEIPTS_DIR se složkou mimo webový kořen."
 
 msgid "The receipt was issued twice by mistake."
 msgstr "Potvrzení bylo omylem vystaveno dvakrát."
@@ -3673,14 +3712,8 @@ msgstr "Stíny"
 msgid "Shape and size"
 msgstr "Tvar a velikost"
 
-msgid "Show in a new tab"
-msgstr "Zobrazit v nové kartě"
-
 msgid "Shown under the organization details, e.g. a web address or a bank account. Plain text."
 msgstr "Zobrazí se pod údaji o organizaci, např. webová adresa nebo bankovní účet. Prostý text."
-
-msgid "Shows the saved template with sample data, nothing is sent."
-msgstr "Zobrazí uloženou šablonu s ukázkovými údaji, nic se neodešle."
 
 msgid "Small"
 msgstr "Malá"

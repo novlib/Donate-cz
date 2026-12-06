@@ -21,6 +21,7 @@ const SCREENS = [
 	[ 'campaign-new', '/wp-admin/post-new.php?post_type=dcz_campaign' ],
 	[ 'settings-general', admin( 'settings' ) ],
 	[ 'settings-payments-stripe', admin( 'gateways' ) + '#gateway-stripe' ],
+	[ 'settings-emails', admin( 'emails' ) + '#donor' ],
 	[ 'settings-security', admin( 'protection' ) ],
 	[ 'tools', admin( 'tools' ) ],
 ];

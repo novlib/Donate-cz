@@ -96,17 +96,19 @@ final class EmailsPage {
 
 		echo '<form method="post" action="options.php">';
 		settings_fields( self::GROUP );
-		$tabs = array( 'sender' => array( 'label' => __( 'Sender and look', 'donate-cz' ) ) );
-		foreach ( EmailSettings::definitions() as $id => $definition ) {
-			$tabs[ 'email-' . $id ] = array( 'label' => $definition['label'] );
-		}
+		$groups = self::groups();
+		$tabs   = array(
+			'sender' => array( 'label' => __( 'Sender and look', 'donate-cz' ) ),
+			'donor'  => array( 'label' => __( 'E-mails to donors', 'donate-cz' ) ),
+			'admin'  => array( 'label' => __( 'E-mails to administrators', 'donate-cz' ) ),
+		);
 		Tabs::open( __( 'E-mails', 'donate-cz' ), $tabs );
 		Tabs::panel( 'sender', __( 'Sender and look', 'donate-cz' ) );
+		echo '<p>' . esc_html__( 'Shared by all e-mails of the plugin.', 'donate-cz' ) . '</p>';
 		echo '<h3>' . esc_html__( 'Sender', 'donate-cz' ) . '</h3><table class="form-table" role="presentation"><tbody>';
 		$this->text_row( $name . '[from_name]', 'dcz-from-name', __( 'Sender name', 'donate-cz' ), $settings['from_name'], __( 'Defaults to the site name.', 'donate-cz' ) );
 		$this->text_row( $name . '[from_email]', 'dcz-from-email', __( 'Sender e-mail', 'donate-cz' ), $settings['from_email'], __( 'Use an address of your domain so that messages are not marked as spam. Empty: the WordPress default.', 'donate-cz' ), 'email' );
 		$this->text_row( $name . '[reply_to]', 'dcz-reply-to', __( 'Reply-To', 'donate-cz' ), $settings['reply_to'], '', 'email' );
-		$this->text_row( $name . '[admin_recipients]', 'dcz-admin-recipients', __( 'Administrator notifications to', 'donate-cz' ), $settings['admin_recipients'], __( 'Comma separated. Empty: the contact e-mail from the general settings.', 'donate-cz' ) );
 		echo '</tbody></table>';
 
 		$look = $settings['look'];
@@ -119,48 +121,146 @@ final class EmailsPage {
 		echo '</tbody></table>';
 		Tabs::end_panel();
 
-		foreach ( EmailSettings::definitions() as $id => $definition ) {
-			$stored = $settings['templates'][ $id ];
-			$base   = $name . '[templates][' . $id . ']';
-			Tabs::panel( 'email-' . $id, $definition['label'] );
-			echo '<table class="form-table" role="presentation"><tbody>';
-			if ( in_array( $id, EmailSettings::ALWAYS_SENT, true ) ) {
-				echo '<tr><th scope="row">' . esc_html__( 'Enabled', 'donate-cz' ) . '</th><td>' . esc_html__( 'Always sent: the donor asked for it.', 'donate-cz' ) . '</td></tr>';
-			} else {
-				echo '<tr><th scope="row">' . esc_html__( 'Enabled', 'donate-cz' ) . '</th><td><input type="hidden" name="' . esc_attr( $base . '[enabled]' ) . '" value="0"><label><input type="checkbox" name="' . esc_attr( $base . '[enabled]' ) . '" value="1"' . checked( $stored['enabled'], true, false ) . '> ' . esc_html__( 'Send this e-mail', 'donate-cz' ) . '</label></td></tr>';
-			}
-			$this->text_row( $base . '[subject]', 'dcz-' . $id . '-subject', __( 'Subject', 'donate-cz' ), $stored['subject'], __( 'Empty: the default text.', 'donate-cz' ), 'text', $definition['subject'] );
-			echo '<tr><th scope="row"><label for="dcz-' . esc_attr( $id ) . '-body">' . esc_html__( 'Text', 'donate-cz' ) . '</label></th><td>';
-			echo '<textarea class="large-text" rows="10" id="dcz-' . esc_attr( $id ) . '-body" name="' . esc_attr( $base . '[body]' ) . '" placeholder="' . esc_attr( $definition['body'] ) . '">' . esc_textarea( $stored['body'] ) . '</textarea>';
-			echo '<p class="description">' . esc_html__( 'Empty: the default text. Available tags:', 'donate-cz' ) . ' <code>' . esc_html( '{' . implode( '} {', $definition['tags'] ) . '}' ) . '</code></p></td></tr>';
-			echo '</tbody></table>';
-			Tabs::end_panel();
-		}
+		Tabs::panel( 'donor', __( 'E-mails to donors', 'donate-cz' ) );
+		$this->render_audience( 'donor', $groups['donor'], $settings );
+		Tabs::end_panel();
+
+		Tabs::panel( 'admin', __( 'E-mails to administrators', 'donate-cz' ) );
+		echo '<table class="form-table" role="presentation"><tbody>';
+		$this->text_row( $name . '[admin_recipients]', 'dcz-admin-recipients', __( 'Administrator notifications to', 'donate-cz' ), $settings['admin_recipients'], __( 'Comma separated. Empty: the contact e-mail from the general settings.', 'donate-cz' ) );
+		echo '</tbody></table>';
+		$this->render_audience( 'admin', $groups['admin'], $settings );
+		Tabs::end_panel();
 		Tabs::close();
 		Tabs::save_bar();
 		echo '</form>';
 
-		echo '<h2>' . esc_html__( 'Test e-mail', 'donate-cz' ) . '</h2><form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
+		// Targets of the per-e-mail buttons (form="..."): they cannot be
+		// nested in the settings form.
+		echo '<form id="dcz-email-test" method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
 		echo '<input type="hidden" name="action" value="' . esc_attr( self::TEST_ACTION ) . '">';
 		wp_nonce_field( self::TEST_ACTION );
-		echo '<p><label for="dcz-test-template">' . esc_html__( 'Template', 'donate-cz' ) . '</label> <select id="dcz-test-template" name="template">';
-		foreach ( EmailSettings::definitions() as $id => $definition ) {
-			echo '<option value="' . esc_attr( $id ) . '">' . esc_html( $definition['label'] ) . '</option>';
-		}
-		echo '</select> ';
-		submit_button( __( 'Send to my e-mail', 'donate-cz' ), 'secondary', 'submit', false );
-		echo '</p><p class="description">' . esc_html__( 'Uses sample data. Save your changes first.', 'donate-cz' ) . '</p></form>';
-
-		echo '<h2>' . esc_html__( 'Preview', 'donate-cz' ) . '</h2><form method="get" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" target="_blank">';
+		echo '</form>';
+		echo '<form id="dcz-email-preview" method="get" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" target="_blank">';
 		echo '<input type="hidden" name="action" value="' . esc_attr( self::PREVIEW ) . '">';
 		wp_nonce_field( self::PREVIEW, '_wpnonce', false );
-		echo '<p><label for="dcz-preview-template">' . esc_html__( 'Template', 'donate-cz' ) . '</label> <select id="dcz-preview-template" name="template">';
-		foreach ( EmailSettings::definitions() as $id => $definition ) {
-			echo '<option value="' . esc_attr( $id ) . '">' . esc_html( $definition['label'] ) . '</option>';
+		echo '</form></div>';
+	}
+
+	/**
+	 * E-mails of one recipient: a drop-down grouped by topic and the editor
+	 * of the chosen e-mail. Without JavaScript every editor stays visible.
+	 *
+	 * @param string                      $audience donor or admin.
+	 * @param array<string, list<string>> $groups   Group label => template IDs.
+	 * @param array<string, mixed>        $settings Stored e-mail settings.
+	 */
+	private function render_audience( string $audience, array $groups, array $settings ): void {
+		$definitions = EmailSettings::definitions();
+		$select      = 'dcz-email-pick-' . $audience;
+		echo '<div class="dcz-email-picker" data-dcz-email-picker>';
+		echo '<p><label for="' . esc_attr( $select ) . '"><strong>' . esc_html__( 'E-mail to edit', 'donate-cz' ) . '</strong></label><br>';
+		echo '<select id="' . esc_attr( $select ) . '" data-dcz-email-select>';
+		foreach ( $groups as $group => $ids ) {
+			echo '<optgroup label="' . esc_attr( $group ) . '">';
+			foreach ( $ids as $id ) {
+				echo '<option value="' . esc_attr( $id ) . '">' . esc_html( self::short_label( $definitions[ $id ]['label'] ) ) . '</option>';
+			}
+			echo '</optgroup>';
 		}
-		echo '</select> ';
-		submit_button( __( 'Show in a new tab', 'donate-cz' ), 'secondary', '', false );
-		echo '</p><p class="description">' . esc_html__( 'Shows the saved template with sample data, nothing is sent.', 'donate-cz' ) . '</p></form></div>';
+		echo '</select></p>';
+		foreach ( $groups as $ids ) {
+			foreach ( $ids as $id ) {
+				$this->render_template( $id, $definitions[ $id ], $settings['templates'][ $id ] );
+			}
+		}
+		echo '</div>';
+	}
+
+	/**
+	 * Editor of one e-mail with its state, tags, preview and test.
+	 *
+	 * @param string                                                                                     $id         Template ID.
+	 * @param array{recipient: string, label: string, subject: string, body: string, tags: list<string>} $definition Definition.
+	 * @param array{enabled: bool, subject: string, body: string}                                        $stored     Stored values.
+	 */
+	private function render_template( string $id, array $definition, array $stored ): void {
+		$base   = EmailSettings::OPTION . '[templates][' . $id . ']';
+		$always = in_array( $id, EmailSettings::ALWAYS_SENT, true );
+		$custom = '' !== trim( $stored['subject'] ) || '' !== trim( $stored['body'] );
+		$body   = 'dcz-' . $id . '-body';
+		echo '<section class="dcz-email" data-dcz-email="' . esc_attr( $id ) . '" aria-labelledby="dcz-' . esc_attr( $id ) . '-title">';
+		echo '<h3 id="dcz-' . esc_attr( $id ) . '-title">' . esc_html( $definition['label'] ) . '</h3>';
+		echo '<p class="dcz-email__state">';
+		if ( $always ) {
+			echo esc_html__( 'Always sent', 'donate-cz' );
+		} else {
+			echo esc_html( $stored['enabled'] ? __( 'Enabled', 'donate-cz' ) : __( 'Disabled', 'donate-cz' ) );
+		}
+		echo ' · ' . esc_html( $custom ? __( 'Custom text', 'donate-cz' ) : __( 'Default text', 'donate-cz' ) ) . '</p>';
+		echo '<table class="form-table" role="presentation"><tbody>';
+		if ( $always ) {
+			echo '<tr><th scope="row">' . esc_html__( 'Enabled', 'donate-cz' ) . '</th><td>' . esc_html__( 'Always sent: the donor asked for it.', 'donate-cz' ) . '</td></tr>';
+		} else {
+			echo '<tr><th scope="row">' . esc_html__( 'Enabled', 'donate-cz' ) . '</th><td><input type="hidden" name="' . esc_attr( $base . '[enabled]' ) . '" value="0"><label><input type="checkbox" name="' . esc_attr( $base . '[enabled]' ) . '" value="1"' . checked( $stored['enabled'], true, false ) . '> ' . esc_html__( 'Send this e-mail', 'donate-cz' ) . '</label></td></tr>';
+		}
+		$this->text_row( $base . '[subject]', 'dcz-' . $id . '-subject', __( 'Subject', 'donate-cz' ), $stored['subject'], __( 'Empty: the default text.', 'donate-cz' ), 'text', $definition['subject'] );
+		echo '<tr><th scope="row"><label for="' . esc_attr( $body ) . '">' . esc_html__( 'Text', 'donate-cz' ) . '</label></th><td>';
+		echo '<textarea class="large-text" rows="10" id="' . esc_attr( $body ) . '" name="' . esc_attr( $base . '[body]' ) . '" placeholder="' . esc_attr( $definition['body'] ) . '">' . esc_textarea( $stored['body'] ) . '</textarea>';
+		echo '<p class="description">' . esc_html__( 'Empty: the default text. Available tags (click to insert):', 'donate-cz' ) . '</p><p class="dcz-email__tags">';
+		foreach ( $definition['tags'] as $tag ) {
+			echo '<button type="button" class="button button-small" data-dcz-insert="' . esc_attr( '{' . $tag . '}' ) . '" data-dcz-target="' . esc_attr( $body ) . '"><code>' . esc_html( '{' . $tag . '}' ) . '</code></button> ';
+		}
+		echo '</p></td></tr></tbody></table>';
+		echo '<p class="dcz-email__actions">';
+		echo '<button type="submit" class="button" form="dcz-email-preview" name="template" value="' . esc_attr( $id ) . '">' . esc_html__( 'Preview', 'donate-cz' ) . '</button> ';
+		echo '<button type="submit" class="button" form="dcz-email-test" name="template" value="' . esc_attr( $id ) . '">' . esc_html__( 'Send a test to my e-mail', 'donate-cz' ) . '</button> ';
+		echo '<button type="button" class="button-link" data-dcz-reset="' . esc_attr( $id ) . '" hidden>' . esc_html__( 'Restore the default text', 'donate-cz' ) . '</button>';
+		echo '</p><p class="description">' . esc_html__( 'The preview and the test use the saved text with sample data. Save your changes first.', 'donate-cz' ) . '</p>';
+		echo '</section>';
+	}
+
+	/**
+	 * Label without the recipient prefix ("Donor: ", "Administrator: "),
+	 * which the tab already says.
+	 *
+	 * @param string $label Label.
+	 */
+	public static function short_label( string $label ): string {
+		$at = strpos( $label, ': ' );
+		return false === $at ? $label : ucfirst( substr( $label, $at + 2 ) );
+	}
+
+	/**
+	 * Templates by recipient and topic. A template missing here (added
+	 * later) lands in "Other", so none is ever hidden.
+	 *
+	 * @return array{donor: array<string, list<string>>, admin: array<string, list<string>>}
+	 */
+	public static function groups(): array {
+		$out    = array(
+			'donor' => array(
+				__( 'Donations', 'donate-cz' )         => array( EmailSettings::DONOR_RECEIVED, EmailSettings::DONOR_REFUND ),
+				__( 'Bank transfer', 'donate-cz' )     => array( EmailSettings::DONOR_TRANSFER, EmailSettings::DONOR_TRANSFER_REMINDER ),
+				__( 'Monthly donations', 'donate-cz' ) => array( EmailSettings::DONOR_SUBSCRIPTION_STARTED, EmailSettings::DONOR_SUBSCRIPTION_RENEWED, EmailSettings::DONOR_SUBSCRIPTION_REMINDER, EmailSettings::DONOR_SUBSCRIPTION_FAILED, EmailSettings::DONOR_SUBSCRIPTION_CANCELLED, EmailSettings::DONOR_STANDING_ORDER, EmailSettings::DONOR_STANDING_ORDER_MISSED, EmailSettings::DONOR_STANDING_ORDER_ENDED ),
+				__( 'Receipts', 'donate-cz' )          => array( EmailSettings::DONOR_RECEIPT, EmailSettings::DONOR_RECEIPT_VOIDED ),
+				__( 'Donor portal', 'donate-cz' )      => array( EmailSettings::DONOR_PORTAL_LINK ),
+			),
+			'admin' => array(
+				__( 'Donations', 'donate-cz' )         => array( EmailSettings::ADMIN_NEW ),
+				__( 'Monthly donations', 'donate-cz' ) => array( EmailSettings::ADMIN_SUBSCRIPTION_NEW, EmailSettings::ADMIN_SUBSCRIPTION_FAILED, EmailSettings::ADMIN_SUBSCRIPTION_CANCELLED, EmailSettings::ADMIN_SUBSCRIPTION_ATTENTION ),
+				__( 'Bank transfers', 'donate-cz' )    => array( EmailSettings::ADMIN_BANK_MISMATCH, EmailSettings::ADMIN_BANK_LATE_PAYMENT, EmailSettings::ADMIN_BANK_TOKEN ),
+				__( 'Receipts', 'donate-cz' )          => array( EmailSettings::ADMIN_RECEIPT_VOIDED, EmailSettings::ADMIN_ANNUAL_RECEIPTS ),
+				__( 'Security', 'donate-cz' )          => array( EmailSettings::ADMIN_SECURITY_ALERT ),
+			),
+		);
+		$listed = array_merge( ...array_values( $out['donor'] ), ...array_values( $out['admin'] ) );
+		foreach ( EmailSettings::definitions() as $id => $definition ) {
+			if ( ! in_array( $id, $listed, true ) ) {
+				$out[ 'admin' === $definition['recipient'] ? 'admin' : 'donor' ][ __( 'Other', 'donate-cz' ) ][] = $id;
+			}
+		}
+		return $out;
 	}
 
 	/**

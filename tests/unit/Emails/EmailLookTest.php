@@ -139,6 +139,58 @@ final class EmailLookTest extends WpTestCase {
 		$this->assertSame( '', $this->notifications()->preview( 'unknown' ) );
 	}
 
+	public function test_emails_page_has_three_tabs_and_a_drop_down_per_recipient(): void {
+		$this->emails->save(
+			array(
+				'templates' => array(
+					EmailSettings::DONOR_RECEIPT => array(
+						'enabled' => true,
+						'subject' => 'Potvrzení {receipt_number}',
+						'body'    => '',
+					),
+				),
+			)
+		);
+		$page                   = new EmailsPage( $this->emails, fn(): Notifications => $this->notifications(), new AuditLog( new MemoryTableWriter(), static fn(): int => 1, static fn(): string => '' ) );
+		\DczWpState::$user_caps = array( Capabilities::MANAGE_SETTINGS => true );
+		ob_start();
+		$page->render();
+		$html = (string) ob_get_clean();
+
+		$this->assertSame( 3, substr_count( $html, 'role="tab"' ), 'Sender and look, donors, administrators.' );
+		$this->assertSame( 1, substr_count( $html, 'id="dcz-email-pick-donor"' ) );
+		$this->assertSame( 1, substr_count( $html, 'id="dcz-email-pick-admin"' ) );
+		$this->assertSame( count( EmailSettings::definitions() ), substr_count( $html, '<section class="dcz-email"' ), 'One editor per e-mail.' );
+		$this->assertStringContainsString( '<optgroup label="Receipts"><option value="donor_receipt">Donation receipt (PDF attached)</option>', $html );
+		$this->assertStringContainsString( '<p class="dcz-email__state">Enabled · Custom text</p>', $html );
+		$this->assertStringContainsString( '<p class="dcz-email__state">Always sent · Default text</p>', $html );
+		$this->assertStringContainsString( 'form="dcz-email-test" name="template" value="donor_receipt"', $html );
+		$this->assertStringContainsString( 'form="dcz-email-preview" name="template" value="donor_receipt"', $html );
+		$this->assertStringContainsString( 'data-dcz-insert="{receipt_number}" data-dcz-target="dcz-donor_receipt-body"', $html );
+		$this->assertSame( 1, substr_count( $html, 'id="dcz-email-test"' ) );
+		$this->assertLessThan( strpos( $html, 'id="dcz-email-pick-admin"' ), strpos( $html, 'id="dcz-admin-recipients"' ), 'The recipients field is in the administrators tab.' );
+		$this->assertGreaterThan( strpos( $html, 'id="dcz-email-pick-donor"' ), strpos( $html, 'id="dcz-admin-recipients"' ) );
+		$this->assertStringNotContainsString( '<form', substr( $html, strpos( $html, 'action="options.php"' ), strpos( $html, '</form>' ) - strpos( $html, 'action="options.php"' ) ), 'No form nested in the settings form.' );
+	}
+
+	public function test_every_e_mail_is_in_exactly_one_group_of_its_recipient(): void {
+		$groups = EmailsPage::groups();
+		$seen   = array();
+		foreach ( $groups as $audience => $topics ) {
+			$this->assertArrayNotHasKey( 'Other', $topics, 'Every template has a topic.' );
+			foreach ( $topics as $ids ) {
+				foreach ( $ids as $id ) {
+					$this->assertSame( $audience, EmailSettings::definitions()[ $id ]['recipient'], $id );
+					$seen[] = $id;
+				}
+			}
+		}
+		$this->assertEqualsCanonicalizing( array_keys( EmailSettings::definitions() ), $seen );
+		$this->assertSame( count( $seen ), count( array_unique( $seen ) ) );
+		$this->assertSame( 'Sign-in link to the donor portal', EmailsPage::short_label( 'Donor: sign-in link to the donor portal' ) );
+		$this->assertSame( 'No prefix', EmailsPage::short_label( 'No prefix' ) );
+	}
+
 	public function test_preview_requires_nonce_and_capability_and_forbids_scripts(): void {
 		$page = new EmailsPage( $this->emails, fn(): Notifications => $this->notifications(), new AuditLog( new MemoryTableWriter(), static fn(): int => 1, static fn(): string => '' ) );
 
