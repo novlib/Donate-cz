@@ -289,12 +289,25 @@ namespace {
 	}
 	function get_posts( array $args = array() ): array {
 		$out = array();
+		$statuses = (array) ( $args['post_status'] ?? 'publish' );
 		foreach ( array_reverse( DczWpState::$posts, true ) as $id => $post ) {
-			if ( ( $args['post_type'] ?? 'post' ) === $post->post_type && ( $args['post_status'] ?? 'publish' ) === $post->post_status ) {
+			if ( ( $args['post_type'] ?? 'post' ) === $post->post_type && in_array( $post->post_status, $statuses, true ) ) {
 				$out[] = 'ids' === ( $args['fields'] ?? '' ) ? $id : $post;
 			}
 		}
-		return array_slice( $out, 0, (int) ( $args['numberposts'] ?? 5 ) );
+		$limit = (int) ( $args['numberposts'] ?? 5 );
+		return $limit < 0 ? $out : array_slice( $out, 0, $limit );
+	}
+	function get_post_status_object( string $status ): ?object {
+		$labels = array(
+			'publish' => 'Published',
+			'draft'   => 'Draft',
+			'pending' => 'Pending',
+			'private' => 'Private',
+			'future'  => 'Scheduled',
+			'trash'   => 'Trash',
+		);
+		return isset( $labels[ $status ] ) ? (object) array( 'label' => $labels[ $status ] ) : null;
 	}
 	function wp_get_attachment_image( int $id, mixed $size = 'thumbnail', bool $icon = false, mixed $attr = '' ): string {
 		$class = is_array( $attr ) ? (string) ( $attr['class'] ?? '' ) : '';

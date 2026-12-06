@@ -2,6 +2,22 @@
 
 Návod na nastavení platebních bran v pluginu Donate CZ. Tajné údaje (klíče) se zadávají v administraci **Donate CZ → Nastavení → Platby** nebo jako konstanty ve `wp-config.php` (konstanta má přednost). V databázi se ukládají šifrovaně a v administraci se zobrazují jen maskované.
 
+## Šifrovací klíč `DCZ_ENCRYPTION_KEY` (doporučeno)
+
+Tajné údaje bran se šifrují klíčem odvozeným ze solí WordPressu (`AUTH_SALT`, `SECURE_AUTH_SALT`). Konstanta `DCZ_ENCRYPTION_KEY` ve `wp-config.php` k nim přidá vlastní tajný klíč, takže únik databáze a solí sám nestačí.
+
+- **Formát:** libovolný tajný text o délce alespoň 32 znaků. Doporučujeme **64 hexadecimálních znaků** (`0–9`, `a–f`) = 32 náhodných bajtů. Takový klíč nepotřebuje v PHP žádné escapování. Plugin z hodnoty odvodí 256bitový klíč (HMAC-SHA-256), na kódování tedy nezáleží.
+- **Vygenerování:** nejsnáze v **Donate CZ → Nástroje → Stav systému**. Dokud konstanta chybí, je tam hotový řádek s novým náhodným klíčem a tlačítko Kopírovat. Plugin ho neukládá a při každém načtení stránky vytvoří nový. Na příkazové řádce: `openssl rand -hex 32` nebo `php -r "echo bin2hex(random_bytes(32)), PHP_EOL;"`.
+- **Vložení:** do `wp-config.php` nad řádek `/* That's all, stop editing! Happy publishing. */` (česky „To je vše, dál neupravujte“):
+
+  ```php
+  define( 'DCZ_ENCRYPTION_KEY', '…64 hexadecimálních znaků…' );
+  ```
+
+- Klíče uložené před přidáním konstanty zůstanou čitelné. Stav systému pak u „Šifrování tajných údajů“ ukáže OK, u krátkého klíče varování.
+- **Klíč pak už neměňte ani nemažte:** uložené tajné údaje by nešly dešifrovat. Výměna: starou hodnotu přesuňte do `DCZ_ENCRYPTION_KEY_PREVIOUS`, novou dejte do `DCZ_ENCRYPTION_KEY`, znovu uložte klíče bran v Nastavení → Platby a potom `DCZ_ENCRYPTION_KEY_PREVIOUS` odstraňte.
+- Klíč patří jen do `wp-config.php` (nikdy do repozitáře, e-mailu ani zálohy dostupné třetím stranám). Zálohujte ho spolu se `wp-config.php`.
+
 ## Stripe (platba kartou, Apple Pay, Google Pay)
 
 Plugin používá hostovanou platební stránku **Stripe Checkout**. Dárce vyplní formulář na webu, zaplatí na stránce Stripe a vrátí se na stránku poděkování. Data karty se webu vůbec nedotknou (PCI DSS SAQ A).

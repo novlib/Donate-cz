@@ -34,6 +34,11 @@ defined( 'ABSPATH' ) || exit;
 final class ToolsPage {
 
 	/**
+	 * Minimum recommended length of DCZ_ENCRYPTION_KEY.
+	 */
+	public const KEY_MIN_LENGTH = 32;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param Container $container Services.
@@ -177,11 +182,11 @@ final class ToolsPage {
 			time()
 		);
 		$rows[]   = array( __( 'Pending payments check', 'donate-cz' ), $pending[0], $pending[1] );
+		$key      = self::encryption_key_status( defined( 'DCZ_ENCRYPTION_KEY' ) ? (string) constant( 'DCZ_ENCRYPTION_KEY' ) : null );
 		$rows[]   = array(
 			__( 'Secret encryption', 'donate-cz' ),
-			defined( 'DCZ_ENCRYPTION_KEY' ) ? 'ok' : 'warning',
-			( Crypto::sodium_available() ? 'libsodium' : 'OpenSSL AES-256-GCM' ) . '. '
-				. ( defined( 'DCZ_ENCRYPTION_KEY' ) ? __( 'An additional key is set in wp-config.php.', 'donate-cz' ) : __( 'Recommended: define DCZ_ENCRYPTION_KEY in wp-config.php.', 'donate-cz' ) ),
+			$key[0],
+			( Crypto::sodium_available() ? 'libsodium' : 'OpenSSL AES-256-GCM' ) . '. ' . $key[1],
 		);
 		if ( array() !== $unreadable ) {
 			$rows[] = array( __( 'Stored secrets', 'donate-cz' ), 'error', __( 'Some stored secrets cannot be decrypted (the WordPress salts or DCZ_ENCRYPTION_KEY changed). Enter them again.', 'donate-cz' ) );
@@ -228,6 +233,54 @@ final class ToolsPage {
 			);
 		}
 		echo '</tbody></table>';
+
+		if ( ! defined( 'DCZ_ENCRYPTION_KEY' ) ) {
+			$this->render_key_generator();
+		}
+	}
+
+	/**
+	 * Status row of the additional encryption key: [status, text]. The key
+	 * itself is never shown.
+	 *
+	 * @param string|null $key Value of DCZ_ENCRYPTION_KEY, null when not defined.
+	 * @return array{0: string, 1: string}
+	 */
+	public static function encryption_key_status( ?string $key ): array {
+		$format = sprintf(
+			/* translators: %d: minimum number of characters. */
+			__( 'Format: any secret text of at least %d characters; recommended are 64 hexadecimal characters (32 random bytes), for example from: openssl rand -hex 32', 'donate-cz' ),
+			self::KEY_MIN_LENGTH
+		);
+		if ( null === $key ) {
+			return array( 'warning', __( 'Recommended: define DCZ_ENCRYPTION_KEY in wp-config.php.', 'donate-cz' ) . ' ' . $format );
+		}
+		if ( strlen( $key ) < self::KEY_MIN_LENGTH ) {
+			return array( 'warning', __( 'DCZ_ENCRYPTION_KEY in wp-config.php is too short.', 'donate-cz' ) . ' ' . $format );
+		}
+		return array( 'ok', __( 'An additional key is set in wp-config.php.', 'donate-cz' ) );
+	}
+
+	/**
+	 * Line for wp-config.php with a new random key (64 hexadecimal characters).
+	 *
+	 * @param string $random 32 random bytes.
+	 */
+	public static function wp_config_line( string $random ): string {
+		return "define( 'DCZ_ENCRYPTION_KEY', '" . bin2hex( $random ) . "' );";
+	}
+
+	/**
+	 * A ready line for wp-config.php with a key generated for this page view.
+	 * Shown only while the constant is missing, never stored or logged.
+	 */
+	private function render_key_generator(): void {
+		echo '<h2>' . esc_html__( 'Encryption key for wp-config.php', 'donate-cz' ) . '</h2>';
+		echo '<p>' . esc_html__( 'Copy this line into wp-config.php above the line "That\'s all, stop editing!". The key was generated just now for you; the plugin does not store it and shows a new one each time this page loads.', 'donate-cz' ) . '</p>';
+		echo '<p><label for="dcz-key-line" class="screen-reader-text">' . esc_html__( 'Line for wp-config.php', 'donate-cz' ) . '</label>';
+		echo '<input type="text" class="large-text code" id="dcz-key-line" value="' . esc_attr( self::wp_config_line( random_bytes( 32 ) ) ) . '" readonly autocomplete="off" spellcheck="false"> ';
+		echo '<button type="button" class="button" data-dcz-copy="dcz-key-line" data-dcz-copied="' . esc_attr__( 'Copied', 'donate-cz' ) . '">' . esc_html__( 'Copy', 'donate-cz' ) . '</button></p>';
+		echo '<p>' . esc_html__( 'Secrets saved so far stay readable. Once the key is set, do not change or remove it: stored secrets could not be decrypted. To replace it, keep the old value as DCZ_ENCRYPTION_KEY_PREVIOUS and save the secrets again.', 'donate-cz' ) . '</p>';
 	}
 
 	/**

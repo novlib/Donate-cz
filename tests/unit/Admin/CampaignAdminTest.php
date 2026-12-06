@@ -18,6 +18,7 @@ use DonateCZ\Campaigns\CampaignRepository;
 use DonateCZ\Campaigns\ProgressService;
 use DonateCZ\Core\AuditLog;
 use DonateCZ\Core\Capabilities;
+use DonateCZ\Core\DatabaseMigrations;
 use DonateCZ\Domain\Campaign;
 use DonateCZ\Domain\Mode;
 use DonateCZ\Tests\Support\MemoryDonationStore;
@@ -183,6 +184,92 @@ final class CampaignAdminTest extends WpTestCase {
 
 		$this->assertSame( 'edit.php?dcz_updated=1', $this->editor->handle_bulk_action( 'edit.php', 'dcz_status_paused', array( 5 ) ) );
 		$this->assertSame( 'paused', $this->status_of( 5 ) );
+	}
+
+	/**
+	 * The Status column shows the post status (the one source of truth);
+	 * the Fundraising column is separate and empty for unpublished posts.
+	 */
+	public function test_list_columns_follow_the_post_status(): void {
+		$columns = CampaignEditor::columns(
+			array(
+				'cb'    => '',
+				'title' => 'Title',
+				'date'  => 'Date',
+			)
+		);
+		$this->assertSame( array( 'cb', 'title', 'dcz_status', 'dcz_fundraising', 'dcz_raised', 'dcz_donations', 'date' ), array_keys( $columns ) );
+
+		$cases = array(
+			11 => array( 'publish', 'Published', 'Accepting donations' ),
+			12 => array( 'draft', 'Draft', null ),
+			13 => array( 'private', 'Private', null ),
+			14 => array( 'trash', 'Trash', null ),
+		);
+		foreach ( $cases as $id => [ $post_status, $status_label, $fundraising ] ) {
+			\DczWpState::add_post( $id, Campaign::POST_TYPE, $post_status, 'Kampaň ' . $id );
+			// Old stored state "draft" must not leak into either column.
+			\DczWpState::$meta[ $id ][ Campaign::META_KEY ] = '{"status":"draft"}';
+
+			$this->assertSame( $status_label, $this->column( 'dcz_status', $id ), $post_status );
+			$cell = $this->column( 'dcz_fundraising', $id );
+			$this->assertStringNotContainsString( 'Draft', $cell, $post_status );
+			if ( null !== $fundraising ) {
+				$this->assertSame( $fundraising, $cell, $post_status );
+			} else {
+				$this->assertStringNotContainsString( 'Accepting donations', $cell, $post_status );
+			}
+		}
+
+		$this->repo->save_settings( 11, array( 'status' => 'paused' ) );
+		$this->assertSame( 'Paused', $this->column( 'dcz_fundraising', 11 ) );
+		$this->assertSame( 'Published', $this->column( 'dcz_status', 11 ), 'Paused fundraising, still a published post.' );
+	}
+
+	public function test_migration_turns_the_old_draft_state_into_active_for_every_post_status(): void {
+		$other = '{"status":"paused","goal_value":100}';
+		foreach ( array(
+			21 => 'publish',
+			22 => 'draft',
+			23 => 'private',
+			24 => 'trash',
+		) as $id => $post_status ) {
+			\DczWpState::add_post( $id, Campaign::POST_TYPE, $post_status );
+			\DczWpState::$meta[ $id ][ Campaign::META_KEY ] = '{"status":"draft","goal_value":500000}';
+		}
+		\DczWpState::add_post( 25, Campaign::POST_TYPE, 'publish' );
+		\DczWpState::$meta[25][ Campaign::META_KEY ] = $other;
+
+		DatabaseMigrations::campaign_draft_to_active();
+
+		foreach ( array( 21, 22, 23, 24 ) as $id ) {
+			$data = json_decode( (string) \DczWpState::$meta[ $id ][ Campaign::META_KEY ], true );
+			$this->assertSame( 'active', $data['status'], (string) $id );
+			$this->assertSame( 500000, $data['goal_value'], 'Other settings stay.' );
+		}
+		$this->assertSame( $other, \DczWpState::$meta[25][ Campaign::META_KEY ], 'Other states are untouched.' );
+		$this->assertSame( 'Published', CampaignEditor::post_status_label( 'publish' ) );
+		$this->assertSame( 'unknown', CampaignEditor::post_status_label( 'unknown' ) );
+	}
+
+	public function test_fundraising_states_and_bulk_actions_have_no_draft(): void {
+		$this->repo->save_settings( 5, array( 'status' => 'paused' ) );
+		$this->assertSame( 'paused', $this->repo->settings( 5 )['status'] );
+		$this->assertNotContains( 'draft', array_keys( CampaignEditor::status_labels() ) );
+		$this->assertArrayHasKey( 'dcz_status_paused', CampaignEditor::bulk_actions( array() ) );
+		$this->assertSame( 'Fundraising: Ended', CampaignEditor::bulk_actions( array() )['dcz_status_completed'] );
+	}
+
+	/**
+	 * Output of a list column.
+	 *
+	 * @param string $column  Column.
+	 * @param int    $post_id Post.
+	 */
+	private function column( string $column, int $post_id ): string {
+		ob_start();
+		$this->editor->render_column( $column, $post_id );
+		return (string) ob_get_clean();
 	}
 
 	public function test_post_type_capabilities_all_require_manage_campaigns(): void {

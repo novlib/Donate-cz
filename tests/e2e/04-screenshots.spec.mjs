@@ -1,5 +1,5 @@
 /**
- * Screenshots for the documentation (docs/screenshots), taken only when
+ * Screenshots for the documentation (docs/screens), taken only when
  * DCZ_E2E_SCREENSHOTS names the output folder. CI takes them after the
  * other tests, with the administrator's language set to Czech, so the
  * pictures show the synthetic data of these tests only.
@@ -17,9 +17,12 @@ const SCREENS = [
 	[ 'donations', admin( 'donations' ) ],
 	[ 'subscriptions', admin( 'subscriptions' ) ],
 	[ 'donors', admin( 'donors' ) ],
+	[ 'campaigns', '/wp-admin/edit.php?post_type=dcz_campaign' ],
+	[ 'campaign-new', '/wp-admin/post-new.php?post_type=dcz_campaign' ],
 	[ 'settings-general', admin( 'settings' ) ],
 	[ 'settings-payments-stripe', admin( 'gateways' ) + '#gateway-stripe' ],
 	[ 'settings-security', admin( 'protection' ) ],
+	[ 'tools', admin( 'tools' ) ],
 ];
 
 for ( const [ name, path ] of SCREENS ) {
@@ -28,6 +31,12 @@ for ( const [ name, path ] of SCREENS ) {
 		await expect( page.locator( '.dcz-shell' ) ).toBeVisible();
 		// Wait until the app has loaded its data (no busy table or loading text).
 		await expect( page.locator( '[aria-busy="true"]' ) ).toHaveCount( 0 );
+		if ( 'campaign-new' === name ) {
+			// The block editor's welcome guide would cover the screen.
+			await page.locator( '.edit-post-layout' ).waitFor();
+			await page.keyboard.press( 'Escape' );
+			await expect( page.getByRole( 'dialog' ) ).toHaveCount( 0 );
+		}
 		if ( 'dashboard' === name ) {
 			await expect( page.locator( '.dcz-tile' ).first() ).toBeVisible();
 		}

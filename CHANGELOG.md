@@ -7,6 +7,24 @@ a projekt používá [sémantické verzování](https://semver.org/lang/cs/).
 
 ## [Unreleased]
 
+### Added
+
+- Nástroje → Stav systému popisuje formát konstanty `DCZ_ENCRYPTION_KEY`: alespoň 32 znaků, doporučeno 64 hexadecimálních znaků. Dokud konstanta chybí, nabídne hotový řádek pro `wp-config.php` s novým náhodným klíčem a tlačítkem Kopírovat. Klíč se neukládá a nastavený klíč se nikdy nezobrazí. Krátký klíč hlásí varování. Postup je popsaný v `docs/GATEWAYS.md`.
+
+### Changed
+
+- Kampaně: o tom, zda je kampaň zveřejněná, rozhoduje jen stav příspěvku WordPressu (Publikováno, Koncept, Soukromé, Čeká na schválení, Koš). Sloupec **Stav** v seznamu kampaní ho ukazuje stejně jako Rychlé úpravy a editor.
+- Kampaně: vlastní pole kampaně se jmenuje **Příjem darů** a má hodnoty Přijímá dary, Pozastaveno, Ukončeno a Archivováno. Má samostatný sloupec, u nezveřejněné kampaně je prázdný. Hodnota „Koncept“ v něm už není.
+- Kampaně: hromadné akce se jmenují „Příjem darů: …“. Kopie kampaně je koncept a nastavení příjmu darů si ponechá.
+- Položka menu „Přehled“ se jmenuje **Nástěnka**, stejně jako záložka v záhlaví pluginu. Odkaz ve widgetu nástěnky WordPressu zní „Otevřít nástěnku“.
+- Štítek **Testovací režim** je na všech stránkách pluginu na stejném místě: v pravém horním rohu záhlaví. Na úzké obrazovce se zalomí pod záložky. Zobrazuje se i v seznamu a editoru kampaní. Blokový editor je posunutý pod záhlaví. Štítek odkazuje na nastavení platebního režimu (Nastavení → Obecné → Organizace) pro uživatele, kteří ho smějí změnit.
+
+### Fixed
+
+- Seznam kampaní ukazoval ve sloupci Stav „Koncept“ i u publikované kampaně, protože četl vlastní pole kampaně s výchozí hodnotou „draft“. Takové kampaně zároveň nepřijímaly dary, takže Vybráno a Dary zůstávaly na 0. Migrace databáze 11 převede uloženou hodnotu „draft“ na „Přijímá dary“ u všech kampaní, i v koši. **Pozor:** publikované kampaně, které měly dosud „Koncept“, po aktualizaci začnou přijímat dary. Pokud to nechcete, nastavte jim Příjem darů na Pozastaveno nebo je převeďte na koncept.
+- Záhlaví pluginu nezobrazovalo záložku **Kampaně**, protože ověřovalo oprávnění, které žádná role nemá. Záložka je teď mezi Nástěnkou a Dary a na stránkách kampaní (seznam i editor) je zvýrazněná.
+- Štítek Testovací režim měl kvůli kolizi se staršími styly pluginu na všech stránkách kromě Kampaní jiný vzhled (šedý, bez zaoblení).
+
 ## [1.0.3] - 2026-12-06
 
 ### Added
