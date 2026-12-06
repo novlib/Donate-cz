@@ -7,6 +7,8 @@ a projekt používá [sémantické verzování](https://semver.org/lang/cs/).
 
 ## [Unreleased]
 
+## [1.0.7] - 2026-12-07
+
 ### Fixed
 
 - Seznam Dárci ukazoval u dárce s testovacím darem 0 darů, 0 Kč a poslední dar „—“, přestože detail dar se stavem Zaplaceno zobrazoval. Stejné nuly byly v souhrnu detailu, ve sloupcích Vybráno a Dary u kampaní a na Nástěnce.
@@ -322,7 +324,8 @@ První stabilní vydání: dary jednorázové i měsíční přes Stripe, PayPal
 - Základní struktura WordPress pluginu.
 - Workflow pro vydání přes GitHub Releases.
 
-[Unreleased]: https://github.com/novlib/Donate-cz/compare/v1.0.6...HEAD
+[Unreleased]: https://github.com/novlib/Donate-cz/compare/v1.0.7...HEAD
+[1.0.7]: https://github.com/novlib/Donate-cz/compare/v1.0.6...v1.0.7
 [1.0.6]: https://github.com/novlib/Donate-cz/compare/v1.0.5...v1.0.6
 [1.0.5]: https://github.com/novlib/Donate-cz/compare/v1.0.4...v1.0.5
 [1.0.4]: https://github.com/novlib/Donate-cz/compare/v1.0.3...v1.0.4
