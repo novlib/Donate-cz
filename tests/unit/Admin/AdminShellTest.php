@@ -131,6 +131,23 @@ final class AdminShellTest extends WpTestCase {
 		$this->assertSame( array( 'style:' . AdminShell::STYLE, 'script:' . AdminShell::SCRIPT ), \DczWpState::$enqueued );
 	}
 
+	public function test_lists_load_the_app_but_details_stay_php_screens(): void {
+		$this->build();
+		$shell = new AdminShell( Mode::Live, $this->root );
+		foreach ( array( 'donate-cz-donations', 'donate-cz-subscriptions', 'donate-cz-donors' ) as $page ) {
+			\DczWpState::$enqueued = array();
+			$_GET                  = array( 'page' => $page );
+			$shell->enqueue( 'screen' );
+			$this->assertContains( 'script:' . AdminShell::SCRIPT, \DczWpState::$enqueued, $page );
+		}
+		foreach ( array( array( 'donation' => '5' ), array( 'donor' => '11111111-1111-4111-8111-111111111111' ) ) as $detail ) {
+			\DczWpState::$enqueued = array();
+			$_GET                  = array( 'page' => isset( $detail['donation'] ) ? 'donate-cz-donations' : 'donate-cz-donors' ) + $detail;
+			$shell->enqueue( 'screen' );
+			$this->assertSame( array( 'style:' . AdminShell::STYLE ), \DczWpState::$enqueued, (string) wp_json_encode( $detail ) );
+		}
+	}
+
 	public function test_body_class_only_on_plugin_screens(): void {
 		$shell = new AdminShell( Mode::Live, $this->root );
 		$_GET  = array( 'page' => 'donate-cz-donations' );

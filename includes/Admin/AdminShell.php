@@ -39,8 +39,16 @@ final class AdminShell {
 	 * @var array<string, string>
 	 */
 	public const APP_SCREENS = array(
-		Admin::MENU_SLUG => 'dashboard',
+		Admin::MENU_SLUG        => 'dashboard',
+		DonationsPage::SLUG     => 'donations',
+		SubscriptionsPage::SLUG => 'subscriptions',
+		DonorsPage::SLUG        => 'donors',
 	);
+
+	/**
+	 * Query arguments of detail views, which stay PHP screens (OPEN-QUESTIONS 160).
+	 */
+	public const DETAIL_ARGS = array( 'donation', 'donor' );
 
 	/**
 	 * Constructor.
@@ -234,7 +242,7 @@ final class AdminShell {
 		}
 		wp_enqueue_style( self::STYLE, AssetUrl::url( 'assets/css/admin-ui.css' ), array(), DCZ_VERSION );
 
-		if ( ! isset( self::APP_SCREENS[ $page ] ) || ! $this->app_built() ) {
+		if ( ! isset( self::APP_SCREENS[ $page ] ) || self::is_detail() || ! $this->app_built() ) {
 			return;
 		}
 		$asset = require $this->root . self::ASSET_FILE;
@@ -249,6 +257,19 @@ final class AdminShell {
 		);
 		wp_set_script_translations( self::SCRIPT, 'donate-cz', $this->root . 'languages' );
 		wp_enqueue_script( self::SCRIPT );
+	}
+
+	/**
+	 * The request opens a detail (a PHP screen), not a list.
+	 */
+	public static function is_detail(): bool {
+		foreach ( self::DETAIL_ARGS as $arg ) {
+			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only screen detection.
+			if ( isset( $_GET[ $arg ] ) && is_string( $_GET[ $arg ] ) && '' !== $_GET[ $arg ] ) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/**

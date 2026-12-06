@@ -319,25 +319,39 @@ jobs:
           grep -q 'class="dcz-tabs"' /tmp/page.html || { echo '::error::No tab navigation.'; exit 1; }
           nonce="$(grep -o 'createNonceMiddleware( "[0-9a-f]*" )' /tmp/page.html | grep -o '"[0-9a-f]*"' | tr -d '"' | head -n 1)"
           test -n "${nonce}" || { echo '::error::No REST nonce on the dashboard.'; exit 1; }
-          api='/wp-json/donate-cz/v1/admin/dashboard?period=7d'
-          code="$(curl -s -o /tmp/dashboard.json -w '%{http_code}' -b "${jar}" -H "X-WP-Nonce: ${nonce}" "http://127.0.0.1:8080${api}")"
-          if [ "${code}" != "200" ] || ! grep -q '"tiles"' /tmp/dashboard.json; then
-            echo "::error::The dashboard route answered HTTP ${code}."
-            head -c 2000 /tmp/dashboard.json
-            exit 1
-          fi
-          for auth in cookie-without-nonce anonymous; do
-            if [ "${auth}" = anonymous ]; then
-              code="$(curl -s -o /tmp/denied.json -w '%{http_code}' "http://127.0.0.1:8080${api}")"
-            else
-              code="$(curl -s -o /tmp/denied.json -w '%{http_code}' -b "${jar}" "http://127.0.0.1:8080${api}")"
-            fi
-            if [ "${code}" != "401" ] && [ "${code}" != "403" ]; then
-              echo "::error::The dashboard route answered HTTP ${code} to a request (${auth}) that must be refused."
+          # Every admin route answers with the nonce and refuses requests without it (M11).
+          for route in 'dashboard?period=7d|"tiles"' 'donations|"rows"' 'subscriptions|"rows"' 'donors|"rows"'; do
+            api="/wp-json/donate-cz/v1/admin/${route%%|*}"
+            expect="${route#*|}"
+            code="$(curl -s -o /tmp/admin.json -w '%{http_code}' -b "${jar}" -H "X-WP-Nonce: ${nonce}" "http://127.0.0.1:8080${api}")"
+            if [ "${code}" != "200" ] || ! grep -q "${expect}" /tmp/admin.json; then
+              echo "::error::${api} answered HTTP ${code}."
+              head -c 2000 /tmp/admin.json
               exit 1
             fi
+            for auth in cookie-without-nonce anonymous; do
+              if [ "${auth}" = anonymous ]; then
+                code="$(curl -s -o /tmp/denied.json -w '%{http_code}' "http://127.0.0.1:8080${api}")"
+              else
+                code="$(curl -s -o /tmp/denied.json -w '%{http_code}' -b "${jar}" "http://127.0.0.1:8080${api}")"
+              fi
+              if [ "${code}" != "401" ] && [ "${code}" != "403" ]; then
+                echo "::error::${api} answered HTTP ${code} to a request (${auth}) that must be refused."
+                exit 1
+              fi
+            done
           done
-          check '/wp-admin/admin.php?page=donate-cz-donations'
+          # The cancellation of a monthly donation is POST only and needs the nonce too.
+          code="$(curl -s -o /tmp/denied.json -w '%{http_code}' -b "${jar}" -X POST -H 'Content-Type: application/json' --data '{"confirm":true}' "http://127.0.0.1:8080/wp-json/donate-cz/v1/admin/subscriptions/00000000-0000-4000-8000-000000000000/cancel")"
+          if [ "${code}" != "401" ] && [ "${code}" != "403" ]; then
+            echo "::error::The cancel route answered HTTP ${code} without the nonce."
+            exit 1
+          fi
+          # The lists are app screens; the details stay PHP screens.
+          for screen in donations subscriptions donors; do
+            check "/wp-admin/admin.php?page=donate-cz-${screen}"
+            grep -q "data-screen=\"${screen}\"" /tmp/page.html || { echo "::error::No admin app on the ${screen} list."; exit 1; }
+          done
           check '/wp-admin/admin.php?page=donate-cz-settings'
           check '/wp-cron.php?doing_wp_cron'
           php ../wp-cli.phar post delete "${page_id}" --force --quiet

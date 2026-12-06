@@ -23,6 +23,14 @@ a projekt používá [sémantické verzování](https://semver.org/lang/cs/).
 - Data nástěnky poskytuje chráněná trasa REST `donate-cz/v1/admin/dashboard`, jen pro čtení. Vyžaduje oprávnění `dcz_view_donations` a platný nonce REST, takže ji nejde volat z jiných webů ani aplikačním heslem. Žádný nový veřejný endpoint nevznikl.
 - Skripty nové administrace se sestavují přes `@wordpress/scripts` při stavbě balíčku a nejsou v repozitáři. Ve vydaném ZIPu jsou vždy (`assets/app/`), i s českým překladem (`languages/donate-cz-cs_CZ-dcz-admin-app.json`). Plugin dál podporuje WordPress 6.4.
 - Seznam nejlepších kampaní z původního přehledu je teď jen v Reportech.
+- Seznamy Dary, Měsíční dary a Dárci (část M11b) jsou v nové administraci:
+  - vyhledávání, filtry, řazení kliknutím na záhlaví a stránkování bez načítání celé stránky;
+  - filtry zůstávají v adrese, takže dosavadní odkazy, záložky v prohlížeči a tlačítko Zpět fungují dál;
+  - export CSV zůstává stejný, jen pro uživatele s oprávněním exportovat;
+  - zrušení měsíčního daru má potvrzovací krok přímo v řádku;
+  - detail daru a detail dárce (vrácení platby, označení převodu jako zaplaceného, potvrzení, poznámky, sloučení, anonymizace) zůstávají beze změny funkcí, jen v novém vzhledu.
+- Data seznamů poskytují chráněné trasy REST `admin/donations`, `admin/subscriptions` a `admin/donors`, jen pro čtení, s oprávněním `dcz_view_donations` a platným nonce REST. Zrušení měsíčního daru jde přes `POST admin/subscriptions/{id}/cancel`: vyžaduje `dcz_manage_donations`, nonce a výslovné potvrzení a zapisuje se do auditního logu. Dosavadní formulář `dcz_cancel_subscription` přes `admin-post.php` byl odstraněn.
+- Stránky v PHP, které zatím nejsou v nové administraci (detaily, Bankovní převody, Potvrzení, Reporty, Nastavení, Nástroje), mají tabulky, tlačítka a pole v novém vzhledu.
 
 ## [1.0.2] - 2026-12-05
 

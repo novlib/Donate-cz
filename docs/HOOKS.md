@@ -232,6 +232,10 @@ is refused (401/403). Responses are never cached.
 | Method | Route | Capability | Purpose |
 |---|---|---|---|
 | `GET` | `admin/dashboard?period=7d\|30d\|12m\|custom&from=Y-m-d&to=Y-m-d` | `dcz_view_donations` | Dashboard tiles, chart series, latest 10 donations and system alerts of the current payment mode. An invalid period or range falls back to the last 30 days. |
+| `GET` | `admin/donations?s=&status=&mode=&campaign=&orderby=date\|amount\|status&order=&paged=` | `dcz_view_donations` | One page (20) of donations with the same whitelisted filters as before; `export` holds the CSV form fields (with its nonce) only for `dcz_export`. |
+| `GET` | `admin/subscriptions?status=&paged=` | `dcz_view_donations` | One page (30) of monthly donations; `can_cancel` per row for `dcz_manage_donations`. |
+| `POST` | `admin/subscriptions/{public_id}/cancel` with `{"confirm": true}` | `dcz_manage_donations` | Cancels the monthly donation at the gateway (audited). 400 without the confirmation, 404 unknown, 409 already ended, 502 when the gateway refuses. |
+| `GET` | `admin/donors?s=&status=&tag=&due=1&orderby=name\|created\|total\|last&order=&paged=` | `dcz_view_donations` | One page (20) of donors, the number of donors due for anonymization and the CSV export fields for `dcz_export`. |
 
 ## E-mail tags
 

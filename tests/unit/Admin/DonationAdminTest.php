@@ -137,7 +137,7 @@ final class DonationAdminTest extends WpTestCase {
 
 	public function test_refund_form_requires_nonce_and_capability(): void {
 		$donation = $this->paid_mock_donation();
-		$page     = new DonationsPage( static fn(): DonationList => throw new \LogicException( 'Not needed.' ), $this->f->store, $this->f->campaigns, $this->refunds );
+		$page     = new DonationsPage( new \DonateCZ\Admin\AdminShell( \DonateCZ\Domain\Mode::Test, sys_get_temp_dir() . '/' ), $this->f->store, $this->f->campaigns, $this->refunds );
 		$_POST    = array(
 			'donation' => (string) $donation->id,
 			'confirm'  => '1',

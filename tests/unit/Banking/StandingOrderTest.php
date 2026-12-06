@@ -30,7 +30,6 @@ use DonateCZ\Emails\Mailer;
 use DonateCZ\Emails\Notifications;
 use DonateCZ\Payments\Gateways\TransferGateway;
 use DonateCZ\Payments\RefundService;
-use DonateCZ\Repositories\DonationList;
 use DonateCZ\Tests\Support\DonationFlow;
 use DonateCZ\Tests\Support\MemoryBankTransactionStore;
 use DonateCZ\Tests\Support\MemoryTableWriter;
@@ -361,7 +360,7 @@ final class StandingOrderTest extends WpTestCase {
 	private function donations_page(): DonationsPage {
 		$f = $this->f;
 		return new DonationsPage(
-			static fn(): DonationList => throw new \LogicException( 'not needed' ),
+			new \DonateCZ\Admin\AdminShell( \DonateCZ\Domain\Mode::Test, sys_get_temp_dir() . '/' ),
 			$f->store,
 			$f->campaigns,
 			new RefundService( $f->gateways, $f->processor, $this->audit ),

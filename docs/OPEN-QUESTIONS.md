@@ -444,7 +444,7 @@ Vlastník 5. 12. 2026 odsouhlasil rozdělení milníku a doporučení u bodů 14
     - Bod 155 platí dál: styly DataViews by se musely přestylovat do nového vzhledu, což mluví spíš pro vlastní seznamy bez DataViews.
 
     **Doporučení:** schválit variantu 2 a v M11b postavit seznamy na vlastních komponentách design systému.
-158. **Nastavení v záložkách (požadavek 5. 12. 2026, M11c, ČEKÁ NA SCHVÁLENÍ).** Vlastník chce Nastavení › Obecné a Platební brány rozdělit do záložek. Návrh vychází ze skupin z bodu 148, druhá úroveň je řada záložek uvnitř stránky (přepíná se bez načtení stránky, adresa si záložku pamatuje v `#…`):
+158. **Nastavení v záložkách (M11c).** **SCHVÁLENO 5. 12. 2026.** Vlastník chce Nastavení › Obecné a Platební brány rozdělit do záložek. Návrh vychází ze skupin z bodu 148, druhá úroveň je řada záložek uvnitř stránky (přepíná se bez načtení stránky, adresa si záložku pamatuje v `#…`):
     - **Obecné:** Organizace · Formulář · Pokročilé;
     - **Platby:** Platební metody · Měsíční dary · Bankovní převod a párování · jedna záložka pro každou bránu (Stripe, GoPay, Comgate, ČSOB, GP webpay, PayPal, Pays, ThePay), u brány štítek Připojeno / Nenastaveno;
     - **E-maily:** jedna záložka pro každou šablonu;
@@ -452,7 +452,7 @@ Vlastník 5. 12. 2026 odsouhlasil rozdělení milníku a doporučení u bodů 14
     - **Bezpečnost:** Ochrana proti zneužití · Ochrana plateb · Soukromí a data.
 
     Uloží se celá stránka najednou, plovoucí lišta neuložených změn je vidět ze všech záložek a záložka s neuloženou změnou má tečku; záložka s chybou po uložení se otevře sama. **Doporučení:** schválit.
-159. **Stripe „jedním kliknutím“ (požadavek 5. 12. 2026, ČEKÁ NA ROZHODNUTÍ).** Ověřeno v dokumentaci Stripe (5. 12. 2026):
+159. **Stripe „jedním kliknutím“ (M11c).** **SCHVÁLENO 5. 12. 2026:** poloautomatické propojení jedním klíčem a tlačítkem, bez OAuth a Stripe App. Ověřeno v dokumentaci Stripe (5. 12. 2026):
     - **Úplně automaticky to bez prostředníka nejde.** Propojení přes OAuth (Stripe Connect) vyžaduje platformu: vlastní účet Stripe autora pluginu a jeho server, přes který by šly platby všech webů. Navíc OAuth už nevrací klíče propojeného účtu a Stripe ho novým platformám nedoporučuje (https://docs.stripe.com/connect/oauth-reference, https://docs.stripe.com/connect/oauth-standard-accounts).
     - Druhá cesta je vlastní aplikace ve Stripe App Marketplace, která po instalaci vygeneruje omezený klíč; i tam ho ale uživatel musí zkopírovat (https://docs.stripe.com/stripe-apps/api-authentication/rak). Znamenalo by to publikovat a udržovat aplikaci u Stripe.
     - **Co jde bez prostředníka:** uživatel vloží jediný klíč (omezený `rk_…` nebo tajný `sk_…`) a klikne na **Propojit se Stripe**. Plugin pak sám:
@@ -463,6 +463,16 @@ Vlastník 5. 12. 2026 odsouhlasil rozdělení milníku a doporučení u bodů 14
     - K ověření: přesný název oprávnění omezeného klíče pro webhooky (bod 44 – TODO); pokud omezený klíč webhook vytvořit nesmí, nápověda řekne, které právo přidat.
 
     **Doporučení:** poloautomatické propojení (jeden klíč + tlačítko) v rámci M11c; OAuth ani Stripe App ne. U ostatních bran je potřeba zvlášť ověřit, co jejich API umí; do té doby zůstává ruční nastavení s tlačítkem Kopírovat u adresy pro oznámení.
+
+### M11b: seznamy
+
+160. **Rozsah M11b oproti drátěnému modelu Darů (k potvrzení).** Nové jsou seznamy Dary (jednorázové), Měsíční dary a Dárci: vyhledávání, filtry, řazení, stránkování, export CSV a zrušení měsíčního daru. Oproti drátěnému modelu jsem záměrně neudělal:
+    - **boční panel s detailem:** detail daru a dárce zůstává samostatná stránka v PHP (odkaz z data nebo jména). Jsou v něm otestované formuláře (vrácení platby, označení převodu, doplnění dárce, poznámky, sloučení, anonymizace) a háček `dcz_admin_donation_detail`, přes který se kreslí rámeček potvrzení. Přepis by znamenal nové trasy REST pro každou akci a nové riziko bez nové funkce;
+    - **hromadné akce** (lišta „3 vybrané“): plugin je dnes nemá a zadání říká „nic nevymýšlej navíc“;
+    - **Bankovní převody:** stránka je hlavně formuláře (token Fio, stažení, import výpisu, párování), zůstává v PHP v novém vzhledu.
+
+    Všechny stránky v PHP mají nové styly přes třídu `dcz-screen` na `<body>` (jen stránky pluginu). **Doporučení:** ponechat takto; boční panel nebo hromadné akce případně jako samostatný požadavek po vydání 1.1.0.
+161. **Adresy seznamů.** Filtry používají stejné parametry jako dřív (`s`, `status`, `mode`, `campaign`, `tag`, `due`, `orderby`, `order`, `paged`), aplikace je čte z adresy a při změně ji přepíše bez načtení stránky. Odkazy z e-mailů, kampaní a nástěnky (např. `?page=donate-cz-donations&campaign=7`, `?page=donate-cz-donors&donor=…`) fungují beze změny.
 
 ### Podetapy
 

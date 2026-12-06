@@ -412,6 +412,9 @@ namespace {
 	function get_bloginfo( string $show = '' ): string {
 		return 'Test site';
 	}
+	function wp_create_nonce( string $action = '-1' ): string {
+		return DczWpState::$valid_nonce . ':' . $action;
+	}
 	function wp_verify_nonce( string $nonce, string $action = '-1' ): int|false {
 		return DczWpState::$valid_nonce . ':' . $action === $nonce ? 1 : false;
 	}
@@ -512,13 +515,16 @@ namespace {
 	if ( ! class_exists( 'WP_Error' ) ) {
 		/** Small subset of WP_Error. */
 		class WP_Error {
-			public function __construct( private string $code = '', private string $message = '' ) {
+			public function __construct( private string $code = '', private string $message = '', private mixed $data = '' ) {
 			}
 			public function get_error_code(): string {
 				return $this->code;
 			}
 			public function get_error_message(): string {
 				return $this->message;
+			}
+			public function get_error_data(): mixed {
+				return $this->data;
 			}
 		}
 	}

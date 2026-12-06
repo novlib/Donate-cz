@@ -114,7 +114,6 @@ final class Admin {
 		( new CampaignEditor( $this->container->get( CampaignRepository::class ), $this->container->get( ProgressService::class ), $this->container->get( AuditLog::class ) ) )->register();
 
 		$this->donations_page()->register();
-		$this->subscriptions_page()->register();
 		$this->gateways_page()->register();
 		$this->emails_page()->register();
 		$this->appearance_page()->register();
@@ -149,7 +148,7 @@ final class Admin {
 	 */
 	private function subscriptions_page(): SubscriptionsPage {
 		$c = $this->container;
-		return new SubscriptionsPage( $c->get( DonationStore::class ), $c->get( CampaignRepository::class ), $c->get( SubscriptionService::class ) );
+		return new SubscriptionsPage( $c->get( SubscriptionService::class ), $this->shell() );
 	}
 
 	/**
@@ -158,7 +157,7 @@ final class Admin {
 	private function donors_page(): DonorsPage {
 		$c = $this->container;
 		return new DonorsPage(
-			static fn(): DonorList => new DonorList( $GLOBALS['wpdb'] ),
+			$this->shell(),
 			$c->get( DonorStore::class ),
 			$c->get( DonorService::class ),
 			$c->get( DonorPrivacy::class ),
@@ -322,7 +321,7 @@ final class Admin {
 	 */
 	private function donations_page(): DonationsPage {
 		$c = $this->container;
-		return new DonationsPage( static fn(): DonationList => $c->get( DonationList::class ), $c->get( DonationStore::class ), $c->get( CampaignRepository::class ), $c->get( RefundService::class ), $c->get( TransferPayments::class ), $c->get( AuditLog::class ) );
+		return new DonationsPage( $this->shell(), $c->get( DonationStore::class ), $c->get( CampaignRepository::class ), $c->get( RefundService::class ), $c->get( TransferPayments::class ), $c->get( AuditLog::class ) );
 	}
 
 	/**

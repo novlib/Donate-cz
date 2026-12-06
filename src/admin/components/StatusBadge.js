@@ -12,6 +12,14 @@ const TONES = {
 	refunded: [ 'info', 'undo' ],
 	partially_refunded: [ 'info', 'undo' ],
 	cancelled: [ 'neutral', 'dash' ],
+	// Monthly donations.
+	active: [ 'success', 'check' ],
+	past_due: [ 'warning', 'clock' ],
+	expired: [ 'neutral', 'dash' ],
+	completed: [ 'info', 'check' ],
+	// Donors.
+	restricted: [ 'warning', 'clock' ],
+	anonymized: [ 'neutral', 'dash' ],
 };
 
 /**

@@ -4042,3 +4042,42 @@ msgstr "Celkem vybráno"
 
 msgid "Warning:"
 msgstr "Upozornění:"
+
+msgid "Please confirm the cancellation."
+msgstr "Potvrďte prosím zrušení."
+
+msgid "The monthly donation has already ended."
+msgstr "Měsíční dar už skončil."
+
+msgid "%1$d–%2$d of %3$d"
+msgstr "%1$d–%2$d z %3$d"
+
+msgid "Anonymization due"
+msgstr "Čeká na anonymizaci"
+
+msgid "Cancel it? The donor will not be charged again."
+msgstr "Zrušit? Dárci se už nic nestrhne."
+
+msgid "Keep it"
+msgstr "Ponechat"
+
+msgid "Next"
+msgstr "Další"
+
+msgid "One campaign only"
+msgstr "Jen jedna kampaň"
+
+msgid "Page %1$d of %2$d"
+msgstr "Strana %1$d z %2$d"
+
+msgid "Pages of the list"
+msgstr "Stránky seznamu"
+
+msgid "Previous"
+msgstr "Předchozí"
+
+msgid "Remove the filter"
+msgstr "Zrušit filtr"
+
+msgid "Yes, cancel"
+msgstr "Ano, zrušit"

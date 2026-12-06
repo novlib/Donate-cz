@@ -90,6 +90,7 @@ use DonateCZ\Donors\AresLookup;
 use DonateCZ\Donors\DonorService;
 use DonateCZ\Donors\DonorSummaries;
 use DonateCZ\Repositories\DonorStore;
+use DonateCZ\Repositories\DonorList;
 use DonateCZ\Repositories\WpdbDonorStore;
 use DonateCZ\Repositories\ReportStore;
 use DonateCZ\Repositories\WpdbReportStore;
@@ -108,6 +109,7 @@ use DonateCZ\Security\SecurityMonitor;
 use DonateCZ\Security\Turnstile;
 use DonateCZ\Rest\RestApi;
 use DonateCZ\Rest\Admin\DashboardController;
+use DonateCZ\Rest\Admin\ListsController;
 use DonateCZ\Admin\SystemAlerts;
 use DonateCZ\Rest\WebhookController;
 use DonateCZ\Security\RateLimiter;
@@ -824,6 +826,30 @@ final class Plugin {
 	 */
 	public function register_admin_routes(): void {
 		$this->dashboard_controller()->register_routes();
+		$this->lists_controller()->register_routes();
+	}
+
+	/**
+	 * REST routes of the lists in the administration (M11b).
+	 */
+	public function lists_controller(): ListsController {
+		$c = $this->container;
+		return new ListsController(
+			static fn( array $filters ): array => $c->get( DonationList::class )->page( $filters ),
+			static fn( array $filters ): array => ( new DonorList( $GLOBALS['wpdb'] ) )->page( $filters ),
+			$c->get( DonationStore::class ),
+			$c->get( SubscriptionService::class ),
+			static function ( int $id ) use ( $c ): string {
+				$campaign = $id > 0 ? $c->get( CampaignRepository::class )->find( $id ) : null;
+				return null === $campaign ? '' : $campaign->title;
+			},
+			static function ( string $utc, bool $with_time ): string {
+				$time   = strtotime( $utc . ' UTC' );
+				$format = (string) get_option( 'date_format' ) . ( $with_time ? ' ' . (string) get_option( 'time_format' ) : '' );
+				return false === $time ? '' : (string) wp_date( $format, $time );
+			},
+			static fn(): int => $c->get( DonorPrivacy::class )->due_count()
+		);
 	}
 
 	/**

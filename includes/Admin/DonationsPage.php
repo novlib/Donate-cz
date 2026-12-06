@@ -20,7 +20,6 @@ use DonateCZ\Domain\Money;
 use DonateCZ\Domain\PaymentMethod;
 use DonateCZ\Banking\TransferPayments;
 use DonateCZ\Payments\RefundService;
-use DonateCZ\Repositories\DonationList;
 use DonateCZ\Repositories\DonationStore;
 
 defined( 'ABSPATH' ) || exit;
@@ -41,7 +40,7 @@ final class DonationsPage {
 	/**
 	 * Constructor.
 	 *
-	 * @param \Closure(): DonationList  $listing Listing (built only on the list screen).
+	 * @param AdminShell                $shell     Header and admin app (the list).
 	 * @param DonationStore             $store     Donations and donors.
 	 * @param CampaignSource            $campaigns Campaigns.
 	 * @param RefundService             $refunds   Refunds.
@@ -50,7 +49,7 @@ final class DonationsPage {
 	 * @param (\Closure(): string)|null $clock    UTC datetime.
 	 */
 	public function __construct(
-		private \Closure $listing,
+		private AdminShell $shell,
 		private DonationStore $store,
 		private CampaignSource $campaigns,
 		private RefundService $refunds,
@@ -97,94 +96,8 @@ final class DonationsPage {
 			$this->render_detail( $id );
 			return;
 		}
-		$this->render_list();
-	}
-
-	/**
-	 * The list with filters.
-	 */
-	private function render_list(): void {
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only filters, validated by DonationList::filters().
-		$filters = DonationList::filters( wp_unslash( $_GET ) );
-		$page    = ( $this->listing )()->page( $filters );
-
-		echo '<div class="wrap"><h1 class="wp-heading-inline">' . esc_html__( 'Donations', 'donate-cz' ) . '</h1><hr class="wp-header-end">';
-
-		echo '<form method="get" class="dcz-filters"><input type="hidden" name="page" value="' . esc_attr( self::SLUG ) . '">';
-		echo '<p class="search-box"><label class="screen-reader-text" for="dcz-search">' . esc_html__( 'Search donations', 'donate-cz' ) . '</label>';
-		echo '<input type="search" id="dcz-search" name="s" value="' . esc_attr( $filters['search'] ) . '" placeholder="' . esc_attr__( 'E-mail, name or ID', 'donate-cz' ) . '"> ';
-		submit_button( __( 'Search', 'donate-cz' ), '', '', false );
-		echo '</p><div class="tablenav top"><div class="alignleft actions">';
-
-		echo '<label class="screen-reader-text" for="dcz-status">' . esc_html__( 'Status', 'donate-cz' ) . '</label><select id="dcz-status" name="status"><option value="">' . esc_html__( 'All statuses', 'donate-cz' ) . '</option>';
-		foreach ( DonationStatus::cases() as $status ) {
-			echo '<option value="' . esc_attr( $status->value ) . '"' . selected( $filters['status'], $status->value, false ) . '>' . esc_html( $status->label() ) . '</option>';
-		}
-		echo '</select> <label class="screen-reader-text" for="dcz-mode">' . esc_html__( 'Mode', 'donate-cz' ) . '</label><select id="dcz-mode" name="mode"><option value="">' . esc_html__( 'Test and live', 'donate-cz' ) . '</option>';
-		echo '<option value="live"' . selected( $filters['mode'], 'live', false ) . '>' . esc_html__( 'Live', 'donate-cz' ) . '</option>';
-		echo '<option value="test"' . selected( $filters['mode'], 'test', false ) . '>' . esc_html__( 'Test', 'donate-cz' ) . '</option></select> ';
-		if ( $filters['campaign'] > 0 ) {
-			echo '<input type="hidden" name="campaign" value="' . esc_attr( (string) $filters['campaign'] ) . '">';
-		}
-		submit_button( __( 'Filter', 'donate-cz' ), '', '', false );
-		echo '</div></div></form>';
-		if ( current_user_can( Capabilities::EXPORT ) ) {
-			echo CsvExport::form( 'donations', $filters ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped in CsvExport::form().
-		}
-
-		echo '<table class="wp-list-table widefat fixed striped"><thead><tr>';
-		echo '<th scope="col">' . $this->sort_link( 'date', __( 'Date', 'donate-cz' ), $filters ) . '</th>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped in sort_link().
-		echo '<th scope="col">' . esc_html__( 'Donor', 'donate-cz' ) . '</th>';
-		echo '<th scope="col">' . $this->sort_link( 'amount', __( 'Amount', 'donate-cz' ), $filters ) . '</th>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped in sort_link().
-		echo '<th scope="col">' . esc_html__( 'Campaign', 'donate-cz' ) . '</th>';
-		echo '<th scope="col">' . $this->sort_link( 'status', __( 'Status', 'donate-cz' ), $filters ) . '</th>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped in sort_link().
-		echo '<th scope="col">' . esc_html__( 'Payment method', 'donate-cz' ) . '</th></tr></thead><tbody>';
-
-		if ( array() === $page['rows'] ) {
-			echo '<tr><td colspan="6">' . esc_html__( 'No donations found.', 'donate-cz' ) . '</td></tr>';
-		}
-		foreach ( $page['rows'] as $row ) {
-			$this->render_row( $row );
-		}
-		echo '</tbody></table>';
-
-		$pages = (int) ceil( $page['total'] / DonationList::PER_PAGE );
-		if ( $pages > 1 ) {
-			echo '<div class="tablenav bottom"><div class="tablenav-pages">';
-			echo wp_kses_post(
-				(string) paginate_links(
-					array(
-						'base'    => add_query_arg( 'paged', '%#%' ),
-						'format'  => '',
-						'current' => $filters['page'],
-						'total'   => $pages,
-					)
-				)
-			);
-			echo '</div></div>';
-		}
-		echo '</div>';
-	}
-
-	/**
-	 * One table row.
-	 *
-	 * @param array<string, string|null> $row Row.
-	 */
-	private function render_row( array $row ): void {
-		$amount = Money::of( (int) $row['amount'] + (int) $row['fee_covered_amount'], (string) $row['currency'] );
-		$status = DonationStatus::tryFrom( (string) $row['status'] );
-		$name   = trim( (string) $row['first_name'] . ' ' . (string) $row['last_name'] );
-
-		echo '<tr><td><a href="' . esc_url( self::detail_url( (int) $row['id'] ) ) . '">' . esc_html( $this->local_date( (string) $row['created_at'] ) ) . '</a>';
-		if ( Mode::Test->value === $row['mode'] ) {
-			echo ' <span class="dcz-badge">' . esc_html__( 'Test', 'donate-cz' ) . '</span>';
-		}
-		echo '</td><td>' . esc_html( '' !== $name ? $name : '—' ) . '<br><span class="description">' . esc_html( (string) $row['email'] ) . '</span></td>';
-		echo '<td>' . esc_html( $amount->format() ) . ( (int) $row['refunded_amount'] > 0 ? '<br><span class="description">' . esc_html( sprintf( /* translators: %s: amount. */ __( 'refunded %s', 'donate-cz' ), Money::of( (int) $row['refunded_amount'], (string) $row['currency'] )->format() ) ) . '</span>' : '' ) . '</td>';
-		echo '<td>' . esc_html( $this->campaign_title( (int) $row['campaign_id'] ) ) . '</td>';
-		echo '<td>' . esc_html( null === $status ? (string) $row['status'] : $status->label() ) . '</td>';
-		echo '<td>' . esc_html( $this->method_label( (string) $row['gateway_method'], (string) $row['gateway'] ) ) . '</td></tr>';
+		// The list is the admin app (M11b); data from GET donate-cz/v1/admin/donations.
+		$this->shell->render_app( 'donations', __( 'Donations', 'donate-cz' ) );
 	}
 
 	/**
@@ -515,25 +428,6 @@ final class DonationsPage {
 	 */
 	private static function notice_key(): string {
 		return 'dcz_notice_' . get_current_user_id();
-	}
-
-	/**
-	 * Sortable column header.
-	 *
-	 * @param string                                $key     Sort key.
-	 * @param string                                $label   Label.
-	 * @param array{orderby: string, order: string} $filters Current filters.
-	 */
-	private function sort_link( string $key, string $label, array $filters ): string {
-		$order = $filters['orderby'] === $key && 'desc' === $filters['order'] ? 'asc' : 'desc';
-		$url   = add_query_arg(
-			array(
-				'orderby' => $key,
-				'order'   => $order,
-				'paged'   => 1,
-			)
-		);
-		return '<a href="' . esc_url( $url ) . '">' . esc_html( $label ) . '</a>';
 	}
 
 	/**

@@ -9,7 +9,10 @@ declare(strict_types=1);
 
 namespace DonateCZ\Tests\Support;
 
+use DonateCZ\Core\AuditLog;
 use DonateCZ\Core\Crypto;
+use DonateCZ\Payments\CancellationQueue;
+use DonateCZ\Payments\SubscriptionService;
 use DonateCZ\Core\Logger;
 use DonateCZ\Core\Settings;
 use DonateCZ\Domain\Donation;
@@ -103,6 +106,25 @@ final class DonationFlow {
 				(string) ( $data['first_name'] ?? '' ),
 				(string) ( $data['last_name'] ?? '' )
 			)
+		);
+	}
+
+	/**
+	 * Monthly donation service over this flow (audit rows in $audit).
+	 *
+	 * @param MemoryTableWriter|null $audit Audit log rows.
+	 * @param CancellationQueue|null $queue Cancellation queue.
+	 */
+	public function subscriptions( ?MemoryTableWriter $audit = null, ?CancellationQueue $queue = null ): SubscriptionService {
+		return new SubscriptionService(
+			$this->gateways,
+			$this->processor,
+			$this->store,
+			new AuditLog( $audit ?? new MemoryTableWriter(), static fn(): int => 1, static fn(): string => 'ip' ),
+			$this->logger,
+			static fn( string $name ): MemoryLock => new MemoryLock( $name ),
+			static fn(): int => self::NOW,
+			$queue ?? new CancellationQueue( new ArrayOptionStore() )
 		);
 	}
 

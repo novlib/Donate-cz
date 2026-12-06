@@ -4,9 +4,15 @@
  */
 import { createRoot } from 'react-dom/client';
 import Dashboard from './dashboard/Dashboard';
+import Donations from './lists/Donations';
+import Donors from './lists/Donors';
+import Subscriptions from './lists/Subscriptions';
 
 const SCREENS = {
 	dashboard: Dashboard,
+	donations: Donations,
+	subscriptions: Subscriptions,
+	donors: Donors,
 };
 
 const root = document.getElementById( 'dcz-admin-app' );

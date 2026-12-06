@@ -28,6 +28,8 @@ use DonateCZ\Rest\PayLinkController;
 use DonateCZ\Rest\RestApi;
 use DonateCZ\Rest\WebhookController;
 use DonateCZ\Rest\Admin\DashboardController;
+use DonateCZ\Rest\Admin\ListsController;
+use DonateCZ\Payments\SubscriptionService;
 use DonateCZ\Reports\Reports;
 use DonateCZ\Tests\Support\ArrayOptionStore;
 use DonateCZ\Tests\Support\MemoryReportStore;
@@ -55,7 +57,11 @@ final class EndpointSweepTest extends WpTestCase {
 	 * Administration routes (M11): capability; each also needs the REST nonce.
 	 */
 	private const ADMIN_ROUTES = array(
-		'donate-cz/v1/admin/dashboard' => Capabilities::VIEW_DONATIONS,
+		'donate-cz/v1/admin/dashboard'     => Capabilities::VIEW_DONATIONS,
+		'donate-cz/v1/admin/donations'     => Capabilities::VIEW_DONATIONS,
+		'donate-cz/v1/admin/subscriptions' => Capabilities::VIEW_DONATIONS,
+		'donate-cz/v1/admin/subscriptions/(?P<id>[0-9a-f-]{36})/cancel' => Capabilities::MANAGE_DONATIONS,
+		'donate-cz/v1/admin/donors'        => Capabilities::VIEW_DONATIONS,
 	);
 
 	/**
@@ -105,6 +111,11 @@ final class EndpointSweepTest extends WpTestCase {
 		( new PayLinkController( new PayLink( str_repeat( 'k', 32 ), 'https://example.org/pay', static fn(): int => DonationFlow::NOW ), $f->store, $f->service, $f->limiter, static fn(): string => 'ip', static fn(): int => DonationFlow::NOW, 'https://example.org/' ) )->register_routes();
 		$reports = new MemoryReportStore( $f->store );
 		( new DashboardController( new Reports( $reports, new ArrayOptionStore() ), $reports, static fn(): array => array(), static fn(): array => array(), static fn(): string => '', static fn( string $utc ): string => $utc, static fn(): int => DonationFlow::NOW, new \DateTimeZone( 'Europe/Prague' ), Mode::Test ) )->register_routes();
+		$empty = static fn(): array => array(
+			'rows'  => array(),
+			'total' => 0,
+		);
+		( new ListsController( $empty, $empty, $f->store, $f->subscriptions(), static fn(): string => '', static fn( string $utc ): string => $utc, static fn(): int => 0 ) )->register_routes();
 		( new AresController( $f->settings, static fn(): AresLookup => throw new \LogicException( 'No lookup in this test.' ), $f->limiter, static fn(): string => 'ip', static fn(): int => DonationFlow::NOW ) )->register_routes();
 	}
 
@@ -227,7 +238,7 @@ final class EndpointSweepTest extends WpTestCase {
 
 	public function test_every_admin_action_checks_a_nonce_and_a_capability(): void {
 		$handlers = self::admin_handlers();
-		$this->assertCount( 23, $handlers, 'A new admin-post handler must be reviewed and counted here.' );
+		$this->assertCount( 22, $handlers, 'A new admin-post handler must be reviewed and counted here (M11b: subscription cancel moved to REST).' );
 		foreach ( $handlers as $key => $handler ) {
 			$body = self::body( $handler['class'], $handler['method'] );
 			if ( $handler['nopriv'] ) {

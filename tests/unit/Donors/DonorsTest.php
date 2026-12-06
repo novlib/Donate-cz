@@ -67,7 +67,7 @@ final class DonorsTest extends WpTestCase {
 		$this->service    = new DonorService( $this->donors, $this->audit, $clock );
 		$this->privacy    = new DonorPrivacy( $this->donors, $this->f->store, $this->receipts, $this->files, $this->f->settings, $this->audit, $clock, static fn(): array => array( 'Stripe', 'GoPay' ) );
 		$this->page       = new DonorsPage(
-			static fn(): DonorList => throw new \LogicException( 'Not used.' ),
+			new \DonateCZ\Admin\AdminShell( Mode::Test, sys_get_temp_dir() . '/' ),
 			$this->donors,
 			$this->service,
 			$this->privacy,
