@@ -78,13 +78,12 @@ final class CampaignRepository implements CampaignSource {
 	public function published( int $limit ): array {
 		$ids = get_posts(
 			array(
-				'post_type'        => Campaign::POST_TYPE,
-				'post_status'      => 'publish',
-				'numberposts'      => max( 1, min( 100, $limit ) ),
-				'orderby'          => 'date',
-				'order'            => 'DESC',
-				'fields'           => 'ids',
-				'suppress_filters' => true,
+				'post_type'   => Campaign::POST_TYPE,
+				'post_status' => 'publish',
+				'numberposts' => max( 1, min( 100, $limit ) ),
+				'orderby'     => 'date',
+				'order'       => 'DESC',
+				'fields'      => 'ids',
 			)
 		);
 		$out = array();

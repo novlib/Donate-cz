@@ -29,7 +29,6 @@ final class RepositoryHygieneTest extends TestCase {
 			'Description'       => '/.+/',
 			'Version'           => '/^\d+\.\d+\.\d+/',
 			'Requires at least' => '/^6\.4$/',
-			'Tested up to'      => '/^\d+\.\d+$/',
 			'Requires PHP'      => '/^8\.1$/',
 			'Author'            => '/.+/',
 			'License'           => '/^GPL-2\.0-or-later$/',
@@ -42,6 +41,11 @@ final class RepositoryHygieneTest extends TestCase {
 			$this->assertSame( 1, preg_match( '/^[ \t\/*#@]*' . preg_quote( $field, '/' ) . ':[ \t]*(.+?)[ \t]*$/m', $content, $m ), 'Missing header: ' . $field );
 			$this->assertMatchesRegularExpression( $pattern, $m[1], 'Invalid header value: ' . $field );
 		}
+
+		// "Tested up to" lives only in readme.txt (Plugin Check: two copies drift apart).
+		$this->assertSame( 0, preg_match( '/^[ \t\/*#@]*Tested up to:/m', $content ), 'Tested up to belongs in readme.txt only.' );
+		$readme = (string) file_get_contents( self::root() . '/readme.txt' );
+		$this->assertSame( 1, preg_match( '/^Tested up to:[ \t]*(\d+\.\d+)[ \t]*$/m', $readme ), 'readme.txt needs Tested up to.' );
 	}
 
 	/**

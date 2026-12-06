@@ -384,9 +384,7 @@ final class TransferFlowTest extends WpTestCase {
 				return true;
 			}
 		);
-		$png    = '‰PNG
-
-';
+		$png    = "\x89PNG\n\x1A\n";
 		$this->assertTrue(
 			$mailer->send(
 				'jana@example.org',

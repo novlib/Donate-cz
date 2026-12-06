@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace DonateCZ\Core;
 
+defined( 'ABSPATH' ) || exit;
+
 use DonateCZ\Admin\Admin;
 use DonateCZ\Admin\DonationsPage;
 use DonateCZ\Campaigns\CampaignPostType;
@@ -119,8 +121,6 @@ use DonateCZ\Security\WpdbCounterStore;
 use DonateCZ\Updates\GitHubUpdater;
 use DonateCZ\Updates\ReleaseSource;
 use DonateCZ\Updates\ReleaseVerifier;
-
-defined( 'ABSPATH' ) || exit;
 
 /**
  * Wires services and hooks. Runs on plugins_loaded.

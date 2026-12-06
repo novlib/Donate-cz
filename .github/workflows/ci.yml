@@ -18,6 +18,12 @@ concurrency:
 env:
   ACTIONLINT_VERSION: 1.7.12
   WP_CLI_VERSION: 3.0.1
+  # debug.log lines that come from the plugin's own code: its files (also
+  # the _donate-cz copy of the smoke test), its classes and its text domain.
+  # Not a bare "donate-cz": the runner's workspace path
+  # (/home/runner/work/Donate-cz/Donate-cz/wp/...) contains it, so every
+  # WordPress core notice would match.
+  PLUGIN_LOG_PATTERN: 'wp-content/plugins/_?donate-cz/|DonateCZ\\|donate-cz</code>'
 
 jobs:
   lint:
@@ -200,6 +206,14 @@ jobs:
         php: ['8.1', '8.2', '8.3', '8.4']
         wp: ['6.4', 'latest']
         db: ['mysql:8.0', 'mariadb:10.11']
+        exclude:
+          # WordPress 6.4 predates PHP 8.4 support (added in WordPress 6.7): its
+          # core logs PHP 8.4 deprecations on every request (wp_getimagesize()
+          # and Requests\Cookie::parse_from_headers() mark parameters nullable
+          # implicitly). Nothing to test for the plugin there; PHP 8.4 runs
+          # with WordPress latest.
+          - wp: '6.4'
+            php: '8.4'
     services:
       database:
         image: ${{ matrix.db }}
@@ -383,7 +397,7 @@ jobs:
           php ../wp-cli.phar plugin deactivate _donate-cz
           rm -rf wp-content/plugins/_donate-cz
           # WP_DEBUG is on: any notice, warning or error from the plugin fails here, with the log.
-          if [ -f wp-content/debug.log ] && grep -i 'donate-cz' wp-content/debug.log; then
+          if [ -f wp-content/debug.log ] && grep -E "${PLUGIN_LOG_PATTERN}" wp-content/debug.log; then
             echo "::error::The plugin produced PHP notices, warnings or errors while serving pages."
             exit 1
           fi
@@ -398,7 +412,7 @@ jobs:
       - name: Fail on PHP notices, warnings or errors from the plugin
         working-directory: wp
         run: |
-          if [ -f wp-content/debug.log ] && grep -i 'donate-cz' wp-content/debug.log; then
+          if [ -f wp-content/debug.log ] && grep -E "${PLUGIN_LOG_PATTERN}" wp-content/debug.log; then
             echo "::error::The plugin produced PHP notices or errors."
             exit 1
           fi
@@ -409,10 +423,31 @@ jobs:
       - name: Plugin Check
         if: matrix.wp == 'latest' && matrix.php == '8.3' && matrix.db == 'mysql:8.0'
         working-directory: wp
+        env:
+          # Pinned: a new Plugin Check release adds checks and must not turn CI
+          # red without a change in the plugin. Raise it deliberately.
+          PLUGIN_CHECK_VERSION: 2.2.0
+          # Codes that are WordPress.org directory rules or known false
+          # positives for this plugin, each a documented decision:
+          # - plugin_updater_detected: updates come from signed GitHub Releases
+          #   (spec ch. 22, OPEN-QUESTIONS 133); the plugin is not on WordPress.org.
+          # - readme_*_non_official_language: readme.txt is written in Czech for
+          #   Czech site owners; the English-only rule is for the WordPress.org
+          #   directory (OPEN-QUESTIONS 167).
+          # - PluginCheck.CodeAnalysis.Offloading.OffloadedContent: Cloudflare
+          #   Turnstile must load its script from challenges.cloudflare.com, only
+          #   while card testing is suspected (OPEN-QUESTIONS 137).
+          # - WordPress.Security.EscapeOutput.ExceptionNotEscaped: exception
+          #   messages are internal diagnostics, never rendered (the same
+          #   documented exception as in phpcs.xml.dist).
+          # - wp_function_not_compatible_with_requires_wp: array_is_list() is
+          #   native in PHP 8.1, the plugin's minimum; WordPress 6.5 only added a
+          #   polyfill for older PHP.
+          PLUGIN_CHECK_IGNORE: plugin_updater_detected,readme_short_description_non_official_language,readme_description_non_official_language,PluginCheck.CodeAnalysis.Offloading.OffloadedContent,WordPress.Security.EscapeOutput.ExceptionNotEscaped,wp_function_not_compatible_with_requires_wp
         run: |
           set -euo pipefail
-          php ../wp-cli.phar plugin install plugin-check --activate
-          php ../wp-cli.phar plugin check donate-cz --format=csv --fields=line,column,type,code,message > /tmp/plugin-check.csv || true
+          php ../wp-cli.phar plugin install plugin-check --version="${PLUGIN_CHECK_VERSION}" --activate
+          php ../wp-cli.phar plugin check donate-cz --ignore-codes="${PLUGIN_CHECK_IGNORE}" --format=csv --fields=line,column,type,code,message > /tmp/plugin-check.csv || true
           cat /tmp/plugin-check.csv
           if grep -q ',ERROR,' /tmp/plugin-check.csv; then
             echo "::error::Plugin Check reported errors."
@@ -512,7 +547,7 @@ jobs:
           npx playwright test 04-screenshots
       - name: Fail on PHP notices, warnings or errors from the plugin
         run: |
-          if [ -f site/wp-content/debug.log ] && grep -i 'donate-cz' site/wp-content/debug.log; then
+          if [ -f site/wp-content/debug.log ] && grep -E "${PLUGIN_LOG_PATTERN}" site/wp-content/debug.log; then
             echo "::error::The plugin produced PHP notices or errors."
             exit 1
           fi

@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace DonateCZ\Admin;
 
+defined( 'ABSPATH' ) || exit;
+
 use DonateCZ\Core\AssetUrl;
 use DonateCZ\Appearance\Appearance;
 use DonateCZ\Banking\BankSync;
@@ -56,8 +58,6 @@ use DonateCZ\Domain\DonationStatus;
 use DonateCZ\Repositories\DonationStore;
 
 use DonateCZ\Security\CardGuard;
-
-defined( 'ABSPATH' ) || exit;
 
 /**
  * Registers the "Donate CZ" menu and its pages (spec 5).

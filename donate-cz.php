@@ -5,7 +5,6 @@
  * Description:       Donations for Czech websites: one-time and monthly gifts, Czech payment gateways, QR payments and tax receipts.
  * Version:           1.0.3
  * Requires at least: 6.4
- * Tested up to:      7.1
  * Requires PHP:      8.1
  * Author:            Libor Novotny
  * License:           GPL-2.0-or-later

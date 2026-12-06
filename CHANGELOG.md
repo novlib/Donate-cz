@@ -48,6 +48,10 @@ a projekt používá [sémantické verzování](https://semver.org/lang/cs/).
 
 - Třikrokový formulář (výchozí rozvržení) neposílal jméno, příjmení, e-mail ani další údaje z kroku „Vaše údaje“: při odeslání z kroku Platba je ten krok skrytý a skript skryté kroky vynechával. Server pak dar odmítl a dárce viděl chyby u vyplněných polí. Vynechávají se už jen pole vypnutá uvnitř kroku (např. adresa bez potvrzení). Chyba byla od verze 1.0.0; jednokrokové rozvržení se jí netýkalo. Hlídá ji nový test v prohlížeči.
 - Upozornění nástěnky o ochraně složky potvrzení se ukládalo do mezipaměti už přeložené, takže ho uživatelé s jiným jazykem administrace viděli v jazyce toho, kdo kontrolu spustil první. Mezipaměť je teď zvlášť pro každý jazyk a odinstalace ji maže.
+- Na PHP 8.1 měla zpráva pro příjemce u bankovního převodu (i v QR platbě) místo názvu kampaně a variabilního symbolu jen obecné „Dar“: regulární výraz ve zdrojovém kódu obsahoval doslovný nulový bajt, který PHP 8.1 ve vzoru nepodporuje (umí to až PHP 8.2). Bajty jsou teď zapsané escape sekvencemi a nový test hlídá, aby se doslovné řídicí znaky do kódu nevrátily.
+- Administrace (nástěnka a seznamy) už nepřibaluje kopii JSX runtime z Reactu 18. Prvky vytváří přes React, který dodává WordPress, takže přechod WordPressu na novější React administraci nerozbije. Funguje dál i ve WordPressu 6.4.
+- Hlavička pluginu už neobsahuje „Tested up to“; údaj je jen v `readme.txt`, aby se dvě kopie nerozcházely.
+- CI: kontrola hlášení PHP filtruje jen hlášení z kódu pluginu (dříve ji spouštělo každé hlášení jádra WordPressu, protože cesta k pracovní složce obsahuje název repozitáře); kombinace WordPress 6.4 + PHP 8.4 se netestuje, protože jádro 6.4 PHP 8.4 nepodporuje; Plugin Check má pevnou verzi a vynechává jen zdokumentovaná pravidla adresáře WordPress.org.
 
 ## [1.0.2] - 2026-12-05
 
