@@ -1,11 +1,11 @@
 <?php
 /**
- * DCZ_ENCRYPTION_KEY help in Tools: format in the system status and a
- * ready line for wp-config.php.
+ * DCZ_ENCRYPTION_KEY help: format in the system status, the generator in
+ * the browser (tests/js/keygen.test.js tests the key itself) and the note
+ * in Settings, Security.
  *
  * Threat model rows (spec 23.1): disclosure of secrets (the configured key
- * is never shown; a generated key is random, not stored and works as key
- * material).
+ * is never shown; the server never makes, receives or stores a new key).
  *
  * @package DonateCZ
  */
@@ -14,8 +14,8 @@ declare(strict_types=1);
 
 namespace DonateCZ\Tests\Unit\Admin;
 
+use DonateCZ\Admin\EncryptionKeyHelp;
 use DonateCZ\Admin\ToolsPage;
-use DonateCZ\Core\Crypto;
 use DonateCZ\Tests\Support\WpTestCase;
 
 final class EncryptionKeyHelpTest extends WpTestCase {
@@ -40,13 +40,37 @@ final class EncryptionKeyHelpTest extends WpTestCase {
 		$this->assertStringNotContainsString( $good, $text );
 	}
 
-	public function test_generated_line_is_valid_php_with_a_64_hex_key(): void {
-		$line = ToolsPage::wp_config_line( random_bytes( 32 ) );
-		$this->assertMatchesRegularExpression( "/^define\\( 'DCZ_ENCRYPTION_KEY', '[0-9a-f]{64}' \\);$/", $line );
-		$this->assertNotSame( $line, ToolsPage::wp_config_line( random_bytes( 32 ) ), 'A new key each time.' );
+	public function test_the_server_never_makes_a_key_the_browser_does(): void {
+		$html = EncryptionKeyHelp::generator( 'https://example.org/wp-admin/admin.php?page=donate-cz-tools' ) . EncryptionKeyHelp::button();
+		$this->assertDoesNotMatchRegularExpression( '/[0-9a-f]{32}/i', $html, 'No key material in the page.' );
+		$this->assertStringContainsString( 'id="dcz-key-line" value="" readonly', $html );
+		$this->assertStringContainsString( 'crypto.getRandomValues', $html );
+		$this->assertMatchesRegularExpression( '/<button[^>]*id="dcz-keygen-button"[^>]*hidden>Generate key</', $html, 'Shown by the script only.' );
+		$this->assertStringContainsString( 'data-dcz-keygen-insecure hidden', $html );
+		foreach ( array( 'That\'s all, stop editing!', 'password manager', 'its own key', 'Reload System status', 'openssl rand -hex 32' ) as $text ) {
+			$this->assertStringContainsString( esc_html( $text ), $html );
+		}
+		$this->assertStringNotContainsString( 'random_bytes', (string) file_get_contents( dirname( __DIR__, 3 ) . '/includes/Admin/ToolsPage.php' ) );
+	}
 
-		preg_match( "/'([0-9a-f]{64})'/", $line, $m );
-		$crypto = new Crypto( $m[1] . '|salt' );
-		$this->assertSame( 'tajné', $crypto->decrypt( $crypto->encrypt( 'tajné' ) ), 'Works as key material.' );
+	public function test_generator_only_for_administrators_while_the_constant_is_missing(): void {
+		$this->assertTrue( EncryptionKeyHelp::offer_generator( false, true ) );
+		$this->assertFalse( EncryptionKeyHelp::offer_generator( true, true ), 'Key already set.' );
+		$this->assertFalse( EncryptionKeyHelp::offer_generator( false, false ), 'Not an administrator.' );
+		$this->assertSame( 'manage_options', EncryptionKeyHelp::CAPABILITY );
+
+		$url     = 'https://example.org/wp-admin/admin.php?page=donate-cz-tools';
+		$missing = EncryptionKeyHelp::security_section( false, true, $url );
+		$this->assertStringContainsString( 'href="' . $url . '#dcz-keygen"', $missing );
+		$this->assertStringContainsString( 'DCZ_ENCRYPTION_KEY is not set', $missing );
+
+		$this->assertSame( '', EncryptionKeyHelp::security_section( false, false, $url ), 'Nothing for other users.' );
+
+		foreach ( array( true, false ) as $can_admin ) {
+			$set = EncryptionKeyHelp::security_section( true, $can_admin, $url );
+			$this->assertStringContainsString( 'DCZ_ENCRYPTION_KEY is set in wp-config.php.', $set );
+			$this->assertStringContainsString( 'entering the saved gateway secrets again', $set );
+			$this->assertStringNotContainsString( '#dcz-keygen', $set, 'No generator once the key is set.' );
+		}
 	}
 }

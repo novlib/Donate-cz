@@ -9,14 +9,22 @@ Puntík u názvu brány ukazuje stav údajů pro **aktuální** platební režim
 Tajné údaje bran se šifrují klíčem odvozeným ze solí WordPressu (`AUTH_SALT`, `SECURE_AUTH_SALT`). Konstanta `DCZ_ENCRYPTION_KEY` ve `wp-config.php` k nim přidá vlastní tajný klíč, takže únik databáze a solí sám nestačí.
 
 - **Formát:** libovolný tajný text o délce alespoň 32 znaků. Doporučujeme **64 hexadecimálních znaků** (`0–9`, `a–f`) = 32 náhodných bajtů. Takový klíč nepotřebuje v PHP žádné escapování. Plugin z hodnoty odvodí 256bitový klíč (HMAC-SHA-256), na kódování tedy nezáleží.
-- **Vygenerování:** nejsnáze v **Donate CZ → Nástroje → Stav systému**. Dokud konstanta chybí, je tam hotový řádek s novým náhodným klíčem a tlačítko Kopírovat. Plugin ho neukládá a při každém načtení stránky vytvoří nový. Na příkazové řádce: `openssl rand -hex 32` nebo `php -r "echo bin2hex(random_bytes(32)), PHP_EOL;"`.
+- **Vygenerování:** nejsnáze v **Donate CZ → Nástroje → Stav systému** tlačítkem **Vygenerovat klíč** v řádku „Šifrování tajných údajů“. Odkaz na generátor je i v **Nastavení → Bezpečnost**.
+  - Generátor vidí jen administrátor (oprávnění `manage_options`) a jen dokud konstanta chybí.
+  - Klíč vytvoří **váš prohlížeč** (`crypto.getRandomValues()`, 32 náhodných bajtů = 64 hexadecimálních znaků). Neodesílá se na server, nikam se neukládá a po opuštění stránky zmizí.
+  - Pod tlačítkem je hotový řádek `define( … );` s tlačítkem **Kopírovat**.
+  - Bez HTTPS generátor varuje: přes nezabezpečené připojení klíč negenerujte (stránku by mohl někdo po cestě změnit).
+  - ![Generátor klíče ve Stavu systému](screens/tools-encryption-key.png)
+  - Na příkazové řádce: `openssl rand -hex 32` nebo `php -r "echo bin2hex(random_bytes(32)), PHP_EOL;"`.
 - **Vložení:** do `wp-config.php` nad řádek `/* That's all, stop editing! Happy publishing. */` (česky „To je vše, dál neupravujte“):
 
   ```php
   define( 'DCZ_ENCRYPTION_KEY', '…64 hexadecimálních znaků…' );
   ```
 
-- Klíče uložené před přidáním konstanty zůstanou čitelné. Stav systému pak u „Šifrování tajných údajů“ ukáže OK, u krátkého klíče varování.
+- **Zálohujte** klíč do správce hesel. **Každý web má mít vlastní klíč**, stejný klíč na více webech nepoužívejte.
+- Po vložení **obnovte Stav systému**: u „Šifrování tajných údajů“ se ukáže OK (u krátkého klíče varování) a generátor zmizí. Místo něj Stav systému i Nastavení → Bezpečnost jen oznámí, že klíč je nastaven, a připomenou, že změna klíče znamená znovu zadat uložené tajné údaje bran.
+- Klíče uložené před přidáním konstanty zůstanou čitelné.
 - **Klíč pak už neměňte ani nemažte:** uložené tajné údaje by nešly dešifrovat. Výměna: starou hodnotu přesuňte do `DCZ_ENCRYPTION_KEY_PREVIOUS`, novou dejte do `DCZ_ENCRYPTION_KEY`, znovu uložte klíče bran v Nastavení → Platby a potom `DCZ_ENCRYPTION_KEY_PREVIOUS` odstraňte.
 - Klíč patří jen do `wp-config.php` (nikdy do repozitáře, e-mailu ani zálohy dostupné třetím stranám). Zálohujte ho spolu se `wp-config.php`.
 

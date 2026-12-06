@@ -11,6 +11,9 @@ msgstr ""
 msgid "A constant with a similar name is defined: %s. Check the spelling (upper case, RECEIPTS) and that the line is above \"That's all, stop editing!\" in wp-config.php."
 msgstr "Je definovaná konstanta s podobným názvem: %s. Zkontrolujte pravopis (velká písmena, RECEIPTS) a že je řádek ve wp-config.php nad „That's all, stop editing!“."
 
+msgid "A new key was generated. It is in the field \"Line for wp-config.php\"."
+msgstr "Byl vygenerován nový klíč. Je v poli „Řádek pro wp-config.php“."
+
 msgid "Accepting donations"
 msgstr "Přijímá dary"
 
@@ -23,17 +26,23 @@ msgstr "Odesílá se vždy"
 msgid "Asks GitHub at once and checks the SHA-256 and signature of the newest release; nothing is installed."
 msgstr "Hned se zeptá GitHubu a ověří SHA-256 a podpis nejnovějšího vydání; nic se neinstaluje."
 
+msgid "Changing or removing the key means entering the saved gateway secrets again (Settings, Payments): secrets encrypted with the old key cannot be read. To replace the key without that, keep the old value as DCZ_ENCRYPTION_KEY_PREVIOUS until the secrets are saved again."
+msgstr "Změna nebo odstranění klíče znamená znovu zadat uložené tajné údaje bran (Nastavení → Platby): údaje zašifrované starým klíčem nepůjde přečíst. Chcete-li klíč vyměnit bez toho, nechte starou hodnotu v DCZ_ENCRYPTION_KEY_PREVIOUS, dokud údaje znovu neuložíte."
+
 msgid "Check for updates now"
 msgstr "Zkontrolovat aktualizace teď"
-
-msgid "Copy this line into wp-config.php above the line \"That's all, stop editing!\". The key was generated just now for you; the plugin does not store it and shows a new one each time this page loads."
-msgstr "Zkopírujte tento řádek do wp-config.php nad řádek „That's all, stop editing!“. Klíč se vygeneroval právě pro vás; plugin ho neukládá a při každém načtení stránky zobrazí nový."
 
 msgid "Custom text"
 msgstr "Vlastní text"
 
 msgid "DCZ_ENCRYPTION_KEY in wp-config.php is too short."
 msgstr "DCZ_ENCRYPTION_KEY ve wp-config.php je příliš krátký."
+
+msgid "DCZ_ENCRYPTION_KEY is set in wp-config.php."
+msgstr "DCZ_ENCRYPTION_KEY je nastavená ve wp-config.php."
+
+msgid "DCZ_ENCRYPTION_KEY is not set: the gateway secrets are encrypted with the WordPress salts only. Add your own key to wp-config.php; the generator creates it in your browser and shows the line to paste and the next steps."
+msgstr "DCZ_ENCRYPTION_KEY není nastavená: tajné údaje bran se šifrují jen solemi WordPressu. Přidejte do wp-config.php vlastní klíč; generátor ho vytvoří ve vašem prohlížeči a ukáže řádek k vložení i další kroky."
 
 msgid "DCZ_RECEIPTS_DIR is defined in wp-config.php but empty. Set it to the absolute path of a folder outside the web root."
 msgstr "Konstanta DCZ_RECEIPTS_DIR je ve wp-config.php definovaná, ale prázdná. Nastavte ji na absolutní cestu ke složce mimo webový kořen."
@@ -153,6 +162,9 @@ msgstr "Ukončeno"
 msgid "Error"
 msgstr "Chyba"
 
+msgid "Every site needs its own key: do not use this one on another site."
+msgstr "Každý web má mít vlastní klíč: tento nepoužívejte na jiném webu."
+
 msgid "Expired"
 msgstr "Vypršelo"
 
@@ -173,6 +185,15 @@ msgstr "Příjem darů: %s"
 
 msgid "General"
 msgstr "Obecné"
+
+msgid "Generate key"
+msgstr "Vygenerovat klíč"
+
+msgid "Generate another key"
+msgstr "Vygenerovat jiný klíč"
+
+msgid "Generate a key in System status"
+msgstr "Vygenerovat klíč ve Stavu systému"
 
 msgid "HTTPS"
 msgstr "HTTPS"
@@ -279,6 +300,9 @@ msgstr "Částečně nastaveno"
 msgid "Past due"
 msgstr "Po splatnosti"
 
+msgid "Paste the line into wp-config.php above the line \"That's all, stop editing!\"."
+msgstr "Vložte řádek do wp-config.php nad řádek „That's all, stop editing!“."
+
 msgid "Payment mode"
 msgstr "Platební režim"
 
@@ -315,6 +339,9 @@ msgstr "Sídlo"
 msgid "Release notes are not available."
 msgstr "Poznámky k vydání nejsou k dispozici."
 
+msgid "Reload System status"
+msgstr "Obnovit Stav systému"
+
 msgid "Requirements"
 msgstr "Požadavky"
 
@@ -326,6 +353,9 @@ msgstr "Zopakovat aktualizaci databáze"
 
 msgid "Safe mode"
 msgstr "Bezpečný režim"
+
+msgid "Save the key in your password manager as a backup: without it, the saved gateway secrets cannot be decrypted after the site is moved or restored."
+msgstr "Uložte si klíč jako zálohu do správce hesel: bez něj nepůjde po přesunu nebo obnovení webu dešifrovat uložené tajné údaje bran."
 
 msgid "Scheduled tasks (cron)"
 msgstr "Plánované úlohy (cron)"
@@ -375,6 +405,9 @@ msgstr "Testovací brána (jen pro vývoj)"
 msgid "Test mode is on. No real payments are processed."
 msgstr "Je zapnutý testovací režim. Žádné skutečné platby se nezpracovávají."
 
+msgid "The \"Generate key\" button in the \"Secret encryption\" row creates a key in your browser (crypto.getRandomValues). The key is not sent to the server or stored anywhere, and it disappears when you leave this page."
+msgstr "Tlačítko „Vygenerovat klíč“ v řádku „Šifrování tajných údajů“ vytvoří klíč ve vašem prohlížeči (crypto.getRandomValues). Klíč se neodesílá na server, nikam se neukládá a po opuštění stránky zmizí."
+
 msgid "The PHP extension \"%s\" is required."
 msgstr "Je vyžadováno rozšíření PHP „%s“."
 
@@ -390,6 +423,9 @@ msgstr "Kontrola aktualizací skončila; výsledek je v řádku Aktualizace. Dos
 msgid "The folder %s from DCZ_RECEIPTS_DIR does not exist. Create it, or correct the path in wp-config.php."
 msgstr "Složka %s z DCZ_RECEIPTS_DIR neexistuje. Vytvořte ji, nebo opravte cestu ve wp-config.php."
 
+msgid "The generator needs JavaScript. Without it, create the key on the command line: openssl rand -hex 32"
+msgstr "Generátor potřebuje JavaScript. Bez něj vytvořte klíč na příkazové řádce: openssl rand -hex 32"
+
 msgid "The log is empty."
 msgstr "Log je prázdný."
 
@@ -404,6 +440,12 @@ msgstr "Web nepoužívá HTTPS. Platební brány ho vyžadují."
 
 msgid "The site uses HTTPS."
 msgstr "Web používá HTTPS."
+
+msgid "This page is not loaded over HTTPS. Do not generate the key over an insecure connection: anyone on the way could change this page and learn the key. Open the administration at https:// or create the key on the command line: openssl rand -hex 32"
+msgstr "Tato stránka není načtená přes HTTPS. Klíč negenerujte přes nezabezpečené připojení: kdokoli po cestě by mohl stránku změnit a klíč zjistit. Otevřete administraci přes https:// nebo vytvořte klíč na příkazové řádce: openssl rand -hex 32"
+
+msgid "Then reload System status: the \"Secret encryption\" row shows OK and the generator disappears."
+msgstr "Potom obnovte Stav systému: řádek „Šifrování tajných údajů“ ukáže OK a generátor zmizí."
 
 msgid "This payment method is not available."
 msgstr "Tento způsob platby není k dispozici."

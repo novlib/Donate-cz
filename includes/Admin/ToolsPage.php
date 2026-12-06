@@ -259,11 +259,14 @@ final class ToolsPage {
 			time()
 		);
 		$rows[]   = array( __( 'Pending payments check', 'donate-cz' ), $pending[0], $pending[1] );
-		$key      = self::encryption_key_status( defined( 'DCZ_ENCRYPTION_KEY' ) ? (string) constant( 'DCZ_ENCRYPTION_KEY' ) : null );
+		$key_set  = defined( 'DCZ_ENCRYPTION_KEY' );
+		$keygen   = EncryptionKeyHelp::offer_generator( $key_set, current_user_can( EncryptionKeyHelp::CAPABILITY ) );
+		$key      = self::encryption_key_status( $key_set ? (string) constant( 'DCZ_ENCRYPTION_KEY' ) : null );
 		$rows[]   = array(
 			__( 'Secret encryption', 'donate-cz' ),
 			$key[0],
 			( Crypto::sodium_available() ? 'libsodium' : 'OpenSSL AES-256-GCM' ) . '. ' . $key[1],
+			$keygen ? EncryptionKeyHelp::button() : '',
 		);
 		if ( array() !== $unreadable ) {
 			$rows[] = array( __( 'Stored secrets', 'donate-cz' ), 'error', __( 'Some stored secrets cannot be decrypted (the WordPress salts or DCZ_ENCRYPTION_KEY changed). Enter them again.', 'donate-cz' ) );
@@ -313,11 +316,12 @@ final class ToolsPage {
 		echo '<table class="widefat striped" style="max-width:60rem"><tbody>';
 		foreach ( $rows as $row ) {
 			printf(
-				'<tr><th scope="row">%1$s</th><td><span class="dcz-status dcz-status-%2$s">%3$s</span></td><td>%4$s</td></tr>',
+				'<tr><th scope="row">%1$s</th><td><span class="dcz-status dcz-status-%2$s">%3$s</span></td><td>%4$s%5$s</td></tr>',
 				esc_html( $row[0] ),
 				esc_attr( $row[1] ),
 				esc_html( $labels[ $row[1] ] ),
-				esc_html( $row[2] )
+				esc_html( $row[2] ),
+				$row[3] ?? '' // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Built with esc_* in EncryptionKeyHelp::button().
 			);
 		}
 		echo '</tbody></table>';
@@ -330,8 +334,12 @@ final class ToolsPage {
 			echo ' <span class="description">' . esc_html__( 'Asks GitHub at once and checks the SHA-256 and signature of the newest release; nothing is installed.', 'donate-cz' ) . '</span></p></form>';
 		}
 
-		if ( ! defined( 'DCZ_ENCRYPTION_KEY' ) ) {
-			$this->render_key_generator();
+		$status_url = admin_url( 'admin.php?page=' . Admin::TOOLS_SLUG );
+		if ( $keygen ) {
+			echo EncryptionKeyHelp::generator( $status_url ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped when built.
+		} elseif ( $key_set ) {
+			echo '<h2>' . esc_html__( 'Encryption key for wp-config.php', 'donate-cz' ) . '</h2>';
+			echo EncryptionKeyHelp::key_is_set(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped when built.
 		}
 	}
 
@@ -355,28 +363,6 @@ final class ToolsPage {
 			return array( 'warning', __( 'DCZ_ENCRYPTION_KEY in wp-config.php is too short.', 'donate-cz' ) . ' ' . $format );
 		}
 		return array( 'ok', __( 'An additional key is set in wp-config.php.', 'donate-cz' ) );
-	}
-
-	/**
-	 * Line for wp-config.php with a new random key (64 hexadecimal characters).
-	 *
-	 * @param string $random 32 random bytes.
-	 */
-	public static function wp_config_line( string $random ): string {
-		return "define( 'DCZ_ENCRYPTION_KEY', '" . bin2hex( $random ) . "' );";
-	}
-
-	/**
-	 * A ready line for wp-config.php with a key generated for this page view.
-	 * Shown only while the constant is missing, never stored or logged.
-	 */
-	private function render_key_generator(): void {
-		echo '<h2>' . esc_html__( 'Encryption key for wp-config.php', 'donate-cz' ) . '</h2>';
-		echo '<p>' . esc_html__( 'Copy this line into wp-config.php above the line "That\'s all, stop editing!". The key was generated just now for you; the plugin does not store it and shows a new one each time this page loads.', 'donate-cz' ) . '</p>';
-		echo '<p><label for="dcz-key-line" class="screen-reader-text">' . esc_html__( 'Line for wp-config.php', 'donate-cz' ) . '</label>';
-		echo '<input type="text" class="large-text code" id="dcz-key-line" value="' . esc_attr( self::wp_config_line( random_bytes( 32 ) ) ) . '" readonly autocomplete="off" spellcheck="false"> ';
-		echo '<button type="button" class="button" data-dcz-copy="dcz-key-line" data-dcz-copied="' . esc_attr__( 'Copied', 'donate-cz' ) . '">' . esc_html__( 'Copy', 'donate-cz' ) . '</button></p>';
-		echo '<p>' . esc_html__( 'Secrets saved so far stay readable. Once the key is set, do not change or remove it: stored secrets could not be decrypted. To replace it, keep the old value as DCZ_ENCRYPTION_KEY_PREVIOUS and save the secrets again.', 'donate-cz' ) . '</p>';
 	}
 
 	/**

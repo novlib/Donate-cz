@@ -102,6 +102,13 @@ final class CardProtectionPage {
 			$this->button( 'resume', __( 'Resume card payments', 'donate-cz' ), 'primary' );
 		}
 
+		$key_help = EncryptionKeyHelp::security_section(
+			defined( 'DCZ_ENCRYPTION_KEY' ),
+			current_user_can( EncryptionKeyHelp::CAPABILITY ),
+			admin_url( 'admin.php?page=' . Admin::TOOLS_SLUG )
+		);
+		echo $key_help; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped when built.
+
 		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
 		echo '<input type="hidden" name="action" value="' . esc_attr( self::ACTION ) . '"><input type="hidden" name="do" value="settings">';
 		wp_nonce_field( self::ACTION . '|settings' );

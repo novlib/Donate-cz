@@ -9,7 +9,17 @@ a projekt používá [sémantické verzování](https://semver.org/lang/cs/).
 
 ### Added
 
+- Generátor klíče `DCZ_ENCRYPTION_KEY`:
+  - **Kde:** tlačítko **Vygenerovat klíč** v Nástroje → Stav systému u řádku „Šifrování tajných údajů“; odkaz s krátkým návodem je v Nastavení → Bezpečnost.
+  - **Komu:** jen administrátorům a jen dokud konstanta chybí.
+  - **Jak vzniká:** klíč vytvoří prohlížeč (`crypto.getRandomValues()`, 64 hexadecimálních znaků). Nikam se neodesílá ani neukládá a po opuštění stránky zmizí.
+  - **Co uvidíte:** hotový řádek pro `wp-config.php`, tlačítko Kopírovat a postup (kam řádek vložit, zálohovat do správce hesel, vlastní klíč pro každý web, pak obnovit Stav systému). Bez HTTPS se zobrazí varování.
+  - **Když je klíč nastaven:** místo generátoru jen informace o tom a upozornění, že změna klíče znamená znovu zadat uložené tajné údaje bran.
 - Nástroje → Stav systému má řádek **Aktualizace**: čas poslední kontroly GitHubu, nalezená verze, výsledek ověření SHA-256 a podpisu a poslední chyba. Tlačítko **Zkontrolovat aktualizace teď** se zeptá GitHubu hned a ověří nejnovější balíček, nic neinstaluje.
+
+### Changed
+
+- Stav systému už nevytváří šifrovací klíč na serveru při každém zobrazení stránky; nahradil ho generátor v prohlížeči.
 
 ### Fixed
 
