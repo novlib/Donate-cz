@@ -3,7 +3,7 @@
  * CSV export form, notices and the donor cell.
  */
 import { useEffect, useId, useState } from 'react';
-import { __, sprintf } from '@wordpress/i18n';
+import { __, _x, sprintf } from '@wordpress/i18n';
 import { initials } from './LatestTable';
 import { safeUrl } from '../url';
 
@@ -194,6 +194,44 @@ export function Notice( { type, text } ) {
 		>
 			<span className="dcz-alert__text">{ text }</span>
 		</div>
+	);
+}
+
+/**
+ * "Include test donations" switch of the totals (TotalsScope on the server).
+ *
+ * @param {Object}                props          Props.
+ * @param {boolean}               props.checked  Whether test donations count.
+ * @param {(on: boolean) => void} props.onChange Called with the new state.
+ * @return {import('react').ReactElement} Checkbox with its label.
+ */
+export function TestToggle( { checked, onChange } ) {
+	const id = useId();
+	return (
+		<span className="dcz-filter dcz-check">
+			<input
+				id={ id }
+				type="checkbox"
+				checked={ checked }
+				onChange={ ( event ) => onChange( event.target.checked ) }
+			/>
+			<label htmlFor={ id }>
+				{ __( 'Include test donations', 'donate-cz' ) }
+			</label>
+		</span>
+	);
+}
+
+/**
+ * "Test" label of a donation or of a total that includes test donations.
+ *
+ * @return {import('react').ReactElement} Badge.
+ */
+export function TestBadge() {
+	return (
+		<span className="dcz-badge">
+			{ _x( 'Test', 'badge of a test donation', 'donate-cz' ) }
+		</span>
 	);
 }
 

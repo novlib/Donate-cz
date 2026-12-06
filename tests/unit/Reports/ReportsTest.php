@@ -20,6 +20,7 @@ use DonateCZ\Domain\Donation;
 use DonateCZ\Domain\DonationStatus;
 use DonateCZ\Domain\DonationType;
 use DonateCZ\Domain\Mode;
+use DonateCZ\Domain\TotalsScope;
 use DonateCZ\Domain\Money;
 use DonateCZ\Domain\Subscription;
 use DonateCZ\Domain\SubscriptionStatus;
@@ -217,7 +218,7 @@ final class ReportsTest extends WpTestCase {
 
 	public function test_report_matches_a_hand_count(): void {
 		$this->fixture();
-		$report = $this->reports()->build( $this->period( 'month' ), Mode::Live );
+		$report = $this->reports()->build( $this->period( 'month' ), TotalsScope::live() );
 
 		// 1 030 + 600 + 200 + 300 + 100 Kč.
 		$s = $report['summary'];
@@ -299,7 +300,7 @@ final class ReportsTest extends WpTestCase {
 
 	public function test_year_uses_monthly_buckets(): void {
 		$this->fixture();
-		$report = $this->reports()->build( $this->period( 'year' ), Mode::Live );
+		$report = $this->reports()->build( $this->period( 'year' ), TotalsScope::live() );
 		$points = array_column( $report['series']['points'], 'sum', 'key' );
 		$this->assertSame( 'month', $report['series']['unit'] );
 		$this->assertCount( 12, $points );
@@ -338,7 +339,7 @@ final class ReportsTest extends WpTestCase {
 		$this->fixture();
 		$reports = $this->reports();
 		$reports->register();
-		$first = $reports->report( $this->period( 'month' ), Mode::Live );
+		$first = $reports->report( $this->period( 'month' ), TotalsScope::live() );
 		$this->assertCount( 1, $this->cache );
 
 		$this->donation(
@@ -347,10 +348,10 @@ final class ReportsTest extends WpTestCase {
 				'paid'   => '2027-03-14 10:00:00',
 			)
 		);
-		$this->assertSame( $first, $reports->report( $this->period( 'month' ), Mode::Live ), 'Cached until something changes.' );
+		$this->assertSame( $first, $reports->report( $this->period( 'month' ), TotalsScope::live() ), 'Cached until something changes.' );
 
 		do_action( 'dcz_donation_status_changed' );
-		$second = $reports->report( $this->period( 'month' ), Mode::Live );
+		$second = $reports->report( $this->period( 'month' ), TotalsScope::live() );
 		$this->assertSame( $first['summary']['sum'] + 500000, $second['summary']['sum'] );
 	}
 
@@ -506,7 +507,7 @@ final class ReportsTest extends WpTestCase {
 			);
 		}
 		$this->donation( array( 'status' => DonationStatus::Failed ) );
-		$failed = $this->reports()->build( $this->period( 'month' ), Mode::Live )['failed'];
+		$failed = $this->reports()->build( $this->period( 'month' ), TotalsScope::live() )['failed'];
 		$this->assertSame(
 			array(
 				array( 'failed', 'gopay', 'gopay_canceled', 2 ),
@@ -515,7 +516,7 @@ final class ReportsTest extends WpTestCase {
 			),
 			array_map( static fn( array $r ): array => array( $r['status'], $r['gateway'], $r['reason'], $r['count'] ), $failed )
 		);
-		$section = $this->page()->sections( $this->reports()->build( $this->period( 'month' ), Mode::Live ) )['failed'] ?? null;
+		$section = $this->page()->sections( $this->reports()->build( $this->period( 'month' ), TotalsScope::live() ) )['failed'] ?? null;
 		$this->assertNotNull( $section );
 		$this->assertSame( 'Reason', $section['header'][2] );
 		$this->assertSame( '(not given)', $section['rows'][2][2] );

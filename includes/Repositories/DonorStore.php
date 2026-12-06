@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace DonateCZ\Repositories;
 
+use DonateCZ\Domain\TotalsScope;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -45,10 +47,11 @@ interface DonorStore {
 	/**
 	 * Lifetime figures from paid donations (net of refunds), per currency.
 	 *
-	 * @param int $id Donor ID.
+	 * @param int              $id    Donor ID.
+	 * @param TotalsScope|null $scope Which modes count; null = live only.
 	 * @return array{count: int, totals: array<string, int>, first: string, last: string}
 	 */
-	public function lifetime( int $id ): array;
+	public function lifetime( int $id, ?TotalsScope $scope = null ): array;
 
 	/**
 	 * Notes about a donor, newest first.

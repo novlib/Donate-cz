@@ -36,7 +36,15 @@ test( 'System status generates the key in the browser, sends and keeps nothing',
 
 	const requests = [];
 	page.on( 'request', ( request ) =>
-		requests.push( request.url() + ' ' + ( request.postData() || '' ) )
+		requests.push( {
+			text: request.url() + ' ' + ( request.postData() || '' ),
+			// WordPress may still fetch a static file late (wp-emoji).
+			asset:
+				request.method() === 'GET' &&
+				[ 'script', 'stylesheet', 'image', 'font' ].includes(
+					request.resourceType()
+				),
+		} )
 	);
 
 	// Keyboard: the button in the row, then the focus is on the new line.
@@ -65,11 +73,16 @@ test( 'System status generates the key in the browser, sends and keeps nothing',
 	await expectAccessible( page, [ '#wpbody-content .wrap' ] );
 	const key = /'([0-9a-f]{64})'/.exec( second )[ 1 ];
 	const firstKey = /'([0-9a-f]{64})'/.exec( first )[ 1 ];
-	// Only the WordPress Heartbeat (every 60 s) may run meanwhile, without a key.
+	// Only the WordPress Heartbeat (every 60 s) and static files may load
+	// meanwhile, never with a key.
 	for ( const request of requests ) {
-		expect( request ).toMatch( /admin-ajax\.php .*action=heartbeat/ );
-		expect( request ).not.toContain( key );
-		expect( request ).not.toContain( firstKey );
+		if ( ! request.asset ) {
+			expect( request.text ).toMatch(
+				/admin-ajax\.php .*action=heartbeat/
+			);
+		}
+		expect( request.text ).not.toContain( key );
+		expect( request.text ).not.toContain( firstKey );
 	}
 	const stored = await page.evaluate(
 		() =>

@@ -32,6 +32,12 @@ msgstr "Změna nebo odstranění klíče znamená znovu zadat uložené tajné �
 msgid "Check for updates now"
 msgstr "Zkontrolovat aktualizace teď"
 
+msgid "Count live donations only"
+msgstr "Počítat jen ostré dary"
+
+msgid "Counted donations"
+msgstr "Započítané dary"
+
 msgid "Custom text"
 msgstr "Vlastní text"
 
@@ -201,6 +207,9 @@ msgstr "HTTPS"
 msgid "In test mode, gateways use their sandbox credentials and no real money is charged."
 msgstr "V testovacím režimu používají brány testovací přístupové údaje a nestrhávají se žádné skutečné peníze."
 
+msgid "Include test donations"
+msgstr "Zahrnout testovací dary"
+
 msgid "Keep the audit log (days)"
 msgstr "Uchovávat auditní log (dny)"
 
@@ -224,6 +233,18 @@ msgstr "Řádek pro wp-config.php"
 
 msgid "Live"
 msgstr "Ostrý"
+
+msgid "Live donations only (paid, net of refunds)"
+msgstr "Jen ostré dary (zaplacené, po odečtení vrácených částek)"
+
+msgid "Live mode"
+msgstr "Online režim"
+
+msgid "Live and test donations (paid, net of refunds); test donations counted: %d"
+msgid_plural "Live and test donations (paid, net of refunds); test donations counted: %d"
+msgstr[0] "Ostré i testovací dary (zaplacené, po odečtení vrácených částek); započítán %d testovací dar"
+msgstr[1] "Ostré i testovací dary (zaplacené, po odečtení vrácených částek); započítány %d testovací dary"
+msgstr[2] "Ostré i testovací dary (zaplacené, po odečtení vrácených částek); započítáno %d testovacích darů"
 
 msgid "Log"
 msgstr "Log"
@@ -317,6 +338,12 @@ msgstr "Verze pluginu"
 
 msgid "Privacy and data"
 msgstr "Soukromí a data"
+
+msgid "Rebuilds the cached totals of donors, campaigns, the Dashboard and Reports from the donations. It also runs after every plugin update."
+msgstr "Znovu sestaví uložené souhrny dárců, kampaní, Nástěnky a Reportů z darů. Spouští se také po každé aktualizaci pluginu."
+
+msgid "Recalculate totals"
+msgstr "Přepočítat souhrny"
 
 msgid "Receipt files in %s can be downloaded from the web: the server ignores .htaccess (for example nginx). Define DCZ_RECEIPTS_DIR in wp-config.php with a folder outside the web root, or deny access to the folder in the server configuration."
 msgstr "Soubory potvrzení v %s jdou stáhnout z webu: server nečte .htaccess (například nginx). Definujte ve wp-config.php konstantu DCZ_RECEIPTS_DIR se složkou mimo webový kořen, nebo přístup ke složce zakažte v konfiguraci serveru."
@@ -420,6 +447,12 @@ msgstr "Chybí rozšíření PHP „sodium“. Tajné údaje se místo libsodium
 msgid "The check for updates has finished; the result is in the Updates row. An available update is listed in Dashboard, Updates."
 msgstr "Kontrola aktualizací skončila; výsledek je v řádku Aktualizace. Dostupná aktualizace je v Nástěnka → Aktualizace."
 
+msgid "The figures include test donations (%d in this period)."
+msgid_plural "The figures include test donations (%d in this period)."
+msgstr[0] "Čísla zahrnují testovací dary (%d v tomto období)."
+msgstr[1] "Čísla zahrnují testovací dary (%d v tomto období)."
+msgstr[2] "Čísla zahrnují testovací dary (%d v tomto období)."
+
 msgid "The folder %s from DCZ_RECEIPTS_DIR does not exist. Create it, or correct the path in wp-config.php."
 msgstr "Složka %s z DCZ_RECEIPTS_DIR neexistuje. Vytvořte ji, nebo opravte cestu ve wp-config.php."
 
@@ -440,6 +473,9 @@ msgstr "Web nepoužívá HTTPS. Platební brány ho vyžadují."
 
 msgid "The site uses HTTPS."
 msgstr "Web používá HTTPS."
+
+msgid "The totals have been recalculated from the donations."
+msgstr "Souhrny byly přepočítány z darů."
 
 msgid "This page is not loaded over HTTPS. Do not generate the key over an insecure connection: anyone on the way could change this page and learn the key. Open the administration at https:// or create the key on the command line: openssl rand -hex 32"
 msgstr "Tato stránka není načtená přes HTTPS. Klíč negenerujte přes nezabezpečené připojení: kdokoli po cestě by mohl stránku změnit a klíč zjistit. Otevřete administraci přes https:// nebo vytvořte klíč na příkazové řádce: openssl rand -hex 32"
@@ -1118,6 +1154,15 @@ msgid_plural "donors"
 msgstr[0] "dárce"
 msgstr[1] "dárci"
 msgstr[2] "dárců"
+
+msgid "including test donations"
+msgstr "včetně testovacích darů"
+
+msgid "includes %d test donation"
+msgid_plural "includes %d test donations"
+msgstr[0] "včetně %d testovacího daru"
+msgstr[1] "včetně %d testovacích darů"
+msgstr[2] "včetně %d testovacích darů"
 
 msgid "of %1$s (%2$d %%)"
 msgstr "z %1$s (%2$d %%)"
@@ -3267,9 +3312,6 @@ msgstr "Vracející se dárci"
 msgid "Show as a table"
 msgstr "Zobrazit jako tabulku"
 
-msgid "Showing test donations."
-msgstr "Zobrazují se testovací dary."
-
 msgid "Shows income today, this month and this year and the MRR on the WordPress dashboard to users who may see donations."
 msgstr "Zobrazí na nástěnce WordPressu příjmy dnes, tento měsíc a tento rok a MRR uživatelům, kteří smí vidět dary."
 
@@ -4330,3 +4372,7 @@ msgstr "Podpisový klíč webhooku je nastavený ve wp-config.php. Pro automatic
 
 msgid "This is not a Stripe secret or restricted key. It starts with sk_ or rk_, followed by test_ or live_."
 msgstr "Toto není tajný ani omezený klíč Stripe. Začíná sk_ nebo rk_ a za tím test_ nebo live_."
+
+msgctxt "badge of a test donation"
+msgid "Test"
+msgstr "Test"

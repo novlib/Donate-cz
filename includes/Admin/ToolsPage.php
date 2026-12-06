@@ -26,6 +26,7 @@ use DonateCZ\Frontend\Templates;
 use DonateCZ\Payments\WebhookQueue;
 use DonateCZ\Emails\MailQueue;
 use DonateCZ\Updates\GitHubUpdater;
+use DonateCZ\Reports\TotalsRecalculation;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -175,6 +176,10 @@ final class ToolsPage {
 			);
 		}
 		echo '</nav>';
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Display flag only.
+		if ( isset( $_GET['dcz_totals'] ) ) {
+			echo '<div class="notice notice-success"><p>' . esc_html__( 'The totals have been recalculated from the donations.', 'donate-cz' ) . '</p></div>';
+		}
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Display flag only.
 		if ( isset( $_GET['dcz_updates'] ) ) {
 			echo '<div class="notice notice-info"><p>' . esc_html__( 'The check for updates has finished; the result is in the Updates row. An available update is listed in Dashboard, Updates.', 'donate-cz' ) . '</p></div>';
@@ -334,6 +339,12 @@ final class ToolsPage {
 			echo ' <span class="description">' . esc_html__( 'Asks GitHub at once and checks the SHA-256 and signature of the newest release; nothing is installed.', 'donate-cz' ) . '</span></p></form>';
 		}
 
+		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><input type="hidden" name="action" value="' . esc_attr( TotalsRecalculation::ACTION ) . '">';
+		wp_nonce_field( TotalsRecalculation::ACTION );
+		echo '<p>';
+		submit_button( __( 'Recalculate totals', 'donate-cz' ), 'secondary', 'submit', false );
+		echo ' <span class="description">' . esc_html__( 'Rebuilds the cached totals of donors, campaigns, the Dashboard and Reports from the donations. It also runs after every plugin update.', 'donate-cz' ) . '</span></p></form>';
+
 		$status_url = admin_url( 'admin.php?page=' . Admin::TOOLS_SLUG );
 		if ( $keygen ) {
 			echo EncryptionKeyHelp::generator( $status_url ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped when built.
@@ -341,6 +352,19 @@ final class ToolsPage {
 			echo '<h2>' . esc_html__( 'Encryption key for wp-config.php', 'donate-cz' ) . '</h2>';
 			echo EncryptionKeyHelp::key_is_set(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped when built.
 		}
+	}
+
+	/**
+	 * "Recalculate totals" in System status.
+	 */
+	public function handle_recalculate_totals(): void {
+		check_admin_referer( TotalsRecalculation::ACTION );
+		if ( ! current_user_can( Capabilities::MANAGE_SETTINGS ) ) {
+			wp_die( esc_html__( 'You are not allowed to do this.', 'donate-cz' ), '', array( 'response' => 403 ) );
+		}
+		TotalsRecalculation::for_container( $this->container )->run();
+		wp_safe_redirect( admin_url( 'admin.php?page=' . Admin::TOOLS_SLUG . '&dcz_totals=recalculated' ) );
+		exit;
 	}
 
 	/**

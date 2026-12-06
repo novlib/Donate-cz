@@ -47,6 +47,18 @@ describe( 'dashboardPath', () => {
 			'/donate-cz/v1/admin/dashboard?period=custom&from=2026-01-01&to=2026-01-31'
 		);
 	} );
+
+	it( 'sends "Include test donations" only once chosen', () => {
+		expect( dashboardPath( { period: '7d' }, '1' ) ).toBe(
+			'/donate-cz/v1/admin/dashboard?period=7d&test=1'
+		);
+		expect( dashboardPath( { period: '7d' }, '0' ) ).toBe(
+			'/donate-cz/v1/admin/dashboard?period=7d&test=0'
+		);
+		expect( dashboardPath( { period: '7d' }, 'x' ) ).toBe(
+			'/donate-cz/v1/admin/dashboard?period=7d'
+		);
+	} );
 } );
 
 describe( 'Dashboard', () => {

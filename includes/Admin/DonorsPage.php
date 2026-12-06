@@ -12,7 +12,9 @@ namespace DonateCZ\Admin;
 use DonateCZ\Core\Capabilities;
 use DonateCZ\Domain\Donation;
 use DonateCZ\Domain\DonationType;
+use DonateCZ\Domain\Mode;
 use DonateCZ\Domain\Money;
+use DonateCZ\Domain\TotalsScope;
 use DonateCZ\Donors\DonorPrivacy;
 use DonateCZ\Donors\DonorService;
 use DonateCZ\Repositories\DonationStore;
@@ -201,23 +203,30 @@ final class DonorsPage {
 		$manage    = current_user_can( Capabilities::MANAGE_DONORS );
 		$active    = 'active' === $donor['status'];
 		$name      = trim( $donor['first_name'] . ' ' . $donor['last_name'] );
-		$lifetime  = $this->donors->lifetime( $id );
+		// Read-only switch of the totals, whitelisted by TotalsScope::from_input().
+		$scope    = TotalsScope::from_input( isset( $_GET[ TotalsScope::QUERY_ARG ] ) ? sanitize_key( wp_unslash( $_GET[ TotalsScope::QUERY_ARG ] ) ) : null, $this->shell->mode() ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$counted  = $this->donations->totals( $scope, 0, $id );
+		$lifetime = $this->donors->lifetime( $id, $scope );
 
 		echo '<div class="wrap"><h1>' . esc_html( '' !== $name ? $name : __( 'Donor', 'donate-cz' ) ) . '</h1>';
 		echo '<p><a href="' . esc_url( admin_url( 'admin.php?page=' . self::SLUG ) ) . '">' . esc_html__( '← All donors', 'donate-cz' ) . '</a></p>';
 		$this->render_notice();
 
-		$totals = array();
+		// CZK by the rule of the lists, Dashboard and Reports; other currencies beside it.
+		$totals = $counted['count'] > 0 ? array( Money::of( $counted['amount'] )->format() ) : array();
 		foreach ( $lifetime['totals'] as $currency => $amount ) {
-			$totals[] = Money::of( $amount, $currency )->format();
+			if ( TotalsScope::CURRENCY !== $currency ) {
+				$totals[] = Money::of( $amount, $currency )->format();
+			}
 		}
 		$rows = array(
 			__( 'ID', 'donate-cz' )                => $public_id,
 			__( 'Status', 'donate-cz' )            => self::status_label( $donor['status'] ) . ( '' !== $donor['anonymize_after'] ? ' · ' . sprintf( /* translators: %s: date. */ __( 'receipts archived until %s', 'donate-cz' ), $this->privacy->archive_end( $donor['anonymize_after'] ) ) : '' ),
 			__( 'Lifetime value', 'donate-cz' )    => array() === $totals ? '—' : implode( ', ', $totals ),
-			__( 'Paid donations', 'donate-cz' )    => (string) $lifetime['count'],
-			__( 'First donation', 'donate-cz' )    => '' === $lifetime['first'] ? '—' : $this->local_date( $lifetime['first'] ),
-			__( 'Last donation', 'donate-cz' )     => '' === $lifetime['last'] ? '—' : $this->local_date( $lifetime['last'] ),
+			__( 'Paid donations', 'donate-cz' )    => (string) $counted['count'],
+			__( 'First donation', 'donate-cz' )    => '' === $counted['first'] ? '—' : $this->local_date( $counted['first'] ),
+			__( 'Last donation', 'donate-cz' )     => '' === $counted['last'] ? '—' : $this->local_date( $counted['last'] ),
+			__( 'Counted donations', 'donate-cz' ) => self::scope_label( $scope, $counted['test_count'] ),
 			__( 'Annual receipt', 'donate-cz' )    => '1' === $donor['annual_receipt'] ? __( 'Yes', 'donate-cz' ) : __( 'No', 'donate-cz' ),
 			__( 'Marketing consent', 'donate-cz' ) => '1' === $donor['marketing_consent'] ? sprintf( /* translators: 1: date, 2: text version. */ __( 'Yes (%1$s, text version %2$s)', 'donate-cz' ), $this->local_date( $donor['consent_at'] ), $donor['consent_text_version'] ) : __( 'No', 'donate-cz' ),
 			__( 'Created', 'donate-cz' )           => $this->local_date( $donor['created_at'] ),
@@ -227,6 +236,8 @@ final class DonorsPage {
 			echo '<tr><th scope="row">' . esc_html( $label ) . '</th><td>' . esc_html( $value ) . '</td></tr>';
 		}
 		echo '</tbody></table>';
+		echo '<p><a href="' . esc_url( add_query_arg( TotalsScope::QUERY_ARG, $scope->include_test ? '0' : '1', self::detail_url( $public_id ) ) ) . '">'
+			. esc_html( $scope->include_test ? __( 'Count live donations only', 'donate-cz' ) : __( 'Include test donations', 'donate-cz' ) ) . '</a></p>';
 
 		$this->render_profile( $donor, $manage && $active );
 		$this->render_donations( $id );
@@ -240,6 +251,23 @@ final class DonorsPage {
 			$this->render_anonymize( $public_id );
 		}
 		echo '</div>';
+	}
+
+	/**
+	 * Which donations the totals count.
+	 *
+	 * @param TotalsScope $scope      Scope.
+	 * @param int         $test_count Counted test donations.
+	 */
+	public static function scope_label( TotalsScope $scope, int $test_count ): string {
+		if ( ! $scope->include_test ) {
+			return __( 'Live donations only (paid, net of refunds)', 'donate-cz' );
+		}
+		return sprintf(
+			/* translators: %d: number of test donations. */
+			_n( 'Live and test donations (paid, net of refunds); test donations counted: %d', 'Live and test donations (paid, net of refunds); test donations counted: %d', $test_count, 'donate-cz' ),
+			$test_count
+		);
 	}
 
 	/**
@@ -301,7 +329,8 @@ final class DonorsPage {
 			$type = DonationType::OneTime === $donation->type ? '' : ' (' . __( 'monthly', 'donate-cz' ) . ')';
 			echo '<tr><td><a href="' . esc_url( DonationsPage::detail_url( $donation->id ) ) . '">' . esc_html( $this->local_date( $donation->paid_at ?? $donation->created_at ) ) . '</a></td>';
 			echo '<td>' . esc_html( ( $this->campaign )( $donation->campaign_id ) . $type ) . '</td>';
-			echo '<td>' . esc_html( $donation->charged_amount()->format() ) . '</td><td>' . esc_html( $donation->status->label() ) . '</td></tr>';
+			echo '<td>' . esc_html( $donation->charged_amount()->format() ) . '</td><td>' . esc_html( $donation->status->label() )
+				. ( Mode::Test === $donation->mode ? ' <span class="dcz-badge">' . esc_html_x( 'Test', 'badge of a test donation', 'donate-cz' ) . '</span>' : '' ) . '</td></tr>';
 		}
 		echo '</tbody></table>';
 	}

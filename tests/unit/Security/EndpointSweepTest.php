@@ -193,16 +193,19 @@ final class EndpointSweepTest extends WpTestCase {
 				continue;
 			}
 			$source = (string) file_get_contents( $path );
-			if ( 0 === preg_match_all( "/add_action\(\s*'admin_post_(nopriv_)?'\s*\.\s*self::[A-Z_]+,\s*array\(\s*\\\$this,\s*'([a-z_]+)'\s*\)/", $source, $matches, PREG_SET_ORDER ) ) {
+			// Handlers of this class, or of a class of the same folder created in place
+			// (Admin.php: array( new ToolsPage( ... ), 'handle_...' )).
+			if ( 0 === preg_match_all( "/add_action\(\s*'admin_post_(nopriv_)?'\s*\.\s*[A-Za-z]+::[A-Z_]+,\s*array\(\s*(?:\\\$this|new ([A-Z][A-Za-z]+)\([^)]*\)),\s*'([a-z_]+)'\s*\)/", $source, $matches, PREG_SET_ORDER ) ) {
 				continue;
 			}
-			$class = 'DonateCZ\\' . str_replace( '/', '\\', substr( $path, strlen( $root . '/includes/' ), -4 ) );
+			$own = 'DonateCZ\\' . str_replace( '/', '\\', substr( $path, strlen( $root . '/includes/' ), -4 ) );
 			foreach ( $matches as $m ) {
-				$key = $class . '::' . $m[2];
+				$class = '' === $m[2] ? $own : substr( $own, 0, (int) strrpos( $own, '\\' ) + 1 ) . $m[2];
+				$key   = $class . '::' . $m[3];
 				if ( ! isset( $handlers[ $key ] ) ) {
 					$handlers[ $key ] = array(
 						'class'  => $class,
-						'method' => $m[2],
+						'method' => $m[3],
 						'nopriv' => false,
 						'file'   => $path,
 					);
@@ -238,7 +241,8 @@ final class EndpointSweepTest extends WpTestCase {
 
 	public function test_every_admin_action_checks_a_nonce_and_a_capability(): void {
 		$handlers = self::admin_handlers();
-		$this->assertCount( 23, $handlers, 'A new admin-post handler must be reviewed and counted here (M11b: subscription cancel moved to REST; M11c: Stripe connect).' );
+		$this->assertCount( 25, $handlers, 'A new admin-post handler must be reviewed and counted here (M11b: subscription cancel moved to REST; M11c: Stripe connect; 1.0.6: update check; 1.0.7: recalculate totals).' );
+		$this->assertArrayHasKey( 'DonateCZ\\Admin\\ToolsPage::handle_recalculate_totals', $handlers );
 		foreach ( $handlers as $key => $handler ) {
 			$body = self::body( $handler['class'], $handler['method'] );
 			if ( $handler['nopriv'] ) {

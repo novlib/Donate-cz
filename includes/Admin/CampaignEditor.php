@@ -14,8 +14,11 @@ use DonateCZ\Campaigns\ProgressService;
 use DonateCZ\Core\AuditLog;
 use DonateCZ\Core\Capabilities;
 use DonateCZ\Domain\Campaign;
+use DonateCZ\Domain\Mode;
 use DonateCZ\Domain\Money;
 use DonateCZ\Domain\PaymentMethod;
+use DonateCZ\Domain\TotalsScope;
+use DonateCZ\Repositories\DonationStore;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -34,11 +37,15 @@ final class CampaignEditor {
 	 * @param CampaignRepository $campaigns Campaigns.
 	 * @param ProgressService    $progress  Progress.
 	 * @param AuditLog           $audit     Audit log.
+	 * @param DonationStore|null $donations Donations (campaign list totals).
+	 * @param Mode               $mode      Site mode (default of "Include test donations").
 	 */
 	public function __construct(
 		private CampaignRepository $campaigns,
 		private ProgressService $progress,
 		private AuditLog $audit,
+		private ?DonationStore $donations = null,
+		private Mode $mode = Mode::Live,
 	) {
 	}
 
@@ -260,6 +267,18 @@ final class CampaignEditor {
 	}
 
 	/**
+	 * Totals of the campaign list by the rule of the administration
+	 * (TotalsScope, test donations while the site is in test mode). The
+	 * public progress bar keeps its own rule (ProgressService).
+	 *
+	 * @param int $campaign_id Campaign ID.
+	 * @return array{amount: int, count: int, test_count: int, first: string, last: string}|null
+	 */
+	private function totals( int $campaign_id ): ?array {
+		return null === $this->donations ? null : $this->donations->totals( TotalsScope::default_for( $this->mode ), $campaign_id );
+	}
+
+	/**
 	 * Renders a custom column (quick statistics).
 	 *
 	 * @param string $column  Column.
@@ -286,16 +305,27 @@ final class CampaignEditor {
 				echo esc_html( self::status_labels()[ $status ] ?? __( 'Not started yet', 'donate-cz' ) );
 				break;
 			case 'dcz_raised':
-				$p = $this->progress->progress( $campaign, $now );
-				echo esc_html( $p['raised_formatted'] );
+				$p      = $this->progress->progress( $campaign, $now );
+				$totals = $this->totals( $post_id );
+				$raised = null === $totals ? $p['raised'] : $totals['amount'];
+				echo esc_html( Money::of( $raised )->format() );
 				if ( 'amount' === $p['goal_type'] && $p['goal'] > 0 ) {
 					/* translators: 1: goal amount, 2: percentage. */
-					echo '<br /><span class="description">' . esc_html( sprintf( __( 'of %1$s (%2$d %%)', 'donate-cz' ), $p['goal_formatted'], $p['percent'] ) ) . '</span>';
+					echo '<br /><span class="description">' . esc_html( sprintf( __( 'of %1$s (%2$d %%)', 'donate-cz' ), $p['goal_formatted'], (int) min( 100, floor( $raised * 100 / $p['goal'] ) ) ) ) . '</span>';
+				}
+				if ( null !== $totals && $totals['test_count'] > 0 ) {
+					echo '<br /><span class="dcz-badge">' . esc_html_x( 'Test', 'badge of a test donation', 'donate-cz' ) . '</span> <span class="description">' . esc_html(
+						sprintf(
+							/* translators: %d: number of test donations. */
+							_n( 'includes %d test donation', 'includes %d test donations', $totals['test_count'], 'donate-cz' ),
+							$totals['test_count']
+						)
+					) . '</span>';
 				}
 				break;
 			case 'dcz_donations':
-				$p = $this->progress->progress( $campaign, $now );
-				echo (int) $p['donations'];
+				$totals = $this->totals( $post_id );
+				echo null === $totals ? (int) $this->progress->progress( $campaign, $now )['donations'] : (int) $totals['count'];
 				break;
 		}
 	}

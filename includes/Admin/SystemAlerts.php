@@ -16,6 +16,7 @@ use DonateCZ\Core\Container;
 use DonateCZ\Core\Settings;
 use DonateCZ\Domain\DonationStatus;
 use DonateCZ\Domain\Mode;
+use DonateCZ\Domain\TotalsScope;
 use DonateCZ\Donors\DonorPrivacy;
 use DonateCZ\Frontend\Templates;
 use DonateCZ\Payments\GatewayInterface;
@@ -123,7 +124,7 @@ final class SystemAlerts {
 			static fn(): int => $c->get( DonorPrivacy::class )->due_count(),
 			static function () use ( $c, $settings ): int {
 				$failed = 0;
-				foreach ( $c->get( ReportStore::class )->created_statuses( gmdate( 'Y-m-d H:i:s', time() - 7 * DAY_IN_SECONDS ), gmdate( 'Y-m-d H:i:s', time() + 60 ), $settings->mode() ) as $row ) {
+				foreach ( $c->get( ReportStore::class )->created_statuses( gmdate( 'Y-m-d H:i:s', time() - 7 * DAY_IN_SECONDS ), gmdate( 'Y-m-d H:i:s', time() + 60 ), TotalsScope::default_for( $settings->mode() ) ) as $row ) {
 					$failed += DonationStatus::Failed->value === $row['status'] ? $row['count'] : 0;
 				}
 				return $failed;

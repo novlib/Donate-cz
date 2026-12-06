@@ -7,6 +7,23 @@ a projekt používá [sémantické verzování](https://semver.org/lang/cs/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Seznam Dárci ukazoval u dárce s testovacím darem 0 darů, 0 Kč a poslední dar „—“, přestože detail dar se stavem Zaplaceno zobrazoval. Stejné nuly byly v souhrnu detailu, ve sloupcích Vybráno a Dary u kampaní a na Nástěnce.
+  - **Příčina:** uložené souhrny dárce počítaly jen ostré dary a seznam dárců četl právě je. Kampaně, Nástěnka a Reporty brali jen dary v aktuálním režimu webu.
+  - **Oprava:** seznam dárců, detail dárce, Nástěnka, Reporty a seznam kampaní teď počítají dotazem nad dary podle jednoho pravidla. Počítají se jen dokončené dary (zaplacené a částečně vrácené) v CZK po odečtení vrácených částek. Čekající a neúspěšné dary jsou vidět v detailu se svým stavem, ale do součtů se nepočítají. Podrobnosti jsou v `docs/OPEN-QUESTIONS.md`, bod 179.
+
+### Added
+
+- Přepínač **Zahrnout testovací dary** v seznamu Dárci, v detailu dárce a na Nástěnce. Výchozí stav: v testovacím režimu webu zapnuto, v ostrém režimu vypnuto. Testovací dary mají štítek **Test** a součty, které je obsahují, to uvádějí i s jejich počtem.
+- Tlačítko **Přepočítat souhrny** v Nástroje → Stav systému. Přepočet proběhne také automaticky po každé aktualizaci pluginu.
+- Hlavička administrace ukazuje v ostrém režimu zelený odznak **Online režim** se zelenou tečkou.
+
+### Changed
+
+- Reporty: volbu Ostré/Testovací nahradil stejný přepínač **Zahrnout testovací dary**. Název exportu CSV uvádí, když čísla obsahují testovací dary.
+- Veřejné plnění kampaně (shortcode a blok) se nemění a dál počítá jen dary v režimu webu.
+
 ## [1.0.6] - 2026-12-06
 
 ### Added

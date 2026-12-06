@@ -299,11 +299,22 @@ final class DonorsTest extends WpTestCase {
 		$this->assertSame( array( '90000', '3', '2026-03-01 10:00:00' ), array( $row['total_donated'], $row['donations_count'], $row['first_donation_at'] ) );
 	}
 
-	public function test_donor_list_sorts_by_stored_totals(): void {
-		$this->assertSame( 'p.total_donated %1$s', DonorList::SORTABLE['total'] );
-		$this->assertSame( 'p.last_donation_at %1$s', DonorList::SORTABLE['last'] );
+	public function test_donor_list_counts_totals_from_the_donations(): void {
+		// OPEN-QUESTIONS 179: the same rule as the detail, Dashboard and Reports.
+		$this->assertSame( 'total %1$s', DonorList::SORTABLE['total'] );
+		$this->assertSame( 'last_paid %1$s', DonorList::SORTABLE['last'] );
 		$source = (string) file_get_contents( dirname( __DIR__, 3 ) . '/includes/Repositories/DonorList.php' );
-		$this->assertStringNotContainsString( 'GROUP BY', $source, 'No aggregate over all donations per page.' );
+		$this->assertStringContainsString( 'self::scope( $filters )->where_sql()', $source );
+		$this->assertStringContainsString( 'TotalsScope::net_sql()', $source );
+		$this->assertStringNotContainsString( 'total_donated', $source, 'Not the stored summary columns.' );
+
+		$this->assertSame( '0', DonorList::filters( array() )['test'], 'Live site: live donations only.' );
+		$this->assertSame( '1', DonorList::filters( array(), Mode::Test )['test'], 'Test mode: test donations too.' );
+		$this->assertSame( '0', DonorList::filters( array( 'test' => '0' ), Mode::Test )['test'] );
+		$this->assertSame( '1', DonorList::filters( array( 'test' => '1' ) )['test'] );
+		$this->assertSame( '0', DonorList::filters( array( 'test' => 'yes' ) )['test'], 'Anything else: the default.' );
+		$this->assertFalse( DonorList::scope( array( 'test' => '0' ) )->include_test );
+		$this->assertTrue( DonorList::scope( array( 'test' => '1' ) )->include_test );
 	}
 
 	public function test_merge_refuses_same_or_inactive_donor(): void {

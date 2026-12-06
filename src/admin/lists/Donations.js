@@ -2,7 +2,7 @@
  * One-time donations and payments (M11b). Detail stays the PHP screen
  * linked from the date (refund, mark paid, receipt box).
  */
-import { __, sprintf } from '@wordpress/i18n';
+import { __, _x, sprintf } from '@wordpress/i18n';
 import DataTable from '../components/DataTable';
 import StatusBadge from '../components/StatusBadge';
 import {
@@ -49,7 +49,11 @@ export default function Donations() {
 						<>
 							{ ' ' }
 							<span className="dcz-badge">
-								{ __( 'Test', 'donate-cz' ) }
+								{ _x(
+									'Test',
+									'badge of a test donation',
+									'donate-cz'
+								) }
 							</span>
 						</>
 					) : null }

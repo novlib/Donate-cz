@@ -13,6 +13,7 @@ use DonateCZ\Core\AuditLog;
 use DonateCZ\Core\Capabilities;
 use DonateCZ\Domain\DonationStatus;
 use DonateCZ\Domain\Mode;
+use DonateCZ\Domain\TotalsScope;
 use DonateCZ\Domain\Money;
 use DonateCZ\Domain\PaymentMethod;
 use DonateCZ\Payments\FailureReason;
@@ -63,17 +64,17 @@ final class ReportsPage {
 	 * Validated filters.
 	 *
 	 * @param array<mixed> $input Query or form fields.
-	 * @return array{period: Period, mode: Mode, preset: string, from: string, to: string}
+	 * @return array{period: Period, scope: TotalsScope, preset: string, from: string, to: string}
 	 */
 	public function filters( array $input ): array {
 		$get           = static fn( string $key ): string => is_string( $input[ $key ] ?? null ) ? substr( $input[ $key ], 0, 20 ) : '';
 		$preset        = in_array( $get( 'period' ), Period::PRESETS, true ) ? $get( 'period' ) : 'month';
 		$period        = Period::from_request( $preset, $get( 'from' ), $get( 'to' ), ( $this->clock )(), $this->zone );
-		$mode          = Mode::tryFrom( $get( 'mode' ) ) ?? $this->mode;
+		$scope         = TotalsScope::from_input( $get( TotalsScope::QUERY_ARG ), $this->mode );
 		[ $from, $to ] = $period->label_days();
 		return array(
 			'period' => $period,
-			'mode'   => $mode,
+			'scope'  => $scope,
 			'preset' => $period->preset,
 			'from'   => $from,
 			'to'     => $to,
@@ -195,13 +196,19 @@ final class ReportsPage {
 		}
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only filters, validated by filters().
 		$filters = $this->filters( wp_unslash( $_GET ) );
-		$report  = $this->reports->report( $filters['period'], $filters['mode'] );
+		$report  = $this->reports->report( $filters['period'], $filters['scope'] );
 
 		echo '<style>' . SvgChart::css() . '</style>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static CSS.
 		echo '<div class="wrap dcz-viz"><h1>' . esc_html__( 'Reports', 'donate-cz' ) . '</h1>';
 		$this->render_filters( $filters );
-		if ( Mode::Test === $filters['mode'] ) {
-			echo '<div class="notice notice-warning inline"><p>' . esc_html__( 'Showing test donations.', 'donate-cz' ) . '</p></div>';
+		if ( $filters['scope']->include_test ) {
+			echo '<div class="notice notice-warning inline"><p><span class="dcz-badge">' . esc_html_x( 'Test', 'badge of a test donation', 'donate-cz' ) . '</span> ' . esc_html(
+				sprintf(
+					/* translators: %d: number of test donations. */
+					_n( 'The figures include test donations (%d in this period).', 'The figures include test donations (%d in this period).', (int) ( $report['summary']['test_count'] ?? 0 ), 'donate-cz' ),
+					(int) ( $report['summary']['test_count'] ?? 0 )
+				)
+			) . '</p></div>';
 		}
 		echo '<p class="description">' . esc_html__( 'Paid donations in CZK by payment date. Refunds are subtracted from the donation in the period it was paid, not in the period of the refund; fully refunded donations are not counted. Covered fees are included.', 'donate-cz' ) . '</p>';
 		echo self::kpis( $report ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped in kpis().
@@ -333,7 +340,7 @@ final class ReportsPage {
 	/**
 	 * Filter form.
 	 *
-	 * @param array{period: Period, mode: Mode, preset: string, from: string, to: string} $filters Filters.
+	 * @param array{period: Period, scope: TotalsScope, preset: string, from: string, to: string} $filters Filters.
 	 */
 	private function render_filters( array $filters ): void {
 		$presets = array(
@@ -351,9 +358,8 @@ final class ReportsPage {
 		}
 		echo '</select> <label for="dcz-from">' . esc_html__( 'From', 'donate-cz' ) . '</label> <input type="date" id="dcz-from" name="from" value="' . esc_attr( $filters['from'] ) . '">';
 		echo ' <label for="dcz-to">' . esc_html__( 'To', 'donate-cz' ) . '</label> <input type="date" id="dcz-to" name="to" value="' . esc_attr( $filters['to'] ) . '">';
-		echo ' <label for="dcz-mode">' . esc_html__( 'Mode', 'donate-cz' ) . '</label> <select id="dcz-mode" name="mode">';
-		echo '<option value="live"' . selected( $filters['mode']->value, 'live', false ) . '>' . esc_html__( 'Live', 'donate-cz' ) . '</option>';
-		echo '<option value="test"' . selected( $filters['mode']->value, 'test', false ) . '>' . esc_html__( 'Test', 'donate-cz' ) . '</option></select> ';
+		// The hidden 0 is sent when the box is not ticked (the last value wins).
+		echo ' <input type="hidden" name="' . esc_attr( TotalsScope::QUERY_ARG ) . '" value="0"><label for="dcz-include-test"><input type="checkbox" id="dcz-include-test" name="' . esc_attr( TotalsScope::QUERY_ARG ) . '" value="1"' . checked( $filters['scope']->include_test, true, false ) . '> ' . esc_html__( 'Include test donations', 'donate-cz' ) . '</label> ';
 		submit_button( __( 'Show', 'donate-cz' ), '', '', false );
 		echo '</p><p class="description">' . esc_html( sprintf( /* translators: 1: first day, 2: last day, 3: first day, 4: last day. */ __( 'Period %1$s – %2$s, compared with %3$s – %4$s. Custom dates apply when "Custom range" is selected.', 'donate-cz' ), $filters['from'], $filters['to'], ...$filters['period']->previous()->label_days() ) ) . '</p></form>';
 	}
@@ -385,8 +391,8 @@ final class ReportsPage {
 	/**
 	 * CSV button of a section.
 	 *
-	 * @param string                                                                      $section Section key.
-	 * @param array{period: Period, mode: Mode, preset: string, from: string, to: string} $filters Filters.
+	 * @param string                                                                              $section Section key.
+	 * @param array{period: Period, scope: TotalsScope, preset: string, from: string, to: string} $filters Filters.
 	 */
 	private function export_button( string $section, array $filters ): void {
 		if ( ! current_user_can( Capabilities::EXPORT ) ) {
@@ -401,7 +407,7 @@ final class ReportsPage {
 		) as $key => $name ) {
 			echo '<input type="hidden" name="' . esc_attr( $name ) . '" value="' . esc_attr( (string) $filters[ $key ] ) . '">';
 		}
-		echo '<input type="hidden" name="mode" value="' . esc_attr( $filters['mode']->value ) . '">';
+		echo '<input type="hidden" name="' . esc_attr( TotalsScope::QUERY_ARG ) . '" value="' . ( $filters['scope']->include_test ? '1' : '0' ) . '">';
 		wp_nonce_field( self::ACTION );
 		echo '<button type="submit" class="button button-small">' . esc_html__( 'Export CSV', 'donate-cz' ) . '</button></form>';
 	}
@@ -437,12 +443,13 @@ final class ReportsPage {
 	 */
 	public function csv( string $section, array $input ): ?string {
 		$filters  = $this->filters( $input );
-		$sections = $this->sections( $this->reports->report( $filters['period'], $filters['mode'] ) );
+		$sections = $this->sections( $this->reports->report( $filters['period'], $filters['scope'] ) );
 		if ( ! isset( $sections[ $section ] ) ) {
 			return null;
 		}
 		$data = $sections[ $section ];
-		$csv  = CsvWriter::BOM . CsvWriter::line( array( $data['title'] . ' ' . $filters['from'] . ' – ' . $filters['to'] ) ) . CsvWriter::line( $data['header'] );
+		$test = $filters['scope']->include_test ? ' (' . __( 'including test donations', 'donate-cz' ) . ')' : '';
+		$csv  = CsvWriter::BOM . CsvWriter::line( array( $data['title'] . ' ' . $filters['from'] . ' – ' . $filters['to'] . $test ) ) . CsvWriter::line( $data['header'] );
 		foreach ( $data['rows'] as $i => $row ) {
 			if ( isset( $data['amounts'][ $i ] ) ) {
 				$row[ count( $row ) - 1 ] = CsvWriter::amount( $data['amounts'][ $i ] );
@@ -456,7 +463,7 @@ final class ReportsPage {
 			array(
 				'rows'   => count( $data['rows'] ),
 				'period' => $filters['from'] . '/' . $filters['to'],
-				'mode'   => $filters['mode']->value,
+				'scope'  => $filters['scope']->key(),
 			)
 		);
 		return $csv;

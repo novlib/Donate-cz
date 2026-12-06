@@ -19,6 +19,8 @@ use DonateCZ\Campaigns\ProgressService;
 use DonateCZ\Domain\Donation;
 use DonateCZ\Domain\Mode;
 use DonateCZ\Domain\Subscription;
+use DonateCZ\Domain\TotalsScope;
+use DonateCZ\Reports\TotalsRecalculation;
 use DonateCZ\Donations\DonationService;
 use DonateCZ\Appearance\Appearance;
 use DonateCZ\Emails\EmailSettings;
@@ -699,6 +701,15 @@ final class Plugin {
 		}
 		if ( DCZ_VERSION !== $stored ) {
 			$options->set( self::VERSION_OPTION, DCZ_VERSION );
+			// Cached totals of an older version are rebuilt once (OPEN-QUESTIONS 179).
+			$container = $this->container;
+			add_action(
+				'init',
+				static function () use ( $container ): void {
+					TotalsRecalculation::for_container( $container )->run();
+				},
+				20
+			);
 		}
 
 		// Plain filters that language plugins may read before init.
@@ -788,7 +799,7 @@ final class Plugin {
 		return new DashboardController(
 			$c->get( Reports::class ),
 			$c->get( ReportStore::class ),
-			static fn(): array => $c->get( DonationList::class )->page( DonationList::filters( array( 'mode' => $c->get( Settings::class )->mode()->value ) ) )['rows'],
+			static fn( TotalsScope $scope ): array => $c->get( DonationList::class )->page( DonationList::filters( array( 'mode' => $scope->include_test ? '' : 'live' ) ) )['rows'],
 			static fn(): array => SystemAlerts::for_container( $c )->all(),
 			static function ( int $id ) use ( $c ): string {
 				$campaign = $id > 0 ? $c->get( CampaignRepository::class )->find( $id ) : null;
@@ -833,7 +844,8 @@ final class Plugin {
 				$format = (string) get_option( 'date_format' ) . ( $with_time ? ' ' . (string) get_option( 'time_format' ) : '' );
 				return false === $time ? '' : (string) wp_date( $format, $time );
 			},
-			static fn(): int => $c->get( DonorPrivacy::class )->due_count()
+			static fn(): int => $c->get( DonorPrivacy::class )->due_count(),
+			$c->get( Settings::class )->mode()
 		);
 	}
 
