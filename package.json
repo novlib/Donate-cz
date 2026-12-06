@@ -1,6 +1,6 @@
 {
   "name": "donate-cz",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "private": true,
   "description": "Donate CZ: WordPress plugin for collecting donations on Czech websites.",
   "license": "GPL-2.0-or-later",
@@ -17,9 +17,12 @@
     "build:check": "node bin/build-assets.mjs --check",
     "build:admin": "wp-scripts build --config webpack.config.js",
     "test:js": "wp-scripts test-unit-js",
-    "lint:js": "wp-scripts lint-js src/admin tests/js webpack.config.js vitest.config.mjs"
+    "lint:js": "wp-scripts lint-js src/admin tests/js tests/e2e playwright.config.mjs webpack.config.js vitest.config.mjs",
+    "test:e2e": "playwright test"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.65.2",
     "@wordpress/api-fetch": "8.3.0",
     "@wordpress/components": "45.1.0",
     "@wordpress/dataviews": "22.2.0",

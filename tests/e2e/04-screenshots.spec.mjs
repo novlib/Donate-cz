@@ -1,0 +1,43 @@
+/**
+ * Screenshots for the documentation (docs/screenshots), taken only when
+ * DCZ_E2E_SCREENSHOTS names the output folder. CI takes them after the
+ * other tests, with the administrator's language set to Czech, so the
+ * pictures show the synthetic data of these tests only.
+ */
+import { expect, test } from '@playwright/test';
+import { join } from 'node:path';
+import { admin } from './helpers.mjs';
+
+const OUT = process.env.DCZ_E2E_SCREENSHOTS || '';
+
+test.skip( ! OUT, 'Screenshots only when DCZ_E2E_SCREENSHOTS is set.' );
+
+const SCREENS = [
+	[ 'dashboard', admin( '' ) ],
+	[ 'donations', admin( 'donations' ) ],
+	[ 'subscriptions', admin( 'subscriptions' ) ],
+	[ 'donors', admin( 'donors' ) ],
+	[ 'settings-general', admin( 'settings' ) ],
+	[ 'settings-payments-stripe', admin( 'gateways' ) + '#gateway-stripe' ],
+	[ 'settings-security', admin( 'protection' ) ],
+];
+
+for ( const [ name, path ] of SCREENS ) {
+	test( `screenshot ${ name }`, async ( { page } ) => {
+		await page.goto( path );
+		await expect( page.locator( '.dcz-shell' ) ).toBeVisible();
+		// Wait until the app has loaded its data (no busy table or loading text).
+		await expect( page.locator( '[aria-busy="true"]' ) ).toHaveCount( 0 );
+		await page.screenshot( { path: join( OUT, `${ name }.png` ) } );
+	} );
+}
+
+test.describe( 'donation form', () => {
+	test.use( { storageState: { cookies: [], origins: [] } } );
+	test( 'screenshot donation-form', async ( { page } ) => {
+		await page.goto( process.env.DCZ_E2E_FORM_PATH || '/e2e-darovat/' );
+		const form = page.locator( '[data-dcz-form]' );
+		await expect( form ).toBeVisible();
+		await form.screenshot( { path: join( OUT, 'donation-form.png' ) } );
+	} );
+} );

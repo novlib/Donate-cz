@@ -11,6 +11,11 @@
 /src/
 /webpack.config.js
 /vitest.config.mjs
+/playwright.config.mjs
+/playwright/
+/test-results/
+/playwright-report/
+/screenshots/
 /tests/
 /docs/
 /build/

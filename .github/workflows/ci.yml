@@ -418,3 +418,109 @@ jobs:
             echo "::error::Plugin Check reported errors."
             exit 1
           fi
+
+  e2e:
+    name: End-to-end (Playwright, axe) and screenshots
+    needs: package
+    runs-on: ubuntu-latest
+    services:
+      database:
+        image: mysql:8.0
+        env:
+          MYSQL_ALLOW_EMPTY_PASSWORD: 'yes'
+          MYSQL_DATABASE: wordpress
+        ports:
+          - 3306:3306
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.3'
+          extensions: mysqli, zip, sodium, mbstring, openssl, curl, gd
+          coverage: none
+          tools: none
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: donate-cz-zip
+          path: dist
+      - name: Install dev dependencies and Chromium
+        run: |
+          npm ci --ignore-scripts --no-fund
+          npx playwright install --with-deps chromium
+      - name: Download and verify WP-CLI
+        run: |
+          set -euo pipefail
+          base="https://github.com/wp-cli/wp-cli/releases/download/v${WP_CLI_VERSION}"
+          curl -fsSLo wp-cli.phar "${base}/wp-cli-${WP_CLI_VERSION}.phar"
+          echo "$(curl -fsSL "${base}/wp-cli-${WP_CLI_VERSION}.phar.sha512")  wp-cli.phar" | sha512sum -c -
+      - name: Wait for the database
+        run: |
+          for _ in $(seq 1 60); do
+            if php -r 'exit(@mysqli_connect("127.0.0.1", "root", "", "wordpress", 3306) ? 0 : 1);'; then exit 0; fi
+            sleep 2
+          done
+          echo "::error::Database did not start."
+          exit 1
+      - name: WordPress with the plugin ZIP and a synthetic campaign
+        run: |
+          set -euo pipefail
+          mkdir site && cd site
+          php ../wp-cli.phar core download --quiet
+          php ../wp-cli.phar config create --dbname=wordpress --dbuser=root --dbpass= --dbhost=127.0.0.1:3306 --skip-check
+          php ../wp-cli.phar config set WP_DEBUG true --raw
+          php ../wp-cli.phar config set WP_DEBUG_LOG true --raw
+          php ../wp-cli.phar config set WP_DEBUG_DISPLAY false --raw
+          php ../wp-cli.phar core install --url=http://127.0.0.1:8080 --title='Spolek Naděje' --admin_user=e2e --admin_email=e2e@example.org --skip-email --quiet
+          php ../wp-cli.phar rewrite structure '/%postname%/'
+          php ../wp-cli.phar plugin install ../dist/donate-cz.zip --activate
+          campaign="$(php ../wp-cli.phar post create --post_type=dcz_campaign --post_status=publish --post_title='Nová střecha klubovny' --porcelain)"
+          php ../wp-cli.phar post meta update "${campaign}" _dcz_campaign '{"status":"active","goal":5000000}'
+          php ../wp-cli.phar post create --post_type=page --post_status=publish --post_title='Darovat' --post_name=e2e-darovat --post_content="[donate_form id=${campaign}]" --porcelain
+          password="$(openssl rand -hex 16)"
+          php ../wp-cli.phar user update e2e --user_pass="${password}" --skip-email --quiet
+          echo "::add-mask::${password}"
+          echo "DCZ_E2E_PASSWORD=${password}" >> "${GITHUB_ENV}"
+      - name: Start the web server
+        working-directory: site
+        run: |
+          php -S 127.0.0.1:8080 -t . > /tmp/php-server.log 2>&1 &
+          for _ in $(seq 1 30); do
+            if curl -fs -o /dev/null http://127.0.0.1:8080/wp-login.php; then exit 0; fi
+            sleep 1
+          done
+          echo "::error::The web server did not start."
+          exit 1
+      - name: End-to-end tests
+        env:
+          DCZ_E2E_URL: http://127.0.0.1:8080
+          DCZ_E2E_USER: e2e
+        run: npx playwright test --grep-invert screenshot
+      - name: Screenshots in Czech
+        env:
+          DCZ_E2E_URL: http://127.0.0.1:8080
+          DCZ_E2E_USER: e2e
+          DCZ_E2E_SCREENSHOTS: screenshots
+        run: |
+          set -euo pipefail
+          (cd site && php ../wp-cli.phar language core install cs_CZ --quiet && php ../wp-cli.phar user meta update e2e locale cs_CZ --quiet)
+          mkdir -p screenshots
+          npx playwright test 04-screenshots
+      - name: Fail on PHP notices, warnings or errors from the plugin
+        run: |
+          if [ -f site/wp-content/debug.log ] && grep -i 'donate-cz' site/wp-content/debug.log; then
+            echo "::error::The plugin produced PHP notices or errors."
+            exit 1
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: e2e-screenshots-and-traces
+          path: |
+            screenshots/
+            test-results/
+          retention-days: 7

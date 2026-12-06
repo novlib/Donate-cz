@@ -31,6 +31,12 @@ wp-cli.local.yml
 .stylelintcache
 /coverage/
 
+# Playwright (login state, traces, local screenshots)
+/playwright/
+/test-results/
+/playwright-report/
+/screenshots/
+
 # Logs
 *.log
 npm-debug.log*

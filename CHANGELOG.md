@@ -7,6 +7,8 @@ a projekt používá [sémantické verzování](https://semver.org/lang/cs/).
 
 ## [Unreleased]
 
+## [1.0.3] - 2026-12-06
+
 ### Added
 
 - Nová administrace, část M11a: společné záhlaví se záložkami (Nástěnka, Kampaně, Dary, Dárci, Bankovní převody, Potvrzení, Reporty, Nastavení, Nástroje) na všech stránkách pluginu. Každý uživatel vidí jen záložky, které smí otevřít; Dary a Nastavení mají podzáložky.
@@ -17,6 +19,7 @@ a projekt používá [sémantické verzování](https://semver.org/lang/cs/).
   - tabulka nedávných darů se štítky stavu (ikona a text);
   - upozornění systému: testovací režim, chybějící nebo nebezpečná složka potvrzení (`DCZ_RECEIPTS_DIR`), zastaralé kopie šablon v motivu, nespárované bankovní pohyby, chybějící brána a další.
 - Administrace pluginu má vlastní moderní vzhled nezávislý na vzhledu WordPressu: světlá plocha, karty se zaoblenými rohy, jedna značková barva a systémové písmo, bez externích fontů a cizích ikon. Všechny barvy textu splňují kontrast WCAG AA. Levé menu a horní lišta WordPressu zůstávají beze změny.
+- Testy celého průchodu v prohlížeči (část M11d, Playwright) v CI na WordPressu s MySQL a ZIPem pluginu: záložky nastavení včetně klávesnice a neuložených změn, uložení bankovního účtu, odmítnutí špatného klíče Stripe, dar převodem jako návštěvník, seznamy darů, dárců a měsíčních darů, označení převodu jako zaplaceného a nástěnka. Na každé stránce se kontroluje přístupnost (axe-core, WCAG 2.1 A a AA). Snímky obrazovky v češtině jsou artefaktem běhu CI.
 
 ### Changed
 
@@ -235,7 +238,8 @@ První stabilní vydání: dary jednorázové i měsíční přes Stripe, PayPal
 - Základní struktura WordPress pluginu.
 - Workflow pro vydání přes GitHub Releases.
 
-[Unreleased]: https://github.com/novlib/Donate-cz/compare/v1.0.2...HEAD
+[Unreleased]: https://github.com/novlib/Donate-cz/compare/v1.0.3...HEAD
+[1.0.3]: https://github.com/novlib/Donate-cz/compare/v1.0.2...v1.0.3
 [1.0.2]: https://github.com/novlib/Donate-cz/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/novlib/Donate-cz/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/novlib/Donate-cz/compare/v0.1.3...v1.0.0

@@ -392,7 +392,7 @@ Seznam věcí, které vyžadují rozhodnutí zadavatele nebo ověření mimo vý
 143. ~~**Veřejný podpisový klíč (navazuje na bod 136).**~~ **HOTOVO 4. 12. 2026:** vlastník poslal veřejný klíč `mDvuK2dRjs/AAlAi2tZanqwI0602rOUCVjHCR1i66L8=` a soukromý uložil jako secret `DCZ_SIGNING_SECRET_KEY` v prostředí `release`. Klíč je v `ReleaseVerifier::PUBLIC_KEYS`; test hlídá, že tam zůstane platný. Místně ověřeno: balíček bez podpisu i s podpisem cizím klíčem `bin/verify-release.php` odmítne; celý řetězec (`sha256sum`, `bin/sign-release.php`, ověření) s odpovídajícím klíčem projde. Platný podpis vaším klíčem vznikne jen v GitHub Actions; první skutečná kontrola proběhne při prvním vydání (krok „Verify the signature with the key built into the plugin“). Původní text: Updater je hotový, ale v `ReleaseVerifier::PUBLIC_KEYS` zatím žádný klíč není, takže plugin **každou aktualizaci odmítne** a `bin/verify-release.php` v `release.yml` selže. Vložím ho, jakmile ho pošlete (výstup `php bin/make-signing-key.php`, řádek „PUBLIC key“). Verzi 1.0.0 nelze vydat bez něj: nainstalované weby by se jinak samy neaktualizovaly. V kódu `TODO(donate-cz)` v `includes/Updates/ReleaseVerifier.php`.
 144. **Podrobnosti updateru.** (a) Bezpečnostní aktualizace se pozná podle nadpisu „### Security“ v poznámkách k vydání; ty `release.yml` bere z `CHANGELOG.md`, takže stačí zapsat opravu do sekce Security. (b) Ověřuje se jen nový formát vydání (`donate-cz-X.Y.Z.zip` + `.sig` + `.sha256`); starý soubor `donate-cz.zip` zůstává ve vydání kvůli updateru verzí 0.1.x, které podpis neověřují. (c) Updater posílá `X-GitHub-Api-Version: 2022-11-28`; dokumentace teď uvádí i verzi `2026-03-10`. OVĚŘIT, zda starší verze API zůstává podporovaná (stránka API versions na docs.github.com). (d) Podmíněný dotaz s ETag nespotřebuje limit dotazů jen s tokenem; bez tokenu platí limit 60 dotazů za hodinu na IP adresu, updater se ptá nejvýše jednou za 12 hodin. (e) Když GitHub u souboru uvádí `digest` (SHA-256), musí také souhlasit. V kódu `TODO(donate-cz)` u verze API v `includes/Updates/ReleaseSource.php`.
 
-## M11: Moderní administrace (cíl: vydání 1.1.0)
+## M11: Moderní administrace (cíl: vydání 1.0.3)
 
 ### Rozhodnutí vlastníka 5. 12. 2026
 
@@ -471,7 +471,7 @@ Vlastník 5. 12. 2026 odsouhlasil rozdělení milníku a doporučení u bodů 14
     - **hromadné akce** (lišta „3 vybrané“): plugin je dnes nemá a zadání říká „nic nevymýšlej navíc“;
     - **Bankovní převody:** stránka je hlavně formuláře (token Fio, stažení, import výpisu, párování), zůstává v PHP v novém vzhledu.
 
-    Všechny stránky v PHP mají nové styly přes třídu `dcz-screen` na `<body>` (jen stránky pluginu). **Doporučení:** ponechat takto; boční panel nebo hromadné akce případně jako samostatný požadavek po vydání 1.1.0.
+    Všechny stránky v PHP mají nové styly přes třídu `dcz-screen` na `<body>` (jen stránky pluginu). **Doporučení:** ponechat takto; boční panel nebo hromadné akce případně jako samostatný požadavek po vydání 1.0.3.
 161. **Adresy seznamů.** Filtry používají stejné parametry jako dřív (`s`, `status`, `mode`, `campaign`, `tag`, `due`, `orderby`, `order`, `paged`), aplikace je čte z adresy a při změně ji přepíše bez načtení stránky. Odkazy z e-mailů, kampaní a nástěnky (např. `?page=donate-cz-donations&campaign=7`, `?page=donate-cz-donors&donor=…`) fungují beze změny.
 
 ### M11c: nastavení a Stripe
@@ -490,4 +490,9 @@ Vlastník 5. 12. 2026 odsouhlasil rozdělení milníku a doporučení u bodů 14
 - **M11a:** design systém, přechod na `@wordpress/scripts`, kostra stránky se záložkami, chráněný jmenný prostor REST, nástěnka.
 - **M11b:** seznamy (dary, dárci, měsíční dary, potvrzení) s DataViews, detail daru.
 - **M11c:** nastavení se stromovým menu, kartami a indikací neuložených změn.
-- **M11d:** testy JS, e2e v Playwrightu, screenshoty, přístupnost, vydání 1.1.0.
+- **M11d:** testy JS, e2e v Playwrightu, screenshoty, přístupnost, vydání 1.0.3.
+
+### M11d: testy, snímky obrazovky a vydání
+
+165. **Číslo vydání – ROZHODNUTO 6. 12. 2026.** Nová administrace vyjde jako **1.0.3**, ne 1.1.0. Sémantické verzování by pro novou funkčnost doporučovalo zvýšit minor verzi, rozhodnutí je ale na vlastníkovi projektu. Verze je nastavena skriptem `bin/bump-version.php`, tag vytvoří vlastník.
+166. **Testy e2e a snímky obrazovky běží jen v CI.** Nová úloha `e2e` v `.github/workflows/ci.yml` nainstaluje WordPress s MySQL 8.0 a ZIPem pluginu, vytvoří syntetickou kampaň a stránku s formulářem a spustí testy Playwright (`tests/e2e/`): záložky nastavení, uložení bankovního účtu, odmítnutí špatného klíče Stripe, dar převodem, seznamy, detail daru s označením platby a nástěnka, vše s kontrolou přístupnosti axe-core (WCAG 2.1 A a AA, bez závažných chyb). Lokálně jsem testy nespustil: v dostupném prostředí nebyla databáze MySQL (SQLite migrace pluginu nezvládne). Názvy prvků jsem proto odvodil ze šablon; první běh v CI může ukázat drobnosti k doladění. Snímky obrazovky v češtině se ukládají jako artefakt běhu (`e2e-screenshots-and-traces`), do repozitáře je zatím nedávám. **Doporučení:** po prvním zeleném běhu vybrat snímky do `docs/screenshots/` a odkázat je z README.
