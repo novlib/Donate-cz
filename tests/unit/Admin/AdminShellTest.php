@@ -104,7 +104,7 @@ final class AdminShellTest extends WpTestCase {
 
 	public function test_campaign_list_and_other_screens(): void {
 		\DczWpState::$user_caps = array(
-			Capabilities::VIEW_DONATIONS => true,
+			Capabilities::VIEW_DONATIONS   => true,
 			Capabilities::MANAGE_CAMPAIGNS => true,
 		);
 		$GLOBALS['pagenow']     = 'edit.php'; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Simulates the campaign list screen.
@@ -185,7 +185,7 @@ final class AdminShellTest extends WpTestCase {
 			Capabilities::MANAGE_DONATIONS => true,
 			Capabilities::VIEW_REPORTS     => true,
 			Capabilities::MANAGE_SETTINGS  => true,
-			Capabilities::MANAGE_CAMPAIGNS   => true,
+			Capabilities::MANAGE_CAMPAIGNS => true,
 		);
 		\DczWpState::add_post( 7, 'dcz_campaign', 'publish' );
 		\DczWpState::add_post( 8, 'post', 'publish' );
