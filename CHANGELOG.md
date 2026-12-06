@@ -7,6 +7,8 @@ a projekt používá [sémantické verzování](https://semver.org/lang/cs/).
 
 ## [Unreleased]
 
+## [1.0.5] - 2026-12-06
+
 ### Changed
 
 - Nastavení → E-maily: místo 27 záložek vedle sebe jsou tři: **Odesílatel a vzhled** (společné pro všechny e-maily), **E-maily dárcům** a **E-maily správcům**. E-mail k úpravě se vybírá z roletky rozdělené podle témat (Dary, Bankovní převod, Měsíční dary, Potvrzení…). U každého e-mailu je vidět, zda je zapnutý a zda má vlastní, nebo výchozí text. Značky se do textu vkládají kliknutím. Náhled, zkušební e-mail a „Obnovit výchozí text“ jsou přímo u e-mailu. Po uložení zůstane otevřený stejný e-mail. Pole „Upozornění správci posílat na“ je v záložce E-maily správcům. Uložená nastavení se nemění.
@@ -282,7 +284,8 @@ První stabilní vydání: dary jednorázové i měsíční přes Stripe, PayPal
 - Základní struktura WordPress pluginu.
 - Workflow pro vydání přes GitHub Releases.
 
-[Unreleased]: https://github.com/novlib/Donate-cz/compare/v1.0.4...HEAD
+[Unreleased]: https://github.com/novlib/Donate-cz/compare/v1.0.5...HEAD
+[1.0.5]: https://github.com/novlib/Donate-cz/compare/v1.0.4...v1.0.5
 [1.0.4]: https://github.com/novlib/Donate-cz/compare/v1.0.3...v1.0.4
 [1.0.3]: https://github.com/novlib/Donate-cz/compare/v1.0.2...v1.0.3
 [1.0.2]: https://github.com/novlib/Donate-cz/compare/v1.0.1...v1.0.2
