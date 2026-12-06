@@ -21,6 +21,7 @@ use DonateCZ\Http\HttpClient;
 use DonateCZ\Http\HttpError;
 use DonateCZ\Http\HttpResponse;
 use DonateCZ\Http\TokenCache;
+use DonateCZ\Payments\Credentials;
 use DonateCZ\Payments\GatewayInterface;
 use DonateCZ\Payments\InvalidNotification;
 use DonateCZ\Payments\NormalizedEvent;
@@ -142,7 +143,20 @@ final class PayPalGateway implements GatewayInterface {
 	 * Credentials of the current mode are complete.
 	 */
 	public function is_configured(): bool {
-		return '' !== $this->credential( 'client_id' ) && '' !== $this->credential( 'client_secret' ) && '' !== $this->credential( 'webhook_id' );
+		return Credentials::complete( $this->credentials() );
+	}
+
+	/**
+	 * Client ID, secret and webhook ID of the current mode.
+	 *
+	 * @return list<array{key: string, label: string, state: string}>
+	 */
+	public function credentials(): array {
+		$out = array();
+		foreach ( self::secret_names( $this->mode ) as $name => $key ) {
+			$out[] = Credentials::item( $this->settings_fields(), $key, $this->credential( $name ), true );
+		}
+		return $out;
 	}
 
 	/**

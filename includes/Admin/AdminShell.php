@@ -95,7 +95,7 @@ final class AdminShell {
 			'campaigns' => array(
 				'label'    => __( 'Campaigns', 'donate-cz' ),
 				'url'      => admin_url( 'edit.php?post_type=' . Campaign::POST_TYPE ),
-				'cap'      => 'edit_dcz_campaigns',
+				'cap'      => Capabilities::MANAGE_CAMPAIGNS,
 				'pages'    => array(),
 				'children' => array(),
 			),
@@ -162,8 +162,8 @@ final class AdminShell {
 	}
 
 	/**
-	 * The plugin page of the current request: page slug, or the campaign
-	 * list. Empty on other screens.
+	 * The plugin page of the current request: page slug, or "campaigns" for
+	 * the campaign list and the campaign editor. Empty on other screens.
 	 */
 	public static function current_page(): string {
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Read-only screen detection.
@@ -176,7 +176,12 @@ final class AdminShell {
 			}
 		}
 		$script = isset( $GLOBALS['pagenow'] ) && is_string( $GLOBALS['pagenow'] ) ? $GLOBALS['pagenow'] : '';
-		return 'edit.php' === $script && Campaign::POST_TYPE === $type ? 'campaigns' : '';
+		if ( 'post.php' === $script ) {
+			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only screen detection.
+			$post = isset( $_GET['post'] ) && is_string( $_GET['post'] ) ? get_post( absint( $_GET['post'] ) ) : null;
+			$type = null !== $post ? $post->post_type : '';
+		}
+		return in_array( $script, array( 'edit.php', 'post-new.php', 'post.php' ), true ) && Campaign::POST_TYPE === $type ? 'campaigns' : '';
 	}
 
 	/**
@@ -217,7 +222,7 @@ final class AdminShell {
 		}
 		echo '</ul></nav>';
 		if ( Mode::Test === $this->mode ) {
-			echo '<span class="dcz-badge dcz-badge--warning dcz-shell__mode">' . self::icon( 'warning' ) . esc_html__( 'Test mode', 'donate-cz' ) . '</span>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static SVG.
+			$this->render_mode_badge();
 		}
 		echo '</div>';
 		if ( array() !== $tabs[ $active ]['children'] ) {
@@ -229,6 +234,20 @@ final class AdminShell {
 			echo '</ul></nav>';
 		}
 		echo '</div>';
+	}
+
+	/**
+	 * "Test mode" badge in the top-right corner of the header. For users who
+	 * may change it, it links to the payment mode setting (Settings, General,
+	 * Organization). The text says it, so it does not rely on the colour.
+	 */
+	private function render_mode_badge(): void {
+		$badge = self::icon( 'warning' ) . esc_html__( 'Test mode', 'donate-cz' );
+		if ( current_user_can( Capabilities::MANAGE_SETTINGS ) ) {
+			echo '<a class="dcz-badge dcz-badge--warning dcz-shell__mode" href="' . esc_url( admin_url( 'admin.php?page=' . Admin::SETTINGS_SLUG . '#organization' ) ) . '">' . $badge . '</a>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static SVG and escaped text.
+			return;
+		}
+		echo '<span class="dcz-badge dcz-badge--warning dcz-shell__mode">' . $badge . '</span>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static SVG and escaped text.
 	}
 
 	/**

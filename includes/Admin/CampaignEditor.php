@@ -81,7 +81,7 @@ final class CampaignEditor {
 		echo '<table class="form-table" role="presentation"><tbody>';
 
 		$this->row_select( __( 'Type', 'donate-cz' ), $name( 'type' ), (string) $s['type'], self::type_labels() );
-		$this->row_select( __( 'Status', 'donate-cz' ), $name( 'status' ), (string) $s['status'], self::status_labels() );
+		$this->row_select( __( 'Fundraising', 'donate-cz' ), $name( 'status' ), (string) $s['status'], self::status_labels(), __( 'Only a published campaign accepts donations; publish or unpublish it in the Publish box.', 'donate-cz' ) );
 		$this->row_select(
 			__( 'Goal', 'donate-cz' ),
 			$name( 'goal_type' ),
@@ -250,9 +250,10 @@ final class CampaignEditor {
 		foreach ( $columns as $key => $label ) {
 			$out[ $key ] = $label;
 			if ( 'title' === $key ) {
-				$out['dcz_status']    = __( 'Status', 'donate-cz' );
-				$out['dcz_raised']    = __( 'Raised', 'donate-cz' );
-				$out['dcz_donations'] = __( 'Donations', 'donate-cz' );
+				$out['dcz_status']      = __( 'Status', 'donate-cz' );
+				$out['dcz_fundraising'] = __( 'Fundraising', 'donate-cz' );
+				$out['dcz_raised']      = __( 'Raised', 'donate-cz' );
+				$out['dcz_donations']   = __( 'Donations', 'donate-cz' );
 			}
 		}
 		return $out;
@@ -265,15 +266,24 @@ final class CampaignEditor {
 	 * @param int    $post_id Post ID.
 	 */
 	public function render_column( string $column, int $post_id ): void {
+		if ( 'dcz_status' === $column ) {
+			// The post status is the one source of truth (published, draft, trash ...).
+			echo esc_html( self::post_status_label( (string) get_post_status( $post_id ) ) );
+			return;
+		}
 		$campaign = $this->campaigns->find( $post_id );
 		if ( null === $campaign ) {
 			return;
 		}
 		$now = time();
 		switch ( $column ) {
-			case 'dcz_status':
+			case 'dcz_fundraising':
+				if ( ! $campaign->published ) {
+					echo '<span aria-hidden="true">—</span><span class="screen-reader-text">' . esc_html__( 'Only a published campaign accepts donations.', 'donate-cz' ) . '</span>';
+					break;
+				}
 				$status = $campaign->effective_status( $now );
-				echo esc_html( self::status_labels()[ $status ] ?? __( 'Scheduled', 'donate-cz' ) );
+				echo esc_html( self::status_labels()[ $status ] ?? __( 'Not started yet', 'donate-cz' ) );
 				break;
 			case 'dcz_raised':
 				$p = $this->progress->progress( $campaign, $now );
@@ -334,9 +344,8 @@ final class CampaignEditor {
 		if ( is_wp_error( $new_id ) ) {
 			wp_die( esc_html__( 'The campaign could not be duplicated.', 'donate-cz' ) );
 		}
-		$settings           = $this->campaigns->settings( $post_id );
-		$settings['status'] = 'draft';
-		$this->campaigns->save_settings( (int) $new_id, $settings );
+		// The copy is a draft post (not live); its fundraising settings are kept.
+		$this->campaigns->save_settings( (int) $new_id, $this->campaigns->settings( $post_id ) );
 		$thumbnail = get_post_thumbnail_id( $post_id );
 		if ( $thumbnail ) {
 			set_post_thumbnail( (int) $new_id, (int) $thumbnail );
@@ -355,8 +364,8 @@ final class CampaignEditor {
 	 */
 	public static function bulk_actions( array $actions ): array {
 		foreach ( array( 'active', 'paused', 'completed', 'archived' ) as $status ) {
-			/* translators: %s: campaign status. */
-			$actions[ 'dcz_status_' . $status ] = sprintf( __( 'Set status: %s', 'donate-cz' ), self::status_labels()[ $status ] );
+			/* translators: %s: fundraising state, e.g. "Paused". */
+			$actions[ 'dcz_status_' . $status ] = sprintf( __( 'Fundraising: %s', 'donate-cz' ), self::status_labels()[ $status ] );
 		}
 		return $actions;
 	}
@@ -418,18 +427,27 @@ final class CampaignEditor {
 	}
 
 	/**
-	 * Status labels.
+	 * Fundraising state labels (Campaign::STATUSES, separate from the post status).
 	 *
 	 * @return array<string, string>
 	 */
 	public static function status_labels(): array {
 		return array(
-			'draft'     => __( 'Draft', 'donate-cz' ),
-			'active'    => __( 'Active', 'donate-cz' ),
+			'active'    => __( 'Accepting donations', 'donate-cz' ),
 			'paused'    => __( 'Paused', 'donate-cz' ),
-			'completed' => __( 'Completed', 'donate-cz' ),
+			'completed' => __( 'Ended', 'donate-cz' ),
 			'archived'  => __( 'Archived', 'donate-cz' ),
 		);
+	}
+
+	/**
+	 * Label of a post status as WordPress names it (Published, Draft, Trash ...).
+	 *
+	 * @param string $status Post status.
+	 */
+	public static function post_status_label( string $status ): string {
+		$object = '' === $status ? null : get_post_status_object( $status );
+		return null !== $object && is_string( $object->label ) && '' !== $object->label ? $object->label : $status;
 	}
 
 	/**
@@ -439,14 +457,19 @@ final class CampaignEditor {
 	 * @param string                $name    Field name.
 	 * @param string                $current Current value.
 	 * @param array<string, string> $choices Choices.
+	 * @param string                $help    Help text.
 	 */
-	private function row_select( string $label, string $name, string $current, array $choices ): void {
+	private function row_select( string $label, string $name, string $current, array $choices, string $help = '' ): void {
 		$id = sanitize_html_class( str_replace( array( '[', ']' ), '-', $name ) );
-		echo '<tr><th scope="row"><label for="' . esc_attr( $id ) . '">' . esc_html( $label ) . '</label></th><td><select id="' . esc_attr( $id ) . '" name="' . esc_attr( $name ) . '">';
+		echo '<tr><th scope="row"><label for="' . esc_attr( $id ) . '">' . esc_html( $label ) . '</label></th><td><select id="' . esc_attr( $id ) . '" name="' . esc_attr( $name ) . '"' . ( '' !== $help ? ' aria-describedby="' . esc_attr( $id ) . '-help"' : '' ) . '>';
 		foreach ( $choices as $value => $text ) {
 			echo '<option value="' . esc_attr( $value ) . '" ' . selected( $current, $value, false ) . '>' . esc_html( $text ) . '</option>';
 		}
-		echo '</select></td></tr>';
+		echo '</select>';
+		if ( '' !== $help ) {
+			echo '<p class="description" id="' . esc_attr( $id ) . '-help">' . esc_html( $help ) . '</p>';
+		}
+		echo '</td></tr>';
 	}
 
 	/**

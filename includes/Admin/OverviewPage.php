@@ -112,6 +112,6 @@ final class OverviewPage {
 			echo '<tr><th scope="row">' . esc_html( $periods[ $preset ]['label'] ) . '</th><td>' . esc_html( Money::of( $periods[ $preset ]['sum'] )->format() ) . '</td><td>' . esc_html( sprintf( _n( '%s donation', '%s donations', $periods[ $preset ]['count'], 'donate-cz' ), (string) $periods[ $preset ]['count'] ) ) . '</td></tr>';
 		}
 		echo '<tr><th scope="row">' . esc_html__( 'MRR', 'donate-cz' ) . '</th><td>' . esc_html( Money::of( $subs['mrr'] )->format() ) . '</td><td>' . esc_html( ReportsPage::active_text( $subs['active'] ) ) . '</td></tr>';
-		echo '</tbody></table><p><a href="' . esc_url( admin_url( 'admin.php?page=' . Admin::MENU_SLUG ) ) . '">' . esc_html__( 'Open the overview', 'donate-cz' ) . '</a></p>';
+		echo '</tbody></table><p><a href="' . esc_url( admin_url( 'admin.php?page=' . Admin::MENU_SLUG ) ) . '">' . esc_html__( 'Open the dashboard', 'donate-cz' ) . '</a></p>';
 	}
 }

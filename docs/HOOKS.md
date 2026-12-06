@@ -318,7 +318,7 @@ popupElement.dispatchEvent( new CustomEvent( 'dcz:init', { bubbles: true } ) );
 
 | Constant | Purpose |
 |---|---|
-| `DCZ_ENCRYPTION_KEY` | Additional key material for encrypting stored secrets (recommended, 32+ random characters). |
+| `DCZ_ENCRYPTION_KEY` | Additional key material for encrypting stored secrets (recommended). Any secret string of at least 32 characters; recommended format is 64 hexadecimal characters (32 random bytes), e.g. `openssl rand -hex 32`. Tools → System status offers a ready `define()` line while the constant is missing. See `docs/GATEWAYS.md`. |
 | `DCZ_ENCRYPTION_KEY_PREVIOUS` | Previous value of `DCZ_ENCRYPTION_KEY` during key rotation. |
 | `DCZ_<SECRET_NAME>` | Any gateway secret, e.g. `DCZ_STRIPE_LIVE_SECRET_KEY`. Wins over the value stored in the database. |
 | `DCZ_ENABLE_MOCK_GATEWAY` | Enables the development-only mock gateway without `WP_DEBUG`. It never works in live mode. |

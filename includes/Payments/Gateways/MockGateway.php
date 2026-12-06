@@ -14,6 +14,7 @@ use DonateCZ\Domain\Mode;
 use DonateCZ\Domain\Money;
 use DonateCZ\Domain\RenewalMode;
 use DonateCZ\Domain\Subscription;
+use DonateCZ\Payments\Credentials;
 use DonateCZ\Payments\GatewayInterface;
 use DonateCZ\Payments\InvalidNotification;
 use DonateCZ\Payments\NormalizedEvent;
@@ -113,7 +114,22 @@ final class MockGateway implements GatewayInterface {
 	 * Only usable in test mode with a secret.
 	 */
 	public function is_configured(): bool {
-		return Mode::Test === $this->site_mode && strlen( $this->secret ) >= 32;
+		return Mode::Test === $this->site_mode && Credentials::complete( $this->credentials() );
+	}
+
+	/**
+	 * The generated signing secret (nothing to enter; development only).
+	 *
+	 * @return list<array{key: string, label: string, state: string}>
+	 */
+	public function credentials(): array {
+		return array(
+			array(
+				'key'   => 'mock_secret',
+				'label' => 'mock_secret',
+				'state' => '' === $this->secret ? Credentials::MISSING : ( strlen( $this->secret ) >= 32 ? Credentials::OK : Credentials::INVALID ),
+			),
+		);
 	}
 
 	/**

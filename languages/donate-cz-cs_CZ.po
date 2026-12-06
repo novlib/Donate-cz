@@ -8,6 +8,18 @@ msgstr ""
 "Plural-Forms: nplurals=3; plural=(n==1) ? 0 : (n>=2 && n<=4) ? 1 : 2;\n"
 "X-Domain: donate-cz\n"
 
+msgid "Accepting donations"
+msgstr "Přijímá dary"
+
+msgid "All details needed in the current payment mode are set."
+msgstr "Všechny údaje potřebné pro aktuální platební režim jsou vyplněné."
+
+msgid "Copy this line into wp-config.php above the line \"That's all, stop editing!\". The key was generated just now for you; the plugin does not store it and shows a new one each time this page loads."
+msgstr "Zkopírujte tento řádek do wp-config.php nad řádek „That's all, stop editing!“. Klíč se vygeneroval právě pro vás; plugin ho neukládá a při každém načtení stránky zobrazí nový."
+
+msgid "DCZ_ENCRYPTION_KEY in wp-config.php is too short."
+msgstr "DCZ_ENCRYPTION_KEY ve wp-config.php je příliš krátký."
+
 #. Plugin header: Description.
 msgid "Donations for Czech websites: one-time and monthly gifts, Czech payment gateways, QR payments and tax receipts."
 msgstr "Dary pro české weby: jednorázové i měsíční dary, české platební brány, QR platby a potvrzení o daru."
@@ -84,6 +96,12 @@ msgstr "Správce darů"
 msgid "Donation statistics will appear here once the first donations arrive."
 msgstr "Statistiky darů se zde zobrazí, jakmile přijdou první dary."
 
+msgid "Encryption key for wp-config.php"
+msgstr "Šifrovací klíč pro wp-config.php"
+
+msgid "Ended"
+msgstr "Ukončeno"
+
 msgid "Error"
 msgstr "Chyba"
 
@@ -95,6 +113,15 @@ msgstr "Neúspěšné"
 
 msgid "Filter"
 msgstr "Filtrovat"
+
+msgid "Format: any secret text of at least %d characters; recommended are 64 hexadecimal characters (32 random bytes), for example from: openssl rand -hex 32"
+msgstr "Formát: libovolný tajný text o délce alespoň %d znaků; doporučeno je 64 hexadecimálních znaků (32 náhodných bajtů), například z příkazu: openssl rand -hex 32"
+
+msgid "Fundraising"
+msgstr "Příjem darů"
+
+msgid "Fundraising: %s"
+msgstr "Příjem darů: %s"
 
 msgid "General"
 msgstr "Obecné"
@@ -117,6 +144,9 @@ msgstr "Poslední běh: %s"
 msgid "Level"
 msgstr "Úroveň"
 
+msgid "Line for wp-config.php"
+msgstr "Řádek pro wp-config.php"
+
 msgid "Live"
 msgstr "Ostrý"
 
@@ -129,17 +159,32 @@ msgstr "Zapisuje podrobnější log. Tajné klíče a údaje o kartách se nezap
 msgid "Message"
 msgstr "Zpráva"
 
+msgid "Missing: %s."
+msgstr "Chybí: %s."
+
+msgid "No details of the current payment mode are set."
+msgstr "Pro aktuální platební režim není vyplněný žádný údaj."
+
+msgid "Not started yet"
+msgstr "Ještě nezačala"
+
 msgid "OK"
 msgstr "OK"
 
 msgid "Off"
 msgstr "Vypnuto"
 
+msgid "Only a published campaign accepts donations."
+msgstr "Dary přijímá jen publikovaná kampaň."
+
+msgid "Only a published campaign accepts donations; publish or unpublish it in the Publish box."
+msgstr "Dary přijímá jen publikovaná kampaň; publikovat nebo zrušit publikování můžete v poli Publikovat."
+
+msgid "Open the dashboard"
+msgstr "Otevřít nástěnku"
+
 msgid "Organization name"
 msgstr "Název organizace"
-
-msgid "Overview"
-msgstr "Přehled"
 
 msgid "PHP %1$s or newer is required (this site runs %2$s)."
 msgstr "Je vyžadováno PHP %1$s nebo novější (tento web běží na %2$s)."
@@ -152,6 +197,9 @@ msgstr "Zaplaceno"
 
 msgid "Partially refunded"
 msgstr "Částečně vráceno"
+
+msgid "Partly set up"
+msgstr "Částečně nastaveno"
 
 msgid "Past due"
 msgstr "Po splatnosti"
@@ -203,6 +251,9 @@ msgstr "Plánované úlohy neběžely poslední dva dny. Zkontrolujte WP-Cron ne
 
 msgid "Secret encryption"
 msgstr "Šifrování tajných údajů"
+
+msgid "Secrets saved so far stay readable. Once the key is set, do not change or remove it: stored secrets could not be decrypted. To replace it, keep the old value as DCZ_ENCRYPTION_KEY_PREVIOUS and save the secrets again."
+msgstr "Dosud uložené tajné údaje zůstanou čitelné. Nastavený klíč už neměňte ani nemažte: uložené tajné údaje by nešly dešifrovat. Při výměně ponechte starou hodnotu jako DCZ_ENCRYPTION_KEY_PREVIOUS a tajné údaje uložte znovu."
 
 msgid "Settings"
 msgstr "Nastavení"
@@ -257,6 +308,9 @@ msgstr "Čas"
 
 msgid "Tools"
 msgstr "Nástroje"
+
+msgid "Unexpected format: %s."
+msgstr "Neočekávaný formát: %s."
 
 msgid "Version %1$d of %2$d"
 msgstr "Verze %1$d z %2$d"
@@ -446,9 +500,6 @@ msgstr "Dary"
 
 msgid "Donors choose a payment method, not a gateway. Choose which gateway serves each method."
 msgstr "Dárci vybírají způsob platby, ne bránu. Zvolte, která brána obslouží jednotlivé způsoby."
-
-msgid "Draft"
-msgstr "Koncept"
 
 msgid "Duplicate"
 msgstr "Duplikovat"
@@ -759,17 +810,11 @@ msgstr "Přesměrováváme na platbu…"
 msgid "Reverse proxy (X-Forwarded-For)"
 msgstr "Reverzní proxy (X-Forwarded-For)"
 
-msgid "Scheduled"
-msgstr "Naplánováno"
-
 msgid "Search campaigns"
 msgstr "Hledat kampaně"
 
 msgid "Send me news about the organization’s work by e-mail"
 msgstr "Posílejte mi e-mailem novinky o činnosti organizace"
-
-msgid "Set status: %s"
-msgstr "Nastavit stav: %s"
 
 msgid "Shortcode:"
 msgstr "Shortcode:"
@@ -926,6 +971,9 @@ msgstr "vybráno"
 
 msgid "raised of %s"
 msgstr "vybráno z %s"
+
+msgid "ČSOB public key (comes with the plugin)"
+msgstr "Veřejný klíč ČSOB (součást pluginu)"
 
 msgid "— Default from the settings —"
 msgstr "— Výchozí z nastavení —"
@@ -3074,9 +3122,6 @@ msgstr "Jednorázové příjmy"
 
 msgid "Open"
 msgstr "Otevřít"
-
-msgid "Open the overview"
-msgstr "Otevřít přehled"
 
 msgid "Paid donations in CZK by payment date, net of refunds."
 msgstr "Zaplacené dary v Kč podle data platby, po odečtení vrácených částek."

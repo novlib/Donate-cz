@@ -200,7 +200,8 @@ final class SettingsTabsTest extends WpTestCase {
 		}
 		$this->assertStringContainsString( 'name="dcz_payment_methods[card][enabled]"', $html );
 		$this->assertStringContainsString( 'name="dcz_settings[bank_account]"', $html );
-		$this->assertMatchesRegularExpression( '/dcz-badge--success">Ready</', $html );
+		$this->assertStringContainsString( 'dcz-state-dot--ready', $html );
+		$this->assertStringContainsString( '<span>Stripe</span><span class="screen-reader-text">(Ready)</span>', $html );
 
 		$_POST = array(
 			'dcz_settings' => array(
