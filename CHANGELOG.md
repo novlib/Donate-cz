@@ -7,6 +7,8 @@ a projekt používá [sémantické verzování](https://semver.org/lang/cs/).
 
 ## [Unreleased]
 
+## [1.0.6] - 2026-12-06
+
 ### Added
 
 - Generátor klíče `DCZ_ENCRYPTION_KEY`:
@@ -303,7 +305,8 @@ První stabilní vydání: dary jednorázové i měsíční přes Stripe, PayPal
 - Základní struktura WordPress pluginu.
 - Workflow pro vydání přes GitHub Releases.
 
-[Unreleased]: https://github.com/novlib/Donate-cz/compare/v1.0.5...HEAD
+[Unreleased]: https://github.com/novlib/Donate-cz/compare/v1.0.6...HEAD
+[1.0.6]: https://github.com/novlib/Donate-cz/compare/v1.0.5...v1.0.6
 [1.0.5]: https://github.com/novlib/Donate-cz/compare/v1.0.4...v1.0.5
 [1.0.4]: https://github.com/novlib/Donate-cz/compare/v1.0.3...v1.0.4
 [1.0.3]: https://github.com/novlib/Donate-cz/compare/v1.0.2...v1.0.3
