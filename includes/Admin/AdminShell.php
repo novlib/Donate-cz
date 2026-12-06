@@ -95,7 +95,7 @@ final class AdminShell {
 			'campaigns' => array(
 				'label'    => __( 'Campaigns', 'donate-cz' ),
 				'url'      => admin_url( 'edit.php?post_type=' . Campaign::POST_TYPE ),
-				'cap'      => 'edit_dcz_campaigns',
+				'cap'      => Capabilities::MANAGE_CAMPAIGNS,
 				'pages'    => array(),
 				'children' => array(),
 			),

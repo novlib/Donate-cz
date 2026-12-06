@@ -95,6 +95,12 @@ for ( const [ tab, path ] of SCREENS ) {
 		} else {
 			await page.goto( path );
 		}
+		if ( path.includes( 'post' ) && ! path.includes( 'edit.php' ) ) {
+			// Close the block editor's welcome guide (a modal over everything).
+			await page.locator( '.edit-post-layout' ).waitFor();
+			await page.keyboard.press( 'Escape' );
+			await expect( page.getByRole( 'dialog' ) ).toHaveCount( 0 );
+		}
 		const top = page.locator( '.dcz-shell__top' );
 		const badge = top.locator( '.dcz-shell__mode' );
 		await expect( badge ).toHaveText( 'Test mode' );
@@ -110,12 +116,10 @@ for ( const [ tab, path ] of SCREENS ) {
 			'rgb(255, 244, 224)'
 		);
 		await expect( badge ).toHaveCSS( 'color', 'rgb(138, 75, 0)' );
-		// The Campaigns tab is not shown yet (see the summary of this change).
-		if ( tab !== 'Campaigns' ) {
-			await expect(
-				top.getByRole( 'link', { name: tab, exact: true } )
-			).toHaveAttribute( 'aria-current', 'page' );
-		}
+		await expect(
+			top.getByRole( 'link', { name: tab, exact: true } )
+		).toHaveAttribute( 'aria-current', 'page' );
+		await expect( top.locator( '[aria-current="page"]' ) ).toHaveCount( 1 );
 
 		// Right edge of the header, on the row of the tabs.
 		const box = await badge.boundingBox();
@@ -125,12 +129,6 @@ for ( const [ tab, path ] of SCREENS ) {
 		expect(
 			Math.abs( box.y + box.height / 2 - ( tabs.y + tabs.height / 2 ) )
 		).toBeLessThan( 6 );
-		if ( path.includes( 'post' ) && ! path.includes( 'edit.php' ) ) {
-			// Close the block editor's welcome guide (a modal over everything).
-			await page.locator( '.edit-post-layout' ).waitFor();
-			await page.keyboard.press( 'Escape' );
-			await expect( page.getByRole( 'dialog' ) ).toHaveCount( 0 );
-		}
 		// Not covered by anything (the block editor is a fixed layer).
 		const onTop = await badge.evaluate( ( el ) => {
 			const r = el.getBoundingClientRect();

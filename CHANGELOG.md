@@ -22,6 +22,7 @@ a projekt používá [sémantické verzování](https://semver.org/lang/cs/).
 ### Fixed
 
 - Seznam kampaní ukazoval ve sloupci Stav „Koncept“ i u publikované kampaně, protože četl vlastní pole kampaně s výchozí hodnotou „draft“. Takové kampaně zároveň nepřijímaly dary, takže Vybráno a Dary zůstávaly na 0. Migrace databáze 11 převede uloženou hodnotu „draft“ na „Přijímá dary“ u všech kampaní, i v koši. **Pozor:** publikované kampaně, které měly dosud „Koncept“, po aktualizaci začnou přijímat dary. Pokud to nechcete, nastavte jim Příjem darů na Pozastaveno nebo je převeďte na koncept.
+- Záhlaví pluginu nezobrazovalo záložku **Kampaně**, protože ověřovalo oprávnění, které žádná role nemá. Záložka je teď mezi Nástěnkou a Dary a na stránkách kampaní (seznam i editor) je zvýrazněná.
 - Štítek Testovací režim měl kvůli kolizi se staršími styly pluginu na všech stránkách kromě Kampaní jiný vzhled (šedý, bez zaoblení).
 
 ## [1.0.3] - 2026-12-06

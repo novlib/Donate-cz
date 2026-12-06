@@ -71,6 +71,16 @@ final class AdminShellTest extends WpTestCase {
 		$this->assertStringContainsString( 'Test mode', $this->header( Mode::Test ) );
 	}
 
+	/**
+	 * A tab behind a capability that no role is given is never shown (the
+	 * Campaigns tab checked edit_dcz_campaigns before 1.0.3).
+	 */
+	public function test_every_tab_checks_a_capability_the_plugin_grants(): void {
+		foreach ( AdminShell::tabs() as $key => $tab ) {
+			$this->assertContains( $tab['cap'], Capabilities::all(), $key );
+		}
+	}
+
 	public function test_donations_tab_has_sub_tabs(): void {
 		$_GET['page']           = 'donate-cz-subscriptions';
 		\DczWpState::$user_caps = array( Capabilities::VIEW_DONATIONS => true );
@@ -95,7 +105,7 @@ final class AdminShellTest extends WpTestCase {
 	public function test_campaign_list_and_other_screens(): void {
 		\DczWpState::$user_caps = array(
 			Capabilities::VIEW_DONATIONS => true,
-			'edit_dcz_campaigns'         => true,
+			Capabilities::MANAGE_CAMPAIGNS => true,
 		);
 		$GLOBALS['pagenow']     = 'edit.php'; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Simulates the campaign list screen.
 		$_GET                   = array( 'post_type' => 'dcz_campaign' );
@@ -175,7 +185,7 @@ final class AdminShellTest extends WpTestCase {
 			Capabilities::MANAGE_DONATIONS => true,
 			Capabilities::VIEW_REPORTS     => true,
 			Capabilities::MANAGE_SETTINGS  => true,
-			'edit_dcz_campaigns'           => true,
+			Capabilities::MANAGE_CAMPAIGNS   => true,
 		);
 		\DczWpState::add_post( 7, 'dcz_campaign', 'publish' );
 		\DczWpState::add_post( 8, 'post', 'publish' );
@@ -211,6 +221,9 @@ final class AdminShellTest extends WpTestCase {
 			$this->assertLessThan( (int) strpos( $html, 'dcz-shell__mode' ), (int) strpos( $html, '</nav>' ), 'Badge after the tabs: ' . $label );
 			$this->assertStringContainsString( '>Test mode</a>', $html, 'Text, not only colour: ' . $label );
 			$this->assertStringNotContainsString( 'dcz-shell__mode', $this->header( Mode::Live ), $label );
+			if ( 'campaigns' === $tab ) {
+				$this->assertStringContainsString( 'post_type=dcz_campaign" aria-current="page">Campaigns</a>', $html, 'Campaigns tab highlighted: ' . $label );
+			}
 		}
 
 		$GLOBALS['pagenow'] = 'post.php'; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Another post type is not a plugin screen.
