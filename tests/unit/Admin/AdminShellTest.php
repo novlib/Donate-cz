@@ -165,6 +165,70 @@ final class AdminShellTest extends WpTestCase {
 		$this->assertLessThan( (int) strpos( $html, 'Test mode' ), (int) strpos( $html, '</nav>' ), 'The badge follows the tabs.' );
 	}
 
+	/**
+	 * The same header (tabs on the left, the badge top-right) on every plugin
+	 * screen, the campaign list and editor included.
+	 */
+	public function test_badge_is_in_the_shared_header_on_every_plugin_screen(): void {
+		\DczWpState::$user_caps = array(
+			Capabilities::VIEW_DONATIONS   => true,
+			Capabilities::MANAGE_DONATIONS => true,
+			Capabilities::VIEW_REPORTS     => true,
+			Capabilities::MANAGE_SETTINGS  => true,
+			'edit_dcz_campaigns'           => true,
+		);
+		\DczWpState::add_post( 7, 'dcz_campaign', 'publish' );
+		\DczWpState::add_post( 8, 'post', 'publish' );
+		$screens = array(
+			array( 'admin.php', array( 'page' => 'donate-cz' ), 'dashboard' ),
+			array( 'admin.php', array( 'page' => 'donate-cz-donations' ), 'donations' ),
+			array( 'admin.php', array( 'page' => 'donate-cz-subscriptions' ), 'donations' ),
+			array( 'admin.php', array( 'page' => 'donate-cz-donors' ), 'donors' ),
+			array( 'admin.php', array( 'page' => 'donate-cz-bank' ), 'bank' ),
+			array( 'admin.php', array( 'page' => 'donate-cz-receipts' ), 'receipts' ),
+			array( 'admin.php', array( 'page' => 'donate-cz-reports' ), 'reports' ),
+			array( 'admin.php', array( 'page' => 'donate-cz-gateways' ), 'settings' ),
+			array( 'admin.php', array( 'page' => 'donate-cz-tools' ), 'tools' ),
+			array( 'edit.php', array( 'post_type' => 'dcz_campaign' ), 'campaigns' ),
+			array( 'post-new.php', array( 'post_type' => 'dcz_campaign' ), 'campaigns' ),
+			array(
+				'post.php',
+				array(
+					'post'   => '7',
+					'action' => 'edit',
+				),
+				'campaigns',
+			),
+		);
+		foreach ( $screens as [ $script, $get, $tab ] ) {
+			$GLOBALS['pagenow'] = $script; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Simulates the screen.
+			$_GET               = $get;
+			$label              = (string) wp_json_encode( $get );
+			$this->assertSame( $tab, AdminShell::active_tab( AdminShell::current_page() ), $label );
+			$html = $this->header( Mode::Test );
+			$this->assertSame( 1, substr_count( $html, 'dcz-shell__mode' ), $label );
+			$this->assertStringContainsString( '<a class="dcz-badge dcz-badge--warning dcz-shell__mode" href="https://example.org/wp-admin/admin.php?page=donate-cz-settings#organization">', $html, $label );
+			$this->assertLessThan( (int) strpos( $html, 'dcz-shell__mode' ), (int) strpos( $html, '</nav>' ), 'Badge after the tabs: ' . $label );
+			$this->assertStringContainsString( '>Test mode</a>', $html, 'Text, not only colour: ' . $label );
+			$this->assertStringNotContainsString( 'dcz-shell__mode', $this->header( Mode::Live ), $label );
+		}
+
+		$GLOBALS['pagenow'] = 'post.php'; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Another post type is not a plugin screen.
+		foreach ( array( '8', '404' ) as $post ) {
+			$_GET = array( 'post' => $post );
+			$this->assertSame( '', AdminShell::current_page(), $post );
+			$this->assertStringNotContainsString( 'dcz-shell', $this->header( Mode::Test ), $post );
+		}
+	}
+
+	public function test_badge_is_plain_text_for_users_who_cannot_change_the_mode(): void {
+		$_GET['page']           = 'donate-cz';
+		\DczWpState::$user_caps = array( Capabilities::VIEW_DONATIONS => true );
+		$html                   = $this->header( Mode::Test );
+		$this->assertStringContainsString( '<span class="dcz-badge dcz-badge--warning dcz-shell__mode">', $html );
+		$this->assertStringNotContainsString( 'donate-cz-settings', $html );
+	}
+
 	public function test_app_root_and_missing_build_message(): void {
 		$shell = new AdminShell( Mode::Live, $this->root );
 		ob_start();

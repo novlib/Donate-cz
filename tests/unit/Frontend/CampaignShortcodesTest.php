@@ -223,7 +223,7 @@ final class CampaignShortcodesTest extends WpTestCase {
 		$a                             = $this->f->campaigns->add( 1, array( 'end_at' => '2030-01-01' ) );
 		$b                             = $this->f->campaigns->add( 2, array( 'type' => 'emergency' ) );
 		$c                             = $this->f->campaigns->add( 3, array( 'end_at' => '2029-01-01' ) );
-		$this->f->campaigns->add( 4, array( 'status' => 'draft' ) );
+		$this->f->campaigns->add( 4, array( 'status' => 'draft' ) )->published = false; // Draft post with the old stored state.
 		$this->f->campaigns->add( 5, array( 'status' => 'archived' ) );
 		$this->f->campaigns->add( 6, array( 'status' => 'completed' ) );
 		$this->f->campaigns->add( 9 )->published = false;
@@ -238,7 +238,7 @@ final class CampaignShortcodesTest extends WpTestCase {
 		$this->assertSame( array( 3, 1, 2 ), $list( array( 'order' => 'ending' ) ) );
 		$this->assertSame( array( 2 ), $list( array( 'type' => 'emergency' ) ) );
 		$this->assertSame( array( 6 ), $list( array( 'status' => 'completed' ) ) );
-		$this->assertSame( array( 6, 3, 2, 1 ), $list( array( 'status' => 'all' ) ), 'Drafts and archived never.' );
+		$this->assertSame( array( 6, 3, 2, 1 ), $list( array( 'status' => 'all' ) ), 'Unpublished and archived never.' );
 		$this->assertSame( array( 3 ), $list( array( 'limit' => '1' ) ) );
 		$this->assertSame( 24, CampaignShortcodes::list_args( array( 'limit' => '999' ) )['limit'] );
 		$this->assertSame( 4, CampaignShortcodes::list_args( array( 'columns' => '9' ) )['columns'] );

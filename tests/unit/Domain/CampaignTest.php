@@ -20,7 +20,7 @@ final class CampaignTest extends WpTestCase {
 		$clean = Campaign::sanitize( array() );
 		$this->assertSame( $clean, Campaign::sanitize( $clean ) );
 		$this->assertSame( array( 20000, 50000, 100000, 200000 ), $clean['suggested_amounts'] );
-		$this->assertSame( 'draft', $clean['status'] );
+		$this->assertSame( 'active', $clean['status'], 'The post status decides whether it is live.' );
 	}
 
 	public function test_unknown_keys_and_invalid_enums_are_dropped(): void {
@@ -33,7 +33,7 @@ final class CampaignTest extends WpTestCase {
 			)
 		);
 		$this->assertSame( 'general', $clean['type'] );
-		$this->assertSame( 'draft', $clean['status'] );
+		$this->assertSame( 'active', $clean['status'] );
 		$this->assertSame( 'optional', $clean['recurring'] );
 		$this->assertArrayNotHasKey( 'injected', $clean );
 	}
@@ -136,6 +136,15 @@ final class CampaignTest extends WpTestCase {
 		$this->assertTrue( $c->accepts_donations( self::NOW ) );
 		$c->settings['status'] = 'paused';
 		$this->assertFalse( $c->accepts_donations( self::NOW ) );
+	}
+
+	public function test_legacy_draft_state_is_read_as_active(): void {
+		$c = new Campaign( Campaign::sanitize( array( 'status' => 'draft' ) ) );
+		$this->assertSame( 'active', $c->get( 'status' ) );
+		$this->assertNotContains( 'draft', Campaign::STATUSES, 'Draft is a post status only.' );
+		$this->assertFalse( $c->accepts_donations( self::NOW ), 'An unpublished post is not live.' );
+		$c->published = true;
+		$this->assertTrue( $c->accepts_donations( self::NOW ), 'Published means live.' );
 	}
 
 	public function test_methods_override_keeps_known_methods_only(): void {
