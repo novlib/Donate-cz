@@ -30,14 +30,16 @@ final class CardProtectionPage {
 	/**
 	 * Constructor.
 	 *
-	 * @param CardGuard $guard    Card guard.
-	 * @param Settings  $settings Settings.
-	 * @param AuditLog  $audit    Audit log.
+	 * @param CardGuard         $guard    Card guard.
+	 * @param Settings          $settings Settings.
+	 * @param AuditLog          $audit    Audit log.
+	 * @param SettingsPage|null $form     Settings tabs of the Security branch.
 	 */
 	public function __construct(
 		private CardGuard $guard,
 		private Settings $settings,
-		private AuditLog $audit
+		private AuditLog $audit,
+		private ?SettingsPage $form = null
 	) {
 	}
 
@@ -81,7 +83,7 @@ final class CardProtectionPage {
 		if ( ! current_user_can( Capabilities::MANAGE_SETTINGS ) ) {
 			wp_die( esc_html__( 'You are not allowed to do this.', 'donate-cz' ), '', array( 'response' => 403 ) );
 		}
-		echo '<div class="wrap"><h1>' . esc_html__( 'Payment protection', 'donate-cz' ) . '</h1>';
+		echo '<div class="wrap"><h1>' . esc_html__( 'Security', 'donate-cz' ) . '</h1>';
 		$this->render_notice();
 
 		$state = $this->guard->pause_state();
@@ -100,10 +102,18 @@ final class CardProtectionPage {
 			$this->button( 'resume', __( 'Resume card payments', 'donate-cz' ), 'primary' );
 		}
 
-		echo '<h2>' . esc_html__( 'Settings', 'donate-cz' ) . '</h2>';
 		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
 		echo '<input type="hidden" name="action" value="' . esc_attr( self::ACTION ) . '"><input type="hidden" name="do" value="settings">';
 		wp_nonce_field( self::ACTION . '|settings' );
+		$tabs = null !== $this->form ? $this->form->tab_labels( SettingsPage::SECURITY ) : array();
+		$tabs = array_slice( $tabs, 0, 1, true ) + array( 'cards' => array( 'label' => __( 'Payment protection', 'donate-cz' ) ) ) + array_slice( $tabs, 1, null, true );
+		Tabs::open( __( 'Security', 'donate-cz' ), $tabs );
+		if ( null !== $this->form ) {
+			Tabs::panel( 'abuse', $tabs['abuse']['label'] ?? '' );
+			$this->form->render_tab( SettingsPage::SECURITY, 'abuse' );
+			Tabs::end_panel();
+		}
+		Tabs::panel( 'cards', __( 'Payment protection', 'donate-cz' ) );
 		echo '<table class="form-table" role="presentation"><tbody>';
 		echo '<tr><th scope="row"><label for="dcz-auto-pause">' . esc_html__( 'Pause card payments after this many failed card payments in an hour', 'donate-cz' ) . '</label></th><td>'
 			. '<input type="number" min="0" max="10000" id="dcz-auto-pause" name="card_auto_pause" value="' . esc_attr( (string) (int) $this->settings->get( 'card_auto_pause' ) ) . '" class="small-text"> '
@@ -145,13 +155,19 @@ final class CardProtectionPage {
 		}
 		echo '<p class="description">' . esc_html__( 'When activity looks like card testing, the form asks for a Turnstile check; its script is loaded from challenges.cloudflare.com only then. Without the keys, new payments are refused for an hour instead.', 'donate-cz' ) . '</p></td></tr>';
 		echo '</tbody></table>';
-		submit_button( __( 'Save', 'donate-cz' ) );
-		echo '</form>';
-
-		echo '<h2>' . esc_html__( 'Recommendations', 'donate-cz' ) . '</h2><ul class="ul-disc">'
+		echo '<h3>' . esc_html__( 'Recommendations', 'donate-cz' ) . '</h3><ul class="ul-disc">'
 			. '<li>' . esc_html__( 'Turn on the fraud protection of your gateway (Stripe Radar and 3-D Secure, the antifraud tools of GoPay, Comgate and others).', 'donate-cz' ) . '</li>'
-			. '<li>' . esc_html__( 'Keep the minimum card payment at 100 CZK or more (Settings → Protection against abuse).', 'donate-cz' ) . '</li>'
+			. '<li>' . esc_html__( 'Keep the minimum card payment at 100 CZK or more (Settings → Security → Protection against abuse).', 'donate-cz' ) . '</li>'
 			. '<li>' . esc_html__( 'If you use Cloudflare, add a bot rule for the page with the form.', 'donate-cz' ) . '</li></ul>';
+		Tabs::end_panel();
+		if ( null !== $this->form ) {
+			Tabs::panel( 'privacy', $tabs['privacy']['label'] ?? '' );
+			$this->form->render_tab( SettingsPage::SECURITY, 'privacy' );
+			Tabs::end_panel();
+		}
+		Tabs::close();
+		Tabs::save_bar();
+		echo '</form>';
 		echo '</div>';
 	}
 
@@ -238,6 +254,7 @@ final class CardProtectionPage {
 		} elseif ( is_string( $post['turnstile_secret_key'] ?? null ) && 1 === preg_match( '/^[A-Za-z0-9_-]{10,200}$/D', trim( $post['turnstile_secret_key'] ) ) ) {
 			$secret_changed = $this->settings->set_secret( self::SECRET, trim( $post['turnstile_secret_key'] ) );
 		}
+		$this->form?->save_branch( SettingsPage::SECURITY, $post );
 		// Values of secrets are never logged.
 		$this->audit->record( 'card_protection.settings_changed', '', '', array( 'secret_changed' => $secret_changed ) );
 		return 'saved';

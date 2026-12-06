@@ -31,6 +31,15 @@ a projekt používá [sémantické verzování](https://semver.org/lang/cs/).
   - detail daru a detail dárce (vrácení platby, označení převodu jako zaplaceného, potvrzení, poznámky, sloučení, anonymizace) zůstávají beze změny funkcí, jen v novém vzhledu.
 - Data seznamů poskytují chráněné trasy REST `admin/donations`, `admin/subscriptions` a `admin/donors`, jen pro čtení, s oprávněním `dcz_view_donations` a platným nonce REST. Zrušení měsíčního daru jde přes `POST admin/subscriptions/{id}/cancel`: vyžaduje `dcz_manage_donations`, nonce a výslovné potvrzení a zapisuje se do auditního logu. Dosavadní formulář `dcz_cancel_subscription` přes `admin-post.php` byl odstraněn.
 - Stránky v PHP, které zatím nejsou v nové administraci (detaily, Bankovní převody, Potvrzení, Reporty, Nastavení, Nástroje), mají tabulky, tlačítka a pole v novém vzhledu.
+- Nastavení je rozdělené do podzáložek (část M11c):
+  - **Obecné** se záložkami Organizace, Formulář a Pokročilé;
+  - **Platby** se záložkami Platební metody, Měsíční dary, Bankovní převod a párování a jednou záložkou pro každou bránu se štítkem Připraveno / Nenastaveno;
+  - **E-maily** se záložkou Odesílatel a vzhled a jednou záložkou pro každou šablonu;
+  - **Potvrzení** (nová stránka „Nastavení potvrzení“) a **Vzhled** beze změny;
+  - **Bezpečnost** se záložkami Ochrana proti zneužití, Ochrana plateb a Soukromí a data.
+
+  Každá stránka se ukládá jedním tlačítkem v liště, která zůstává vidět. Záložka s neuloženou změnou má tečku a záložka s chybně vyplněným polem se otevře sama. Adresa si pamatuje otevřenou záložku a po uložení se otevře znovu. Uložení jedné stránky nikdy nezmění nastavení jiné stránky. Adresy stránek zůstaly stejné.
+- Stripe jde propojit jedním klíčem: v **Nastavení → Platby → Stripe** vložte tajný nebo omezený klíč a stiskněte **Propojit se Stripe**. Plugin klíč ověří, sám vytvoří webhook se správnými událostmi a uloží jeho podpisový klíč, takže webhook není potřeba zakládat ručně ani kopírovat `whsec_…`. Tlačítko **Odpojit** webhook smaže. Propojení i odpojení vyžaduje oprávnění spravovat nastavení a zapisuje se do auditního logu. Klíče se nikdy neposílají do prohlížeče ani do logu. Ruční nastavení zůstává.
 
 ## [1.0.2] - 2026-12-05
 

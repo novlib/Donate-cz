@@ -96,7 +96,13 @@ final class EmailsPage {
 
 		echo '<form method="post" action="options.php">';
 		settings_fields( self::GROUP );
-		echo '<h2>' . esc_html__( 'Sender', 'donate-cz' ) . '</h2><table class="form-table" role="presentation"><tbody>';
+		$tabs = array( 'sender' => array( 'label' => __( 'Sender and look', 'donate-cz' ) ) );
+		foreach ( EmailSettings::definitions() as $id => $definition ) {
+			$tabs[ 'email-' . $id ] = array( 'label' => $definition['label'] );
+		}
+		Tabs::open( __( 'E-mails', 'donate-cz' ), $tabs );
+		Tabs::panel( 'sender', __( 'Sender and look', 'donate-cz' ) );
+		echo '<h3>' . esc_html__( 'Sender', 'donate-cz' ) . '</h3><table class="form-table" role="presentation"><tbody>';
 		$this->text_row( $name . '[from_name]', 'dcz-from-name', __( 'Sender name', 'donate-cz' ), $settings['from_name'], __( 'Defaults to the site name.', 'donate-cz' ) );
 		$this->text_row( $name . '[from_email]', 'dcz-from-email', __( 'Sender e-mail', 'donate-cz' ), $settings['from_email'], __( 'Use an address of your domain so that messages are not marked as spam. Empty: the WordPress default.', 'donate-cz' ), 'email' );
 		$this->text_row( $name . '[reply_to]', 'dcz-reply-to', __( 'Reply-To', 'donate-cz' ), $settings['reply_to'], '', 'email' );
@@ -104,18 +110,20 @@ final class EmailsPage {
 		echo '</tbody></table>';
 
 		$look = $settings['look'];
-		echo '<h2>' . esc_html__( 'Look', 'donate-cz' ) . '</h2><table class="form-table" role="presentation"><tbody>';
+		echo '<h3>' . esc_html__( 'Look', 'donate-cz' ) . '</h3><table class="form-table" role="presentation"><tbody>';
 		$this->text_row( $name . '[look][logo_url]', 'dcz-logo-url', __( 'Logo URL', 'donate-cz' ), $look['logo_url'], __( 'An HTTPS address of a PNG or JPG image, e.g. from the media library, ideally twice as wide as the logo width below (e.g. 320 px for 160 px). SVG is not shown by most mail clients. Many mail clients also hide images until the reader allows them, so the e-mail must make sense without the logo.', 'donate-cz' ), 'url' );
 		echo '<tr><th scope="row"><label for="dcz-logo-width">' . esc_html__( 'Logo width (px)', 'donate-cz' ) . '</label></th><td><input type="number" class="small-text" id="dcz-logo-width" name="' . esc_attr( $name . '[look][logo_width]' ) . '" value="' . esc_attr( (string) $look['logo_width'] ) . '" min="40" max="300"></td></tr>';
 		echo '<tr><th scope="row"><label for="dcz-accent">' . esc_html__( 'Accent colour (links, top line)', 'donate-cz' ) . '</label></th><td><input type="color" id="dcz-accent" name="' . esc_attr( $name . '[look][accent]' ) . '" value="' . esc_attr( $look['accent'] ) . '"></td></tr>';
 		echo '<tr><th scope="row"><label for="dcz-mail-bg">' . esc_html__( 'Background colour', 'donate-cz' ) . '</label></th><td><input type="color" id="dcz-mail-bg" name="' . esc_attr( $name . '[look][background]' ) . '" value="' . esc_attr( $look['background'] ) . '"></td></tr>';
 		$this->text_row( $name . '[look][footer_text]', 'dcz-footer-text', __( 'Footer text', 'donate-cz' ), $look['footer_text'], __( 'Shown under the organization details, e.g. a web address or a bank account. Plain text.', 'donate-cz' ) );
 		echo '</tbody></table>';
+		Tabs::end_panel();
 
 		foreach ( EmailSettings::definitions() as $id => $definition ) {
 			$stored = $settings['templates'][ $id ];
 			$base   = $name . '[templates][' . $id . ']';
-			echo '<h2>' . esc_html( $definition['label'] ) . '</h2><table class="form-table" role="presentation"><tbody>';
+			Tabs::panel( 'email-' . $id, $definition['label'] );
+			echo '<table class="form-table" role="presentation"><tbody>';
 			if ( in_array( $id, EmailSettings::ALWAYS_SENT, true ) ) {
 				echo '<tr><th scope="row">' . esc_html__( 'Enabled', 'donate-cz' ) . '</th><td>' . esc_html__( 'Always sent: the donor asked for it.', 'donate-cz' ) . '</td></tr>';
 			} else {
@@ -126,8 +134,10 @@ final class EmailsPage {
 			echo '<textarea class="large-text" rows="10" id="dcz-' . esc_attr( $id ) . '-body" name="' . esc_attr( $base . '[body]' ) . '" placeholder="' . esc_attr( $definition['body'] ) . '">' . esc_textarea( $stored['body'] ) . '</textarea>';
 			echo '<p class="description">' . esc_html__( 'Empty: the default text. Available tags:', 'donate-cz' ) . ' <code>' . esc_html( '{' . implode( '} {', $definition['tags'] ) . '}' ) . '</code></p></td></tr>';
 			echo '</tbody></table>';
+			Tabs::end_panel();
 		}
-		submit_button();
+		Tabs::close();
+		Tabs::save_bar();
 		echo '</form>';
 
 		echo '<h2>' . esc_html__( 'Test e-mail', 'donate-cz' ) . '</h2><form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';

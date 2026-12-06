@@ -13,8 +13,11 @@ use DonateCZ\Core\AuditLog;
 use DonateCZ\Core\Capabilities;
 use DonateCZ\Core\KeyStore;
 use DonateCZ\Core\Settings;
+use DonateCZ\Domain\Mode;
 use DonateCZ\Payments\GatewayInterface;
 use DonateCZ\Payments\GatewayRegistry;
+use DonateCZ\Payments\Gateways\StripeConnect;
+use DonateCZ\Payments\Gateways\StripeGateway;
 use DonateCZ\Rest\RestApi;
 use DonateCZ\Security\RsaKey;
 
@@ -38,18 +41,27 @@ final class GatewaysPage {
 	public const ACTION = 'dcz_save_gateways';
 
 	/**
+	 * Stripe set up from one key (OPEN-QUESTIONS 159).
+	 */
+	public const CONNECT = 'dcz_stripe_connect';
+
+	/**
 	 * Constructor.
 	 *
-	 * @param Settings                    $settings Secret storage.
-	 * @param \Closure(): GatewayRegistry $gateways Registry factory.
-	 * @param AuditLog                    $audit    Audit log.
-	 * @param KeyStore|null               $keys     Key files and stored keys.
+	 * @param Settings                         $settings Secret storage.
+	 * @param \Closure(): GatewayRegistry      $gateways Registry factory.
+	 * @param AuditLog                         $audit    Audit log.
+	 * @param KeyStore|null                    $keys     Key files and stored keys.
+	 * @param SettingsPage|null                $form     Settings tabs of the Payments branch.
+	 * @param (\Closure(): StripeConnect)|null $connect Stripe set up from one key.
 	 */
 	public function __construct(
 		private Settings $settings,
 		private \Closure $gateways,
 		private AuditLog $audit,
 		private ?KeyStore $keys = null,
+		private ?SettingsPage $form = null,
+		private ?\Closure $connect = null,
 	) {
 		$this->keys ??= new KeyStore( $settings );
 	}
@@ -59,6 +71,7 @@ final class GatewaysPage {
 	 */
 	public function register(): void {
 		add_action( 'admin_post_' . self::ACTION, array( $this, 'handle_save' ) );
+		add_action( 'admin_post_' . self::CONNECT, array( $this, 'handle_connect' ) );
 	}
 
 	/**
@@ -86,38 +99,194 @@ final class GatewaysPage {
 		if ( ! current_user_can( Capabilities::MANAGE_SETTINGS ) ) {
 			wp_die( esc_html__( 'You are not allowed to access this page.', 'donate-cz' ), '', array( 'response' => 403 ) );
 		}
-		echo '<div class="wrap"><h1>' . esc_html__( 'Payment gateways', 'donate-cz' ) . '</h1>';
+		echo '<div class="wrap"><h1>' . esc_html__( 'Payments', 'donate-cz' ) . '</h1>';
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Display flag only.
 		if ( isset( $_GET['updated'] ) ) {
 			echo '<div class="notice notice-success"><p>' . esc_html__( 'Settings saved.', 'donate-cz' ) . '</p></div>';
 		}
-		/* translators: %s: current payment mode (Test or Live). */
-		echo '<p>' . esc_html( sprintf( __( 'Current payment mode: %s. Keys of the other mode are kept for later.', 'donate-cz' ), 'live' === $this->settings->get( 'mode' ) ? __( 'Live', 'donate-cz' ) : __( 'Test', 'donate-cz' ) ) ) . '</p>';
-		echo '<p>' . esc_html__( 'Secrets are stored encrypted. Leave a field empty to keep the stored value. Values can also be defined in wp-config.php as constants (for example DCZ_STRIPE_LIVE_SECRET_KEY); a constant wins.', 'donate-cz' ) . '</p>';
+		$this->render_connect_notice();
 
 		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><input type="hidden" name="action" value="' . esc_attr( self::ACTION ) . '">';
 		wp_nonce_field( self::ACTION );
 
+		$tabs = null !== $this->form ? $this->form->tab_labels( SettingsPage::PAYMENTS ) : array();
 		foreach ( $this->configurable() as $id => $gateway ) {
-			$status = $gateway->is_configured() ? __( 'Ready', 'donate-cz' ) : __( 'Not configured', 'donate-cz' );
-			echo '<h2>' . esc_html( $gateway->label() ) . ' <span class="dcz-badge">' . esc_html( $status ) . '</span></h2>';
+			$ready                    = $gateway->is_configured();
+			$tabs[ 'gateway-' . $id ] = array(
+				'label' => $gateway->label(),
+				'badge' => $ready ? __( 'Ready', 'donate-cz' ) : __( 'Not configured', 'donate-cz' ),
+				'tone'  => $ready ? 'success' : '',
+			);
+		}
+		Tabs::open( __( 'Payments', 'donate-cz' ), $tabs );
+		$this->form?->render_panels( SettingsPage::PAYMENTS );
+
+		foreach ( $this->configurable() as $id => $gateway ) {
+			Tabs::panel( 'gateway-' . $id, $gateway->label() );
+			/* translators: %s: current payment mode (Test or Live). */
+			echo '<p>' . esc_html( sprintf( __( 'Current payment mode: %s. Keys of the other mode are kept for later.', 'donate-cz' ), 'live' === $this->settings->get( 'mode' ) ? __( 'Live', 'donate-cz' ) : __( 'Test', 'donate-cz' ) ) ) . '</p>';
+			echo '<p>' . esc_html__( 'Secrets are stored encrypted. Leave a field empty to keep the stored value. Values can also be defined in wp-config.php as constants (for example DCZ_STRIPE_LIVE_SECRET_KEY); a constant wins.', 'donate-cz' ) . '</p>';
 			$url = self::webhook_url( $id );
 			echo '<p><label for="dcz-webhook-' . esc_attr( $id ) . '">' . esc_html__( 'Webhook URL', 'donate-cz' ) . '</label><br>';
 			echo '<input type="url" class="large-text code" id="dcz-webhook-' . esc_attr( $id ) . '" value="' . esc_attr( $url ) . '" readonly> ';
 			echo '<button type="button" class="button" data-dcz-copy="dcz-webhook-' . esc_attr( $id ) . '" data-dcz-copied="' . esc_attr__( 'Copied', 'donate-cz' ) . '">' . esc_html__( 'Copy', 'donate-cz' ) . '</button></p>';
 
+			if ( StripeGateway::ID === $id && null !== $this->connect ) {
+				$this->render_connect();
+			}
 			echo '<table class="form-table" role="presentation"><tbody>';
 			foreach ( $gateway->settings_fields() as $field ) {
 				$this->render_field( $id, $field );
 			}
 			echo '</tbody></table>';
+			Tabs::end_panel();
 		}
-		if ( array() === $this->configurable() ) {
+		Tabs::close();
+		if ( array() === $tabs ) {
 			echo '<p>' . esc_html__( 'No gateway with settings is available.', 'donate-cz' ) . '</p>';
 		} else {
-			submit_button();
+			Tabs::save_bar();
 		}
-		echo '</form></div>';
+		echo '</form>';
+		if ( null !== $this->connect ) {
+			// Separate form: the key and the buttons in the Stripe tab point to it (form attribute).
+			echo '<form id="dcz-stripe-connect" method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><input type="hidden" name="action" value="' . esc_attr( self::CONNECT ) . '">';
+			wp_nonce_field( self::CONNECT );
+			echo '</form>';
+		}
+		echo '</div>';
+	}
+
+	/**
+	 * Stripe: one key and a button instead of a manual webhook.
+	 */
+	private function render_connect(): void {
+		$mode      = Mode::Live === Mode::tryFrom( (string) $this->settings->get( 'mode' ) ) ? Mode::Live : Mode::Test;
+		$connected = 'database' === $this->settings->secret_source( StripeGateway::secret_names( $mode )['webhook'] );
+		echo '<div class="dcz-connect">';
+		echo '<h3>' . esc_html__( 'Connect with one key', 'donate-cz' ) . '</h3>';
+		echo '<p>' . esc_html__( 'Paste a secret or restricted key from the Stripe dashboard (Developers → API keys) and press Connect. The plugin checks the key, creates the webhook of this site with the right events and saves its signing secret. A test key connects the test mode, a live key the live mode.', 'donate-cz' ) . '</p>';
+		echo '<p class="dcz-connect__row"><label for="dcz-stripe-key">' . esc_html__( 'Secret or restricted key', 'donate-cz' ) . '</label> ';
+		echo '<input type="password" class="regular-text code" id="dcz-stripe-key" name="stripe_key" form="dcz-stripe-connect" value="" autocomplete="new-password" spellcheck="false" placeholder="rk_… / sk_…"> ';
+		echo '<button type="submit" class="button button-primary" form="dcz-stripe-connect" name="do" value="connect">' . esc_html__( 'Connect to Stripe', 'donate-cz' ) . '</button>';
+		if ( $connected ) {
+			echo ' <button type="submit" class="button delete" form="dcz-stripe-connect" name="do" value="disconnect" data-dcz-confirm="' . esc_attr__( 'Disconnect Stripe? The webhook is deleted in Stripe and the stored key and signing secret of the current mode are removed. Card payments through Stripe stop working.', 'donate-cz' ) . '">' . esc_html__( 'Disconnect', 'donate-cz' ) . '</button>';
+		}
+		echo '</p>';
+		echo '<p class="description">' . esc_html__( 'Leave the key empty to connect with the key already saved. The key needs write access to Webhook Endpoints; you can remove that permission after connecting. The webhook can also be created by hand with the fields below.', 'donate-cz' ) . '</p>';
+		echo '</div>';
+	}
+
+	/**
+	 * Result of the last connect or disconnect of this user.
+	 */
+	private function render_connect_notice(): void {
+		$key    = self::connect_transient();
+		$result = get_transient( $key );
+		if ( ! is_array( $result ) ) {
+			return;
+		}
+		delete_transient( $key );
+		$ok      = true === ( $result['ok'] ?? false );
+		$message = self::connect_message( $result );
+		echo '<div class="notice notice-' . ( $ok ? 'success' : 'error' ) . '" role="' . ( $ok ? 'status' : 'alert' ) . '"><p>' . esc_html( $message ) . '</p></div>';
+	}
+
+	/**
+	 * Text of a connect result.
+	 *
+	 * @param array<string, mixed> $result Result of StripeConnect.
+	 */
+	public static function connect_message( array $result ): string {
+		$mode = 'live' === ( $result['mode'] ?? '' ) ? __( 'Live', 'donate-cz' ) : __( 'Test', 'donate-cz' );
+		$code = is_string( $result['code'] ?? null ) ? $result['code'] : '';
+		if ( 'connected' === $code ) {
+			$account = is_string( $result['account'] ?? null ) ? $result['account'] : '';
+			$text    = '' !== $account
+				/* translators: 1: payment mode (Test or Live), 2: name of the Stripe account. */
+				? sprintf( __( 'Stripe is connected (%1$s mode, account %2$s). The webhook was created and its signing secret saved.', 'donate-cz' ), $mode, $account )
+				/* translators: %s: payment mode (Test or Live). */
+				: sprintf( __( 'Stripe is connected (%s mode). The webhook was created and its signing secret saved.', 'donate-cz' ), $mode );
+			if ( isset( $result['charges'] ) && false === $result['charges'] && '' !== $account ) {
+				$text .= ' ' . __( 'Stripe does not allow this account to accept payments yet; finish the account activation in the Stripe dashboard.', 'donate-cz' );
+			}
+			return $text;
+		}
+		if ( 'disconnected' === $code ) {
+			/* translators: %s: payment mode (Test or Live). */
+			return sprintf( __( 'Stripe is disconnected (%s mode).', 'donate-cz' ), $mode );
+		}
+		return match ( $code ) {
+			'invalid_key'         => __( 'This is not a Stripe secret or restricted key. It starts with sk_ or rk_, followed by test_ or live_.', 'donate-cz' ),
+			'no_key'              => __( 'Paste the key first: no key of the current mode is saved.', 'donate-cz' ),
+			'key_refused'         => __( 'Stripe refused the key. Check that you copied the whole key and that it has not been deleted.', 'donate-cz' ),
+			'permission'          => __( 'The key may not manage webhooks. Give the restricted key write access to Webhook Endpoints, or create the webhook by hand.', 'donate-cz' ),
+			'webhook_constant'    => __( 'The webhook signing secret is set in wp-config.php. Remove the constant to connect automatically.', 'donate-cz' ),
+			'key_constant'        => __( 'The key is set in wp-config.php. Leave the field empty to connect with it.', 'donate-cz' ),
+			'network'             => __( 'Stripe could not be reached. Please try again later.', 'donate-cz' ),
+			'storage'             => __( 'The keys could not be saved. Nothing was changed in Stripe.', 'donate-cz' ),
+			'unexpected_response' => __( 'Stripe answered in an unexpected way. Please try again or create the webhook by hand.', 'donate-cz' ),
+			/* translators: %s: error code from Stripe. */
+			default               => sprintf( __( 'Stripe refused the request (%s). For a local site without HTTPS the webhook cannot be created; use the fields below.', 'donate-cz' ), substr( $code, 0, 60 ) ),
+		};
+	}
+
+	/**
+	 * Transient holding the last result for the current user.
+	 */
+	private static function connect_transient(): string {
+		return 'dcz_stripe_connect_' . get_current_user_id();
+	}
+
+	/**
+	 * Connect or disconnect Stripe (admin-post).
+	 */
+	public function handle_connect(): void {
+		check_admin_referer( self::CONNECT );
+		if ( ! current_user_can( Capabilities::MANAGE_SETTINGS ) || null === $this->connect ) {
+			wp_die( esc_html__( 'You are not allowed to do this.', 'donate-cz' ), '', array( 'response' => 403 ) );
+		}
+		$do = isset( $_POST['do'] ) && is_string( $_POST['do'] ) ? sanitize_key( wp_unslash( $_POST['do'] ) ) : '';
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- A key must not be altered by sanitizing; StripeConnect accepts only the strict key format.
+		$key = isset( $_POST['stripe_key'] ) && is_string( $_POST['stripe_key'] ) ? trim( wp_unslash( $_POST['stripe_key'] ) ) : '';
+		set_transient( self::connect_transient(), $this->connect_result( $do, $key ), 300 );
+		wp_safe_redirect( admin_url( 'admin.php?page=' . self::SLUG . '#gateway-stripe' ) );
+		exit;
+	}
+
+	/**
+	 * Carries out a checked connect or disconnect.
+	 *
+	 * @param string $action connect or disconnect.
+	 * @param string $key    Pasted key ('' = the saved one).
+	 * @return array<string, mixed> Result (never a secret).
+	 */
+	public function connect_result( string $action, string $key ): array {
+		if ( null === $this->connect || ! in_array( $action, array( 'connect', 'disconnect' ), true ) ) {
+			return array(
+				'ok'   => false,
+				'code' => 'stripe_error',
+			);
+		}
+		$mode    = Mode::Live === Mode::tryFrom( (string) $this->settings->get( 'mode' ) ) ? Mode::Live : Mode::Test;
+		$service = ( $this->connect )();
+		$result  = 'connect' === $action ? $service->connect( $key, $mode ) : $service->disconnect( $mode );
+		$this->audit->record(
+			'connect' === $action ? 'stripe.connected' : 'stripe.disconnected',
+			'settings',
+			'',
+			array(
+				'ok'       => $result['ok'],
+				'code'     => $result['code'],
+				'mode'     => $result['mode'],
+				'endpoint' => $result['endpoint'] ?? '',
+			)
+		);
+		if ( $result['ok'] ) {
+			$names = StripeGateway::secret_names( Mode::from( $result['mode'] ) );
+			do_action( 'dcz_gateway_settings_changed', array( $names['key'], $names['webhook'] ) );
+		}
+		return $result;
 	}
 
 	/**
@@ -223,6 +392,8 @@ final class GatewaysPage {
 		$secrets = isset( $_POST['dcz_secrets'] ) && is_array( $_POST['dcz_secrets'] ) ? wp_unslash( $_POST['dcz_secrets'] ) : array();
 		$delete  = isset( $_POST['dcz_delete'] ) && is_array( $_POST['dcz_delete'] ) ? array_map( 'sanitize_key', wp_unslash( $_POST['dcz_delete'] ) ) : array();
 
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Only keys of the Payments branch are kept and Settings::sanitize() / MethodRouting::sanitize() validate each value.
+		$this->form?->save_branch( SettingsPage::PAYMENTS, wp_unslash( $_POST ) );
 		$changed = $this->save( $secrets, $delete );
 		if ( array() !== $changed ) {
 			$this->audit->record( 'gateways.secrets_updated', 'settings', '', array( 'changed' => $changed ) );

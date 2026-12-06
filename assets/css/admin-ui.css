@@ -937,6 +937,124 @@ body.dcz-screen .wrap .notice {
 	border-radius: 12px;
 }
 
+/* Tabs inside a settings screen and the save bar (M11c) ------------------ */
+
+body.dcz-screen .dcz-intabs__list {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+	margin: 20px 0 4px;
+	padding: 4px;
+	border-radius: 12px;
+	background: #f0f1f6;
+	width: fit-content;
+	max-width: 100%;
+}
+
+body.dcz-screen .dcz-intabs__tab {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	min-height: 34px;
+	margin: 0;
+	padding: 0 12px;
+	border: 0;
+	border-radius: 9px;
+	background: transparent;
+	color: #5d6178;
+	font: inherit;
+	font-size: 13.5px;
+	font-weight: 550;
+	cursor: pointer;
+}
+
+body.dcz-screen .dcz-intabs__tab:hover {
+	color: #14162b;
+}
+
+body.dcz-screen .dcz-intabs__tab[aria-selected="true"] {
+	background: #fff;
+	color: #14162b;
+	box-shadow: 0 1px 2px rgba(20, 22, 43, 0.1);
+}
+
+body.dcz-screen .dcz-intabs__tab:focus-visible {
+	outline: 2px solid #4f35e0;
+	outline-offset: 1px;
+}
+
+.dcz-intabs__dot {
+	display: none;
+	width: 7px;
+	height: 7px;
+	border-radius: 50%;
+	background: #4f35e0;
+}
+
+.dcz-intabs__tab--dirty .dcz-intabs__dot {
+	display: inline-block;
+}
+
+/* With the script the tab names the panel; without it the headings stay. */
+.dcz-intabs--ready .dcz-intabs__title {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip: rect(0, 0, 0, 0);
+	white-space: nowrap;
+}
+
+body.dcz-screen .dcz-savebar {
+	position: sticky;
+	bottom: 0;
+	z-index: 10;
+	display: flex;
+	align-items: center;
+	justify-content: flex-end;
+	gap: 16px;
+	margin-top: 24px;
+	padding: 12px 20px;
+	border: 1px solid #e6e7ef;
+	border-radius: 14px;
+	background: rgba(255, 255, 255, 0.96);
+	box-shadow: 0 -4px 16px rgba(20, 22, 43, 0.06);
+}
+
+body.dcz-screen .dcz-connect {
+	margin: 16px 0;
+	padding: 16px 20px;
+	border: 1px solid #d9d2ff;
+	border-radius: 14px;
+	background: #f7f5ff;
+}
+
+body.dcz-screen .dcz-connect h3 {
+	margin: 0 0 6px;
+}
+
+.dcz-connect__row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+}
+
+.dcz-savebar__text {
+	color: #8a4b00;
+	font-weight: 600;
+}
+
+@media (forced-colors: active) {
+	body.dcz-screen .dcz-intabs__tab[aria-selected="true"] {
+		outline: 2px solid CanvasText;
+	}
+
+	.dcz-intabs__dot {
+		background: CanvasText;
+	}
+}
+
 /* States ----------------------------------------------------------------- */
 
 .dcz-loading {

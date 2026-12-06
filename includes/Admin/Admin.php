@@ -32,7 +32,10 @@ use DonateCZ\Core\Settings;
 use DonateCZ\Domain\Campaign;
 use DonateCZ\Emails\EmailSettings;
 use DonateCZ\Emails\Notifications;
+use DonateCZ\Http\HttpClient;
 use DonateCZ\Payments\GatewayRegistry;
+use DonateCZ\Payments\Gateways\StripeConnect;
+use DonateCZ\Payments\Gateways\StripeGateway;
 use DonateCZ\Payments\MethodRouting;
 use DonateCZ\Payments\RefundService;
 use DonateCZ\Payments\SubscriptionService;
@@ -140,7 +143,7 @@ final class Admin {
 	 */
 	private function protection_page(): CardProtectionPage {
 		$c = $this->container;
-		return new CardProtectionPage( $c->get( CardGuard::class ), $c->get( Settings::class ), $c->get( AuditLog::class ) );
+		return new CardProtectionPage( $c->get( CardGuard::class ), $c->get( Settings::class ), $c->get( AuditLog::class ), $this->settings_page() );
 	}
 
 	/**
@@ -329,7 +332,7 @@ final class Admin {
 	 */
 	private function gateways_page(): GatewaysPage {
 		$c = $this->container;
-		return new GatewaysPage( $c->get( Settings::class ), static fn(): GatewayRegistry => $c->get( GatewayRegistry::class ), $c->get( AuditLog::class ), $c->get( KeyStore::class ) );
+		return new GatewaysPage( $c->get( Settings::class ), static fn(): GatewayRegistry => $c->get( GatewayRegistry::class ), $c->get( AuditLog::class ), $c->get( KeyStore::class ), $this->settings_page(), static fn(): StripeConnect => new StripeConnect( $c->get( HttpClient::class ), $c->get( Settings::class ), GatewaysPage::webhook_url( StripeGateway::ID ), substr( hash( 'sha256', home_url() ), 0, 32 ) ) );
 	}
 
 	/**
@@ -403,10 +406,11 @@ final class Admin {
 		add_submenu_page( self::MENU_SLUG, __( 'Donation receipts', 'donate-cz' ), __( 'Receipts', 'donate-cz' ), Capabilities::VIEW_DONATIONS, ReceiptsPage::SLUG, array( $receipts, 'render' ) );
 		add_submenu_page( self::MENU_SLUG, __( 'Reports', 'donate-cz' ), __( 'Reports', 'donate-cz' ), Capabilities::VIEW_REPORTS, ReportsPage::SLUG, array( $reports, 'render' ) );
 		add_submenu_page( self::MENU_SLUG, __( 'Settings', 'donate-cz' ), __( 'Settings', 'donate-cz' ), Capabilities::MANAGE_SETTINGS, self::SETTINGS_SLUG, array( $settings, 'render' ) );
-		add_submenu_page( self::MENU_SLUG, __( 'Payment gateways', 'donate-cz' ), __( 'Payment gateways', 'donate-cz' ), Capabilities::MANAGE_SETTINGS, GatewaysPage::SLUG, array( $gateways, 'render' ) );
+		add_submenu_page( self::MENU_SLUG, __( 'Payments', 'donate-cz' ), __( 'Payments', 'donate-cz' ), Capabilities::MANAGE_SETTINGS, GatewaysPage::SLUG, array( $gateways, 'render' ) );
 		add_submenu_page( self::MENU_SLUG, __( 'E-mails', 'donate-cz' ), __( 'E-mails', 'donate-cz' ), Capabilities::MANAGE_SETTINGS, EmailsPage::SLUG, array( $emails, 'render' ) );
+		add_submenu_page( self::MENU_SLUG, __( 'Receipt settings', 'donate-cz' ), __( 'Receipt settings', 'donate-cz' ), Capabilities::MANAGE_SETTINGS, SettingsPage::RECEIPTS_SLUG, array( $settings, 'render_receipts' ) );
 		add_submenu_page( self::MENU_SLUG, __( 'Appearance', 'donate-cz' ), __( 'Appearance', 'donate-cz' ), Capabilities::MANAGE_SETTINGS, AppearancePage::SLUG, array( $look, 'render' ) );
-		add_submenu_page( self::MENU_SLUG, __( 'Payment protection', 'donate-cz' ), __( 'Payment protection', 'donate-cz' ), Capabilities::MANAGE_SETTINGS, CardProtectionPage::SLUG, array( $this->protection_page(), 'render' ) );
+		add_submenu_page( self::MENU_SLUG, __( 'Security', 'donate-cz' ), __( 'Security', 'donate-cz' ), Capabilities::MANAGE_SETTINGS, CardProtectionPage::SLUG, array( $this->protection_page(), 'render' ) );
 		add_submenu_page( self::MENU_SLUG, __( 'Tools', 'donate-cz' ), __( 'Tools', 'donate-cz' ), Capabilities::MANAGE_SETTINGS, self::TOOLS_SLUG, array( $tools, 'render' ) );
 	}
 

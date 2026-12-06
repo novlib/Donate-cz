@@ -352,7 +352,15 @@ jobs:
             check "/wp-admin/admin.php?page=donate-cz-${screen}"
             grep -q "data-screen=\"${screen}\"" /tmp/page.html || { echo "::error::No admin app on the ${screen} list."; exit 1; }
           done
-          check '/wp-admin/admin.php?page=donate-cz-settings'
+          # Settings branches with tabs (M11c): one form, tab list, the save bar.
+          for screen in settings gateways emails receipt-settings protection; do
+            check "/wp-admin/admin.php?page=donate-cz-${screen}"
+            grep -q 'data-dcz-tabs' /tmp/page.html || { echo "::error::No tabs on the ${screen} settings."; exit 1; }
+            grep -q 'class="dcz-savebar"' /tmp/page.html || { echo "::error::No save bar on the ${screen} settings."; exit 1; }
+          done
+          grep -q 'id="dcz-stripe-connect"' /tmp/page.html && { echo '::error::The Stripe connect form leaked onto another screen.'; exit 1; }
+          check '/wp-admin/admin.php?page=donate-cz-gateways'
+          grep -q 'id="dcz-stripe-connect"' /tmp/page.html || { echo '::error::No Stripe connect form on Payments.'; exit 1; }
           check '/wp-cron.php?doing_wp_cron'
           php ../wp-cli.phar post delete "${page_id}" --force --quiet
           # Custom intervals exist on every request (invalid_schedule otherwise).

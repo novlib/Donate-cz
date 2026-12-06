@@ -1,6 +1,7 @@
 <?php
 /**
- * Settings screen.
+ * Settings screens (General and Receipts) and the settings tabs shared with
+ * the Payments and Security screens.
  *
  * @package DonateCZ
  */
@@ -19,17 +20,24 @@ use DonateCZ\Payments\MethodRouting;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Settings API screen. Saving goes through options.php, which checks the
- * nonce; the capability is dcz_manage_settings instead of manage_options.
+ * The settings are grouped into branches (OPEN-QUESTIONS 148) and tabs
+ * (OPEN-QUESTIONS 158). General and Receipts save through options.php,
+ * which checks the nonce; the capability is dcz_manage_settings instead of
+ * manage_options. Payments and Security save through their own admin-post
+ * forms together with the gateway keys and the card protection
+ * (save_branch()). Every save changes only the keys of its branch, so one
+ * screen never resets another.
  */
 final class SettingsPage {
 
 	public const GROUP = 'dcz_settings_group';
 
-	/**
-	 * Checkbox fields rendered on the page (an unchecked box is not submitted).
-	 */
-	private const CHECKBOXES = array( 'delete_data_on_uninstall', 'debug', 'marketing_consent', 'load_assets_everywhere', 'receipts_eligible', 'receipts_auto_send', 'receipt_birth_date', 'ares_lookup', 'donor_retention_enabled', 'dashboard_widget', 'updater_enabled', 'updater_beta' );
+	public const RECEIPTS_SLUG = 'donate-cz-receipt-settings';
+
+	public const GENERAL  = 'general';
+	public const PAYMENTS = 'payments';
+	public const RECEIPTS = 'receipts';
+	public const SECURITY = 'security';
 
 	/**
 	 * Constructor.
@@ -57,7 +65,8 @@ final class SettingsPage {
 	}
 
 	/**
-	 * Registers the option and its fields.
+	 * Registers the option. A checkbox is sent as a hidden 0 followed by the
+	 * box, so a switched-off box is saved and keys of other screens are kept.
 	 */
 	public function register_settings(): void {
 		register_setting(
@@ -65,105 +74,221 @@ final class SettingsPage {
 			Settings::OPTION,
 			array(
 				'type'              => 'array',
-				'sanitize_callback' => fn( $input ): array => $this->settings->sanitize( $input, self::CHECKBOXES ),
+				'sanitize_callback' => fn( $input ): array => $this->settings->sanitize( $input ),
 				'default'           => Settings::defaults(),
 				'show_in_rest'      => false,
 			)
 		);
-
-		register_setting(
-			self::GROUP,
-			MethodRouting::OPTION,
-			array(
-				'type'              => 'array',
-				'sanitize_callback' => static fn( $input ): array => MethodRouting::sanitize( self::methods_from_form( $input ) ),
-				'default'           => array(),
-				'show_in_rest'      => false,
-			)
-		);
-
-		$page = Admin::SETTINGS_SLUG;
-
-		add_settings_section( 'dcz_general', __( 'General', 'donate-cz' ), '__return_null', $page );
-		$this->field( 'mode', __( 'Payment mode', 'donate-cz' ), 'dcz_general' );
-		$this->field( 'organization_name', __( 'Organization name', 'donate-cz' ), 'dcz_general' );
-		$this->field( 'organization_ico', __( 'Company ID (IČO)', 'donate-cz' ), 'dcz_general' );
-		$this->field( 'organization_address', __( 'Registered address', 'donate-cz' ), 'dcz_general' );
-		$this->field( 'contact_email', __( 'Contact e-mail', 'donate-cz' ), 'dcz_general' );
-		$this->field( 'default_campaign', __( 'Default campaign', 'donate-cz' ), 'dcz_general' );
-		$this->field( 'thank_you_page', __( 'Thank-you page', 'donate-cz' ), 'dcz_general' );
-		$this->field( 'portal_page', __( 'Donor portal page (with [donate_portal])', 'donate-cz' ), 'dcz_general' );
-		$this->field( 'privacy_page', __( 'Privacy policy page', 'donate-cz' ), 'dcz_general' );
-		$this->field( 'terms_page', __( 'Terms page', 'donate-cz' ), 'dcz_general' );
-
-		add_settings_section( 'dcz_payments', __( 'Payment methods', 'donate-cz' ), array( $this, 'render_methods' ), $page );
-
-		add_settings_section( 'dcz_form', __( 'Form', 'donate-cz' ), '__return_null', $page );
-		$this->field( 'form_layout', __( 'Layout', 'donate-cz' ), 'dcz_form' );
-		$this->field( 'consent_text', __( 'Consent text', 'donate-cz' ), 'dcz_form' );
-		$this->field( 'consent_version', __( 'Consent text version', 'donate-cz' ), 'dcz_form' );
-		$this->field( 'marketing_consent', __( 'Offer a marketing consent', 'donate-cz' ), 'dcz_form' );
-		$this->field( 'marketing_text', __( 'Marketing consent text', 'donate-cz' ), 'dcz_form' );
-
-		add_settings_section( 'dcz_monthly', __( 'Monthly donations', 'donate-cz' ), '__return_null', $page );
-		$this->field( 'renewal_max_attempts', __( 'Payment attempts before cancelling', 'donate-cz' ), 'dcz_monthly' );
-		$this->field( 'renewal_retry_days', __( 'Days between attempts', 'donate-cz' ), 'dcz_monthly' );
-		$this->field( 'paypal_price_override', __( 'PayPal: price each monthly donation without a plan per amount', 'donate-cz' ), 'dcz_monthly' );
-		$this->field( 'csob_recurring', __( 'ČSOB: monthly donations (OneClick)', 'donate-cz' ), 'dcz_monthly' );
-		$this->field( 'reminder_days_before', __( 'Reminder: days before the payment date', 'donate-cz' ), 'dcz_monthly' );
-		$this->field( 'reminder_missed_limit', __( 'Reminder: unpaid months before ending', 'donate-cz' ), 'dcz_monthly' );
-		$this->field( 'pending_check_minutes', __( 'Check pending payments every (minutes)', 'donate-cz' ), 'dcz_payments' );
-		$this->field( 'abandon_after_hours', __( 'Mark unpaid donations as abandoned after (hours)', 'donate-cz' ), 'dcz_payments' );
-
-		add_settings_section( 'dcz_bank', __( 'Bank transfer and matching', 'donate-cz' ), '__return_null', $page );
-		$this->field( 'bank_account', __( 'Account number', 'donate-cz' ), 'dcz_bank' );
-		$this->field( 'bank_name', __( 'Bank', 'donate-cz' ), 'dcz_bank' );
-		$this->field( 'transfer_message', __( 'Message for the recipient', 'donate-cz' ), 'dcz_bank' );
-		$this->field( 'variable_symbol_length', __( 'Variable symbol length (digits)', 'donate-cz' ), 'dcz_bank' );
-		$this->field( 'transfer_reminder_days', __( 'Remind an unpaid transfer after (days)', 'donate-cz' ), 'dcz_bank' );
-		$this->field( 'transfer_abandon_days', __( 'Mark an unpaid transfer as abandoned after (days)', 'donate-cz' ), 'dcz_bank' );
-		$this->field( 'bank_fetch_interval', __( 'Download bank movements every (minutes)', 'donate-cz' ), 'dcz_bank' );
-
-		add_settings_section( 'dcz_antispam', __( 'Protection against abuse', 'donate-cz' ), '__return_null', $page );
-		$this->field( 'card_min_amount', __( 'Minimum card payment (CZK)', 'donate-cz' ), 'dcz_antispam' );
-		$this->field( 'rate_limit_ip', __( 'Attempts per IP address in 10 minutes', 'donate-cz' ), 'dcz_antispam' );
-		$this->field( 'rate_limit_email', __( 'Attempts per e-mail in 10 minutes', 'donate-cz' ), 'dcz_antispam' );
-		$this->field( 'rate_limit_global', __( 'Attempts on the whole site per hour', 'donate-cz' ), 'dcz_antispam' );
-		$this->field( 'honeypot_min_seconds', __( 'Minimum time to fill in the form (seconds)', 'donate-cz' ), 'dcz_antispam' );
-		$this->field( 'trusted_ip_header', __( 'Trusted IP header', 'donate-cz' ), 'dcz_antispam' );
-
-		add_settings_section( 'dcz_receipts', __( 'Donation receipts', 'donate-cz' ), '__return_null', $page );
-		$this->field( 'receipts_eligible', __( 'The recipient is eligible for the tax deduction', 'donate-cz' ), 'dcz_receipts' );
-		$this->field( 'receipts_auto_send', __( 'Send receipts automatically', 'donate-cz' ), 'dcz_receipts' );
-		$this->field( 'receipt_number_format', __( 'Number format', 'donate-cz' ), 'dcz_receipts' );
-		$this->field( 'receipt_title', __( 'Title', 'donate-cz' ), 'dcz_receipts' );
-		$this->field( 'receipt_purpose', __( 'Default purpose', 'donate-cz' ), 'dcz_receipts' );
-		$this->field( 'receipt_intro', __( 'Text above the details', 'donate-cz' ), 'dcz_receipts' );
-		$this->field( 'receipt_footer', __( 'Text below the details', 'donate-cz' ), 'dcz_receipts' );
-		$this->field( 'receipt_place', __( 'Place of issue', 'donate-cz' ), 'dcz_receipts' );
-		$this->field( 'receipt_signatory', __( 'Signed by', 'donate-cz' ), 'dcz_receipts' );
-		$this->field( 'receipt_signature_image', __( 'Stamp or signature image (attachment ID)', 'donate-cz' ), 'dcz_receipts' );
-		$this->field( 'receipt_annual_day', __( 'Annual receipts from', 'donate-cz' ), 'dcz_receipts' );
-		$this->field( 'receipt_birth_date', __( 'Ask for the date of birth', 'donate-cz' ), 'dcz_receipts' );
-		$this->field( 'ares_lookup', __( 'Fill in company details from ARES', 'donate-cz' ), 'dcz_receipts' );
-		$this->field( 'receipt_form_info', __( 'Information for donors in the form', 'donate-cz' ), 'dcz_receipts' );
-
-		add_settings_section( 'dcz_privacy', __( 'Privacy and data', 'donate-cz' ), '__return_null', $page );
-		$this->field( 'log_retention_days', __( 'Keep the operational log (days)', 'donate-cz' ), 'dcz_privacy' );
-		$this->field( 'audit_retention_days', __( 'Keep the audit log (days)', 'donate-cz' ), 'dcz_privacy' );
-		$this->field( 'bank_retention_days', __( 'Keep payer details of bank movements (days)', 'donate-cz' ), 'dcz_privacy' );
-		$this->field( 'receipt_retention_years', __( 'Archive donation receipts (years)', 'donate-cz' ), 'dcz_privacy' );
-		$this->field( 'donor_retention_enabled', __( 'Anonymize inactive donors', 'donate-cz' ), 'dcz_privacy' );
-		$this->field( 'donor_retention_years', __( 'Anonymize after (years without a donation)', 'donate-cz' ), 'dcz_privacy' );
-		$this->field( 'delete_data_on_uninstall', __( 'Delete all data on uninstall', 'donate-cz' ), 'dcz_privacy' );
-
-		add_settings_section( 'dcz_advanced', __( 'Advanced', 'donate-cz' ), '__return_null', $page );
-		$this->field( 'debug', __( 'Debug logging', 'donate-cz' ), 'dcz_advanced' );
-		$this->field( 'load_assets_everywhere', __( 'Load scripts and styles on all pages', 'donate-cz' ), 'dcz_advanced' );
-		$this->field( 'dashboard_widget', __( 'Widget on the WordPress dashboard', 'donate-cz' ), 'dcz_advanced' );
-		$this->field( 'updater_enabled', __( 'Updates from GitHub (verified signature)', 'donate-cz' ), 'dcz_advanced' );
-		$this->field( 'updater_beta', __( 'Offer test versions (beta channel)', 'donate-cz' ), 'dcz_advanced' );
 	}
+
+	/**
+	 * Tabs of a branch with their fields (setting key => label).
+	 *
+	 * @param string $branch Branch.
+	 * @return array<string, array{label: string, fields: array<string, string>, methods?: bool}>
+	 */
+	public function tabs( string $branch ): array {
+		return match ( $branch ) {
+			self::GENERAL  => array(
+				'organization' => array(
+					'label'  => __( 'Organization', 'donate-cz' ),
+					'fields' => array(
+						'mode'                 => __( 'Payment mode', 'donate-cz' ),
+						'organization_name'    => __( 'Organization name', 'donate-cz' ),
+						'organization_ico'     => __( 'Company ID (IČO)', 'donate-cz' ),
+						'organization_address' => __( 'Registered address', 'donate-cz' ),
+						'contact_email'        => __( 'Contact e-mail', 'donate-cz' ),
+						'default_campaign'     => __( 'Default campaign', 'donate-cz' ),
+						'thank_you_page'       => __( 'Thank-you page', 'donate-cz' ),
+						'portal_page'          => __( 'Donor portal page (with [donate_portal])', 'donate-cz' ),
+						'privacy_page'         => __( 'Privacy policy page', 'donate-cz' ),
+						'terms_page'           => __( 'Terms page', 'donate-cz' ),
+					),
+				),
+				'form'         => array(
+					'label'  => __( 'Form', 'donate-cz' ),
+					'fields' => array(
+						'form_layout'       => __( 'Layout', 'donate-cz' ),
+						'consent_text'      => __( 'Consent text', 'donate-cz' ),
+						'consent_version'   => __( 'Consent text version', 'donate-cz' ),
+						'marketing_consent' => __( 'Offer a marketing consent', 'donate-cz' ),
+						'marketing_text'    => __( 'Marketing consent text', 'donate-cz' ),
+					),
+				),
+				'advanced'     => array(
+					'label'  => __( 'Advanced', 'donate-cz' ),
+					'fields' => array(
+						'debug'                  => __( 'Debug logging', 'donate-cz' ),
+						'load_assets_everywhere' => __( 'Load scripts and styles on all pages', 'donate-cz' ),
+						'dashboard_widget'       => __( 'Widget on the WordPress dashboard', 'donate-cz' ),
+						'updater_enabled'        => __( 'Updates from GitHub (verified signature)', 'donate-cz' ),
+						'updater_beta'           => __( 'Offer test versions (beta channel)', 'donate-cz' ),
+					),
+				),
+			),
+			self::PAYMENTS => array(
+				'methods' => array(
+					'label'   => __( 'Payment methods', 'donate-cz' ),
+					'methods' => true,
+					'fields'  => array(
+						'pending_check_minutes' => __( 'Check pending payments every (minutes)', 'donate-cz' ),
+						'abandon_after_hours'   => __( 'Mark unpaid donations as abandoned after (hours)', 'donate-cz' ),
+					),
+				),
+				'monthly' => array(
+					'label'  => __( 'Monthly donations', 'donate-cz' ),
+					'fields' => array(
+						'renewal_max_attempts'  => __( 'Payment attempts before cancelling', 'donate-cz' ),
+						'renewal_retry_days'    => __( 'Days between attempts', 'donate-cz' ),
+						'paypal_price_override' => __( 'PayPal: price each monthly donation without a plan per amount', 'donate-cz' ),
+						'csob_recurring'        => __( 'ČSOB: monthly donations (OneClick)', 'donate-cz' ),
+						'reminder_days_before'  => __( 'Reminder: days before the payment date', 'donate-cz' ),
+						'reminder_missed_limit' => __( 'Reminder: unpaid months before ending', 'donate-cz' ),
+					),
+				),
+				'bank'    => array(
+					'label'  => __( 'Bank transfer and matching', 'donate-cz' ),
+					'fields' => array(
+						'bank_account'           => __( 'Account number', 'donate-cz' ),
+						'bank_name'              => __( 'Bank', 'donate-cz' ),
+						'transfer_message'       => __( 'Message for the recipient', 'donate-cz' ),
+						'variable_symbol_length' => __( 'Variable symbol length (digits)', 'donate-cz' ),
+						'transfer_reminder_days' => __( 'Remind an unpaid transfer after (days)', 'donate-cz' ),
+						'transfer_abandon_days'  => __( 'Mark an unpaid transfer as abandoned after (days)', 'donate-cz' ),
+						'bank_fetch_interval'    => __( 'Download bank movements every (minutes)', 'donate-cz' ),
+					),
+				),
+			),
+			self::RECEIPTS => array(
+				'receipts' => array(
+					'label'  => __( 'Donation receipts', 'donate-cz' ),
+					'fields' => array(
+						'receipts_eligible'       => __( 'The recipient is eligible for the tax deduction', 'donate-cz' ),
+						'receipts_auto_send'      => __( 'Send receipts automatically', 'donate-cz' ),
+						'receipt_number_format'   => __( 'Number format', 'donate-cz' ),
+						'receipt_title'           => __( 'Title', 'donate-cz' ),
+						'receipt_purpose'         => __( 'Default purpose', 'donate-cz' ),
+						'receipt_intro'           => __( 'Text above the details', 'donate-cz' ),
+						'receipt_footer'          => __( 'Text below the details', 'donate-cz' ),
+						'receipt_place'           => __( 'Place of issue', 'donate-cz' ),
+						'receipt_signatory'       => __( 'Signed by', 'donate-cz' ),
+						'receipt_signature_image' => __( 'Stamp or signature image (attachment ID)', 'donate-cz' ),
+						'receipt_annual_day'      => __( 'Annual receipts from', 'donate-cz' ),
+						'receipt_birth_date'      => __( 'Ask for the date of birth', 'donate-cz' ),
+						'ares_lookup'             => __( 'Fill in company details from ARES', 'donate-cz' ),
+						'receipt_form_info'       => __( 'Information for donors in the form', 'donate-cz' ),
+					),
+				),
+			),
+			self::SECURITY => array(
+				'abuse'   => array(
+					'label'  => __( 'Protection against abuse', 'donate-cz' ),
+					'fields' => array(
+						'card_min_amount'      => __( 'Minimum card payment (CZK)', 'donate-cz' ),
+						'rate_limit_ip'        => __( 'Attempts per IP address in 10 minutes', 'donate-cz' ),
+						'rate_limit_email'     => __( 'Attempts per e-mail in 10 minutes', 'donate-cz' ),
+						'rate_limit_global'    => __( 'Attempts on the whole site per hour', 'donate-cz' ),
+						'honeypot_min_seconds' => __( 'Minimum time to fill in the form (seconds)', 'donate-cz' ),
+						'trusted_ip_header'    => __( 'Trusted IP header', 'donate-cz' ),
+					),
+				),
+				'privacy' => array(
+					'label'  => __( 'Privacy and data', 'donate-cz' ),
+					'fields' => array(
+						'log_retention_days'       => __( 'Keep the operational log (days)', 'donate-cz' ),
+						'audit_retention_days'     => __( 'Keep the audit log (days)', 'donate-cz' ),
+						'bank_retention_days'      => __( 'Keep payer details of bank movements (days)', 'donate-cz' ),
+						'receipt_retention_years'  => __( 'Archive donation receipts (years)', 'donate-cz' ),
+						'donor_retention_enabled'  => __( 'Anonymize inactive donors', 'donate-cz' ),
+						'donor_retention_years'    => __( 'Anonymize after (years without a donation)', 'donate-cz' ),
+						'delete_data_on_uninstall' => __( 'Delete all data on uninstall', 'donate-cz' ),
+					),
+				),
+			),
+			default        => array(),
+		};
+	}
+
+	/**
+	 * Setting keys of a branch.
+	 *
+	 * @param string $branch Branch.
+	 * @return list<string>
+	 */
+	public function keys( string $branch ): array {
+		$keys = array();
+		foreach ( $this->tabs( $branch ) as $tab ) {
+			$keys = array_merge( $keys, array_keys( $tab['fields'] ) );
+		}
+		return $keys;
+	}
+
+	/**
+	 * Saves the submitted values of one branch only (Payments and Security
+	 * screens; options.php saves General and Receipts). The caller checks
+	 * the nonce and the capability.
+	 *
+	 * @param string               $branch Branch.
+	 * @param array<string, mixed> $post   Unslashed POST data.
+	 */
+	public function save_branch( string $branch, array $post ): void {
+		$input = is_array( $post[ Settings::OPTION ] ?? null ) ? $post[ Settings::OPTION ] : array();
+		$input = array_intersect_key( $input, array_flip( $this->keys( $branch ) ) );
+		if ( array() !== $input ) {
+			$this->settings->update( $input );
+		}
+		if ( self::PAYMENTS === $branch && is_array( $post[ MethodRouting::OPTION ] ?? null ) ) {
+			$this->routing->save( self::methods_from_form( $post[ MethodRouting::OPTION ] ) );
+		}
+	}
+
+	/**
+	 * Renders one tab: the method table (Payments) and its fields.
+	 *
+	 * @param string $branch Branch.
+	 * @param string $tab    Tab key.
+	 */
+	public function render_tab( string $branch, string $tab ): void {
+		$definition = $this->tabs( $branch )[ $tab ] ?? null;
+		if ( null === $definition ) {
+			return;
+		}
+		if ( ! empty( $definition['methods'] ) ) {
+			$this->render_methods();
+		}
+		echo '<table class="form-table" role="presentation"><tbody>';
+		foreach ( $definition['fields'] as $key => $label ) {
+			echo '<tr><th scope="row"><label for="' . esc_attr( 'dcz_' . $key ) . '">' . esc_html( $label ) . '</label></th><td>';
+			$this->render_field( array( 'key' => $key ) );
+			echo '</td></tr>';
+		}
+		echo '</tbody></table>';
+	}
+
+	/**
+	 * Renders all tabs of a branch as panels (the caller opens and closes
+	 * the tabs, so other screens can add their own panels).
+	 *
+	 * @param string $branch Branch.
+	 */
+	public function render_panels( string $branch ): void {
+		foreach ( $this->tabs( $branch ) as $key => $tab ) {
+			Tabs::panel( $key, $tab['label'] );
+			$this->render_tab( $branch, $key );
+			Tabs::end_panel();
+		}
+	}
+
+	/**
+	 * Tab list entries of a branch.
+	 *
+	 * @param string $branch Branch.
+	 * @return array<string, array{label: string}>
+	 */
+	public function tab_labels( string $branch ): array {
+		return array_map( static fn( array $tab ): array => array( 'label' => $tab['label'] ), $this->tabs( $branch ) );
+	}
+
 
 	/**
 	 * Converts the method table (percent, CZK) to the stored format (basis points, haléře).
@@ -232,26 +357,6 @@ final class SettingsPage {
 		echo '<p class="description">' . esc_html__( 'Fees are used only when the donor chooses to cover them. Min. and max. 0 mean no extra limit.', 'donate-cz' ) . '</p>';
 	}
 
-	/**
-	 * Adds one field.
-	 *
-	 * @param string $key     Setting key.
-	 * @param string $label   Label.
-	 * @param string $section Section ID.
-	 */
-	private function field( string $key, string $label, string $section ): void {
-		add_settings_field(
-			'dcz_' . $key,
-			$label,
-			array( $this, 'render_field' ),
-			Admin::SETTINGS_SLUG,
-			$section,
-			array(
-				'key'       => $key,
-				'label_for' => 'dcz_' . $key,
-			)
-		);
-	}
 
 	/**
 	 * Renders one field.
@@ -269,7 +374,7 @@ final class SettingsPage {
 		switch ( $field['type'] ) {
 			case 'bool':
 				printf(
-					'<input type="checkbox" id="%1$s" name="%2$s" value="1" %3$s />',
+					'<input type="hidden" name="%2$s" value="0" /><input type="checkbox" id="%1$s" name="%2$s" value="1" %3$s />',
 					esc_attr( $id ),
 					esc_attr( $name ),
 					checked( (bool) $value, true, false )
@@ -413,19 +518,39 @@ final class SettingsPage {
 		};
 	}
 
+
 	/**
-	 * Renders the page.
+	 * Settings › General.
 	 */
 	public function render(): void {
+		$this->render_page( self::GENERAL, __( 'General settings', 'donate-cz' ) );
+	}
+
+	/**
+	 * Settings › Receipts.
+	 */
+	public function render_receipts(): void {
+		$this->render_page( self::RECEIPTS, __( 'Receipt settings', 'donate-cz' ) );
+	}
+
+	/**
+	 * A screen saved through options.php.
+	 *
+	 * @param string $branch Branch.
+	 * @param string $title  Heading.
+	 */
+	private function render_page( string $branch, string $title ): void {
 		if ( ! current_user_can( Capabilities::MANAGE_SETTINGS ) ) {
 			wp_die( esc_html__( 'You are not allowed to access this page.', 'donate-cz' ), '', array( 'response' => 403 ) );
 		}
-		echo '<div class="wrap"><h1>' . esc_html__( 'Donate CZ settings', 'donate-cz' ) . '</h1>';
+		echo '<div class="wrap"><h1>' . esc_html( $title ) . '</h1>';
 		settings_errors();
 		echo '<form method="post" action="options.php">';
 		settings_fields( self::GROUP );
-		do_settings_sections( Admin::SETTINGS_SLUG );
-		submit_button();
+		Tabs::open( $title, $this->tab_labels( $branch ) );
+		$this->render_panels( $branch );
+		Tabs::close();
+		Tabs::save_bar();
 		echo '</form></div>';
 	}
 }

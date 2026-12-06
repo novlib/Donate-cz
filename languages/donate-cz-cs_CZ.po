@@ -4081,3 +4081,90 @@ msgstr "Zrušit filtr"
 
 msgid "Yes, cancel"
 msgstr "Ano, zrušit"
+
+msgid "General settings"
+msgstr "Obecná nastavení"
+
+msgid "Keep the minimum card payment at 100 CZK or more (Settings → Security → Protection against abuse)."
+msgstr "Minimální platbu kartou ponechte na 100 Kč nebo více (Nastavení → Bezpečnost → Ochrana proti zneužití)."
+
+msgid "Organization"
+msgstr "Organizace"
+
+msgid "Receipt settings"
+msgstr "Nastavení potvrzení"
+
+msgid "Save changes"
+msgstr "Uložit změny"
+
+msgid "Security"
+msgstr "Bezpečnost"
+
+msgid "Sender and look"
+msgstr "Odesílatel a vzhled"
+
+msgid "You have unsaved changes."
+msgstr "Máte neuložené změny."
+
+msgid "unsaved changes"
+msgstr "neuložené změny"
+
+msgid "Connect to Stripe"
+msgstr "Propojit se Stripe"
+
+msgid "Connect with one key"
+msgstr "Propojení jedním klíčem"
+
+msgid "Disconnect"
+msgstr "Odpojit"
+
+msgid "Disconnect Stripe? The webhook is deleted in Stripe and the stored key and signing secret of the current mode are removed. Card payments through Stripe stop working."
+msgstr "Odpojit Stripe? Webhook se ve Stripe smaže a uložený klíč i podpisový klíč aktuálního režimu se odstraní. Platby kartou přes Stripe přestanou fungovat."
+
+msgid "Leave the key empty to connect with the key already saved. The key needs write access to Webhook Endpoints; you can remove that permission after connecting. The webhook can also be created by hand with the fields below."
+msgstr "Když pole necháte prázdné, propojí se už uložený klíč. Klíč potřebuje právo zápisu pro Webhook Endpoints; po propojení ho můžete odebrat. Webhook lze vytvořit i ručně pomocí polí níže."
+
+msgid "Paste a secret or restricted key from the Stripe dashboard (Developers → API keys) and press Connect. The plugin checks the key, creates the webhook of this site with the right events and saves its signing secret. A test key connects the test mode, a live key the live mode."
+msgstr "Vložte tajný nebo omezený klíč z administrace Stripe (Developers → API keys) a stiskněte Propojit. Plugin klíč ověří, vytvoří webhook tohoto webu se správnými událostmi a uloží jeho podpisový klíč. Testovací klíč propojí testovací režim, ostrý klíč ostrý režim."
+
+msgid "Paste the key first: no key of the current mode is saved."
+msgstr "Nejdřív vložte klíč: pro aktuální režim není uložený žádný."
+
+msgid "Secret or restricted key"
+msgstr "Tajný nebo omezený klíč"
+
+msgid "Stripe answered in an unexpected way. Please try again or create the webhook by hand."
+msgstr "Stripe odpověděl neočekávaně. Zkuste to prosím znovu nebo vytvořte webhook ručně."
+
+msgid "Stripe does not allow this account to accept payments yet; finish the account activation in the Stripe dashboard."
+msgstr "Stripe tomuto účtu zatím nedovoluje přijímat platby; dokončete aktivaci účtu v administraci Stripe."
+
+msgid "Stripe is connected (%1$s mode, account %2$s). The webhook was created and its signing secret saved."
+msgstr "Stripe je propojený (režim %1$s, účet %2$s). Webhook byl vytvořen a jeho podpisový klíč uložen."
+
+msgid "Stripe is connected (%s mode). The webhook was created and its signing secret saved."
+msgstr "Stripe je propojený (režim %s). Webhook byl vytvořen a jeho podpisový klíč uložen."
+
+msgid "Stripe is disconnected (%s mode)."
+msgstr "Stripe je odpojený (režim %s)."
+
+msgid "Stripe refused the key. Check that you copied the whole key and that it has not been deleted."
+msgstr "Stripe klíč odmítl. Zkontrolujte, že jste zkopírovali celý klíč a že nebyl smazán."
+
+msgid "Stripe refused the request (%s). For a local site without HTTPS the webhook cannot be created; use the fields below."
+msgstr "Stripe požadavek odmítl (%s). Pro lokální web bez HTTPS webhook vytvořit nejde; použijte pole níže."
+
+msgid "The key is set in wp-config.php. Leave the field empty to connect with it."
+msgstr "Klíč je nastavený ve wp-config.php. Nechte pole prázdné a propojí se ten."
+
+msgid "The key may not manage webhooks. Give the restricted key write access to Webhook Endpoints, or create the webhook by hand."
+msgstr "Klíč nesmí spravovat webhooky. Dejte omezenému klíči právo zápisu pro Webhook Endpoints, nebo vytvořte webhook ručně."
+
+msgid "The keys could not be saved. Nothing was changed in Stripe."
+msgstr "Klíče se nepodařilo uložit. Ve Stripe se nic nezměnilo."
+
+msgid "The webhook signing secret is set in wp-config.php. Remove the constant to connect automatically."
+msgstr "Podpisový klíč webhooku je nastavený ve wp-config.php. Pro automatické propojení konstantu odstraňte."
+
+msgid "This is not a Stripe secret or restricted key. It starts with sk_ or rk_, followed by test_ or live_."
+msgstr "Toto není tajný ani omezený klíč Stripe. Začíná sk_ nebo rk_ a za tím test_ nebo live_."

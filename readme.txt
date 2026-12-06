@@ -60,7 +60,7 @@ Plugin se připojuje k externím službám jen tehdy, když je správce nastaví
 * Fio banka (API): stahování pohybů na účtu kvůli párování převodů, jen se zadaným tokenem.
 * ARES (https://ares.gov.cz, Ministerstvo financí ČR): po zapnutí v nastavení se při zadání IČO odešle ze serveru jen toto IČO, aby se doplnil název firmy a adresa.
 * Cloudflare Turnstile (https://www.cloudflare.com/products/turnstile/): jen pokud správce vyplní klíče v Donate CZ → Ochrana plateb. Ověřovací skript z challenges.cloudflare.com se dárci načte, až když aktivita vypadá jako card testing; server pak Cloudflaru pošle jen token z ověření (IP adresu dárce neposílá). Platí zásady ochrany osobních údajů Cloudflare.
-* GitHub (https://github.com): kontrola nových verzí pluginu (nejvýše jednou za 12 hodin) a stažení aktualizace z GitHub Releases přes api.github.com a release-assets.githubusercontent.com. Před instalací se ověří kontrolní součet SHA-256 a podpis Ed25519. Neposílají se žádné údaje o webu ani o dárcích. Vypnout jde v Nastavení → Pokročilé nebo konstantou `DCZ_DISABLE_UPDATER`.
+* GitHub (https://github.com): kontrola nových verzí pluginu (nejvýše jednou za 12 hodin) a stažení aktualizace z GitHub Releases přes api.github.com a release-assets.githubusercontent.com. Před instalací se ověří kontrolní součet SHA-256 a podpis Ed25519. Neposílají se žádné údaje o webu ani o dárcích. Vypnout jde v Nastavení → Obecné → Pokročilé nebo konstantou `DCZ_DISABLE_UPDATER`.
 
 == Privacy ==
 

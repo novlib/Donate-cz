@@ -282,6 +282,11 @@ namespace {
 		$id = $post instanceof WP_Post ? $post->ID : (int) $post;
 		return (int) ( DczWpState::$meta[ $id ]['_thumbnail_id'] ?? 0 );
 	}
+	function wp_dropdown_pages( array $args = array() ): string {
+		$html = '<select name="' . esc_attr( (string) ( $args['name'] ?? '' ) ) . '" id="' . esc_attr( (string) ( $args['id'] ?? '' ) ) . '"></select>';
+		echo $html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Test shim, escaped above.
+		return $html;
+	}
 	function get_posts( array $args = array() ): array {
 		$out = array();
 		foreach ( array_reverse( DczWpState::$posts, true ) as $id => $post ) {

@@ -466,13 +466,24 @@ Vlastník 5. 12. 2026 odsouhlasil rozdělení milníku a doporučení u bodů 14
 
 ### M11b: seznamy
 
-160. **Rozsah M11b oproti drátěnému modelu Darů (k potvrzení).** Nové jsou seznamy Dary (jednorázové), Měsíční dary a Dárci: vyhledávání, filtry, řazení, stránkování, export CSV a zrušení měsíčního daru. Oproti drátěnému modelu jsem záměrně neudělal:
+160. **Rozsah M11b oproti drátěnému modelu Darů.** **SCHVÁLENO 6. 12. 2026.** Nové jsou seznamy Dary (jednorázové), Měsíční dary a Dárci: vyhledávání, filtry, řazení, stránkování, export CSV a zrušení měsíčního daru. Oproti drátěnému modelu jsem záměrně neudělal:
     - **boční panel s detailem:** detail daru a dárce zůstává samostatná stránka v PHP (odkaz z data nebo jména). Jsou v něm otestované formuláře (vrácení platby, označení převodu, doplnění dárce, poznámky, sloučení, anonymizace) a háček `dcz_admin_donation_detail`, přes který se kreslí rámeček potvrzení. Přepis by znamenal nové trasy REST pro každou akci a nové riziko bez nové funkce;
     - **hromadné akce** (lišta „3 vybrané“): plugin je dnes nemá a zadání říká „nic nevymýšlej navíc“;
     - **Bankovní převody:** stránka je hlavně formuláře (token Fio, stažení, import výpisu, párování), zůstává v PHP v novém vzhledu.
 
     Všechny stránky v PHP mají nové styly přes třídu `dcz-screen` na `<body>` (jen stránky pluginu). **Doporučení:** ponechat takto; boční panel nebo hromadné akce případně jako samostatný požadavek po vydání 1.1.0.
 161. **Adresy seznamů.** Filtry používají stejné parametry jako dřív (`s`, `status`, `mode`, `campaign`, `tag`, `due`, `orderby`, `order`, `paged`), aplikace je čte z adresy a při změně ji přepíše bez načtení stránky. Odkazy z e-mailů, kampaní a nástěnky (např. `?page=donate-cz-donations&campaign=7`, `?page=donate-cz-donors&donor=…`) fungují beze změny.
+
+### M11c: nastavení a Stripe
+
+162. **OVĚŘIT – oprávnění omezeného klíče pro webhooky.** Propojení Stripe jedním klíčem (bod 159) vypíše webhooky účtu (`GET /v1/webhook_endpoints`), svůj starší smaže a vytvoří nový (`POST /v1/webhook_endpoints`). Tajný klíč (`sk_…`) to smí vždy. U omezeného klíče (`rk_…`) jsem přesný název oprávnění v administraci Stripe v dokumentaci nedohledal; nápověda uvádí „Webhook Endpoints – zápis“. Když Stripe odpoví 403, plugin napíše, že klíč nesmí spravovat webhooky, a nabídne ruční nastavení. Ověřit na testovacím účtu a případně upravit text nápovědy (souvisí s bodem 44).
+163. **Název účtu u omezeného klíče.** Plugin po propojení zobrazí název účtu Stripe z `GET /v1/account`. Omezený klíč ho číst nemusí; pak se propojení dokončí a název se jen nezobrazí. Nic se tím neblokuje, jen pro informaci.
+164. **Rozdělení nastavení (provedení bodů 148 a 158).** Podzáložky Nastavení jsou: Obecné, Platby, E-maily, Potvrzení, Vzhled a Bezpečnost. Adresy `?page=` zůstaly:
+    - Platby jsou na dřívější adrese Platebních bran (`donate-cz-gateways`);
+    - Bezpečnost je na dřívější adrese Ochrany plateb (`donate-cz-protection`);
+    - Potvrzení mají novou adresu `donate-cz-receipt-settings` a v levém menu WordPressu nově položku „Nastavení potvrzení“.
+
+    Každá stránka ukládá jen svá nastavení, takže uložení jedné stránky nikdy nepřepíše jinou. Zaškrtávací pole se posílají i ve vypnutém stavu (skrytá hodnota 0). Stav platby kartou s tlačítkem Pozastavit je v Bezpečnosti nad záložkami, protože je to okamžitá akce, ne nastavení. Bez JavaScriptu se zobrazí všechny záložky pod sebou.
 
 ### Podetapy
 
