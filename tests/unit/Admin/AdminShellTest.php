@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace DonateCZ\Tests\Unit\Admin;
 
+use DonateCZ\Admin\Admin;
 use DonateCZ\Admin\AdminShell;
 use DonateCZ\Core\Capabilities;
 use DonateCZ\Domain\Mode;
@@ -79,6 +80,23 @@ final class AdminShellTest extends WpTestCase {
 		foreach ( AdminShell::tabs() as $key => $tab ) {
 			$this->assertContains( $tab['cap'], Capabilities::all(), $key );
 		}
+	}
+
+	public function test_the_dashboard_is_first_in_the_sidebar_menu(): void {
+		$campaigns = array( 'Campaigns', 'edit_posts', 'edit.php?post_type=dcz_campaign' );
+		$dashboard = array( 'Dashboard', 'dcz_view_donations', Admin::MENU_SLUG );
+		$donations = array( 'Donations', 'dcz_view_donations', 'donate-cz-donations' );
+		$this->assertSame(
+			array( $dashboard, $campaigns, $donations ),
+			Admin::dashboard_on_top(
+				array(
+					5  => $campaigns,
+					10 => $dashboard,
+					11 => $donations,
+				)
+			)
+		);
+		$this->assertSame( array( $campaigns ), Admin::dashboard_on_top( array( $campaigns ) ), 'No dashboard (no capability): order kept.' );
 	}
 
 	public function test_donations_tab_has_sub_tabs(): void {

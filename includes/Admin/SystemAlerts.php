@@ -61,8 +61,36 @@ final class SystemAlerts {
 
 	/**
 	 * Result of the receipts folder check is cached: it sends an HTTP request.
+	 * The cache belongs to one configuration (see receipts_fingerprint()) and
+	 * Tools, System status refreshes it.
 	 */
 	public const RECEIPTS_CACHE = 'dcz_receipts_folder_check';
+
+	/**
+	 * What the receipts check depends on: DCZ_RECEIPTS_DIR, open_basedir and
+	 * the plugin version. Until 1.0.4 the dashboard kept an old result for
+	 * 12 hours after wp-config.php changed.
+	 */
+	public static function receipts_fingerprint(): string {
+		$constant = defined( 'DCZ_RECEIPTS_DIR' ) ? constant( 'DCZ_RECEIPTS_DIR' ) : null;
+		return md5( (string) wp_json_encode( array( $constant, (string) ini_get( 'open_basedir' ), DCZ_VERSION ) ) );
+	}
+
+	/**
+	 * Cache key of the receipts check: the message is translated, one per language.
+	 */
+	private static function receipts_cache_key(): string {
+		return self::RECEIPTS_CACHE . '_' . sanitize_key( get_user_locale() );
+	}
+
+	/**
+	 * Stores a fresh result of the receipts check (System status computed it).
+	 *
+	 * @param array{0: string, 1: string} $result Status and message.
+	 */
+	public static function remember_receipts( array $result ): void {
+		set_transient( self::receipts_cache_key(), array( self::receipts_fingerprint(), $result[0], $result[1] ), 12 * HOUR_IN_SECONDS );
+	}
 
 	/**
 	 * Whether a gateway for card or bank-button payments is set up. The bank
@@ -102,14 +130,12 @@ final class SystemAlerts {
 			},
 			static fn(): int => (int) ( $c->get( BankTransactionStore::class )->counts()[ BankTransaction::STATUS_UNMATCHED ] ?? 0 ),
 			static function (): array {
-				// The cached message is already translated: one cache per language.
-				$key    = self::RECEIPTS_CACHE . '_' . sanitize_key( get_user_locale() );
-				$cached = get_transient( $key );
-				if ( is_array( $cached ) && isset( $cached[0], $cached[1] ) && is_string( $cached[0] ) && is_string( $cached[1] ) ) {
-					return array( $cached[0], $cached[1] );
+				$cached = get_transient( self::receipts_cache_key() );
+				if ( is_array( $cached ) && isset( $cached[0], $cached[1], $cached[2] ) && self::receipts_fingerprint() === $cached[0] && is_string( $cached[1] ) && is_string( $cached[2] ) ) {
+					return array( $cached[1], $cached[2] );
 				}
 				$result = ToolsPage::receipt_storage()->check();
-				set_transient( $key, $result, 12 * HOUR_IN_SECONDS );
+				self::remember_receipts( $result );
 				return $result;
 			},
 			static fn(): int => count( Templates::from_wordpress()->outdated() ),

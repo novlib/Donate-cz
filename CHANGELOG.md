@@ -7,6 +7,16 @@ a projekt používá [sémantické verzování](https://semver.org/lang/cs/).
 
 ## [Unreleased]
 
+### Changed
+
+- Levé menu: **Nástěnka** je první položkou nad Kampaněmi a kliknutí na „Donate CZ“ otevře Nástěnku (dosud Kampaně).
+- Nástroje → Stav systému, řádek **Složka potvrzení**: hlášky rozlišují, zda konstanta `DCZ_RECEIPTS_DIR` chybí (s cestou složky, kterou plugin používá, a upozorněním na konstantu s podobným názvem), je prázdná nebo není absolutní cesta, složka je mimo `open_basedir`, neexistuje, není zapisovatelná, je uvnitř webového kořene, nebo je vše v pořádku. Každá hláška uvádí zjištěnou cestu. Postup je v `docs/GATEWAYS.md`.
+
+### Fixed
+
+- Upozornění na Nástěnce o složce potvrzení zůstávalo až 12 hodin staré i po úpravě `wp-config.php`. Teď se obnoví hned po změně konstanty `DCZ_RECEIPTS_DIR`, `open_basedir` nebo verze pluginu a při každém otevření Stavu systému.
+- Stav systému hlásil složku potvrzení z `DCZ_RECEIPTS_DIR` jako v pořádku, i když neexistovala nebo do ní PHP nemohlo zapisovat.
+
 ## [1.0.4] - 2026-12-06
 
 ### Added

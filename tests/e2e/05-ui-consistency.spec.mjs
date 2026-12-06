@@ -69,6 +69,16 @@ test( 'The first menu item is called Dashboard, in the sidebar and the header', 
 		sidebar.getByRole( 'link', { name: 'Dashboard', exact: true } )
 	).toHaveAttribute( 'href', /page=donate-cz$/ );
 	await expect( sidebar ).not.toContainText( 'Overview' );
+	// Dashboard first, above Campaigns, and the default screen of the menu.
+	await expect(
+		sidebar.locator( 'li:not(.wp-submenu-head) a' ).first()
+	).toHaveText( 'Dashboard' );
+	await expect(
+		sidebar.locator( 'li:not(.wp-submenu-head) a' ).nth( 1 )
+	).toHaveText( 'Campaigns' );
+	await expect(
+		page.locator( '#toplevel_page_donate-cz > a.menu-top' )
+	).toHaveAttribute( 'href', /page=donate-cz$/ );
 	await expect(
 		page
 			.getByRole( 'navigation', { name: 'Donate CZ sections' } )

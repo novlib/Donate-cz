@@ -191,7 +191,9 @@ final class ToolsPage {
 		if ( array() !== $unreadable ) {
 			$rows[] = array( __( 'Stored secrets', 'donate-cz' ), 'error', __( 'Some stored secrets cannot be decrypted (the WordPress salts or DCZ_ENCRYPTION_KEY changed). Enter them again.', 'donate-cz' ) );
 		}
-		$rows[] = array_merge( array( __( 'Receipts folder', 'donate-cz' ) ), self::receipt_storage()->check() );
+		$receipts = self::receipt_storage()->check();
+		SystemAlerts::remember_receipts( $receipts );
+		$rows[] = array_merge( array( __( 'Receipts folder', 'donate-cz' ) ), $receipts );
 		$rows[] = self::templates_row( Templates::from_wordpress()->outdated() );
 		$queued = $this->container->get( WebhookQueue::class )->count();
 		$rows[] = array(
@@ -287,9 +289,11 @@ final class ToolsPage {
 	 * Check of the receipts folder with a real HTTP request (loopback).
 	 */
 	public static function receipt_storage(): ReceiptStorageCheck {
+		$value = defined( ReceiptFiles::CONSTANT ) ? constant( ReceiptFiles::CONSTANT ) : null;
+		$user  = get_defined_constants( true )['user'] ?? array();
 		return new ReceiptStorageCheck(
 			ReceiptFiles::wordpress_base(),
-			defined( ReceiptFiles::CONSTANT ),
+			null === $value ? null : ( is_string( $value ) ? $value : '' ),
 			ABSPATH,
 			site_url(),
 			static function ( string $url ): ?array {
@@ -306,7 +310,9 @@ final class ToolsPage {
 					return null;
 				}
 				return array( (int) wp_remote_retrieve_response_code( $response ), (string) wp_remote_retrieve_body( $response ) );
-			}
+			},
+			(string) ini_get( 'open_basedir' ),
+			ReceiptStorageCheck::similar_names( array_map( 'strval', array_keys( $user ) ) )
 		);
 	}
 

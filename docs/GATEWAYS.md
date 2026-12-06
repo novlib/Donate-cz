@@ -20,6 +20,32 @@ Tajné údaje bran se šifrují klíčem odvozeným ze solí WordPressu (`AUTH_S
 - **Klíč pak už neměňte ani nemažte:** uložené tajné údaje by nešly dešifrovat. Výměna: starou hodnotu přesuňte do `DCZ_ENCRYPTION_KEY_PREVIOUS`, novou dejte do `DCZ_ENCRYPTION_KEY`, znovu uložte klíče bran v Nastavení → Platby a potom `DCZ_ENCRYPTION_KEY_PREVIOUS` odstraňte.
 - Klíč patří jen do `wp-config.php` (nikdy do repozitáře, e-mailu ani zálohy dostupné třetím stranám). Zálohujte ho spolu se `wp-config.php`.
 
+## Složka potvrzení `DCZ_RECEIPTS_DIR` (doporučeno)
+
+PDF potvrzení o daru se bez konstanty ukládají do `wp-content/uploads/donate-cz/private/receipts/`, chráněné souborem `.htaccess`. Server nginx `.htaccess` nečte, proto doporučujeme složku **mimo webový kořen**:
+
+1. Vytvořte složku vedle webového kořene, například `/srv/www/example.cz/dcz-receipts` (ne uvnitř `www` nebo `public_html`).
+2. Povolte do ní zápis uživateli, pod kterým běží PHP.
+3. Do `wp-config.php` nad řádek „That's all, stop editing!“ vložte řádek s **absolutní** cestou:
+
+   ```php
+   define( 'DCZ_RECEIPTS_DIR', '/srv/www/example.cz/dcz-receipts' );
+   ```
+
+4. V **Nástroje → Stav systému** zkontrolujte řádek „Složka potvrzení“. Každá hláška uvádí cestu, kterou plugin zjistil:
+
+| Hláška | Co udělat |
+|---|---|
+| Konstanta DCZ_RECEIPTS_DIR není ve wp-config.php nastavená (PHP ji nevidí) | Zkontrolujte název (velká písmena, `RECEIPTS`) a že řádek je nad „That's all, stop editing!“ ve stejném `wp-config.php`, který načítá web. Konstantu s podobným názvem plugin vyjmenuje. |
+| … je definovaná, ale prázdná / musí být absolutní cesta | Zadejte celou cestu začínající `/`. |
+| PHP nesmí otevřít složku …: je mimo nastavení open_basedir | Hosting omezuje PHP na vybrané složky. Přidejte složku do `open_basedir` (administrace hostingu, nastavení PHP), nebo zvolte složku v povolené cestě. |
+| Složka … neexistuje | Vytvořte ji, nebo opravte cestu. |
+| PHP nemůže zapisovat do složky … | Nastavte vlastníka nebo práva složky pro uživatele PHP. |
+| … ukazuje dovnitř webového kořene | Složka funguje, ale bezpečnější je složka mimo web. Plugin zkusí soubor stáhnout přes HTTP; když to jde, hlásí chybu. |
+| Potvrzení jsou uložená mimo webový kořen v … | V pořádku. |
+
+Upozornění na Nástěnce se po změně `wp-config.php` obnoví hned (dřív platil uložený výsledek až 12 hodin). Dříve vystavená potvrzení plugin nepřesouvá: zůstávají ve staré složce, nové se ukládají do nové.
+
 ## Stripe (platba kartou, Apple Pay, Google Pay)
 
 Plugin používá hostovanou platební stránku **Stripe Checkout**. Dárce vyplní formulář na webu, zaplatí na stránce Stripe a vrátí se na stránku poděkování. Data karty se webu vůbec nedotknou (PCI DSS SAQ A).
