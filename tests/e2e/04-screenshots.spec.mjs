@@ -28,6 +28,9 @@ for ( const [ name, path ] of SCREENS ) {
 		await expect( page.locator( '.dcz-shell' ) ).toBeVisible();
 		// Wait until the app has loaded its data (no busy table or loading text).
 		await expect( page.locator( '[aria-busy="true"]' ) ).toHaveCount( 0 );
+		if ( 'dashboard' === name ) {
+			await expect( page.locator( '.dcz-tile' ).first() ).toBeVisible();
+		}
 		await page.screenshot( { path: join( OUT, `${ name }.png` ) } );
 	} );
 }

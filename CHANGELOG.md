@@ -44,6 +44,11 @@ a projekt používá [sémantické verzování](https://semver.org/lang/cs/).
   Každá stránka se ukládá jedním tlačítkem v liště, která zůstává vidět. Záložka s neuloženou změnou má tečku a záložka s chybně vyplněným polem se otevře sama. Adresa si pamatuje otevřenou záložku a po uložení se otevře znovu. Uložení jedné stránky nikdy nezmění nastavení jiné stránky. Adresy stránek zůstaly stejné.
 - Stripe jde propojit jedním klíčem: v **Nastavení → Platby → Stripe** vložte tajný nebo omezený klíč a stiskněte **Propojit se Stripe**. Plugin klíč ověří, sám vytvoří webhook se správnými událostmi a uloží jeho podpisový klíč, takže webhook není potřeba zakládat ručně ani kopírovat `whsec_…`. Tlačítko **Odpojit** webhook smaže. Propojení i odpojení vyžaduje oprávnění spravovat nastavení a zapisuje se do auditního logu. Klíče se nikdy neposílají do prohlížeče ani do logu. Ruční nastavení zůstává.
 
+### Fixed
+
+- Třikrokový formulář (výchozí rozvržení) neposílal jméno, příjmení, e-mail ani další údaje z kroku „Vaše údaje“: při odeslání z kroku Platba je ten krok skrytý a skript skryté kroky vynechával. Server pak dar odmítl a dárce viděl chyby u vyplněných polí. Vynechávají se už jen pole vypnutá uvnitř kroku (např. adresa bez potvrzení). Chyba byla od verze 1.0.0; jednokrokové rozvržení se jí netýkalo. Hlídá ji nový test v prohlížeči.
+- Upozornění nástěnky o ochraně složky potvrzení se ukládalo do mezipaměti už přeložené, takže ho uživatelé s jiným jazykem administrace viděli v jazyce toho, kdo kontrolu spustil první. Mezipaměť je teď zvlášť pro každý jazyk a odinstalace ji maže.
+
 ## [1.0.2] - 2026-12-05
 
 ### Fixed

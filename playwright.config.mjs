@@ -16,6 +16,8 @@ export default defineConfig( {
 	retries: 0,
 	forbidOnly: !! process.env.CI,
 	timeout: 60_000,
+	// The PHP built-in server answers one request at a time.
+	expect: { timeout: 15_000 },
 	reporter: process.env.CI ? [ [ 'list' ], [ 'github' ] ] : 'list',
 	outputDir: 'test-results',
 	globalSetup: './tests/e2e/global-setup.mjs',

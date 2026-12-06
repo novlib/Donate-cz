@@ -115,8 +115,9 @@ final class Uninstaller {
 			delete_option( $option );
 		}
 		( new ReceiptFiles( ReceiptFiles::wordpress_base() ) )->delete_all();
-		// Cached reports and donor lists (transients named dcz_report_*, dcz_donors_*).
-		foreach ( array( 'dcz_report_', 'dcz_donors_' ) as $prefix ) {
+		// Cached reports, donor lists and receipts folder checks (transients
+		// named dcz_report_*, dcz_donors_*, dcz_receipts_folder_check_*).
+		foreach ( array( 'dcz_report_', 'dcz_donors_', 'dcz_receipts_folder_check' ) as $prefix ) {
 			$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->options} WHERE option_name LIKE %s OR option_name LIKE %s", $wpdb->esc_like( '_transient_' . $prefix ) . '%', $wpdb->esc_like( '_transient_timeout_' . $prefix ) . '%' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 		}
 

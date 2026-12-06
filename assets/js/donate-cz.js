@@ -229,6 +229,23 @@
 		return this.form.querySelector( '[name="' + name + '"]' );
 	};
 
+	/**
+	 * Whether a field is switched off inside its step (address without a
+	 * receipt, dedication without a type). A whole step hidden by the
+	 * stepper does not count: its fields still belong to the donation.
+	 *
+	 * @param {Element} el Field.
+	 * @return {boolean} Off.
+	 */
+	Form.prototype.isOff = function ( el ) {
+		for ( var node = el; node && node !== this.form; node = node.parentElement ) {
+			if ( node.hidden && ! node.hasAttribute( 'data-dcz-step' ) ) {
+				return true;
+			}
+		}
+		return false;
+	};
+
 	Form.prototype.value = function ( name ) {
 		var el = this.form.querySelector( '[name="' + name + '"]:checked' ) || this.field( name );
 		if ( ! el ) {
@@ -356,7 +373,7 @@
 		if ( 2 === step || 'single' === c.layout ) {
 			var fieldset = this.form.querySelector( '[data-dcz-step="2"]' );
 			Array.prototype.forEach.call( fieldset.querySelectorAll( 'input[required]' ), function ( input ) {
-				if ( input.closest( '[hidden]' ) ) {
+				if ( self.isOff( input ) ) {
 					return;
 				}
 				if ( ! String( input.value ).trim() ) {
@@ -368,7 +385,7 @@
 				errors.email = i18n.email;
 			}
 			var zip = this.field( 'zip' );
-			if ( zip && ! zip.closest( '[hidden]' ) && zip.value && ! /^\d{5}$/.test( zip.value.replace( /\s+/g, '' ) ) ) {
+			if ( zip && ! this.isOff( zip ) && zip.value && ! /^\d{5}$/.test( zip.value.replace( /\s+/g, '' ) ) ) {
 				errors.zip = i18n.zip;
 			}
 		}
@@ -472,7 +489,7 @@
 		};
 		[ 'first_name', 'last_name', 'email', 'phone', 'street', 'city', 'zip', 'company', 'ico', 'birth_date', 'message', 'dedication_type', 'dedication_name' ].forEach( function ( name ) {
 			var el = self.field( name );
-			if ( el && ! el.closest( '[hidden]' ) ) {
+			if ( el && ! self.isOff( el ) ) {
 				data[ name ] = String( el.value ).trim();
 			}
 		} );

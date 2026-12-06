@@ -85,12 +85,14 @@ final class SystemAlerts {
 			},
 			static fn(): int => (int) ( $c->get( BankTransactionStore::class )->counts()[ BankTransaction::STATUS_UNMATCHED ] ?? 0 ),
 			static function (): array {
-				$cached = get_transient( self::RECEIPTS_CACHE );
+				// The cached message is already translated: one cache per language.
+				$key    = self::RECEIPTS_CACHE . '_' . sanitize_key( get_user_locale() );
+				$cached = get_transient( $key );
 				if ( is_array( $cached ) && isset( $cached[0], $cached[1] ) && is_string( $cached[0] ) && is_string( $cached[1] ) ) {
 					return array( $cached[0], $cached[1] );
 				}
 				$result = ToolsPage::receipt_storage()->check();
-				set_transient( self::RECEIPTS_CACHE, $result, 12 * HOUR_IN_SECONDS );
+				set_transient( $key, $result, 12 * HOUR_IN_SECONDS );
 				return $result;
 			},
 			static fn(): int => count( Templates::from_wordpress()->outdated() ),
