@@ -124,10 +124,26 @@ namespace {
 	}
 	function do_action( string $hook, mixed ...$args ): void {
 		DczWpState::$actions[ $hook ] = ( DczWpState::$actions[ $hook ] ?? 0 ) + 1;
-		// Like WP_Hook, callbacks added while the hook runs also run.
-		for ( $i = 0; $i < count( DczWpState::$filters[ $hook ] ?? array() ); $i++ ) {
-			( DczWpState::$filters[ $hook ][ $i ] )( ...$args );
+		DczWpState::$running[]        = $hook;
+		try {
+			// Like WP_Hook, callbacks added while the hook runs also run.
+			for ( $i = 0; $i < count( DczWpState::$filters[ $hook ] ?? array() ); $i++ ) {
+				( DczWpState::$filters[ $hook ][ $i ] )( ...$args );
+			}
+		} finally {
+			array_pop( DczWpState::$running );
 		}
+	}
+	function doing_action( ?string $hook = null ): bool {
+		return null === $hook ? array() !== DczWpState::$running : in_array( $hook, DczWpState::$running, true );
+	}
+	function delete_site_transient( string $key ): bool {
+		unset( DczWpState::$transients[ 'site:' . $key ] );
+		DczWpState::$actions[ 'delete_site_transient:' . $key ] = ( DczWpState::$actions[ 'delete_site_transient:' . $key ] ?? 0 ) + 1;
+		return true;
+	}
+	function wp_update_plugins(): void {
+		DczWpState::$actions['wp_update_plugins'] = ( DczWpState::$actions['wp_update_plugins'] ?? 0 ) + 1;
 	}
 	/**
 	 * Throws like WordPress fatals when $wp_rewrite does not exist yet.

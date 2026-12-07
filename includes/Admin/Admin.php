@@ -56,6 +56,7 @@ use DonateCZ\Reports\Reports;
 use DonateCZ\Banking\BankTransaction;
 use DonateCZ\Domain\DonationStatus;
 use DonateCZ\Repositories\DonationStore;
+use DonateCZ\Reports\TotalsRecalculation;
 
 use DonateCZ\Security\CardGuard;
 
@@ -114,7 +115,7 @@ final class Admin {
 		$this->pages_registered = true;
 
 		$this->settings_page()->register();
-		( new CampaignEditor( $this->container->get( CampaignRepository::class ), $this->container->get( ProgressService::class ), $this->container->get( AuditLog::class ) ) )->register();
+		( new CampaignEditor( $this->container->get( CampaignRepository::class ), $this->container->get( ProgressService::class ), $this->container->get( AuditLog::class ), $this->container->get( DonationStore::class ), $this->container->get( Settings::class )->mode() ) )->register();
 
 		$this->donations_page()->register();
 		$this->gateways_page()->register();
@@ -136,6 +137,8 @@ final class Admin {
 		add_action( 'admin_notices', array( $this, 'safe_mode_notice' ) );
 		add_action( 'admin_notices', array( $this->subscriptions_page(), 'attention_notice' ) );
 		add_action( 'admin_post_' . self::RETRY_ACTION, array( $this, 'handle_retry_migrations' ) );
+		add_action( 'admin_post_' . ToolsPage::CHECK_UPDATES, array( new ToolsPage( $this->container ), 'handle_check_updates' ) );
+		add_action( 'admin_post_' . TotalsRecalculation::ACTION, array( new ToolsPage( $this->container ), 'handle_recalculate_totals' ) );
 		add_action( 'update_option_' . Settings::OPTION, array( $this, 'audit_settings_change' ), 10, 2 );
 	}
 

@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace DonateCZ\Repositories;
 
 use DonateCZ\Core\Schema;
+use DonateCZ\Domain\TotalsScope;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -97,16 +98,18 @@ final class WpdbDonorStore implements DonorStore {
 	/**
 	 * Lifetime figures.
 	 *
-	 * @param int $id Donor ID.
+	 * @param int              $id    Donor ID.
+	 * @param TotalsScope|null $scope Which modes count; null = live only.
 	 * @return array{count: int, totals: array<string, int>, first: string, last: string}
 	 */
-	public function lifetime( int $id ): array {
+	public function lifetime( int $id, ?TotalsScope $scope = null ): array {
+		$modes = ( $scope ?? TotalsScope::live() )->mode_sql();
 		$table = $this->t( 'donations' );
 		$paid  = self::PAID;
 		$rows  = $this->db->get_results(
 			$this->db->prepare(
-				"SELECT currency, COUNT(*) AS n, SUM(amount + fee_covered_amount - refunded_amount) AS total, MIN(paid_at) AS first_paid, MAX(paid_at) AS last_paid
-				FROM {$table} WHERE donor_id = %d AND status IN ({$paid}) AND mode = 'live' GROUP BY currency",
+				'SELECT currency, COUNT(*) AS n, SUM(' . TotalsScope::net_sql() . ") AS total, MIN(paid_at) AS first_paid, MAX(paid_at) AS last_paid
+				FROM {$table} WHERE donor_id = %d AND status IN ({$paid}) AND {$modes} GROUP BY currency",
 				$id
 			),
 			ARRAY_A

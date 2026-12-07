@@ -238,7 +238,10 @@ final class AdminShellTest extends WpTestCase {
 			$this->assertStringContainsString( '<a class="dcz-badge dcz-badge--warning dcz-shell__mode" href="https://example.org/wp-admin/admin.php?page=donate-cz-settings#organization">', $html, $label );
 			$this->assertLessThan( (int) strpos( $html, 'dcz-shell__mode' ), (int) strpos( $html, '</nav>' ), 'Badge after the tabs: ' . $label );
 			$this->assertStringContainsString( '>Test mode</a>', $html, 'Text, not only colour: ' . $label );
-			$this->assertStringNotContainsString( 'dcz-shell__mode', $this->header( Mode::Live ), $label );
+			$live = $this->header( Mode::Live );
+			$this->assertSame( 1, substr_count( $live, 'class="dcz-badge dcz-badge--success dcz-shell__mode' ), 'One badge in live mode too: ' . $label );
+			$this->assertStringContainsString( '<a class="dcz-badge dcz-badge--success dcz-shell__mode dcz-shell__mode--live" href="https://example.org/wp-admin/admin.php?page=donate-cz-settings#organization"><span class="dcz-shell__dot" aria-hidden="true"></span>Live mode</a>', $live, 'Green dot and text: ' . $label );
+			$this->assertStringNotContainsString( 'Test mode', $live, $label );
 			if ( 'campaigns' === $tab ) {
 				$this->assertStringContainsString( 'post_type=dcz_campaign" aria-current="page">Campaigns</a>', $html, 'Campaigns tab highlighted: ' . $label );
 			}

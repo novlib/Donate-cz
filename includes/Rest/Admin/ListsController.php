@@ -18,6 +18,7 @@ use DonateCZ\Domain\Mode;
 use DonateCZ\Domain\Money;
 use DonateCZ\Domain\PaymentMethod;
 use DonateCZ\Domain\SubscriptionStatus;
+use DonateCZ\Domain\TotalsScope;
 use DonateCZ\Donors\DonorService;
 use DonateCZ\Payments\SubscriptionService;
 use DonateCZ\Repositories\DonationList;
@@ -56,6 +57,7 @@ final class ListsController {
 	 * @param \Closure(int): string                                                                     $campaign      Campaign title ('' when none).
 	 * @param \Closure(string, bool): string                                                            $date          Local date (with time) of a UTC datetime.
 	 * @param \Closure(): int                                                                           $due           Donors whose anonymization is due.
+	 * @param Mode                                                                                      $mode          Payment mode of the site (default of "Include test donations").
 	 */
 	public function __construct(
 		private \Closure $donations,
@@ -65,6 +67,7 @@ final class ListsController {
 		private \Closure $campaign,
 		private \Closure $date,
 		private \Closure $due,
+		private Mode $mode = Mode::Live,
 	) {
 	}
 
@@ -131,6 +134,7 @@ final class ListsController {
 					'status'  => $text,
 					'tag'     => $text,
 					'due'     => $text,
+					'test'    => $text,
 					'orderby' => $text,
 					'order'   => $text,
 					'paged'   => $text,
@@ -276,14 +280,14 @@ final class ListsController {
 	 * @param \WP_REST_Request<array<string, mixed>> $request Request.
 	 */
 	public function donors( \WP_REST_Request $request ): \WP_REST_Response {
-		$filters = DonorList::filters( self::params( $request ) );
+		$filters = DonorList::filters( self::params( $request ), $this->mode );
 		$page    = ( $this->donors )( $filters );
 		$rows    = array();
 		foreach ( $page['rows'] as $row ) {
 			$name   = trim( (string) ( $row['first_name'] ?? '' ) . ' ' . (string) ( $row['last_name'] ?? '' ) );
 			$rows[] = array(
 				'id'           => (string) $row['public_id'],
-				'url'          => DonorsPage::detail_url( (string) $row['public_id'] ),
+				'url'          => add_query_arg( TotalsScope::QUERY_ARG, $filters['test'], DonorsPage::detail_url( (string) $row['public_id'] ) ),
 				'name'         => '' !== $name ? $name : (string) ( $row['company'] ?? '' ),
 				'email'        => (string) ( $row['email'] ?? '' ),
 				'donations'    => (int) ( $row['donations'] ?? 0 ),
@@ -292,6 +296,7 @@ final class ListsController {
 				'tags'         => DonorService::column_to_tags( (string) ( $row['tags'] ?? '' ) ),
 				'status'       => (string) ( $row['status'] ?? '' ),
 				'status_label' => DonorsPage::status_label( (string) ( $row['status'] ?? '' ) ),
+				'test'         => (int) ( $row['test_donations'] ?? 0 ) > 0,
 			);
 		}
 		$statuses = array();
@@ -311,6 +316,7 @@ final class ListsController {
 				'filters'  => $filters,
 				'statuses' => $statuses,
 				'due'      => ( $this->due )(),
+				'test'     => '1' === $filters['test'],
 				'export'   => self::export( 'donors', $export ),
 			)
 		);

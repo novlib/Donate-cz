@@ -60,6 +60,13 @@ final class AdminShell {
 	}
 
 	/**
+	 * Payment mode of the site.
+	 */
+	public function mode(): Mode {
+		return $this->mode;
+	}
+
+	/**
 	 * Hooks the header and the assets.
 	 */
 	public function register(): void {
@@ -221,9 +228,7 @@ final class AdminShell {
 			echo '<li><a class="dcz-tabs__tab" href="' . esc_url( $tab['url'] ) . '"' . $current . '>' . esc_html( $tab['label'] ) . '</a></li>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $current is static.
 		}
 		echo '</ul></nav>';
-		if ( Mode::Test === $this->mode ) {
-			$this->render_mode_badge();
-		}
+		$this->render_mode_badge();
 		echo '</div>';
 		if ( array() !== $tabs[ $active ]['children'] ) {
 			echo '<nav class="dcz-subtabs" aria-label="' . esc_attr( $tabs[ $active ]['label'] ) . '"><ul class="dcz-subtabs__list">';
@@ -237,17 +242,22 @@ final class AdminShell {
 	}
 
 	/**
-	 * "Test mode" badge in the top-right corner of the header. For users who
+	 * Payment mode badge in the top-right corner of the header: "Test mode"
+	 * with a warning triangle, or "Live mode" with a green dot. For users who
 	 * may change it, it links to the payment mode setting (Settings, General,
 	 * Organization). The text says it, so it does not rely on the colour.
 	 */
 	private function render_mode_badge(): void {
-		$badge = self::icon( 'warning' ) . esc_html__( 'Test mode', 'donate-cz' );
+		$test  = Mode::Test === $this->mode;
+		$badge = $test
+			? self::icon( 'warning' ) . esc_html__( 'Test mode', 'donate-cz' )
+			: '<span class="dcz-shell__dot" aria-hidden="true"></span>' . esc_html__( 'Live mode', 'donate-cz' );
+		$class = $test ? 'dcz-badge dcz-badge--warning dcz-shell__mode' : 'dcz-badge dcz-badge--success dcz-shell__mode dcz-shell__mode--live';
 		if ( current_user_can( Capabilities::MANAGE_SETTINGS ) ) {
-			echo '<a class="dcz-badge dcz-badge--warning dcz-shell__mode" href="' . esc_url( admin_url( 'admin.php?page=' . Admin::SETTINGS_SLUG . '#organization' ) ) . '">' . $badge . '</a>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static SVG and escaped text.
+			echo '<a class="' . esc_attr( $class ) . '" href="' . esc_url( admin_url( 'admin.php?page=' . Admin::SETTINGS_SLUG . '#organization' ) ) . '">' . $badge . '</a>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static SVG and escaped text.
 			return;
 		}
-		echo '<span class="dcz-badge dcz-badge--warning dcz-shell__mode">' . $badge . '</span>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static SVG and escaped text.
+		echo '<span class="' . esc_attr( $class ) . '">' . $badge . '</span>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static SVG and escaped text.
 	}
 
 	/**

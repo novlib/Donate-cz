@@ -14,6 +14,7 @@ use DonateCZ\Core\Uuid;
 use DonateCZ\Domain\Donation;
 use DonateCZ\Domain\DonationStatus;
 use DonateCZ\Domain\Mode;
+use DonateCZ\Domain\TotalsScope;
 use DonateCZ\Domain\RenewalMode;
 use DonateCZ\Domain\Subscription;
 use DonateCZ\Domain\SubscriptionStatus;
@@ -197,6 +198,40 @@ final class WpdbDonationStore implements DonationStore {
 			'amount' => (int) ( $row['amount'] ?? 0 ),
 			'count'  => (int) ( $row['cnt'] ?? 0 ),
 			'donors' => (int) ( $row['donors'] ?? 0 ),
+		);
+	}
+
+	/**
+	 * Counted totals by the rule of the administration (TotalsScope): of a
+	 * campaign, of a donor, or of all donations when both are 0.
+	 *
+	 * @param TotalsScope $scope       Which donations count.
+	 * @param int         $campaign_id Campaign ID; 0 = any.
+	 * @param int         $donor_id    Donor ID; 0 = any.
+	 * @return array{amount: int, count: int, test_count: int, first: string, last: string}
+	 */
+	public function totals( TotalsScope $scope, int $campaign_id = 0, int $donor_id = 0 ): array {
+		$table = $this->t( 'donations' );
+		$net   = TotalsScope::net_sql();
+		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Whitelisted table name and fixed fragments of TotalsScope.
+		$row = $this->db->get_row(
+			$this->db->prepare(
+				"SELECT COUNT(*) AS cnt, COALESCE(SUM({$net}), 0) AS amount, COALESCE(SUM(CASE WHEN mode = 'test' THEN 1 ELSE 0 END), 0) AS test_cnt, MIN(paid_at) AS first_paid, MAX(paid_at) AS last_paid
+				FROM {$table} WHERE " . $scope->where_sql() . ' AND ( %d = 0 OR campaign_id = %d ) AND ( %d = 0 OR donor_id = %d )',
+				$campaign_id,
+				$campaign_id,
+				$donor_id,
+				$donor_id
+			),
+			ARRAY_A
+		);
+		// phpcs:enable
+		return array(
+			'amount'     => (int) ( $row['amount'] ?? 0 ),
+			'count'      => (int) ( $row['cnt'] ?? 0 ),
+			'test_count' => (int) ( $row['test_cnt'] ?? 0 ),
+			'first'      => (string) ( $row['first_paid'] ?? '' ),
+			'last'       => (string) ( $row['last_paid'] ?? '' ),
 		);
 	}
 

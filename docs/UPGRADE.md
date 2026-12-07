@@ -11,6 +11,28 @@ Postup aktualizace a seznam zpětně nekompatibilních změn (kap. 22 zadání).
    - „Bezpečný režim“ je vypnutý,
    - „Kopie šablon v motivu“ nehlásí zastaralé kopie.
 
+### Kdy WordPress novou verzi nabídne
+
+- Plugin se GitHubu ptá nejvýš jednou za 12 hodin. Pamatuje si odpověď a další dotaz posílá jako podmíněný (`If-None-Match`), takže neubírá z limitu GitHubu.
+- Nové vydání se proto může objevit až o 12 hodin později. Hned ho zjistí:
+  - **Nástěnka → Aktualizace → Zkontrolovat znovu**;
+  - **Donate CZ → Nástroje → Stav systému → Zkontrolovat aktualizace teď**. Tlačítko navíc stáhne nejnovější balíček a ověří SHA-256 a podpis, nic ale neinstaluje.
+- Když GitHub ohlásí překročení limitu dotazů, plugin se do času, který GitHub uvede, neptá vůbec, ani na tlačítko.
+- Řádek **Aktualizace** ve Stavu systému ukazuje:
+  - čas poslední kontroly,
+  - nalezenou verzi,
+  - výsledek posledního ověření podpisu,
+  - poslední chybu.
+
+  Například token `DCZ_GITHUB_TOKEN`, který GitHub odmítl: repozitář je veřejný, token tedy můžete z `wp-config.php` odstranit.
+- Plugin vydání odmítne, pokud:
+  - je to koncept (draft);
+  - tag nemá tvar `vX.Y.Z`;
+  - chybí kterýkoli ze souborů `donate-cz-X.Y.Z.zip`, `.zip.sig` a `.zip.sha256`;
+  - nesouhlasí SHA-256 (se souborem `.sha256` i s otiskem, který uvádí GitHub);
+  - podpis neodpovídá klíči v pluginu.
+- Předběžná vydání (pre-release) se nabízejí jen se zapnutým beta kanálem.
+
 Automatické aktualizace se dají zapnout v seznamu pluginů. Na novou verzi `MAJOR` (např. z 1.x na 2.0) plugin automaticky nepřejde; tu je potřeba spustit ručně po přečtení tohoto souboru.
 
 Ruční aktualizace: stáhněte `donate-cz-X.Y.Z.zip` ze stránky GitHub Releases, ověřte ho (`php bin/verify-release.php` z repozitáře nebo porovnáním SHA-256 se souborem `donate-cz-X.Y.Z.zip.sha256`) a nahrajte přes Pluginy → Přidat nový → Nahrát plugin.

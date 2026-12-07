@@ -16,6 +16,7 @@ use DonateCZ\Admin\SubscriptionsPage;
 use DonateCZ\Core\Capabilities;
 use DonateCZ\Domain\DonationStatus;
 use DonateCZ\Domain\Mode;
+use DonateCZ\Domain\TotalsScope;
 use DonateCZ\Domain\Money;
 use DonateCZ\Domain\PaymentMethod;
 use DonateCZ\Reports\Period;
@@ -51,7 +52,7 @@ final class DashboardController {
 	 *
 	 * @param Reports                                                          $reports  Cached reports.
 	 * @param ReportStore                                                      $store    Queries.
-	 * @param \Closure(): list<array<string, mixed>>                           $latest   Latest donations (rows of DonationList).
+	 * @param \Closure(TotalsScope): list<array<string, mixed>>                $latest   Latest donations (rows of DonationList) in the scope.
 	 * @param \Closure(): list<array{type: string, text: string, url: string}> $alerts System alerts for the user.
 	 * @param \Closure(int): string                                            $campaign Campaign title.
 	 * @param \Closure(string): string                                         $date     Local date and time of a UTC datetime.
@@ -104,6 +105,10 @@ final class DashboardController {
 						'type'    => 'string',
 						'pattern' => '^[0-9]{4}-[0-9]{2}-[0-9]{2}$',
 					),
+					'test'   => array(
+						'type' => 'string',
+						'enum' => array( '1', '0' ),
+					),
 				),
 			)
 		);
@@ -116,16 +121,17 @@ final class DashboardController {
 	 */
 	public function get( \WP_REST_Request $request ): \WP_REST_Response {
 		$period   = $this->period( $request );
-		$report   = $this->reports->report( $period, $this->mode );
+		$scope    = TotalsScope::from_input( $request->get_param( TotalsScope::QUERY_ARG ), $this->mode );
+		$report   = $this->reports->report( $period, $scope );
 		$summary  = self::ints( $report['summary'] ?? array() );
 		$previous = self::ints( $report['previous'] ?? array() );
 		$subs     = self::ints( $report['subscriptions'] ?? array() );
 
 		$failed = 0;
-		foreach ( $this->store->created_statuses( $period->utc_from(), $period->utc_to(), $this->mode ) as $row ) {
+		foreach ( $this->store->created_statuses( $period->utc_from(), $period->utc_to(), $scope ) as $row ) {
 			$failed += DonationStatus::Failed->value === $row['status'] ? $row['count'] : 0;
 		}
-		$waiting = $this->store->count_status( DonationStatus::Pending->value, $this->mode ) + $this->store->count_status( DonationStatus::AwaitingTransfer->value, $this->mode );
+		$waiting = $this->store->count_status( DonationStatus::Pending->value, $scope ) + $this->store->count_status( DonationStatus::AwaitingTransfer->value, $scope );
 
 		$response = new \WP_REST_Response(
 			array(
@@ -135,6 +141,11 @@ final class DashboardController {
 					'to'     => $period->label_days()[1],
 				),
 				'test'   => Mode::Test === $this->mode,
+				// Totals with test donations carry a label on the screen.
+				'scope'  => array(
+					'include_test' => $scope->include_test,
+					'test_count'   => (int) ( $summary['test_count'] ?? 0 ),
+				),
 				'tiles'  => array(
 					'total'     => array(
 						'value'  => Money::of( $summary['sum'] ?? 0 )->format(),
@@ -156,7 +167,7 @@ final class DashboardController {
 					),
 				),
 				'series' => $this->series( $report['series'] ?? array() ),
-				'latest' => $this->latest(),
+				'latest' => $this->latest( $scope ),
 				'alerts' => ( $this->alerts )(),
 				'links'  => array(
 					'donations' => admin_url( 'admin.php?page=' . DonationsPage::SLUG ),
@@ -226,11 +237,12 @@ final class DashboardController {
 	/**
 	 * Latest donations as plain values.
 	 *
-	 * @return list<array{id: int, date: string, donor: string, campaign: string, amount: string, status: string, status_label: string, method: string, url: string}>
+	 * @param TotalsScope $scope Which donations are shown.
+	 * @return list<array{id: int, date: string, donor: string, campaign: string, amount: string, status: string, status_label: string, method: string, url: string, test: bool}>
 	 */
-	private function latest(): array {
+	private function latest( TotalsScope $scope ): array {
 		$out = array();
-		foreach ( array_slice( ( $this->latest )(), 0, self::LATEST ) as $row ) {
+		foreach ( array_slice( ( $this->latest )( $scope ), 0, self::LATEST ) as $row ) {
 			$status = DonationStatus::tryFrom( (string) ( $row['status'] ?? '' ) );
 			$name   = '1' === (string) ( $row['is_anonymous'] ?? '0' )
 				? __( 'Anonymous donor', 'donate-cz' )
@@ -247,6 +259,7 @@ final class DashboardController {
 				'status_label' => null === $status ? (string) ( $row['status'] ?? '' ) : $status->label(),
 				'method'       => '' === $method ? (string) ( $row['gateway'] ?? '' ) : PaymentMethod::label( $method ),
 				'url'          => DonationsPage::detail_url( $id ),
+				'test'         => Mode::Test->value === (string) ( $row['mode'] ?? '' ),
 			);
 		}
 		return $out;

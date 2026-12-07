@@ -11,6 +11,7 @@ namespace DonateCZ\Repositories;
 
 use DonateCZ\Domain\Donation;
 use DonateCZ\Domain\Mode;
+use DonateCZ\Domain\TotalsScope;
 use DonateCZ\Domain\Subscription;
 
 defined( 'ABSPATH' ) || exit;
@@ -108,6 +109,17 @@ interface DonationStore extends SubscriptionStore {
 	 * @return array<string, string>|null
 	 */
 	public function find_donor( int $id ): ?array;
+
+	/**
+	 * Counted totals by the rule of the administration (TotalsScope): of a
+	 * campaign, of a donor, or of all donations when both are 0.
+	 *
+	 * @param TotalsScope $scope       Which donations count.
+	 * @param int         $campaign_id Campaign ID; 0 = any.
+	 * @param int         $donor_id    Donor ID; 0 = any.
+	 * @return array{amount: int, count: int, test_count: int, first: string, last: string}
+	 */
+	public function totals( TotalsScope $scope, int $campaign_id = 0, int $donor_id = 0 ): array;
 
 	/**
 	 * Paid totals of a campaign.

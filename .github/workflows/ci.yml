@@ -545,6 +545,16 @@ jobs:
           (cd site && php ../wp-cli.phar language core install cs_CZ --quiet && php ../wp-cli.phar user meta update e2e locale cs_CZ --quiet)
           mkdir -p screenshots
           npx playwright test 04-screenshots
+      - name: End-to-end tests with DCZ_ENCRYPTION_KEY defined
+        env:
+          DCZ_E2E_URL: http://127.0.0.1:8080
+          DCZ_E2E_USER: e2e
+          DCZ_E2E_KEY_SET: '1'
+        run: |
+          set -euo pipefail
+          # A throwaway key for this test site only; the generator must disappear.
+          (cd site && php ../wp-cli.phar user meta delete e2e locale --quiet && php ../wp-cli.phar config set DCZ_ENCRYPTION_KEY "$(openssl rand -hex 32)" --quiet)
+          npx playwright test 06-encryption-key 09-encryption-key-set
       - name: Fail on PHP notices, warnings or errors from the plugin
         run: |
           if [ -f site/wp-content/debug.log ] && grep -E "${PLUGIN_LOG_PATTERN}" site/wp-content/debug.log; then

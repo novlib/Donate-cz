@@ -11,6 +11,7 @@ namespace DonateCZ\Tests\Support;
 
 use DonateCZ\Domain\DonationStatus;
 use DonateCZ\Domain\Mode;
+use DonateCZ\Domain\TotalsScope;
 use DonateCZ\Repositories\DonorScrub;
 use DonateCZ\Repositories\DonorStore;
 use DonateCZ\Repositories\WpdbDonorStore;
@@ -89,20 +90,21 @@ final class MemoryDonorStore implements DonorStore {
 		$this->donations->donors[ $id ]['updated_at'] = $now;
 	}
 
-	public function lifetime( int $id ): array {
-		$out = array(
+	public function lifetime( int $id, ?TotalsScope $scope = null ): array {
+		$scope = $scope ?? TotalsScope::live();
+		$out   = array(
 			'count'  => 0,
 			'totals' => array(),
 			'first'  => '',
 			'last'   => '',
 		);
 		foreach ( $this->donations->donations as $row ) {
-			if ( $id !== (int) $row['donor_id'] || Mode::Live->value !== $row['mode']
+			if ( $id !== (int) $row['donor_id'] || ! $scope->includes( (string) $row['mode'] )
 				|| ! in_array( $row['status'], array( DonationStatus::Paid->value, DonationStatus::PartiallyRefunded->value ), true ) ) {
 				continue;
 			}
 			$currency                   = (string) $row['currency'];
-			$out['totals'][ $currency ] = ( $out['totals'][ $currency ] ?? 0 ) + (int) $row['amount'] + (int) $row['fee_covered_amount'] - (int) $row['refunded_amount'];
+			$out['totals'][ $currency ] = ( $out['totals'][ $currency ] ?? 0 ) + TotalsScope::net( $row );
 			++$out['count'];
 			$paid         = (string) $row['paid_at'];
 			$out['first'] = '' === $out['first'] || $paid < $out['first'] ? $paid : $out['first'];

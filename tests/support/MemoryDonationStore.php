@@ -11,6 +11,7 @@ namespace DonateCZ\Tests\Support;
 
 use DonateCZ\Domain\Donation;
 use DonateCZ\Domain\Mode;
+use DonateCZ\Domain\TotalsScope;
 use DonateCZ\Domain\RenewalMode;
 use DonateCZ\Domain\Subscription;
 use DonateCZ\Repositories\DonationStore;
@@ -117,6 +118,28 @@ final class MemoryDonationStore implements DonationStore {
 
 	public function find_donor( int $id ): ?array {
 		return isset( $this->donors[ $id ] ) ? $this->donors[ $id ] : null;
+	}
+
+	public function totals( TotalsScope $scope, int $campaign_id = 0, int $donor_id = 0 ): array {
+		$out = array(
+			'amount'     => 0,
+			'count'      => 0,
+			'test_count' => 0,
+			'first'      => '',
+			'last'       => '',
+		);
+		foreach ( $this->donations as $row ) {
+			if ( ! $scope->counts( $row ) || ( $campaign_id > 0 && (int) $row['campaign_id'] !== $campaign_id ) || ( $donor_id > 0 && (int) $row['donor_id'] !== $donor_id ) ) {
+				continue;
+			}
+			$paid               = (string) $row['paid_at'];
+			$out['amount']     += TotalsScope::net( $row );
+			$out['count']      += 1;
+			$out['test_count'] += 'test' === $row['mode'] ? 1 : 0;
+			$out['first']       = '' === $out['first'] || ( '' !== $paid && $paid < $out['first'] ) ? $paid : $out['first'];
+			$out['last']        = $paid > $out['last'] ? $paid : $out['last'];
+		}
+		return $out;
 	}
 
 	public function campaign_totals( int $campaign_id, Mode $mode ): array {

@@ -25,6 +25,8 @@ use DonateCZ\Repositories\LogRepository;
 use DonateCZ\Frontend\Templates;
 use DonateCZ\Payments\WebhookQueue;
 use DonateCZ\Emails\MailQueue;
+use DonateCZ\Updates\GitHubUpdater;
+use DonateCZ\Reports\TotalsRecalculation;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -37,6 +39,11 @@ final class ToolsPage {
 	 * Minimum recommended length of DCZ_ENCRYPTION_KEY.
 	 */
 	public const KEY_MIN_LENGTH = 32;
+
+	/**
+	 * The admin-post action of "Check for updates now".
+	 */
+	public const CHECK_UPDATES = 'dcz_check_updates';
 
 	/**
 	 * Constructor.
@@ -75,6 +82,73 @@ final class ToolsPage {
 	}
 
 	/**
+	 * Status row of the updater: last check, newest release, signature
+	 * check and last error. Shows no token, URL or package content.
+	 *
+	 * @param bool                                                                                                                                             $disabled  Updater switched off.
+	 * @param array{checked_at: int, error: string, next_check: int, blocked_until: int, verified_version: string, verified_at: int, verified_problem: string} $status    ReleaseSource::status().
+	 * @param array{version: string}|null                                                                                                                      $release   Newest cached release.
+	 * @param string                                                                                                                                           $installed Installed version.
+	 * @param \Closure(int): string                                                                                                                            $date      Formats a Unix time.
+	 * @return array{0: string, 1: string, 2: string}
+	 */
+	public static function updates_row( bool $disabled, array $status, ?array $release, string $installed, \Closure $date ): array {
+		$label = __( 'Updates', 'donate-cz' );
+		if ( $disabled ) {
+			return array( $label, 'warning', __( 'Updates from GitHub are off (the "Updates from GitHub" setting or DCZ_DISABLE_UPDATER). New versions have to be uploaded by hand.', 'donate-cz' ) );
+		}
+		$parts = array();
+		$level = 'ok';
+		if ( 0 === $status['checked_at'] ) {
+			$parts[] = __( 'No check recorded yet.', 'donate-cz' );
+			$level   = 'warning';
+		} else {
+			/* translators: %s: date and time. */
+			$parts[] = sprintf( __( 'Last check: %s.', 'donate-cz' ), $date( $status['checked_at'] ) );
+		}
+		if ( null === $release ) {
+			$parts[] = __( 'No usable release found.', 'donate-cz' );
+		} elseif ( version_compare( $release['version'], $installed, '>' ) ) {
+			/* translators: 1: version found, 2: installed version. */
+			$parts[] = sprintf( __( 'Version %1$s is available (installed %2$s).', 'donate-cz' ), $release['version'], $installed );
+		} else {
+			/* translators: 1: version found, 2: installed version. */
+			$parts[] = sprintf( __( 'Newest release %1$s, installed %2$s: up to date.', 'donate-cz' ), $release['version'], $installed );
+		}
+		if ( '' === $status['verified_version'] ) {
+			$parts[] = __( 'Signature: not checked yet (it is checked before every update and by the button below).', 'donate-cz' );
+		} elseif ( '' === $status['verified_problem'] ) {
+			/* translators: 1: version, 2: date and time. */
+			$parts[] = sprintf( __( 'Signature and SHA-256 of %1$s: valid (checked %2$s).', 'donate-cz' ), $status['verified_version'], $date( $status['verified_at'] ) );
+		} else {
+			/* translators: 1: version, 2: reason in English. */
+			$parts[] = sprintf( __( 'Package %1$s refused: %2$s', 'donate-cz' ), $status['verified_version'], $status['verified_problem'] );
+			$level   = 'error';
+		}
+		if ( '' !== $status['error'] ) {
+			/* translators: %s: error in English. */
+			$parts[] = sprintf( __( 'Last error: %s', 'donate-cz' ), $status['error'] );
+			$level   = 'error' === $level ? 'error' : 'warning';
+		}
+		return array( $label, $level, implode( ' ', $parts ) );
+	}
+
+	/**
+	 * "Check for updates now".
+	 */
+	public function handle_check_updates(): void {
+		check_admin_referer( self::CHECK_UPDATES );
+		if ( ! current_user_can( Capabilities::MANAGE_SETTINGS ) || ! current_user_can( 'update_plugins' ) ) {
+			wp_die( esc_html__( 'You are not allowed to do this.', 'donate-cz' ), '', array( 'response' => 403 ) );
+		}
+		if ( ! GitHubUpdater::disabled( (bool) $this->container->get( Settings::class )->get( 'updater_enabled' ) ) ) {
+			GitHubUpdater::for_container( $this->container )->check_now();
+		}
+		wp_safe_redirect( add_query_arg( 'dcz_updates', 'checked', admin_url( 'admin.php?page=' . Admin::TOOLS_SLUG ) ) );
+		exit;
+	}
+
+	/**
 	 * Renders the page.
 	 */
 	public function render(): void {
@@ -102,6 +176,14 @@ final class ToolsPage {
 			);
 		}
 		echo '</nav>';
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Display flag only.
+		if ( isset( $_GET['dcz_totals'] ) ) {
+			echo '<div class="notice notice-success"><p>' . esc_html__( 'The totals have been recalculated from the donations.', 'donate-cz' ) . '</p></div>';
+		}
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Display flag only.
+		if ( isset( $_GET['dcz_updates'] ) ) {
+			echo '<div class="notice notice-info"><p>' . esc_html__( 'The check for updates has finished; the result is in the Updates row. An available update is listed in Dashboard, Updates.', 'donate-cz' ) . '</p></div>';
+		}
 
 		if ( 'log' === $tab ) {
 			$this->render_log( $level, $paged );
@@ -182,21 +264,24 @@ final class ToolsPage {
 			time()
 		);
 		$rows[]   = array( __( 'Pending payments check', 'donate-cz' ), $pending[0], $pending[1] );
-		$key      = self::encryption_key_status( defined( 'DCZ_ENCRYPTION_KEY' ) ? (string) constant( 'DCZ_ENCRYPTION_KEY' ) : null );
+		$key_set  = defined( 'DCZ_ENCRYPTION_KEY' );
+		$keygen   = EncryptionKeyHelp::offer_generator( $key_set, current_user_can( EncryptionKeyHelp::CAPABILITY ) );
+		$key      = self::encryption_key_status( $key_set ? (string) constant( 'DCZ_ENCRYPTION_KEY' ) : null );
 		$rows[]   = array(
 			__( 'Secret encryption', 'donate-cz' ),
 			$key[0],
 			( Crypto::sodium_available() ? 'libsodium' : 'OpenSSL AES-256-GCM' ) . '. ' . $key[1],
+			$keygen ? EncryptionKeyHelp::button() : '',
 		);
 		if ( array() !== $unreadable ) {
 			$rows[] = array( __( 'Stored secrets', 'donate-cz' ), 'error', __( 'Some stored secrets cannot be decrypted (the WordPress salts or DCZ_ENCRYPTION_KEY changed). Enter them again.', 'donate-cz' ) );
 		}
 		$receipts = self::receipt_storage()->check();
 		SystemAlerts::remember_receipts( $receipts );
-		$rows[] = array_merge( array( __( 'Receipts folder', 'donate-cz' ) ), $receipts );
-		$rows[] = self::templates_row( Templates::from_wordpress()->outdated() );
-		$queued = $this->container->get( WebhookQueue::class )->count();
-		$rows[] = array(
+		$rows[]      = array_merge( array( __( 'Receipts folder', 'donate-cz' ) ), $receipts );
+		$rows[]      = self::templates_row( Templates::from_wordpress()->outdated() );
+		$queued      = $this->container->get( WebhookQueue::class )->count();
+		$rows[]      = array(
 			__( 'Payment notifications waiting', 'donate-cz' ),
 			0 === $queued ? 'ok' : 'warning',
 			0 === $queued
@@ -204,8 +289,8 @@ final class ToolsPage {
 				/* translators: %d: number of notifications. */
 				: sprintf( _n( '%d notification from safe mode waits for processing (every few minutes by WP-Cron).', '%d notifications from safe mode wait for processing (every few minutes by WP-Cron).', $queued, 'donate-cz' ), $queued ),
 		);
-		$mails  = $this->container->get( MailQueue::class )->count();
-		$rows[] = array(
+		$mails       = $this->container->get( MailQueue::class )->count();
+		$rows[]      = array(
 			__( 'E-mails waiting to be sent again', 'donate-cz' ),
 			0 === $mails ? 'ok' : 'warning',
 			0 === $mails
@@ -213,7 +298,16 @@ final class ToolsPage {
 				/* translators: %d: number of e-mails. */
 				: sprintf( _n( '%d e-mail could not be sent and will be tried again. If this keeps happening, set up an SMTP plugin.', '%d e-mails could not be sent and will be tried again. If this keeps happening, set up an SMTP plugin.', $mails, 'donate-cz' ), $mails ),
 		);
-		$rows[] = array(
+		$updates_off = GitHubUpdater::disabled( (bool) $settings->get( 'updater_enabled' ) );
+		$updater     = GitHubUpdater::for_container( $this->container );
+		$rows[]      = self::updates_row(
+			$updates_off,
+			$updater->source()->status(),
+			$updater->cached_release(),
+			DCZ_VERSION,
+			static fn( int $time ): string => (string) wp_date( 'j. n. Y H:i', $time )
+		);
+		$rows[]      = array(
 			__( 'Payment mode', 'donate-cz' ),
 			'ok',
 			'live' === $settings->mode()->value ? __( 'Live', 'donate-cz' ) : __( 'Test', 'donate-cz' ),
@@ -227,18 +321,50 @@ final class ToolsPage {
 		echo '<table class="widefat striped" style="max-width:60rem"><tbody>';
 		foreach ( $rows as $row ) {
 			printf(
-				'<tr><th scope="row">%1$s</th><td><span class="dcz-status dcz-status-%2$s">%3$s</span></td><td>%4$s</td></tr>',
+				'<tr><th scope="row">%1$s</th><td><span class="dcz-status dcz-status-%2$s">%3$s</span></td><td>%4$s%5$s</td></tr>',
 				esc_html( $row[0] ),
 				esc_attr( $row[1] ),
 				esc_html( $labels[ $row[1] ] ),
-				esc_html( $row[2] )
+				esc_html( $row[2] ),
+				$row[3] ?? '' // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Built with esc_* in EncryptionKeyHelp::button().
 			);
 		}
 		echo '</tbody></table>';
 
-		if ( ! defined( 'DCZ_ENCRYPTION_KEY' ) ) {
-			$this->render_key_generator();
+		if ( ! $updates_off && current_user_can( 'update_plugins' ) ) {
+			echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><input type="hidden" name="action" value="' . esc_attr( self::CHECK_UPDATES ) . '">';
+			wp_nonce_field( self::CHECK_UPDATES );
+			echo '<p>';
+			submit_button( __( 'Check for updates now', 'donate-cz' ), 'secondary', 'submit', false );
+			echo ' <span class="description">' . esc_html__( 'Asks GitHub at once and checks the SHA-256 and signature of the newest release; nothing is installed.', 'donate-cz' ) . '</span></p></form>';
 		}
+
+		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><input type="hidden" name="action" value="' . esc_attr( TotalsRecalculation::ACTION ) . '">';
+		wp_nonce_field( TotalsRecalculation::ACTION );
+		echo '<p>';
+		submit_button( __( 'Recalculate totals', 'donate-cz' ), 'secondary', 'submit', false );
+		echo ' <span class="description">' . esc_html__( 'Rebuilds the cached totals of donors, campaigns, the Dashboard and Reports from the donations. It also runs after every plugin update.', 'donate-cz' ) . '</span></p></form>';
+
+		$status_url = admin_url( 'admin.php?page=' . Admin::TOOLS_SLUG );
+		if ( $keygen ) {
+			echo EncryptionKeyHelp::generator( $status_url ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped when built.
+		} elseif ( $key_set ) {
+			echo '<h2>' . esc_html__( 'Encryption key for wp-config.php', 'donate-cz' ) . '</h2>';
+			echo EncryptionKeyHelp::key_is_set(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped when built.
+		}
+	}
+
+	/**
+	 * "Recalculate totals" in System status.
+	 */
+	public function handle_recalculate_totals(): void {
+		check_admin_referer( TotalsRecalculation::ACTION );
+		if ( ! current_user_can( Capabilities::MANAGE_SETTINGS ) ) {
+			wp_die( esc_html__( 'You are not allowed to do this.', 'donate-cz' ), '', array( 'response' => 403 ) );
+		}
+		TotalsRecalculation::for_container( $this->container )->run();
+		wp_safe_redirect( admin_url( 'admin.php?page=' . Admin::TOOLS_SLUG . '&dcz_totals=recalculated' ) );
+		exit;
 	}
 
 	/**
@@ -261,28 +387,6 @@ final class ToolsPage {
 			return array( 'warning', __( 'DCZ_ENCRYPTION_KEY in wp-config.php is too short.', 'donate-cz' ) . ' ' . $format );
 		}
 		return array( 'ok', __( 'An additional key is set in wp-config.php.', 'donate-cz' ) );
-	}
-
-	/**
-	 * Line for wp-config.php with a new random key (64 hexadecimal characters).
-	 *
-	 * @param string $random 32 random bytes.
-	 */
-	public static function wp_config_line( string $random ): string {
-		return "define( 'DCZ_ENCRYPTION_KEY', '" . bin2hex( $random ) . "' );";
-	}
-
-	/**
-	 * A ready line for wp-config.php with a key generated for this page view.
-	 * Shown only while the constant is missing, never stored or logged.
-	 */
-	private function render_key_generator(): void {
-		echo '<h2>' . esc_html__( 'Encryption key for wp-config.php', 'donate-cz' ) . '</h2>';
-		echo '<p>' . esc_html__( 'Copy this line into wp-config.php above the line "That\'s all, stop editing!". The key was generated just now for you; the plugin does not store it and shows a new one each time this page loads.', 'donate-cz' ) . '</p>';
-		echo '<p><label for="dcz-key-line" class="screen-reader-text">' . esc_html__( 'Line for wp-config.php', 'donate-cz' ) . '</label>';
-		echo '<input type="text" class="large-text code" id="dcz-key-line" value="' . esc_attr( self::wp_config_line( random_bytes( 32 ) ) ) . '" readonly autocomplete="off" spellcheck="false"> ';
-		echo '<button type="button" class="button" data-dcz-copy="dcz-key-line" data-dcz-copied="' . esc_attr__( 'Copied', 'donate-cz' ) . '">' . esc_html__( 'Copy', 'donate-cz' ) . '</button></p>';
-		echo '<p>' . esc_html__( 'Secrets saved so far stay readable. Once the key is set, do not change or remove it: stored secrets could not be decrypted. To replace it, keep the old value as DCZ_ENCRYPTION_KEY_PREVIOUS and save the secrets again.', 'donate-cz' ) . '</p>';
 	}
 
 	/**

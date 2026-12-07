@@ -20,7 +20,13 @@ defined( 'ABSPATH' ) || exit;
  * Reads the plugin's GitHub Releases (spec 22.3).
  *
  * - One request lists the releases; the parsed result is kept for 12 hours
- *   and the next check sends If-None-Match with the stored ETag.
+ *   and the next check sends If-None-Match with the stored ETag. A forced
+ *   check (WordPress "Check again", Tools "Check for updates now") skips
+ *   the 12 hours: until 1.0.5 a release published after a check was not
+ *   offered for up to 12 hours, whatever the site owner did.
+ * - The last check, its error and the last signature check are kept in
+ *   STATUS_OPTION for Tools, System status (no secrets, no URLs with
+ *   tokens: the token only travels in a header).
  * - When GitHub reports the rate limit (403 or 429), no request is made
  *   before the reset time it gives.
  * - Only HTTPS and the hosts in ALLOWED_HOSTS. Redirects are followed by
@@ -39,6 +45,8 @@ final class ReleaseSource {
 	public const SLUG = 'donate-cz';
 
 	public const OPTION = 'dcz_updater_cache';
+
+	public const STATUS_OPTION = 'dcz_updater_status';
 
 	public const TTL = 12 * HOUR_IN_SECONDS;
 
@@ -75,13 +83,14 @@ final class ReleaseSource {
 	/**
 	 * Newest release, from the cache when it is fresh.
 	 *
-	 * @param bool $beta Include pre-releases.
+	 * @param bool $beta  Include pre-releases.
+	 * @param bool $force Ask GitHub even when the cache is fresh (not while rate limited).
 	 * @return array{version: string, tag: string, prerelease: bool, html_url: string, published_at: string, body: string, security: bool, zip: string, zip_digest: ?string, sig: string, sha256: string}|null
 	 * @throws HttpError When GitHub cannot be reached or answers unexpectedly (and nothing is cached).
 	 */
-	public function latest( bool $beta ): ?array {
+	public function latest( bool $beta, bool $force = false ): ?array {
 		$best = null;
-		foreach ( $this->releases() as $release ) {
+		foreach ( $this->releases( $force ) as $release ) {
 			if ( $release['prerelease'] && ! $beta ) {
 				continue;
 			}
@@ -116,15 +125,83 @@ final class ReleaseSource {
 	}
 
 	/**
+	 * What Tools, System status shows: last check, its error, the next
+	 * regular check and the last signature check.
+	 *
+	 * @return array{checked_at: int, error: string, next_check: int, blocked_until: int, verified_version: string, verified_at: int, verified_problem: string}
+	 */
+	public function status(): array {
+		$status = $this->options->get( self::STATUS_OPTION, array() );
+		$status = is_array( $status ) ? $status : array();
+		$cache  = $this->cache();
+		return array(
+			'checked_at'       => (int) ( $status['checked_at'] ?? 0 ),
+			'error'            => is_string( $status['error'] ?? null ) ? $status['error'] : '',
+			'next_check'       => $cache['next_check'],
+			'blocked_until'    => $cache['blocked_until'],
+			'verified_version' => is_string( $status['verified_version'] ?? null ) ? $status['verified_version'] : '',
+			'verified_at'      => (int) ( $status['verified_at'] ?? 0 ),
+			'verified_problem' => is_string( $status['verified_problem'] ?? null ) ? $status['verified_problem'] : '',
+		);
+	}
+
+	/**
+	 * Remembers the result of a package check.
+	 *
+	 * @param string $version Version.
+	 * @param string $problem '' when the package is valid, otherwise the reason.
+	 */
+	public function record_verification( string $version, string $problem ): void {
+		$this->update_status(
+			array(
+				'verified_version' => $version,
+				'verified_at'      => ( $this->clock )(),
+				'verified_problem' => $problem,
+			)
+		);
+	}
+
+	/**
+	 * Merges values into the stored status.
+	 *
+	 * @param array<string, int|string> $values Values.
+	 */
+	private function update_status( array $values ): void {
+		$status = $this->options->get( self::STATUS_OPTION, array() );
+		$this->options->set( self::STATUS_OPTION, array_merge( is_array( $status ) ? $status : array(), $values ), false );
+	}
+
+	/**
+	 * Remembers a request to GitHub and its error ('' = none).
+	 *
+	 * @param string $error Error.
+	 */
+	private function record_check( string $error ): void {
+		$this->update_status(
+			array(
+				'checked_at' => ( $this->clock )(),
+				'error'      => $error,
+			)
+		);
+	}
+
+	/**
 	 * Valid releases, refreshed when the cache is old.
 	 *
 	 * @return list<array{version: string, tag: string, prerelease: bool, html_url: string, published_at: string, body: string, security: bool, zip: string, zip_digest: ?string, sig: string, sha256: string}>
+	 * @param bool $force Skip a fresh cache (never the rate limit).
 	 * @throws HttpError When GitHub cannot be reached.
 	 */
-	private function releases(): array {
+	private function releases( bool $force = false ): array {
 		$cache = $this->cache();
 		$now   = ( $this->clock )();
-		if ( $now < $cache['next_check'] ) {
+		if ( $now < $cache['blocked_until'] ) {
+			if ( $force ) {
+				throw new HttpError( 'GitHub rate limit reached; the next check is possible at ' . gmdate( 'Y-m-d H:i', $cache['blocked_until'] ) . ' UTC.' );
+			}
+			return $cache['releases'];
+		}
+		if ( ! $force && $now < $cache['next_check'] ) {
 			return $cache['releases'];
 		}
 		$headers = array( 'Accept' => 'application/vnd.github+json' );
@@ -135,20 +212,29 @@ final class ReleaseSource {
 			$response = $this->get( self::API . '?per_page=30', $headers );
 		} catch ( HttpError $e ) {
 			$this->save( $cache['releases'], $cache['etag'], $now + self::ERROR_TTL );
+			$this->record_check( $e->getMessage() );
 			throw $e;
 		}
 		if ( 304 === $response->status ) {
 			$this->save( $cache['releases'], $cache['etag'], $now + self::TTL );
+			$this->record_check( '' );
 			return $cache['releases'];
 		}
 		if ( 403 === $response->status || 429 === $response->status ) {
-			$this->save( $cache['releases'], $cache['etag'], self::retry_time( $response, $now ) );
-			throw new HttpError( 'GitHub rate limit reached.' );
+			$retry = self::retry_time( $response, $now );
+			$this->save( $cache['releases'], $cache['etag'], $retry, $retry );
+			$error = 'GitHub rate limit reached (HTTP ' . $response->status . '); the next check is possible at ' . gmdate( 'Y-m-d H:i', $retry ) . ' UTC.';
+			$this->record_check( $error );
+			throw new HttpError( $error );
 		}
 		$data = 200 === $response->status ? json_decode( $response->body, true ) : null;
 		if ( ! is_array( $data ) || ! array_is_list( $data ) ) {
 			$this->save( $cache['releases'], $cache['etag'], $now + self::ERROR_TTL );
-			throw new HttpError( 'GitHub returned HTTP ' . $response->status . '.' );
+			$error = 401 === $response->status && '' !== ( $this->token )()
+				? 'GitHub rejected DCZ_GITHUB_TOKEN (HTTP 401). Renew the token in wp-config.php, or remove it: the repository is public.'
+				: 'GitHub returned HTTP ' . $response->status . '.';
+			$this->record_check( $error );
+			throw new HttpError( $error );
 		}
 		$releases = array();
 		foreach ( $data as $item ) {
@@ -160,6 +246,7 @@ final class ReleaseSource {
 		$etag  = $response->headers['etag'] ?? '';
 		$valid = 1 === preg_match( '/^(W\/)?"[\x21\x23-\x7E]{1,200}"$/D', $etag );
 		$this->save( $releases, $valid ? $etag : '', $now + self::TTL );
+		$this->record_check( '' );
 		return $releases;
 	}
 
@@ -308,7 +395,7 @@ final class ReleaseSource {
 	/**
 	 * Stored cache.
 	 *
-	 * @return array{releases: list<array{version: string, tag: string, prerelease: bool, html_url: string, published_at: string, body: string, security: bool, zip: string, zip_digest: ?string, sig: string, sha256: string}>, etag: string, next_check: int}
+	 * @return array{releases: list<array{version: string, tag: string, prerelease: bool, html_url: string, published_at: string, body: string, security: bool, zip: string, zip_digest: ?string, sig: string, sha256: string}>, etag: string, next_check: int, blocked_until: int}
 	 */
 	private function cache(): array {
 		$cache    = $this->options->get( self::OPTION, null );
@@ -321,9 +408,10 @@ final class ReleaseSource {
 			}
 		}
 		return array(
-			'releases'   => $releases,
-			'etag'       => is_array( $cache ) && is_string( $cache['etag'] ?? null ) ? $cache['etag'] : '',
-			'next_check' => is_array( $cache ) ? (int) ( $cache['next_check'] ?? 0 ) : 0,
+			'releases'      => $releases,
+			'etag'          => is_array( $cache ) && is_string( $cache['etag'] ?? null ) ? $cache['etag'] : '',
+			'next_check'    => is_array( $cache ) ? (int) ( $cache['next_check'] ?? 0 ) : 0,
+			'blocked_until' => is_array( $cache ) ? (int) ( $cache['blocked_until'] ?? 0 ) : 0,
 		);
 	}
 
@@ -332,15 +420,17 @@ final class ReleaseSource {
 	 *
 	 * @param list<array<string, mixed>> $releases   Releases.
 	 * @param string                     $etag       ETag.
-	 * @param int                        $next_check Next request time.
+	 * @param int                        $next_check    Next regular request time.
+	 * @param int                        $blocked_until No request at all before this time (rate limit).
 	 */
-	private function save( array $releases, string $etag, int $next_check ): void {
+	private function save( array $releases, string $etag, int $next_check, int $blocked_until = 0 ): void {
 		$this->options->set(
 			self::OPTION,
 			array(
-				'releases'   => $releases,
-				'etag'       => $etag,
-				'next_check' => $next_check,
+				'releases'      => $releases,
+				'etag'          => $etag,
+				'next_check'    => $next_check,
+				'blocked_until' => $blocked_until,
 			),
 			false
 		);

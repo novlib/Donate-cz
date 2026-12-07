@@ -11,6 +11,9 @@ msgstr ""
 msgid "A constant with a similar name is defined: %s. Check the spelling (upper case, RECEIPTS) and that the line is above \"That's all, stop editing!\" in wp-config.php."
 msgstr "Je definovaná konstanta s podobným názvem: %s. Zkontrolujte pravopis (velká písmena, RECEIPTS) a že je řádek ve wp-config.php nad „That's all, stop editing!“."
 
+msgid "A new key was generated. It is in the field \"Line for wp-config.php\"."
+msgstr "Byl vygenerován nový klíč. Je v poli „Řádek pro wp-config.php“."
+
 msgid "Accepting donations"
 msgstr "Přijímá dary"
 
@@ -20,14 +23,32 @@ msgstr "Všechny údaje potřebné pro aktuální platební režim jsou vyplněn
 msgid "Always sent"
 msgstr "Odesílá se vždy"
 
-msgid "Copy this line into wp-config.php above the line \"That's all, stop editing!\". The key was generated just now for you; the plugin does not store it and shows a new one each time this page loads."
-msgstr "Zkopírujte tento řádek do wp-config.php nad řádek „That's all, stop editing!“. Klíč se vygeneroval právě pro vás; plugin ho neukládá a při každém načtení stránky zobrazí nový."
+msgid "Asks GitHub at once and checks the SHA-256 and signature of the newest release; nothing is installed."
+msgstr "Hned se zeptá GitHubu a ověří SHA-256 a podpis nejnovějšího vydání; nic se neinstaluje."
+
+msgid "Changing or removing the key means entering the saved gateway secrets again (Settings, Payments): secrets encrypted with the old key cannot be read. To replace the key without that, keep the old value as DCZ_ENCRYPTION_KEY_PREVIOUS until the secrets are saved again."
+msgstr "Změna nebo odstranění klíče znamená znovu zadat uložené tajné údaje bran (Nastavení → Platby): údaje zašifrované starým klíčem nepůjde přečíst. Chcete-li klíč vyměnit bez toho, nechte starou hodnotu v DCZ_ENCRYPTION_KEY_PREVIOUS, dokud údaje znovu neuložíte."
+
+msgid "Check for updates now"
+msgstr "Zkontrolovat aktualizace teď"
+
+msgid "Count live donations only"
+msgstr "Počítat jen ostré dary"
+
+msgid "Counted donations"
+msgstr "Započítané dary"
 
 msgid "Custom text"
 msgstr "Vlastní text"
 
 msgid "DCZ_ENCRYPTION_KEY in wp-config.php is too short."
 msgstr "DCZ_ENCRYPTION_KEY ve wp-config.php je příliš krátký."
+
+msgid "DCZ_ENCRYPTION_KEY is set in wp-config.php."
+msgstr "DCZ_ENCRYPTION_KEY je nastavená ve wp-config.php."
+
+msgid "DCZ_ENCRYPTION_KEY is not set: the gateway secrets are encrypted with the WordPress salts only. Add your own key to wp-config.php; the generator creates it in your browser and shows the line to paste and the next steps."
+msgstr "DCZ_ENCRYPTION_KEY není nastavená: tajné údaje bran se šifrují jen solemi WordPressu. Přidejte do wp-config.php vlastní klíč; generátor ho vytvoří ve vašem prohlížeči a ukáže řádek k vložení i další kroky."
 
 msgid "DCZ_RECEIPTS_DIR is defined in wp-config.php but empty. Set it to the absolute path of a folder outside the web root."
 msgstr "Konstanta DCZ_RECEIPTS_DIR je ve wp-config.php definovaná, ale prázdná. Nastavte ji na absolutní cestu ke složce mimo webový kořen."
@@ -147,6 +168,9 @@ msgstr "Ukončeno"
 msgid "Error"
 msgstr "Chyba"
 
+msgid "Every site needs its own key: do not use this one on another site."
+msgstr "Každý web má mít vlastní klíč: tento nepoužívejte na jiném webu."
+
 msgid "Expired"
 msgstr "Vypršelo"
 
@@ -168,17 +192,35 @@ msgstr "Příjem darů: %s"
 msgid "General"
 msgstr "Obecné"
 
+msgid "Generate key"
+msgstr "Vygenerovat klíč"
+
+msgid "Generate another key"
+msgstr "Vygenerovat jiný klíč"
+
+msgid "Generate a key in System status"
+msgstr "Vygenerovat klíč ve Stavu systému"
+
 msgid "HTTPS"
 msgstr "HTTPS"
 
 msgid "In test mode, gateways use their sandbox credentials and no real money is charged."
 msgstr "V testovacím režimu používají brány testovací přístupové údaje a nestrhávají se žádné skutečné peníze."
 
+msgid "Include test donations"
+msgstr "Zahrnout testovací dary"
+
 msgid "Keep the audit log (days)"
 msgstr "Uchovávat auditní log (dny)"
 
 msgid "Keep the operational log (days)"
 msgstr "Uchovávat provozní log (dny)"
+
+msgid "Last check: %s."
+msgstr "Poslední kontrola: %s."
+
+msgid "Last error: %s"
+msgstr "Poslední chyba: %s"
 
 msgid "Last run: %s"
 msgstr "Poslední běh: %s"
@@ -192,6 +234,18 @@ msgstr "Řádek pro wp-config.php"
 msgid "Live"
 msgstr "Ostrý"
 
+msgid "Live donations only (paid, net of refunds)"
+msgstr "Jen ostré dary (zaplacené, po odečtení vrácených částek)"
+
+msgid "Live mode"
+msgstr "Online režim"
+
+msgid "Live and test donations (paid, net of refunds); test donations counted: %d"
+msgid_plural "Live and test donations (paid, net of refunds); test donations counted: %d"
+msgstr[0] "Ostré i testovací dary (zaplacené, po odečtení vrácených částek); započítán %d testovací dar"
+msgstr[1] "Ostré i testovací dary (zaplacené, po odečtení vrácených částek); započítány %d testovací dary"
+msgstr[2] "Ostré i testovací dary (zaplacené, po odečtení vrácených částek); započítáno %d testovacích darů"
+
 msgid "Log"
 msgstr "Log"
 
@@ -204,8 +258,17 @@ msgstr "Zpráva"
 msgid "Missing: %s."
 msgstr "Chybí: %s."
 
+msgid "Newest release %1$s, installed %2$s: up to date."
+msgstr "Nejnovější vydání %1$s, nainstalováno %2$s: aktuální."
+
+msgid "No check recorded yet."
+msgstr "Zatím není zaznamenaná žádná kontrola."
+
 msgid "No details of the current payment mode are set."
 msgstr "Pro aktuální platební režim není vyplněný žádný údaj."
+
+msgid "No usable release found."
+msgstr "Nenalezeno žádné použitelné vydání."
 
 msgid "Not started yet"
 msgstr "Ještě nezačala"
@@ -243,6 +306,9 @@ msgstr "PHP nesmí otevřít složku %1$s: je mimo nastavení open_basedir (%2$s
 msgid "PHP version"
 msgstr "Verze PHP"
 
+msgid "Package %1$s refused: %2$s"
+msgstr "Balíček %1$s odmítnut: %2$s"
+
 msgid "Paid"
 msgstr "Zaplaceno"
 
@@ -254,6 +320,9 @@ msgstr "Částečně nastaveno"
 
 msgid "Past due"
 msgstr "Po splatnosti"
+
+msgid "Paste the line into wp-config.php above the line \"That's all, stop editing!\"."
+msgstr "Vložte řádek do wp-config.php nad řádek „That's all, stop editing!“."
 
 msgid "Payment mode"
 msgstr "Platební režim"
@@ -269,6 +338,12 @@ msgstr "Verze pluginu"
 
 msgid "Privacy and data"
 msgstr "Soukromí a data"
+
+msgid "Rebuilds the cached totals of donors, campaigns, the Dashboard and Reports from the donations. It also runs after every plugin update."
+msgstr "Znovu sestaví uložené souhrny dárců, kampaní, Nástěnky a Reportů z darů. Spouští se také po každé aktualizaci pluginu."
+
+msgid "Recalculate totals"
+msgstr "Přepočítat souhrny"
 
 msgid "Receipt files in %s can be downloaded from the web: the server ignores .htaccess (for example nginx). Define DCZ_RECEIPTS_DIR in wp-config.php with a folder outside the web root, or deny access to the folder in the server configuration."
 msgstr "Soubory potvrzení v %s jdou stáhnout z webu: server nečte .htaccess (například nginx). Definujte ve wp-config.php konstantu DCZ_RECEIPTS_DIR se složkou mimo webový kořen, nebo přístup ke složce zakažte v konfiguraci serveru."
@@ -291,6 +366,9 @@ msgstr "Sídlo"
 msgid "Release notes are not available."
 msgstr "Poznámky k vydání nejsou k dispozici."
 
+msgid "Reload System status"
+msgstr "Obnovit Stav systému"
+
 msgid "Requirements"
 msgstr "Požadavky"
 
@@ -302,6 +380,9 @@ msgstr "Zopakovat aktualizaci databáze"
 
 msgid "Safe mode"
 msgstr "Bezpečný režim"
+
+msgid "Save the key in your password manager as a backup: without it, the saved gateway secrets cannot be decrypted after the site is moved or restored."
+msgstr "Uložte si klíč jako zálohu do správce hesel: bez něj nepůjde po přesunu nebo obnovení webu dešifrovat uložené tajné údaje bran."
 
 msgid "Scheduled tasks (cron)"
 msgstr "Plánované úlohy (cron)"
@@ -324,6 +405,12 @@ msgstr "Nastavení"
 msgid "Shared by all e-mails of the plugin."
 msgstr "Společné pro všechny e-maily pluginu."
 
+msgid "Signature and SHA-256 of %1$s: valid (checked %2$s)."
+msgstr "Podpis a SHA-256 verze %1$s: platné (ověřeno %2$s)."
+
+msgid "Signature: not checked yet (it is checked before every update and by the button below)."
+msgstr "Podpis: zatím neověřen (ověřuje se před každou aktualizací a tlačítkem níže)."
+
 msgid "Some stored secrets cannot be decrypted (the WordPress salts or DCZ_ENCRYPTION_KEY changed). Enter them again."
 msgstr "Některé uložené tajné údaje nelze dešifrovat (změnily se soli WordPressu nebo DCZ_ENCRYPTION_KEY). Zadejte je znovu."
 
@@ -345,6 +432,9 @@ msgstr "Testovací brána (jen pro vývoj)"
 msgid "Test mode is on. No real payments are processed."
 msgstr "Je zapnutý testovací režim. Žádné skutečné platby se nezpracovávají."
 
+msgid "The \"Generate key\" button in the \"Secret encryption\" row creates a key in your browser (crypto.getRandomValues). The key is not sent to the server or stored anywhere, and it disappears when you leave this page."
+msgstr "Tlačítko „Vygenerovat klíč“ v řádku „Šifrování tajných údajů“ vytvoří klíč ve vašem prohlížeči (crypto.getRandomValues). Klíč se neodesílá na server, nikam se neukládá a po opuštění stránky zmizí."
+
 msgid "The PHP extension \"%s\" is required."
 msgstr "Je vyžadováno rozšíření PHP „%s“."
 
@@ -354,8 +444,20 @@ msgstr "Chybí rozšíření PHP „curl“. Platební brány použijí pomalej�
 msgid "The PHP extension \"sodium\" is missing. Secrets are encrypted with OpenSSL AES-256-GCM instead of libsodium."
 msgstr "Chybí rozšíření PHP „sodium“. Tajné údaje se místo libsodium šifrují pomocí OpenSSL AES-256-GCM."
 
+msgid "The check for updates has finished; the result is in the Updates row. An available update is listed in Dashboard, Updates."
+msgstr "Kontrola aktualizací skončila; výsledek je v řádku Aktualizace. Dostupná aktualizace je v Nástěnka → Aktualizace."
+
+msgid "The figures include test donations (%d in this period)."
+msgid_plural "The figures include test donations (%d in this period)."
+msgstr[0] "Čísla zahrnují testovací dary (%d v tomto období)."
+msgstr[1] "Čísla zahrnují testovací dary (%d v tomto období)."
+msgstr[2] "Čísla zahrnují testovací dary (%d v tomto období)."
+
 msgid "The folder %s from DCZ_RECEIPTS_DIR does not exist. Create it, or correct the path in wp-config.php."
 msgstr "Složka %s z DCZ_RECEIPTS_DIR neexistuje. Vytvořte ji, nebo opravte cestu ve wp-config.php."
+
+msgid "The generator needs JavaScript. Without it, create the key on the command line: openssl rand -hex 32"
+msgstr "Generátor potřebuje JavaScript. Bez něj vytvořte klíč na příkazové řádce: openssl rand -hex 32"
 
 msgid "The log is empty."
 msgstr "Log je prázdný."
@@ -372,6 +474,15 @@ msgstr "Web nepoužívá HTTPS. Platební brány ho vyžadují."
 msgid "The site uses HTTPS."
 msgstr "Web používá HTTPS."
 
+msgid "The totals have been recalculated from the donations."
+msgstr "Souhrny byly přepočítány z darů."
+
+msgid "This page is not loaded over HTTPS. Do not generate the key over an insecure connection: anyone on the way could change this page and learn the key. Open the administration at https:// or create the key on the command line: openssl rand -hex 32"
+msgstr "Tato stránka není načtená přes HTTPS. Klíč negenerujte přes nezabezpečené připojení: kdokoli po cestě by mohl stránku změnit a klíč zjistit. Otevřete administraci přes https:// nebo vytvořte klíč na příkazové řádce: openssl rand -hex 32"
+
+msgid "Then reload System status: the \"Secret encryption\" row shows OK and the generator disappears."
+msgstr "Potom obnovte Stav systému: řádek „Šifrování tajných údajů“ ukáže OK a generátor zmizí."
+
 msgid "This payment method is not available."
 msgstr "Tento způsob platby není k dispozici."
 
@@ -384,8 +495,17 @@ msgstr "Nástroje"
 msgid "Unexpected format: %s."
 msgstr "Neočekávaný formát: %s."
 
+msgid "Updates"
+msgstr "Aktualizace"
+
+msgid "Updates from GitHub are off (the \"Updates from GitHub\" setting or DCZ_DISABLE_UPDATER). New versions have to be uploaded by hand."
+msgstr "Aktualizace z GitHubu jsou vypnuté (nastavení „Aktualizace z GitHubu“ nebo DCZ_DISABLE_UPDATER). Nové verze je nutné nahrávat ručně."
+
 msgid "Version %1$d of %2$d"
 msgstr "Verze %1$d z %2$d"
+
+msgid "Version %1$s is available (installed %2$s)."
+msgstr "K dispozici je verze %1$s (nainstalováno %2$s)."
 
 msgid "View the release on GitHub"
 msgstr "Zobrazit vydání na GitHubu"
@@ -1034,6 +1154,15 @@ msgid_plural "donors"
 msgstr[0] "dárce"
 msgstr[1] "dárci"
 msgstr[2] "dárců"
+
+msgid "including test donations"
+msgstr "včetně testovacích darů"
+
+msgid "includes %d test donation"
+msgid_plural "includes %d test donations"
+msgstr[0] "včetně %d testovacího daru"
+msgstr[1] "včetně %d testovacích darů"
+msgstr[2] "včetně %d testovacích darů"
 
 msgid "of %1$s (%2$d %%)"
 msgstr "z %1$s (%2$d %%)"
@@ -3183,9 +3312,6 @@ msgstr "Vracející se dárci"
 msgid "Show as a table"
 msgstr "Zobrazit jako tabulku"
 
-msgid "Showing test donations."
-msgstr "Zobrazují se testovací dary."
-
 msgid "Shows income today, this month and this year and the MRR on the WordPress dashboard to users who may see donations."
 msgstr "Zobrazí na nástěnce WordPressu příjmy dnes, tento měsíc a tento rok a MRR uživatelům, kteří smí vidět dary."
 
@@ -4246,3 +4372,7 @@ msgstr "Podpisový klíč webhooku je nastavený ve wp-config.php. Pro automatic
 
 msgid "This is not a Stripe secret or restricted key. It starts with sk_ or rk_, followed by test_ or live_."
 msgstr "Toto není tajný ani omezený klíč Stripe. Začíná sk_ nebo rk_ a za tím test_ nebo live_."
+
+msgctxt "badge of a test donation"
+msgid "Test"
+msgstr "Test"

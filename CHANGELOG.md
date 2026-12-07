@@ -7,6 +7,46 @@ a projekt používá [sémantické verzování](https://semver.org/lang/cs/).
 
 ## [Unreleased]
 
+## [1.0.7] - 2026-12-07
+
+### Fixed
+
+- Seznam Dárci ukazoval u dárce s testovacím darem 0 darů, 0 Kč a poslední dar „—“, přestože detail dar se stavem Zaplaceno zobrazoval. Stejné nuly byly v souhrnu detailu, ve sloupcích Vybráno a Dary u kampaní a na Nástěnce.
+  - **Příčina:** uložené souhrny dárce počítaly jen ostré dary a seznam dárců četl právě je. Kampaně, Nástěnka a Reporty brali jen dary v aktuálním režimu webu.
+  - **Oprava:** seznam dárců, detail dárce, Nástěnka, Reporty a seznam kampaní teď počítají dotazem nad dary podle jednoho pravidla. Počítají se jen dokončené dary (zaplacené a částečně vrácené) v CZK po odečtení vrácených částek. Čekající a neúspěšné dary jsou vidět v detailu se svým stavem, ale do součtů se nepočítají. Podrobnosti jsou v `docs/OPEN-QUESTIONS.md`, bod 179.
+
+### Added
+
+- Přepínač **Zahrnout testovací dary** v seznamu Dárci, v detailu dárce a na Nástěnce. Výchozí stav: v testovacím režimu webu zapnuto, v ostrém režimu vypnuto. Testovací dary mají štítek **Test** a součty, které je obsahují, to uvádějí i s jejich počtem.
+- Tlačítko **Přepočítat souhrny** v Nástroje → Stav systému. Přepočet proběhne také automaticky po každé aktualizaci pluginu.
+- Hlavička administrace ukazuje v ostrém režimu zelený odznak **Online režim** se zelenou tečkou.
+
+### Changed
+
+- Reporty: volbu Ostré/Testovací nahradil stejný přepínač **Zahrnout testovací dary**. Název exportu CSV uvádí, když čísla obsahují testovací dary.
+- Veřejné plnění kampaně (shortcode a blok) se nemění a dál počítá jen dary v režimu webu.
+
+## [1.0.6] - 2026-12-06
+
+### Added
+
+- Generátor klíče `DCZ_ENCRYPTION_KEY`:
+  - **Kde:** tlačítko **Vygenerovat klíč** v Nástroje → Stav systému u řádku „Šifrování tajných údajů“; odkaz s krátkým návodem je v Nastavení → Bezpečnost.
+  - **Komu:** jen administrátorům a jen dokud konstanta chybí.
+  - **Jak vzniká:** klíč vytvoří prohlížeč (`crypto.getRandomValues()`, 64 hexadecimálních znaků). Nikam se neodesílá ani neukládá a po opuštění stránky zmizí.
+  - **Co uvidíte:** hotový řádek pro `wp-config.php`, tlačítko Kopírovat a postup (kam řádek vložit, zálohovat do správce hesel, vlastní klíč pro každý web, pak obnovit Stav systému). Bez HTTPS se zobrazí varování.
+  - **Když je klíč nastaven:** místo generátoru jen informace o tom a upozornění, že změna klíče znamená znovu zadat uložené tajné údaje bran.
+- Nástroje → Stav systému má řádek **Aktualizace**: čas poslední kontroly GitHubu, nalezená verze, výsledek ověření SHA-256 a podpisu a poslední chyba. Tlačítko **Zkontrolovat aktualizace teď** se zeptá GitHubu hned a ověří nejnovější balíček, nic neinstaluje.
+
+### Changed
+
+- Stav systému už nevytváří šifrovací klíč na serveru při každém zobrazení stránky; nahradil ho generátor v prohlížeči.
+
+### Fixed
+
+- WordPress nenabízel nové vydání až 12 hodin po jeho zveřejnění a nepomohlo ani tlačítko „Zkontrolovat znovu“: plugin vracel seznam vydání z vlastní mezipaměti. „Zkontrolovat znovu“ v Nástěnka → Aktualizace a nové tlačítko ve Stavu systému teď mezipaměť obejdou. Limit dotazů GitHubu se dál dodržuje.
+- Odmítnutý `DCZ_GITHUB_TOKEN` (HTTP 401) se ve Stavu systému pojmenuje (bez hodnoty tokenu). Dosud se jen tiše zapsal do logu jako „HTTP 401“.
+
 ## [1.0.5] - 2026-12-06
 
 ### Changed
@@ -284,7 +324,9 @@ První stabilní vydání: dary jednorázové i měsíční přes Stripe, PayPal
 - Základní struktura WordPress pluginu.
 - Workflow pro vydání přes GitHub Releases.
 
-[Unreleased]: https://github.com/novlib/Donate-cz/compare/v1.0.5...HEAD
+[Unreleased]: https://github.com/novlib/Donate-cz/compare/v1.0.7...HEAD
+[1.0.7]: https://github.com/novlib/Donate-cz/compare/v1.0.6...v1.0.7
+[1.0.6]: https://github.com/novlib/Donate-cz/compare/v1.0.5...v1.0.6
 [1.0.5]: https://github.com/novlib/Donate-cz/compare/v1.0.4...v1.0.5
 [1.0.4]: https://github.com/novlib/Donate-cz/compare/v1.0.3...v1.0.4
 [1.0.3]: https://github.com/novlib/Donate-cz/compare/v1.0.2...v1.0.3

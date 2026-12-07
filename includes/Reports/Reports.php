@@ -13,7 +13,7 @@ defined( 'ABSPATH' ) || exit;
 
 use DonateCZ\Core\OptionStore;
 use DonateCZ\Domain\DonationStatus;
-use DonateCZ\Domain\Mode;
+use DonateCZ\Domain\TotalsScope;
 use DonateCZ\Repositories\ReportStore;
 
 /**
@@ -77,19 +77,19 @@ final class Reports {
 	/**
 	 * The report of a period, compared with the previous one.
 	 *
-	 * @param Period $period Period.
-	 * @param Mode   $mode   Mode.
+	 * @param Period      $period Period.
+	 * @param TotalsScope $scope  Which donations count.
 	 * @return array<string, mixed>
 	 */
-	public function report( Period $period, Mode $mode ): array {
-		$key = 'dcz_report_' . $this->version() . '_' . $mode->value . '_' . $period->preset . '_' . $period->key();
+	public function report( Period $period, TotalsScope $scope ): array {
+		$key = 'dcz_report_' . $this->version() . '_' . $scope->key() . '_' . $period->preset . '_' . $period->key();
 		if ( null !== $this->cache_get ) {
 			$cached = ( $this->cache_get )( $key );
 			if ( is_array( $cached ) ) {
 				return $cached;
 			}
 		}
-		$report = $this->build( $period, $mode );
+		$report = $this->build( $period, $scope );
 		if ( null !== $this->cache_set ) {
 			( $this->cache_set )( $key, $report );
 		}
@@ -99,20 +99,20 @@ final class Reports {
 	/**
 	 * Computes the report.
 	 *
-	 * @param Period $period Period.
-	 * @param Mode   $mode   Mode.
+	 * @param Period      $period Period.
+	 * @param TotalsScope $scope  Which donations count.
 	 * @return array<string, mixed>
 	 */
-	public function build( Period $period, Mode $mode ): array {
+	public function build( Period $period, TotalsScope $scope ): array {
 		$from     = $period->utc_from();
 		$to       = $period->utc_to();
 		$previous = $period->previous();
-		$summary  = $this->store->paid_summary( $from, $to, $mode );
-		$before   = $this->store->paid_summary( $previous->utc_from(), $previous->utc_to(), $mode );
-		$subs     = $this->store->subscriptions( $from, $to, $mode );
-		$lifetime = $this->store->lifetime( $mode );
+		$summary  = $this->store->paid_summary( $from, $to, $scope );
+		$before   = $this->store->paid_summary( $previous->utc_from(), $previous->utc_to(), $scope );
+		$subs     = $this->store->subscriptions( $from, $to, $scope );
+		$lifetime = $this->store->lifetime( $scope );
 
-		$statuses = $this->store->created_statuses( $from, $to, $mode );
+		$statuses = $this->store->created_statuses( $from, $to, $scope );
 		$started  = 0;
 		$paid     = 0;
 		$failed   = array();
@@ -129,7 +129,7 @@ final class Reports {
 
 		$breakdowns = array();
 		foreach ( ReportStore::DIMENSIONS as $dimension ) {
-			$breakdowns[ $dimension ] = $this->store->breakdown( $dimension, $from, $to, $mode, self::TOP );
+			$breakdowns[ $dimension ] = $this->store->breakdown( $dimension, $from, $to, $scope, self::TOP );
 		}
 
 		return array(
@@ -137,19 +137,19 @@ final class Reports {
 			'to'            => $period->label_days()[1],
 			'summary'       => $summary + array(
 				'average' => self::average( $summary['sum'], $summary['count'] ),
-				'median'  => $this->store->median( $from, $to, $mode ),
+				'median'  => $this->store->median( $from, $to, $scope ),
 			),
 			'previous'      => $before + array(
 				'average' => self::average( $before['sum'], $before['count'] ),
 				'from'    => $previous->label_days()[0],
 				'to'      => $previous->label_days()[1],
 			),
-			'series'        => $this->series( $period, $mode ),
+			'series'        => $this->series( $period, $scope ),
 			'subscriptions' => $subs + array(
 				'churn' => $subs['active_at_start'] > 0 ? round( 100 * $subs['cancelled'] / $subs['active_at_start'], 1 ) : null,
 			),
-			'donors'        => $this->store->donor_split( $from, $to, $mode ),
-			'top_donors'    => $this->store->top_donors( $from, $to, $mode, self::TOP ),
+			'donors'        => $this->store->donor_split( $from, $to, $scope ),
+			'top_donors'    => $this->store->top_donors( $from, $to, $scope, self::TOP ),
 			'lifetime'      => $lifetime + array( 'average' => self::average( $lifetime['sum'], $lifetime['donors'] ) ),
 			'funnel'        => array(
 				'started' => $started,
@@ -164,11 +164,11 @@ final class Reports {
 	/**
 	 * Chart series in local days or months.
 	 *
-	 * @param Period $period Period.
-	 * @param Mode   $mode   Mode.
+	 * @param Period      $period Period.
+	 * @param TotalsScope $scope  Which donations count.
 	 * @return array{unit: string, points: list<array{key: string, count: int, sum: int}>}
 	 */
-	private function series( Period $period, Mode $mode ): array {
+	private function series( Period $period, TotalsScope $scope ): array {
 		$buckets = $period->buckets();
 		$points  = array_fill_keys(
 			$buckets['keys'],
@@ -177,7 +177,7 @@ final class Reports {
 				'sum'   => 0,
 			)
 		);
-		foreach ( $this->store->hourly( $period->utc_from(), $period->utc_to(), $mode ) as $hour ) {
+		foreach ( $this->store->hourly( $period->utc_from(), $period->utc_to(), $scope ) as $hour ) {
 			$key = $period->bucket_of( $hour['hour'], $buckets['unit'] );
 			if ( isset( $points[ $key ] ) ) {
 				$points[ $key ]['count'] += $hour['count'];

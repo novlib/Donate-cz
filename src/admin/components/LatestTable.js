@@ -2,7 +2,7 @@
  * Latest donations with status badges.
  */
 import { useId } from 'react';
-import { __ } from '@wordpress/i18n';
+import { __, _x } from '@wordpress/i18n';
 import StatusBadge from './StatusBadge';
 import { safeUrl } from '../url';
 
@@ -87,6 +87,18 @@ export default function LatestTable( { rows, allUrl } ) {
 										) : (
 											row.date
 										) }
+										{ row.test ? (
+											<>
+												{ ' ' }
+												<span className="dcz-badge">
+													{ _x(
+														'Test',
+														'badge of a test donation',
+														'donate-cz'
+													) }
+												</span>
+											</>
+										) : null }
 									</td>
 									<td>
 										<span className="dcz-person">

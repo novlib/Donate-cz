@@ -12,6 +12,7 @@ namespace DonateCZ\Admin;
 use DonateCZ\Core\Capabilities;
 use DonateCZ\Domain\Mode;
 use DonateCZ\Domain\Money;
+use DonateCZ\Domain\TotalsScope;
 use DonateCZ\Reports\Period;
 use DonateCZ\Repositories\ReportStore;
 
@@ -76,7 +77,7 @@ final class OverviewPage {
 		$out    = array();
 		foreach ( $labels as $preset => $label ) {
 			$period         = Period::from_request( $preset, '', '', ( $this->clock )(), $this->zone );
-			$summary        = $this->store->paid_summary( $period->utc_from(), $period->utc_to(), $this->mode );
+			$summary        = $this->store->paid_summary( $period->utc_from(), $period->utc_to(), TotalsScope::default_for( $this->mode ) );
 			$out[ $preset ] = array(
 				'label' => $label,
 				'count' => $summary['count'],
@@ -102,7 +103,7 @@ final class OverviewPage {
 	public function render_widget(): void {
 		$periods = $this->periods();
 		$month   = Period::from_request( 'month', '', '', ( $this->clock )(), $this->zone );
-		$subs    = $this->store->subscriptions( $month->utc_from(), $month->utc_to(), $this->mode );
+		$subs    = $this->store->subscriptions( $month->utc_from(), $month->utc_to(), TotalsScope::default_for( $this->mode ) );
 		if ( Mode::Test === $this->mode ) {
 			echo '<p><strong>' . esc_html__( 'Test mode', 'donate-cz' ) . '</strong></p>';
 		}

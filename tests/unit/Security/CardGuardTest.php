@@ -352,6 +352,7 @@ final class CardGuardTest extends WpTestCase {
 		$this->assertStringContainsString( 'name="card_ip_failures" value="1"', $html );
 		$this->assertStringContainsString( 'name="card_site_failures" value="100000"', $html );
 		$this->assertStringContainsString( 'name="card_ip_emails" value="5"', $html );
+		$this->assertStringContainsString( 'id="dcz-encryption-key"', $html, 'Note on DCZ_ENCRYPTION_KEY for administrators.' );
 	}
 
 	public function test_settings_store_the_secret_encrypted_and_never_log_it(): void {

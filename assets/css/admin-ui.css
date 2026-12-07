@@ -138,6 +138,26 @@ body.dcz-screen #wpbody-content {
 	text-decoration: underline;
 }
 
+/* Live mode: green text with a green dot (the text says it, the colour helps). */
+.dcz-ui .dcz-shell__mode--live {
+	background: #e8f7ef;
+	color: #0f7a4f;
+}
+
+.dcz-ui a.dcz-shell__mode--live:hover,
+.dcz-ui a.dcz-shell__mode--live:focus {
+	color: #0a5c3b;
+}
+
+.dcz-ui .dcz-shell__dot {
+	flex: none;
+	width: 8px;
+	height: 8px;
+	border-radius: 50%;
+	/* currentColor keeps the dot visible in forced colours. */
+	background: currentColor;
+}
+
 /*
  * Campaign editor: the block editor is a fixed layer under the admin bar,
  * so it moves down by the height of the plugin header (one row of tabs, no
@@ -758,6 +778,18 @@ body.dcz-screen.block-editor-page .interface-interface-skeleton {
 	flex-wrap: wrap;
 	align-items: center;
 	gap: var(--dcz-space-2) var(--dcz-space-3);
+}
+
+/* "Include test donations" switch (lists and Dashboard). */
+.dcz-check {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--dcz-space-2);
+	white-space: nowrap;
+}
+
+.dcz-check input {
+	margin: 0;
 }
 
 .dcz-toolbar__end {

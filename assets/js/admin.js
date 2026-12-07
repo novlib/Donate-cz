@@ -12,6 +12,11 @@
  * with a <select data-dcz-email-select> shows one [data-dcz-email] section;
  * [data-dcz-insert] buttons put a tag into a field, [data-dcz-reset]
  * empties an e-mail's subject and text (the default text applies).
+ *
+ * Encryption key generator (includes/Admin/EncryptionKeyHelp.php):
+ * [data-dcz-keygen-section] with [data-dcz-keygen] buttons. The key is made
+ * here with crypto.getRandomValues() (32 bytes, 64 hexadecimal characters),
+ * never sent or stored, and wiped when the page is left.
  */
 ( function () {
 	'use strict';
@@ -38,6 +43,10 @@
 			window.setTimeout( function () {
 				button.textContent = label;
 			}, 2000 );
+			var status = document.getElementById( button.getAttribute( 'data-dcz-copy-status' ) || '' );
+			if ( status ) {
+				status.textContent = button.getAttribute( 'data-dcz-copied' ) || '';
+			}
 		};
 		if ( navigator.clipboard && window.isSecureContext ) {
 			navigator.clipboard.writeText( input.value ).then( done );
@@ -244,9 +253,63 @@
 		}
 	}
 
+	// Bytes of a new DCZ_ENCRYPTION_KEY (written as 64 hexadecimal characters).
+	var KEY_BYTES = 32;
+
+	function newKeyLine() {
+		var bytes = new Uint8Array( KEY_BYTES );
+		window.crypto.getRandomValues( bytes );
+		var hex = '';
+		for ( var i = 0; i < bytes.length; i++ ) {
+			hex += ( bytes[ i ] < 16 ? '0' : '' ) + bytes[ i ].toString( 16 );
+		}
+		return "define( 'DCZ_ENCRYPTION_KEY', '" + hex + "' );";
+	}
+
+	function initKeyGenerator( section ) {
+		var result = section.querySelector( '[data-dcz-keygen-result]' );
+		var field = result ? result.querySelector( 'input' ) : null;
+		var status = section.querySelector( '[data-dcz-keygen-status]' );
+		if ( ! field || ! status || ! window.crypto || ! window.crypto.getRandomValues ) {
+			return;
+		}
+		var buttons = document.querySelectorAll( '[data-dcz-keygen="' + section.id + '"]' );
+		Array.prototype.forEach.call( buttons, function ( button ) {
+			button.hidden = false;
+			button.addEventListener( 'click', function () {
+				field.value = newKeyLine();
+				result.hidden = false;
+				// Cleared first, so the same message is announced again.
+				status.textContent = '';
+				window.setTimeout( function () {
+					// Unless a quick "Copy" has announced something since.
+					if ( '' === status.textContent ) {
+						status.textContent = status.getAttribute( 'data-dcz-generated' ) || '';
+					}
+				}, 50 );
+				field.focus();
+				field.select();
+			} );
+		} );
+		Array.prototype.forEach.call( section.querySelectorAll( '[data-dcz-keygen-nojs]' ), function ( el ) {
+			el.hidden = true;
+		} );
+		var insecure = section.querySelector( '[data-dcz-keygen-insecure]' );
+		if ( insecure && 'https:' !== window.location.protocol ) {
+			insecure.hidden = false;
+		}
+		// Not kept for the back button (back/forward cache) or another visit.
+		window.addEventListener( 'pagehide', function () {
+			field.value = '';
+			result.hidden = true;
+			status.textContent = '';
+		} );
+	}
+
 	var start = function () {
 		Array.prototype.forEach.call( document.querySelectorAll( '[data-dcz-tabs]' ), initTabs );
 		Array.prototype.forEach.call( document.querySelectorAll( '[data-dcz-email-picker]' ), initEmailPicker );
+		Array.prototype.forEach.call( document.querySelectorAll( '[data-dcz-keygen-section]' ), initKeyGenerator );
 	};
 	if ( document.readyState === 'loading' ) {
 		document.addEventListener( 'DOMContentLoaded', start );

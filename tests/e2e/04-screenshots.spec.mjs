@@ -45,6 +45,23 @@ for ( const [ name, path ] of SCREENS ) {
 	} );
 }
 
+test( 'screenshot tools-encryption-key', async ( { page } ) => {
+	await page.goto( admin( 'tools' ) );
+	await page.locator( '#dcz-keygen-button' ).click();
+	const field = page.locator( '#dcz-key-line' );
+	await expect( field ).toBeFocused();
+	await page
+		.locator( '#dcz-keygen-button' )
+		.evaluate( ( el ) => el.closest( 'tr' ).scrollIntoView() );
+	// A key in the documentation would invite copying it to every site; the
+	// rows below show paths of the machine that took the picture.
+	await page.screenshot( {
+		path: join( OUT, 'tools-encryption-key.png' ),
+		mask: [ field, page.locator( 'tr:has(#dcz-keygen-button) ~ tr td' ) ],
+		maskColor: '#e5e7eb',
+	} );
+} );
+
 test.describe( 'donation form', () => {
 	test.use( { storageState: { cookies: [], origins: [] } } );
 	test( 'screenshot donation-form', async ( { page } ) => {
