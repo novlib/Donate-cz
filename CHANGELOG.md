@@ -13,6 +13,9 @@ Milník M12, vyjde jako 1.0.8. Fáze a rozhodnutí jsou v `docs/OPEN-QUESTIONS.m
 
 - Nástěnka: výběr **kampaně** vedle období („Všechny kampaně“ nebo jedna kampaň). Filtr mění dlaždice, graf i tabulku Nedávné dary.
 - Detail daru čekajícího na bankovní převod odkazuje na stránku **Fio – Bankovní převod** (pro Správce darů, který nevidí Nastavení).
+- **Kampaň je formulář s vlastním shortcodem** `[donate_cz_form id="a1b2c3"]`. ID má šest znaků (a–z, 0–9), je jedinečné a nemění se. Shortcode je v editoru kampaně a v novém sloupci **Shortcode** v seznamu kampaní, oboje s tlačítkem **Kopírovat**. Funguje v libovolné stránce, příspěvku i modulu page builderu. Starý `[donate_form id="…"]` funguje dál.
+- Existující kampaně dostanou ID formuláře automaticky při aktualizaci (migrace databáze 12), nové kampaně hned při založení a kopie kampaně vždy nové ID.
+- Editor kampaně: přepínač **Přijímá dary**. Kampaň přijímá dary jen tehdy, když je publikovaná a přepínač je zapnutý. U vypnutého přepínače se volí, jak se kampaň ukáže (Pozastaveno, Ukončeno, Archivováno).
 
 ### Changed
 
@@ -21,6 +24,7 @@ Milník M12, vyjde jako 1.0.8. Fáze a rozhodnutí jsou v `docs/OPEN-QUESTIONS.m
 
 ### Fixed
 
+- Testy na PHP 8.6 hlásily zastaralou konstantu `NAMESPACE` (třídy RestApi, AdminAuth, Blocks). Konstanty jsou přejmenované, adresy REST API ani názvy bloků se nemění.
 - Štítky stavu daru (Zaplaceno, Čeká na platbu, Selhalo, Vráceno, Zrušeno) byly na Nástěnce, v Darech i v Dárcích šedé. Starší styl administrace přebíjel barvy. Štítky mají barvy a ikony podle designu a stejný vzhled je i v detailu daru, v detailu dárce (dary, měsíční dary, stav dárce) a v Reportech (neúspěšné platby).
 - Český překlad věty „All details needed in the current payment mode are set.“ (popisek stavu brány) ukazoval nesouvisející text o výměně šifrovacího klíče.
 

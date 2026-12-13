@@ -198,7 +198,7 @@ final class CampaignAdminTest extends WpTestCase {
 				'date'  => 'Date',
 			)
 		);
-		$this->assertSame( array( 'cb', 'title', 'dcz_status', 'dcz_fundraising', 'dcz_raised', 'dcz_donations', 'date' ), array_keys( $columns ) );
+		$this->assertSame( array( 'cb', 'title', 'dcz_shortcode', 'dcz_status', 'dcz_fundraising', 'dcz_raised', 'dcz_donations', 'date' ), array_keys( $columns ) );
 
 		$cases = array(
 			11 => array( 'publish', 'Published', 'Accepting donations' ),

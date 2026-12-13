@@ -270,9 +270,6 @@ msgstr "Vypnuto"
 msgid "Only a published campaign accepts donations."
 msgstr "Dary přijímá jen publikovaná kampaň."
 
-msgid "Only a published campaign accepts donations; publish or unpublish it in the Publish box."
-msgstr "Dary přijímá jen publikovaná kampaň; publikovat nebo zrušit publikování můžete v poli Publikovat."
-
 msgid "Open the dashboard"
 msgstr "Otevřít nástěnku"
 
@@ -4369,3 +4366,31 @@ msgstr "Brány a způsoby platby"
 
 msgid "Match bank movements in Fio – Bank transfer"
 msgstr "Spárovat bankovní pohyby ve Fio – Bankovní převod"
+
+msgid "Form shortcode"
+msgstr "Shortcode formuláře"
+
+msgid "Paste it into any page, post or page-builder module to show this form."
+msgstr "Vložte ho do libovolné stránky, příspěvku nebo modulu page builderu a formulář se zobrazí."
+
+msgid "Other shortcodes:"
+msgstr "Další shortcody:"
+
+msgid "Shortcode"
+msgstr "Shortcode"
+
+#. translators: %s: campaign title.
+msgid "Shortcode of %s"
+msgstr "Shortcode kampaně %s"
+
+msgid "The form ID is assigned when the campaign is saved."
+msgstr "ID formuláře se přidělí při uložení kampaně."
+
+msgid "The form accepts donations"
+msgstr "Formulář přijímá dary"
+
+msgid "Donations are accepted only when the campaign is published and this switch is on. Publishing is set in the Publish box; this switch does not change it."
+msgstr "Dary se přijímají jen tehdy, když je kampaň publikovaná a tento přepínač je zapnutý. Publikování nastavíte v boxu Publikovat; tento přepínač ho nemění."
+
+msgid "When switched off, show the campaign as"
+msgstr "Když je vypnutý, zobrazit kampaň jako"

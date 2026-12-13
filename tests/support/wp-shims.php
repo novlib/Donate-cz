@@ -307,7 +307,8 @@ namespace {
 		$out = array();
 		$statuses = (array) ( $args['post_status'] ?? 'publish' );
 		foreach ( array_reverse( DczWpState::$posts, true ) as $id => $post ) {
-			if ( ( $args['post_type'] ?? 'post' ) === $post->post_type && in_array( $post->post_status, $statuses, true ) ) {
+			$meta_ok = ! isset( $args['meta_key'] ) || ( DczWpState::$meta[ $id ][ $args['meta_key'] ] ?? null ) === ( $args['meta_value'] ?? null );
+			if ( ( $args['post_type'] ?? 'post' ) === $post->post_type && in_array( $post->post_status, $statuses, true ) && $meta_ok ) {
 				$out[] = 'ids' === ( $args['fields'] ?? '' ) ? $id : $post;
 			}
 		}

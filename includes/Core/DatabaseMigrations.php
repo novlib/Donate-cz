@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace DonateCZ\Core;
 
+use DonateCZ\Campaigns\CampaignRepository;
 use DonateCZ\Domain\Campaign;
 use DonateCZ\Repositories\WpdbDonorStore;
 
@@ -46,6 +47,7 @@ final class DatabaseMigrations {
 			9  => fn() => $this->create_tables(), // Failure reasons of donations, donor last name index (M8).
 			10 => fn() => $this->fill_donor_summaries(), // Stored donor totals (M9, OPEN-QUESTIONS 49).
 			11 => static fn() => self::campaign_draft_to_active(), // The post status decides whether a campaign is live (1.0.3).
+			12 => static fn() => self::campaign_form_ids(), // Form IDs of [donate_cz_form] (1.0.8, OPEN-QUESTIONS 183).
 		);
 	}
 
@@ -72,6 +74,28 @@ final class DatabaseMigrations {
 			}
 			$data['status'] = 'active';
 			update_post_meta( (int) $id, Campaign::META_KEY, wp_slash( (string) wp_json_encode( $data ) ) );
+		}
+	}
+
+	/**
+	 * Every existing campaign gets its form ID for [donate_cz_form id="…"].
+	 * New campaigns get one when they are created (CampaignEditor). Campaigns
+	 * in the trash get one too, so a restored campaign has its shortcode.
+	 */
+	public static function campaign_form_ids(): void {
+		$repository = new CampaignRepository();
+		$ids        = get_posts(
+			array(
+				'post_type'   => Campaign::POST_TYPE,
+				'post_status' => array( 'publish', 'future', 'draft', 'pending', 'private', 'trash' ),
+				'numberposts' => -1,
+				'orderby'     => 'ID',
+				'order'       => 'ASC',
+				'fields'      => 'ids',
+			)
+		);
+		foreach ( $ids as $id ) {
+			$repository->ensure_form_id( (int) $id );
 		}
 	}
 

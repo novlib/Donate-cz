@@ -57,6 +57,7 @@ final class CampaignRepository implements CampaignSource {
 		$campaign            = new Campaign( self::decode( get_post_meta( $id, Campaign::META_KEY, true ) ) );
 		$campaign->id        = $id;
 		$campaign->published = 'publish' === $post->post_status;
+		$campaign->form_id   = $this->form_id( $id );
 		$shown               = null === $this->ml ? $id : $this->ml->post( $id, Campaign::POST_TYPE );
 		if ( $shown !== $id ) {
 			$translation = get_post( $shown );
@@ -117,6 +118,80 @@ final class CampaignRepository implements CampaignSource {
 			)
 		) as $post ) {
 			$out[ (int) $post->ID ] = get_the_title( $post );
+		}
+		return $out;
+	}
+
+	/**
+	 * Stored form ID of a campaign ('' when it has none yet).
+	 *
+	 * @param int $id Post ID.
+	 */
+	public function form_id( int $id ): string {
+		$value = get_post_meta( $this->original_id( $id ), Campaign::FORM_ID_META, true );
+		return Campaign::valid_form_id( $value ) ? (string) $value : '';
+	}
+
+	/**
+	 * Gives a campaign its form ID when it has none: six random characters,
+	 * unique among campaigns. A translation uses the original's ID.
+	 *
+	 * @param int $id Post ID.
+	 * @return string The form ID ('' for a translation or a non-campaign).
+	 */
+	public function ensure_form_id( int $id ): string {
+		$post = $id > 0 ? get_post( $id ) : null;
+		if ( ! $post instanceof \WP_Post || Campaign::POST_TYPE !== $post->post_type || $this->original_id( $id ) !== $id ) {
+			return $this->form_id( $id );
+		}
+		$current = $this->form_id( $id );
+		if ( '' !== $current ) {
+			return $current;
+		}
+		do {
+			$candidate = self::random_form_id();
+		} while ( null !== $this->post_id_by_form_id( $candidate ) );
+		update_post_meta( $id, Campaign::FORM_ID_META, $candidate );
+		return $candidate;
+	}
+
+	/**
+	 * Campaign by its form ID ([donate_cz_form id="…"]), or null.
+	 *
+	 * @param string $form_id Form ID.
+	 */
+	public function find_by_form_id( string $form_id ): ?Campaign {
+		$id = Campaign::valid_form_id( $form_id ) ? $this->post_id_by_form_id( $form_id ) : null;
+		return null === $id ? null : $this->find( $id );
+	}
+
+	/**
+	 * Post ID holding a form ID (any status, so a restored campaign keeps a unique ID; find() skips the trash).
+	 *
+	 * @param string $form_id Form ID.
+	 */
+	private function post_id_by_form_id( string $form_id ): ?int {
+		$ids = get_posts(
+			array(
+				'post_type'   => Campaign::POST_TYPE,
+				'post_status' => array( 'publish', 'future', 'draft', 'pending', 'private', 'auto-draft', 'trash' ),
+				'numberposts' => 1,
+				'fields'      => 'ids',
+				'meta_key'    => Campaign::FORM_ID_META, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- Rare lookup of one shortcode.
+				'meta_value'  => $form_id, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- Rare lookup of one shortcode.
+			)
+		);
+		return array() === $ids ? null : (int) $ids[0];
+	}
+
+	/**
+	 * Six random characters a-z and 0-9.
+	 */
+	public static function random_form_id(): string {
+		$alphabet = 'abcdefghijklmnopqrstuvwxyz0123456789';
+		$out      = '';
+		for ( $i = 0; $i < 6; $i++ ) {
+			$out .= $alphabet[ random_int( 0, 35 ) ];
 		}
 		return $out;
 	}

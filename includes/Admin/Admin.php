@@ -367,7 +367,7 @@ final class Admin {
 	 * @param string $hook_suffix Current screen.
 	 */
 	public function enqueue_assets( string $hook_suffix ): void {
-		if ( ! str_contains( $hook_suffix, 'donate-cz' ) ) {
+		if ( ! str_contains( $hook_suffix, 'donate-cz' ) && 'campaigns' !== AdminShell::current_page() ) {
 			return;
 		}
 		// The design system first, so badges and cards look the same on every plugin screen.

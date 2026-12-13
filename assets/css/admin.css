@@ -91,3 +91,21 @@
 	background: none;
 	padding: 0;
 }
+
+/* Form shortcode with a Copy button (campaign editor and list, M12). */
+.dcz-shortcode {
+	display: inline-flex;
+	gap: 4px;
+	align-items: center;
+	max-width: 100%;
+}
+
+.dcz-shortcode__input {
+	max-width: 100%;
+	font-size: 12px;
+	background: #f6f7f7;
+}
+
+.column-dcz_shortcode {
+	width: 17em;
+}

@@ -22,6 +22,20 @@ final class Campaign {
 	public const POST_TYPE = 'dcz_campaign';
 	public const META_KEY  = '_dcz_campaign';
 
+	/**
+	 * Post meta with the form ID: six characters a-z and 0-9.
+	 */
+	public const FORM_ID_META = '_dcz_form_id';
+
+	/**
+	 * Whether a string is a well-formed form ID.
+	 *
+	 * @param mixed $value Value.
+	 */
+	public static function valid_form_id( mixed $value ): bool {
+		return is_string( $value ) && 1 === preg_match( '/^[a-z0-9]{6}$/D', $value );
+	}
+
 	public const TYPES = array( 'general', 'emergency', 'annual', 'tribute', 'community' );
 	/**
 	 * Whether the campaign takes donations ("Donations" in the editor). It is
@@ -61,6 +75,13 @@ final class Campaign {
 	 * @var bool
 	 */
 	public bool $published = false;
+
+	/**
+	 * Form ID of the shortcode [donate_cz_form id="…"] (M12, OPEN-QUESTIONS 183).
+	 *
+	 * @var string
+	 */
+	public string $form_id = '';
 
 	/**
 	 * Post excerpt (plain text for campaign cards).
