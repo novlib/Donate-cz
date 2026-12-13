@@ -7,6 +7,23 @@ a projekt používá [sémantické verzování](https://semver.org/lang/cs/).
 
 ## [Unreleased]
 
+Milník M12, vyjde jako 1.0.8. Fáze a rozhodnutí jsou v `docs/OPEN-QUESTIONS.md`, oddíl M12.
+
+### Added
+
+- Nástěnka: výběr **kampaně** vedle období („Všechny kampaně“ nebo jedna kampaň). Filtr mění dlaždice, graf i tabulku Nedávné dary.
+- Detail daru čekajícího na bankovní převod odkazuje na stránku **Fio – Bankovní převod** (pro Správce darů, který nevidí Nastavení).
+
+### Changed
+
+- **Testovací dary podle režimu webu:** v testovacím režimu se na Nástěnce, v Darech, Dárcích, Reportech, v seznamu kampaní i v exportech CSV ukazují a počítají jen testovací dary, v ostrém režimu jen ostré. Přepínač **Zahrnout testovací dary** (Nástěnka, Dárci, Reporty) a filtr Ostré/Testovací v Darech byly odstraněny. V testovacím režimu to Nástěnka a Reporty oznamují větou se štítkem Test. Mění rozhodnutí z verze 1.0.7, podrobnosti jsou v `docs/OPEN-QUESTIONS.md`, bod 180.
+- **Bankovní převody** zmizely z levého menu i z horních záložek. Stránka se jmenuje **Fio – Bankovní převod** a je v Nastavení → Platby (přepínač „Brány a způsoby platby / Fio – Bankovní převod“). Adresa stránky i potřebné oprávnění zůstaly, takže staré odkazy fungují a Správce darů stránku dál otevře z upozornění na Nástěnce.
+
+### Fixed
+
+- Štítky stavu daru (Zaplaceno, Čeká na platbu, Selhalo, Vráceno, Zrušeno) byly na Nástěnce, v Darech i v Dárcích šedé. Starší styl administrace přebíjel barvy. Štítky mají barvy a ikony podle designu a stejný vzhled je i v detailu daru, v detailu dárce (dary, měsíční dary, stav dárce) a v Reportech (neúspěšné platby).
+- Český překlad věty „All details needed in the current payment mode are set.“ (popisek stavu brány) ukazoval nesouvisející text o výměně šifrovacího klíče.
+
 ## [1.0.7] - 2026-12-07
 
 ### Fixed

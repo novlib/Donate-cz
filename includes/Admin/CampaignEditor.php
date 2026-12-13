@@ -38,7 +38,7 @@ final class CampaignEditor {
 	 * @param ProgressService    $progress  Progress.
 	 * @param AuditLog           $audit     Audit log.
 	 * @param DonationStore|null $donations Donations (campaign list totals).
-	 * @param Mode               $mode      Site mode (default of "Include test donations").
+	 * @param Mode               $mode      Site mode: only its donations count.
 	 */
 	public function __construct(
 		private CampaignRepository $campaigns,
@@ -275,7 +275,7 @@ final class CampaignEditor {
 	 * @return array{amount: int, count: int, test_count: int, first: string, last: string}|null
 	 */
 	private function totals( int $campaign_id ): ?array {
-		return null === $this->donations ? null : $this->donations->totals( TotalsScope::default_for( $this->mode ), $campaign_id );
+		return null === $this->donations ? null : $this->donations->totals( TotalsScope::for_mode( $this->mode ), $campaign_id );
 	}
 
 	/**

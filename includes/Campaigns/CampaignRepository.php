@@ -100,6 +100,28 @@ final class CampaignRepository implements CampaignSource {
 	}
 
 	/**
+	 * Campaign titles for admin drop-downs (any status but trash), by title.
+	 *
+	 * @param int $limit At most this many (1-500).
+	 * @return array<int, string> Post ID => title.
+	 */
+	public function choices( int $limit = 200 ): array {
+		$out = array();
+		foreach ( get_posts(
+			array(
+				'post_type'      => Campaign::POST_TYPE,
+				'post_status'    => array( 'publish', 'future', 'draft', 'pending', 'private' ),
+				'posts_per_page' => max( 1, min( 500, $limit ) ),
+				'orderby'        => 'title',
+				'order'          => 'ASC',
+			)
+		) as $post ) {
+			$out[ (int) $post->ID ] = get_the_title( $post );
+		}
+		return $out;
+	}
+
+	/**
 	 * Stores sanitized settings.
 	 *
 	 * @param int   $id    Post ID.

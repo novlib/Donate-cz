@@ -18,7 +18,7 @@ msgid "Accepting donations"
 msgstr "Přijímá dary"
 
 msgid "All details needed in the current payment mode are set."
-msgstr "Všechny údaje potřebné pro aktuální platební režim jsou vyplněné."
+msgstr "Všechny údaje potřebné v aktuálním platebním režimu jsou vyplněné."
 
 msgid "Always sent"
 msgstr "Odesílá se vždy"
@@ -31,9 +31,6 @@ msgstr "Změna nebo odstranění klíče znamená znovu zadat uložené tajné �
 
 msgid "Check for updates now"
 msgstr "Zkontrolovat aktualizace teď"
-
-msgid "Count live donations only"
-msgstr "Počítat jen ostré dary"
 
 msgid "Counted donations"
 msgstr "Započítané dary"
@@ -207,9 +204,6 @@ msgstr "HTTPS"
 msgid "In test mode, gateways use their sandbox credentials and no real money is charged."
 msgstr "V testovacím režimu používají brány testovací přístupové údaje a nestrhávají se žádné skutečné peníze."
 
-msgid "Include test donations"
-msgstr "Zahrnout testovací dary"
-
 msgid "Keep the audit log (days)"
 msgstr "Uchovávat auditní log (dny)"
 
@@ -239,12 +233,6 @@ msgstr "Jen ostré dary (zaplacené, po odečtení vrácených částek)"
 
 msgid "Live mode"
 msgstr "Online režim"
-
-msgid "Live and test donations (paid, net of refunds); test donations counted: %d"
-msgid_plural "Live and test donations (paid, net of refunds); test donations counted: %d"
-msgstr[0] "Ostré i testovací dary (zaplacené, po odečtení vrácených částek); započítán %d testovací dar"
-msgstr[1] "Ostré i testovací dary (zaplacené, po odečtení vrácených částek); započítány %d testovací dary"
-msgstr[2] "Ostré i testovací dary (zaplacené, po odečtení vrácených částek); započítáno %d testovacích darů"
 
 msgid "Log"
 msgstr "Log"
@@ -446,12 +434,6 @@ msgstr "Chybí rozšíření PHP „sodium“. Tajné údaje se místo libsodium
 
 msgid "The check for updates has finished; the result is in the Updates row. An available update is listed in Dashboard, Updates."
 msgstr "Kontrola aktualizací skončila; výsledek je v řádku Aktualizace. Dostupná aktualizace je v Nástěnka → Aktualizace."
-
-msgid "The figures include test donations (%d in this period)."
-msgid_plural "The figures include test donations (%d in this period)."
-msgstr[0] "Čísla zahrnují testovací dary (%d v tomto období)."
-msgstr[1] "Čísla zahrnují testovací dary (%d v tomto období)."
-msgstr[2] "Čísla zahrnují testovací dary (%d v tomto období)."
 
 msgid "The folder %s from DCZ_RECEIPTS_DIR does not exist. Create it, or correct the path in wp-config.php."
 msgstr "Složka %s z DCZ_RECEIPTS_DIR neexistuje. Vytvořte ji, nebo opravte cestu ve wp-config.php."
@@ -1155,9 +1137,6 @@ msgstr[0] "dárce"
 msgstr[1] "dárci"
 msgstr[2] "dárců"
 
-msgid "including test donations"
-msgstr "včetně testovacích darů"
-
 msgid "includes %d test donation"
 msgid_plural "includes %d test donations"
 msgstr[0] "včetně %d testovacího daru"
@@ -1385,9 +1364,6 @@ msgstr "Předmět"
 
 msgid "Tax receipt"
 msgstr "Potvrzení o daru"
-
-msgid "Test and live"
-msgstr "Testovací i ostré"
 
 msgid "Test mode: no real payments are made."
 msgstr "Testovací režim: neprobíhají skutečné platby."
@@ -3660,7 +3636,6 @@ msgstr "„inherit“ použije písmo vaší šablony. Písma se nestahují: pou
 msgid "Accent colour (links, top line)"
 msgstr "Zvýrazňující barva (odkazy, horní linka)"
 
-
 msgid "Animate the progress bar"
 msgstr "Animovat ukazatel průběhu"
 
@@ -4376,3 +4351,21 @@ msgstr "Toto není tajný ani omezený klíč Stripe. Začíná sk_ nebo rk_ a z
 msgctxt "badge of a test donation"
 msgid "Test"
 msgstr "Test"
+
+msgid "Test donations only, the site is in test mode (paid, net of refunds)"
+msgstr "Jen testovací dary, web je v testovacím režimu (zaplacené, po odečtení vrácených částek)"
+
+msgid "The site is in test mode: the figures show test donations only."
+msgstr "Web je v testovacím režimu: čísla ukazují jen testovací dary."
+
+msgid "test donations"
+msgstr "testovací dary"
+
+msgid "Fio – Bank transfer"
+msgstr "Fio – Bankovní převod"
+
+msgid "Gateways and payment methods"
+msgstr "Brány a způsoby platby"
+
+msgid "Match bank movements in Fio – Bank transfer"
+msgstr "Spárovat bankovní pohyby ve Fio – Bankovní převod"

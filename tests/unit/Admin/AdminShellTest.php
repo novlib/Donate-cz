@@ -212,7 +212,7 @@ final class AdminShellTest extends WpTestCase {
 			array( 'admin.php', array( 'page' => 'donate-cz-donations' ), 'donations' ),
 			array( 'admin.php', array( 'page' => 'donate-cz-subscriptions' ), 'donations' ),
 			array( 'admin.php', array( 'page' => 'donate-cz-donors' ), 'donors' ),
-			array( 'admin.php', array( 'page' => 'donate-cz-bank' ), 'bank' ),
+			array( 'admin.php', array( 'page' => 'donate-cz-bank' ), 'settings' ),
 			array( 'admin.php', array( 'page' => 'donate-cz-receipts' ), 'receipts' ),
 			array( 'admin.php', array( 'page' => 'donate-cz-reports' ), 'reports' ),
 			array( 'admin.php', array( 'page' => 'donate-cz-gateways' ), 'settings' ),

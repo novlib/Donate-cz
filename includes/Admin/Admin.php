@@ -69,6 +69,11 @@ final class Admin {
 	public const SETTINGS_SLUG = 'donate-cz-settings';
 	public const TOOLS_SLUG    = 'donate-cz-tools';
 
+	/**
+	 * Registered pages left out of the side menu.
+	 */
+	public const HIDDEN_PAGES = array( BankPage::SLUG );
+
 	public const RETRY_ACTION = 'dcz_retry_migrations';
 
 	/**
@@ -187,7 +192,8 @@ final class Admin {
 				$time = strtotime( $utc . ' UTC' );
 				return false === $time ? '' : (string) wp_date( 'Y-m-d H:i', $time );
 			},
-			$c->get( AuditLog::class )
+			$c->get( AuditLog::class ),
+			$c->get( Settings::class )->mode()
 		);
 	}
 
@@ -364,7 +370,9 @@ final class Admin {
 		if ( ! str_contains( $hook_suffix, 'donate-cz' ) ) {
 			return;
 		}
-		wp_enqueue_style( 'dcz-admin', AssetUrl::url( 'assets/css/admin.css' ), array(), DCZ_VERSION );
+		// The design system first, so badges and cards look the same on every plugin screen.
+		wp_register_style( AdminShell::STYLE, AssetUrl::url( 'assets/css/admin-ui.css' ), array(), DCZ_VERSION );
+		wp_enqueue_style( 'dcz-admin', AssetUrl::url( 'assets/css/admin.css' ), array( AdminShell::STYLE ), DCZ_VERSION );
 		wp_enqueue_script(
 			'dcz-admin',
 			AssetUrl::url( 'assets/js/admin.js' ),
@@ -384,8 +392,20 @@ final class Admin {
 	public function dashboard_first(): void {
 		global $submenu;
 		if ( is_array( $submenu ) && isset( $submenu[ self::MENU_SLUG ] ) && is_array( $submenu[ self::MENU_SLUG ] ) ) {
-			$submenu[ self::MENU_SLUG ] = self::dashboard_on_top( $submenu[ self::MENU_SLUG ] ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Reordering the plugin's own submenu.
+			$submenu[ self::MENU_SLUG ] = self::dashboard_on_top( self::without_hidden( $submenu[ self::MENU_SLUG ] ) ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Reordering the plugin's own submenu.
 		}
+	}
+
+	/**
+	 * Submenu items without the pages that are reached from another screen:
+	 * "Fio – Bank transfer" lives in Settings → Payments (OPEN-QUESTIONS 181).
+	 * The page stays registered, so its address and capability are unchanged.
+	 *
+	 * @param array<int|string, mixed> $items Items of $submenu[ MENU_SLUG ].
+	 * @return array<int|string, mixed>
+	 */
+	public static function without_hidden( array $items ): array {
+		return array_filter( $items, static fn( mixed $item ): bool => ! ( is_array( $item ) && isset( $item[2] ) && in_array( $item[2], self::HIDDEN_PAGES, true ) ) );
 	}
 
 	/**
@@ -437,7 +457,17 @@ final class Admin {
 		add_submenu_page( self::MENU_SLUG, __( 'Donations', 'donate-cz' ), __( 'Donations', 'donate-cz' ), Capabilities::VIEW_DONATIONS, DonationsPage::SLUG, array( $donation, 'render' ) );
 		add_submenu_page( self::MENU_SLUG, __( 'Donors', 'donate-cz' ), __( 'Donors', 'donate-cz' ), Capabilities::VIEW_DONATIONS, DonorsPage::SLUG, array( $donors, 'render' ) );
 		add_submenu_page( self::MENU_SLUG, __( 'Monthly donations', 'donate-cz' ), __( 'Monthly donations', 'donate-cz' ), Capabilities::VIEW_DONATIONS, SubscriptionsPage::SLUG, array( $monthly, 'render' ) );
-		add_submenu_page( self::MENU_SLUG, __( 'Bank transfers', 'donate-cz' ), __( 'Bank transfers', 'donate-cz' ), Capabilities::MANAGE_DONATIONS, BankPage::SLUG, array( $bank, 'render' ) );
+		// Hidden from the menu (without_hidden()), opened from Settings → Payments.
+		$hook = add_submenu_page( self::MENU_SLUG, BankPage::title(), BankPage::title(), Capabilities::MANAGE_DONATIONS, BankPage::SLUG, array( $bank, 'render' ) );
+		if ( is_string( $hook ) ) {
+			// Without a menu item WordPress finds no title for the browser tab.
+			add_action(
+				'load-' . $hook,
+				static function (): void {
+					$GLOBALS['title'] = BankPage::title(); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Title of the plugin's own hidden page.
+				}
+			);
+		}
 		add_submenu_page( self::MENU_SLUG, __( 'Donation receipts', 'donate-cz' ), __( 'Receipts', 'donate-cz' ), Capabilities::VIEW_DONATIONS, ReceiptsPage::SLUG, array( $receipts, 'render' ) );
 		add_submenu_page( self::MENU_SLUG, __( 'Reports', 'donate-cz' ), __( 'Reports', 'donate-cz' ), Capabilities::VIEW_REPORTS, ReportsPage::SLUG, array( $reports, 'render' ) );
 		add_submenu_page( self::MENU_SLUG, __( 'Settings', 'donate-cz' ), __( 'Settings', 'donate-cz' ), Capabilities::MANAGE_SETTINGS, self::SETTINGS_SLUG, array( $settings, 'render' ) );

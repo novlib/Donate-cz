@@ -57,7 +57,7 @@ final class ListsController {
 	 * @param \Closure(int): string                                                                     $campaign      Campaign title ('' when none).
 	 * @param \Closure(string, bool): string                                                            $date          Local date (with time) of a UTC datetime.
 	 * @param \Closure(): int                                                                           $due           Donors whose anonymization is due.
-	 * @param Mode                                                                                      $mode          Payment mode of the site (default of "Include test donations").
+	 * @param Mode                                                                                      $mode          Payment mode of the site: only its donations are listed and counted.
 	 */
 	public function __construct(
 		private \Closure $donations,
@@ -86,7 +86,6 @@ final class ListsController {
 				'args'                => array(
 					's'        => $text,
 					'status'   => $text,
-					'mode'     => $text,
 					'campaign' => $text,
 					'orderby'  => $text,
 					'order'    => $text,
@@ -134,7 +133,6 @@ final class ListsController {
 					'status'  => $text,
 					'tag'     => $text,
 					'due'     => $text,
-					'test'    => $text,
 					'orderby' => $text,
 					'order'   => $text,
 					'paged'   => $text,
@@ -149,7 +147,7 @@ final class ListsController {
 	 * @param \WP_REST_Request<array<string, mixed>> $request Request.
 	 */
 	public function donations( \WP_REST_Request $request ): \WP_REST_Response {
-		$filters = DonationList::filters( self::params( $request ) );
+		$filters = DonationList::filters( self::params( $request ), $this->mode );
 		$page    = ( $this->donations )( $filters );
 		$rows    = array();
 		foreach ( $page['rows'] as $row ) {
@@ -287,7 +285,7 @@ final class ListsController {
 			$name   = trim( (string) ( $row['first_name'] ?? '' ) . ' ' . (string) ( $row['last_name'] ?? '' ) );
 			$rows[] = array(
 				'id'           => (string) $row['public_id'],
-				'url'          => add_query_arg( TotalsScope::QUERY_ARG, $filters['test'], DonorsPage::detail_url( (string) $row['public_id'] ) ),
+				'url'          => DonorsPage::detail_url( (string) $row['public_id'] ),
 				'name'         => '' !== $name ? $name : (string) ( $row['company'] ?? '' ),
 				'email'        => (string) ( $row['email'] ?? '' ),
 				'donations'    => (int) ( $row['donations'] ?? 0 ),

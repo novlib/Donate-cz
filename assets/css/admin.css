@@ -1,16 +1,9 @@
-/* Donate CZ administration. */
-.dcz-badge {
-	display: inline-block;
-	margin-left: 4px;
-	padding: 0 6px;
-	border-radius: 3px;
-	background: #f0f0f1;
-	color: #50575e;
-	font-size: 12px;
-	font-weight: 400;
-	line-height: 1.8;
-	vertical-align: middle;
-}
+/*
+ * Donate CZ administration.
+ *
+ * Badges (.dcz-badge) live only in admin-ui.css: a second rule here loaded
+ * after it and painted every status badge grey (tested in AdminCssTest).
+ */
 
 .dcz-detail th {
 	width: 220px;

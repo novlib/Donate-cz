@@ -542,3 +542,29 @@ Vlastník 5. 12. 2026 odsouhlasil rozdělení milníku a doporučení u bodů 14
    - **Přepočet:** tlačítko **Přepočítat souhrny** v Nástroje → Stav systému smaže uložené mezisoučty (mezipaměť Reportů, plnění kampaní) a znovu spočítá uložené sloupce dárců. Totéž proběhne automaticky jednou po každé aktualizaci pluginu.
    - **Beze změny (volba vlastníka):** veřejné plnění kampaně (shortcode a blok) dál ukazuje jen dary v režimu webu a vlastní vzorec z bodu 49, tedy nejvýše částku daru bez poplatku.
    - **Nový odznak:** v ostrém režimu ukazuje hlavička administrace zelený odznak **Online režim** se zelenou tečkou, protějšek oranžového „Testovací režim“.
+
+## M12: Kampaně jako formuláře, add-ony bran (cíl: vydání 1.0.8)
+
+### Rozhodnutí vlastníka 13. 12. 2026
+
+Zadání je v `donate-cz-pokracuj_v1.md` (9 bodů). Vlastník schválil plán ve fázích F1–F7 a k otázkám rozhodl:
+
+- **Bod 7 (editace formuláře):** Donate CZ nestaví na SureDonation (zadání kap. 1 ho uvádí jen jako inspiraci). Bloky a anglické texty ze screenshotů („Make my donation anonymous“, „Subscription Plan“, „Donate Button“…) patří pluginu SureDonation, ne Donate CZ. Vlastník zvolil **vlastní blokový skladač formuláře** (fáze F7). Gift Aid (britská daňová úleva) navrhujeme vynechat, pokud ho vlastník nebude chtít.
+- **Bod 5 (add-ony):** v jádru zůstává Stripe, PayPal a bankovní převod (QR a párování Fio). GoPay, Comgate, ThePay, Pays, GP webpay a ČSOB se přesunou do samostatných add-onů. Tím se mění kap. 1 a 7 zadání.
+- **Bod 1 (shortcode):** jeden shortcode `[donate_cz_form id="a1b2c3"]` s ID formuláře, ne vlastní shortcode pro každou kampaň. `[donate_form campaign="…"]` funguje dál.
+- **Bod 1 (Přijímá dary):** přepínač je v editaci formuláře. Kampaň přijímá dary, jen když je publikovaná **a zároveň** má přepínač zapnutý (doplňuje bod 168).
+
+### F1: rychlé opravy
+
+180. **Testovací dary rozhoduje režim webu – ROZHODNUTO vlastníkem 13. 12. 2026 (mění bod 179).**
+   - Přepínač **Zahrnout testovací dary** zmizel z Nástěnky, Dárců (seznam i detail) a Reportů. V Darech zmizel filtr Ostré/Testovací.
+   - **Pravidlo:** v testovacím režimu webu se všude ukazují a počítají jen testovací dary, v ostrém režimu jen ostré. Obojí se nikdy nesčítá. Platí pro Nástěnku, Dary, Dárce, Reporty, seznam kampaní i exporty CSV.
+   - **Jedno místo v kódu:** třída `DonateCZ\Domain\TotalsScope` (`TotalsScope::for_mode()`). Režim se nikdy nebere z požadavku, ani u REST API a exportů: parametry `test` a `mode` server ignoruje. Starší odkazy s `test=1` tedy nic neprozradí.
+   - **Filtr kampaně na Nástěnce:** volba „Všechny kampaně“ nebo jedna kampaň. Filtr ovlivní dlaždice, graf i tabulku Nedávné dary. Platí jen kampaň ze seznamu, jiné ID znamená všechny kampaně.
+   - **Beze změny:** veřejné plnění kampaně (shortcode a blok) se řídí režimem webu jako dosud.
+181. **Fio – Bankovní převod v Nastavení → Platby – ROZHODNUTO vlastníkem 13. 12. 2026.**
+   - Položka „Bankovní převody“ zmizela z levého menu i z horních záložek.
+   - Stránka se jmenuje **Fio – Bankovní převod**. Otevírá se v Nastavení → Platby přepínačem „Brány a způsoby platby / Fio – Bankovní převod“. Záhlaví ukazuje Nastavení → Platby.
+   - **Adresa zůstala** (`admin.php?page=donate-cz-bank`), takže staré odkazy, záložky a odkazy v e-mailech fungují bez přesměrování.
+   - **Oprávnění se nemění (volba vlastníka):** stránka dál vyžaduje `dcz_manage_donations`. Role Správce darů nemá přístup do Nastavení, ale stránku otevře z upozornění na Nástěnce (nespárované pohyby, token) a z detailu daru čekajícího na převod. Fio token dál spravuje jen uživatel s `dcz_manage_settings`.
+182. **Barvy stavů – oprava.** Štítky stavů byly všude šedé. Starší `admin.css` měl vlastní pravidlo `.dcz-badge`, načítal se po `admin-ui.css` a přebil barvy. Pravidlo je pryč a `admin.css` se teď načítá až po `admin-ui.css`. Obrazovky v PHP (detail daru, detail dárce, Reporty) teď používají stejný štítek jako React (`DonateCZ\Admin\StatusBadge`): ikona + text, Zaplaceno zelená, Čeká oranžová, Selhalo červená, Vráceno modrá, Zrušeno šedá, podle designu M11 (varianta 2). Test hlídá, že se barvy v PHP a v Reactu shodují.

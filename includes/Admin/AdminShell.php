@@ -51,6 +51,11 @@ final class AdminShell {
 	public const DETAIL_ARGS = array( 'donation', 'donor' );
 
 	/**
+	 * Pages shown under the sub-tab of another page (OPEN-QUESTIONS 181).
+	 */
+	public const PARENT_PAGES = array( BankPage::SLUG => GatewaysPage::SLUG );
+
+	/**
 	 * Constructor.
 	 *
 	 * @param Mode   $mode Payment mode.
@@ -123,13 +128,6 @@ final class AdminShell {
 				'pages'    => array( DonorsPage::SLUG ),
 				'children' => array(),
 			),
-			'bank'      => array(
-				'label'    => __( 'Bank transfers', 'donate-cz' ),
-				'url'      => $page( BankPage::SLUG ),
-				'cap'      => Capabilities::MANAGE_DONATIONS,
-				'pages'    => array( BankPage::SLUG ),
-				'children' => array(),
-			),
 			'receipts'  => array(
 				'label'    => __( 'Receipts', 'donate-cz' ),
 				'url'      => $page( ReceiptsPage::SLUG ),
@@ -148,7 +146,7 @@ final class AdminShell {
 				'label'    => __( 'Settings', 'donate-cz' ),
 				'url'      => $page( Admin::SETTINGS_SLUG ),
 				'cap'      => Capabilities::MANAGE_SETTINGS,
-				'pages'    => array( Admin::SETTINGS_SLUG, GatewaysPage::SLUG, EmailsPage::SLUG, SettingsPage::RECEIPTS_SLUG, AppearancePage::SLUG, CardProtectionPage::SLUG ),
+				'pages'    => array( Admin::SETTINGS_SLUG, GatewaysPage::SLUG, BankPage::SLUG, EmailsPage::SLUG, SettingsPage::RECEIPTS_SLUG, AppearancePage::SLUG, CardProtectionPage::SLUG ),
 				'children' => array(
 					Admin::SETTINGS_SLUG        => __( 'General', 'donate-cz' ),
 					GatewaysPage::SLUG          => __( 'Payments', 'donate-cz' ),
@@ -230,10 +228,11 @@ final class AdminShell {
 		echo '</ul></nav>';
 		$this->render_mode_badge();
 		echo '</div>';
-		if ( array() !== $tabs[ $active ]['children'] ) {
+		// Sub-tabs only for users who may open them (a donation manager on Fio – Bank transfer may not).
+		if ( array() !== $tabs[ $active ]['children'] && current_user_can( $tabs[ $active ]['cap'] ) ) {
 			echo '<nav class="dcz-subtabs" aria-label="' . esc_attr( $tabs[ $active ]['label'] ) . '"><ul class="dcz-subtabs__list">';
 			foreach ( $tabs[ $active ]['children'] as $slug => $label ) {
-				$current = $slug === $page ? ' aria-current="page"' : '';
+				$current = ( self::PARENT_PAGES[ $page ] ?? $page ) === $slug ? ' aria-current="page"' : '';
 				echo '<li><a class="dcz-subtabs__tab" href="' . esc_url( admin_url( 'admin.php?page=' . $slug ) ) . '"' . $current . '>' . esc_html( $label ) . '</a></li>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $current is static.
 			}
 			echo '</ul></nav>';

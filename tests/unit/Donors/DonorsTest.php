@@ -308,13 +308,14 @@ final class DonorsTest extends WpTestCase {
 		$this->assertStringContainsString( 'TotalsScope::net_sql()', $source );
 		$this->assertStringNotContainsString( 'total_donated', $source, 'Not the stored summary columns.' );
 
-		$this->assertSame( '0', DonorList::filters( array() )['test'], 'Live site: live donations only.' );
-		$this->assertSame( '1', DonorList::filters( array(), Mode::Test )['test'], 'Test mode: test donations too.' );
-		$this->assertSame( '0', DonorList::filters( array( 'test' => '0' ), Mode::Test )['test'] );
-		$this->assertSame( '1', DonorList::filters( array( 'test' => '1' ) )['test'] );
-		$this->assertSame( '0', DonorList::filters( array( 'test' => 'yes' ) )['test'], 'Anything else: the default.' );
-		$this->assertFalse( DonorList::scope( array( 'test' => '0' ) )->include_test );
-		$this->assertTrue( DonorList::scope( array( 'test' => '1' ) )->include_test );
+		// OPEN-QUESTIONS 180: the site mode decides, the request cannot change it.
+		$this->assertSame( '0', DonorList::filters( array(), Mode::Live )['test'], 'Live site: live donations only.' );
+		$this->assertSame( '1', DonorList::filters( array(), Mode::Test )['test'], 'Test mode: test donations only.' );
+		$this->assertSame( '1', DonorList::filters( array( 'test' => '0' ), Mode::Test )['test'] );
+		$this->assertSame( '0', DonorList::filters( array( 'test' => '1' ), Mode::Live )['test'] );
+		$this->assertFalse( DonorList::scope( array( 'test' => '0' ) )->is_test() );
+		$this->assertTrue( DonorList::scope( array( 'test' => '1' ) )->is_test() );
+		$this->assertSame( "mode = 'test'", DonorList::scope( array( 'test' => '1' ) )->mode_sql() );
 	}
 
 	public function test_merge_refuses_same_or_inactive_donor(): void {
@@ -711,7 +712,8 @@ final class DonorsTest extends WpTestCase {
 				'order'   => 'sideways',
 				'tag'     => "VIP,\x00x",
 				'paged'   => '-5',
-			)
+			),
+			Mode::Live
 		);
 		$this->assertSame( '', $filters['status'] );
 		$this->assertSame( 'created', $filters['orderby'] );

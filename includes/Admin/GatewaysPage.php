@@ -134,6 +134,32 @@ final class GatewaysPage {
 	}
 
 	/**
+	 * Views of Settings → Payments: gateways and methods, and the Fio bank
+	 * transfer screen (OPEN-QUESTIONS 181). Each link is shown only to users
+	 * who may open it; with one view left there is no navigation.
+	 *
+	 * @param string $current Page slug of the current view.
+	 */
+	public static function render_views( string $current ): void {
+		$views = array();
+		if ( current_user_can( Capabilities::MANAGE_SETTINGS ) ) {
+			$views[ self::SLUG ] = __( 'Gateways and payment methods', 'donate-cz' );
+		}
+		if ( current_user_can( Capabilities::MANAGE_DONATIONS ) ) {
+			$views[ BankPage::SLUG ] = BankPage::title();
+		}
+		if ( count( $views ) < 2 ) {
+			return;
+		}
+		echo '<nav class="dcz-ui dcz-views" aria-label="' . esc_attr__( 'Payments', 'donate-cz' ) . '"><ul class="dcz-subtabs__list">';
+		foreach ( $views as $slug => $label ) {
+			$aria = $slug === $current ? ' aria-current="page"' : '';
+			echo '<li><a class="dcz-subtabs__tab" href="' . esc_url( admin_url( 'admin.php?page=' . $slug ) ) . '"' . $aria . '>' . esc_html( $label ) . '</a></li>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $aria is static.
+		}
+		echo '</ul></nav>';
+	}
+
+	/**
 	 * Renders the page.
 	 */
 	public function render(): void {
@@ -141,6 +167,7 @@ final class GatewaysPage {
 			wp_die( esc_html__( 'You are not allowed to access this page.', 'donate-cz' ), '', array( 'response' => 403 ) );
 		}
 		echo '<div class="wrap"><h1>' . esc_html__( 'Payments', 'donate-cz' ) . '</h1>';
+		self::render_views( self::SLUG );
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Display flag only.
 		if ( isset( $_GET['updated'] ) ) {
 			echo '<div class="notice notice-success"><p>' . esc_html__( 'Settings saved.', 'donate-cz' ) . '</p></div>';

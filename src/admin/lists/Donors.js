@@ -14,7 +14,6 @@ import {
 	Person,
 	SearchBox,
 	TestBadge,
-	TestToggle,
 } from '../components/ListParts';
 import { nextSort } from './query';
 import useList from './useList';
@@ -25,7 +24,6 @@ export const KEYS = [
 	'status',
 	'tag',
 	'due',
-	'test',
 	'orderby',
 	'order',
 	'paged',
@@ -184,10 +182,6 @@ export default function Donors() {
 				<TagFilter
 					value={ query.tag }
 					onChange={ ( tag ) => update( { tag } ) }
-				/>
-				<TestToggle
-					checked={ query.test ? query.test === '1' : !! data?.test }
-					onChange={ ( on ) => update( { test: on ? '1' : '0' } ) }
 				/>
 				{ query.due === '1' ? (
 					<button

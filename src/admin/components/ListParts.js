@@ -198,31 +198,6 @@ export function Notice( { type, text } ) {
 }
 
 /**
- * "Include test donations" switch of the totals (TotalsScope on the server).
- *
- * @param {Object}                props          Props.
- * @param {boolean}               props.checked  Whether test donations count.
- * @param {(on: boolean) => void} props.onChange Called with the new state.
- * @return {import('react').ReactElement} Checkbox with its label.
- */
-export function TestToggle( { checked, onChange } ) {
-	const id = useId();
-	return (
-		<span className="dcz-filter dcz-check">
-			<input
-				id={ id }
-				type="checkbox"
-				checked={ checked }
-				onChange={ ( event ) => onChange( event.target.checked ) }
-			/>
-			<label htmlFor={ id }>
-				{ __( 'Include test donations', 'donate-cz' ) }
-			</label>
-		</span>
-	);
-}
-
-/**
  * "Test" label of a donation or of a total that includes test donations.
  *
  * @return {import('react').ReactElement} Badge.

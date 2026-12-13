@@ -18,15 +18,7 @@ import useList from './useList';
 import { safeUrl } from '../url';
 
 export const ROUTE = '/donate-cz/v1/admin/donations';
-export const KEYS = [
-	's',
-	'status',
-	'mode',
-	'campaign',
-	'orderby',
-	'order',
-	'paged',
-];
+export const KEYS = [ 's', 'status', 'campaign', 'orderby', 'order', 'paged' ];
 
 /**
  * @return {import('react').ReactElement} Screen.
@@ -122,16 +114,6 @@ export default function Donations() {
 					options={ data?.statuses || [] }
 					value={ query.status }
 					onChange={ ( status ) => update( { status } ) }
-				/>
-				<FilterSelect
-					label={ __( 'Mode', 'donate-cz' ) }
-					allLabel={ __( 'Test and live', 'donate-cz' ) }
-					options={ [
-						{ value: 'live', label: __( 'Live', 'donate-cz' ) },
-						{ value: 'test', label: __( 'Test', 'donate-cz' ) },
-					] }
-					value={ query.mode }
-					onChange={ ( mode ) => update( { mode } ) }
 				/>
 				{ query.campaign ? (
 					<button

@@ -52,13 +52,14 @@ final class DashboardController {
 	 *
 	 * @param Reports                                                          $reports  Cached reports.
 	 * @param ReportStore                                                      $store    Queries.
-	 * @param \Closure(TotalsScope): list<array<string, mixed>>                $latest   Latest donations (rows of DonationList) in the scope.
-	 * @param \Closure(): list<array{type: string, text: string, url: string}> $alerts System alerts for the user.
-	 * @param \Closure(int): string                                            $campaign Campaign title.
-	 * @param \Closure(string): string                                         $date     Local date and time of a UTC datetime.
-	 * @param \Closure(): int                                                  $clock    Unix time.
-	 * @param \DateTimeZone                                                    $zone     Site time zone.
-	 * @param Mode                                                             $mode     Payment mode.
+	 * @param \Closure(TotalsScope): list<array<string, mixed>>                $latest    Latest donations (rows of DonationList) in the scope.
+	 * @param \Closure(): list<array{type: string, text: string, url: string}> $alerts    System alerts for the user.
+	 * @param \Closure(int): string                                            $campaign  Campaign title.
+	 * @param \Closure(string): string                                         $date      Local date and time of a UTC datetime.
+	 * @param \Closure(): int                                                  $clock     Unix time.
+	 * @param \DateTimeZone                                                    $zone      Site time zone.
+	 * @param Mode                                                             $mode      Payment mode of the site: only its donations are shown.
+	 * @param (\Closure(): array<int, string>)|null                            $campaigns Campaigns of the filter (ID => title).
 	 */
 	public function __construct(
 		private Reports $reports,
@@ -69,7 +70,8 @@ final class DashboardController {
 		private \Closure $date,
 		private \Closure $clock,
 		private \DateTimeZone $zone,
-		private Mode $mode
+		private Mode $mode,
+		private ?\Closure $campaigns = null
 	) {
 	}
 
@@ -92,22 +94,23 @@ final class DashboardController {
 				'callback'            => array( $this, 'get' ),
 				'permission_callback' => AdminAuth::requires( Capabilities::VIEW_DONATIONS ),
 				'args'                => array(
-					'period' => array(
+					'period'   => array(
 						'type'    => 'string',
 						'enum'    => array_keys( self::PERIODS ),
 						'default' => '30d',
 					),
-					'from'   => array(
+					'from'     => array(
 						'type'    => 'string',
 						'pattern' => '^[0-9]{4}-[0-9]{2}-[0-9]{2}$',
 					),
-					'to'     => array(
+					'to'       => array(
 						'type'    => 'string',
 						'pattern' => '^[0-9]{4}-[0-9]{2}-[0-9]{2}$',
 					),
-					'test'   => array(
-						'type' => 'string',
-						'enum' => array( '1', '0' ),
+					'campaign' => array(
+						'type'    => 'integer',
+						'minimum' => 0,
+						'default' => 0,
 					),
 				),
 			)
@@ -121,7 +124,10 @@ final class DashboardController {
 	 */
 	public function get( \WP_REST_Request $request ): \WP_REST_Response {
 		$period   = $this->period( $request );
-		$scope    = TotalsScope::from_input( $request->get_param( TotalsScope::QUERY_ARG ), $this->mode );
+		$choices  = null === $this->campaigns ? array() : ( $this->campaigns )();
+		$campaign = absint( $request->get_param( 'campaign' ) );
+		// Only a listed campaign filters; anything else means all campaigns.
+		$scope    = TotalsScope::for_mode( $this->mode, isset( $choices[ $campaign ] ) ? $campaign : 0 );
 		$report   = $this->reports->report( $period, $scope );
 		$summary  = self::ints( $report['summary'] ?? array() );
 		$previous = self::ints( $report['previous'] ?? array() );
@@ -135,18 +141,16 @@ final class DashboardController {
 
 		$response = new \WP_REST_Response(
 			array(
-				'period' => array(
+				'period'    => array(
 					'choice' => self::choice( $period->preset ),
 					'from'   => $period->label_days()[0],
 					'to'     => $period->label_days()[1],
 				),
-				'test'   => Mode::Test === $this->mode,
-				// Totals with test donations carry a label on the screen.
-				'scope'  => array(
-					'include_test' => $scope->include_test,
-					'test_count'   => (int) ( $summary['test_count'] ?? 0 ),
-				),
-				'tiles'  => array(
+				'test'      => $scope->is_test(),
+				// Campaign filter: 0 = all campaigns.
+				'campaign'  => $scope->campaign_id,
+				'campaigns' => self::campaign_list( $choices ),
+				'tiles'     => array(
 					'total'     => array(
 						'value'  => Money::of( $summary['sum'] ?? 0 )->format(),
 						'change' => Reports::change( $summary['sum'] ?? 0, $previous['sum'] ?? 0 ),
@@ -166,10 +170,10 @@ final class DashboardController {
 						'url'     => admin_url( 'admin.php?page=' . DonationsPage::SLUG ),
 					),
 				),
-				'series' => $this->series( $report['series'] ?? array() ),
-				'latest' => $this->latest( $scope ),
-				'alerts' => ( $this->alerts )(),
-				'links'  => array(
+				'series'    => $this->series( $report['series'] ?? array() ),
+				'latest'    => $this->latest( $scope ),
+				'alerts'    => ( $this->alerts )(),
+				'links'     => array(
 					'donations' => admin_url( 'admin.php?page=' . DonationsPage::SLUG ),
 					'reports'   => current_user_can( Capabilities::VIEW_REPORTS ) ? admin_url( 'admin.php?page=' . ReportsPage::SLUG ) : '',
 					'settings'  => current_user_can( Capabilities::MANAGE_SETTINGS ) ? admin_url( 'admin.php?page=' . Admin::SETTINGS_SLUG ) : '',
@@ -260,6 +264,23 @@ final class DashboardController {
 				'method'       => '' === $method ? (string) ( $row['gateway'] ?? '' ) : PaymentMethod::label( $method ),
 				'url'          => DonationsPage::detail_url( $id ),
 				'test'         => Mode::Test->value === (string) ( $row['mode'] ?? '' ),
+			);
+		}
+		return $out;
+	}
+
+	/**
+	 * Campaign filter choices in order.
+	 *
+	 * @param array<int, string> $choices Post ID => title.
+	 * @return list<array{id: int, title: string}>
+	 */
+	private static function campaign_list( array $choices ): array {
+		$out = array();
+		foreach ( $choices as $id => $title ) {
+			$out[] = array(
+				'id'    => (int) $id,
+				'title' => '' === $title ? '#' . $id : $title,
 			);
 		}
 		return $out;

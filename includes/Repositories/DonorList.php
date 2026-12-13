@@ -49,10 +49,10 @@ final class DonorList {
 	 * Validated filters from the request.
 	 *
 	 * @param array<string, mixed> $input Query parameters.
-	 * @param Mode                 $site  Payment mode of the site (default of "Include test donations").
+	 * @param Mode                 $site  Payment mode of the site: its donations count (never the request).
 	 * @return array{status: string, tag: string, search: string, orderby: string, order: string, page: int, due: bool, test: string}
 	 */
-	public static function filters( array $input, Mode $site = Mode::Live ): array {
+	public static function filters( array $input, Mode $site ): array {
 		$string  = static fn( string $key ): string => isset( $input[ $key ] ) && is_string( $input[ $key ] ) ? $input[ $key ] : '';
 		$clean   = static fn( string $v, int $max ): string => mb_substr( trim( (string) preg_replace( '/[\x00-\x1F\x7F,]/u', '', $v ) ), 0, $max );
 		$orderby = $string( 'orderby' );
@@ -64,7 +64,7 @@ final class DonorList {
 			'order'   => 'asc' === strtolower( $string( 'order' ) ) ? 'asc' : 'desc',
 			'page'    => isset( $input['paged'] ) && is_scalar( $input['paged'] ) ? max( 1, min( 100000, (int) $input['paged'] ) ) : 1,
 			'due'     => '1' === $string( 'due' ),
-			'test'    => TotalsScope::from_input( $input[ TotalsScope::QUERY_ARG ] ?? null, $site )->include_test ? '1' : '0',
+			'test'    => Mode::Test === $site ? '1' : '0',
 		);
 	}
 
@@ -161,7 +161,7 @@ final class DonorList {
 	 * @param array{test?: string} $filters Filters.
 	 */
 	public static function scope( array $filters ): TotalsScope {
-		return '1' === ( $filters['test'] ?? '0' ) ? TotalsScope::with_test() : TotalsScope::live();
+		return TotalsScope::for_mode( '1' === ( $filters['test'] ?? '0' ) ? Mode::Test : Mode::Live );
 	}
 
 	/**

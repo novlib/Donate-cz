@@ -19,6 +19,7 @@ use DonateCZ\Core\AuditLog;
 use DonateCZ\Core\Capabilities;
 use DonateCZ\Core\Settings;
 use DonateCZ\Domain\DonationStatus;
+use DonateCZ\Domain\Mode;
 use DonateCZ\Frontend\MockCheckout;
 use DonateCZ\Payments\GatewayRegistry;
 use DonateCZ\Payments\RefundService;
@@ -56,10 +57,12 @@ final class DonationAdminTest extends WpTestCase {
 				'order'    => 'DESC; --',
 				's'        => "x\0y",
 				'paged'    => '-5',
-			)
+			),
+			Mode::Live
 		);
 		$this->assertSame( '', $filters['status'] );
-		$this->assertSame( '', $filters['mode'] );
+		$this->assertSame( 'live', $filters['mode'], 'The site mode, never the request (OPEN-QUESTIONS 180).' );
+		$this->assertSame( 'test', DonationList::filters( array( 'mode' => 'live' ), Mode::Test )['mode'] );
 		$this->assertSame( 7, $filters['campaign'] );
 		$this->assertSame( 'date', $filters['orderby'] );
 		$this->assertSame( 'desc', $filters['order'] );
@@ -74,11 +77,12 @@ final class DonationAdminTest extends WpTestCase {
 					array(
 						'orderby' => 'amount',
 						'order'   => 'asc',
-					)
+					),
+					Mode::Live
 				)
 			)
 		);
-		$this->assertSame( array( '1=1', array() ), DonationList::where( DonationList::filters( array( 'paged' => array( 'x' ) ) ), static fn( string $v ): string => $v ) );
+		$this->assertSame( array( '1=1 AND d.mode = %s', array( 'live' ) ), DonationList::where( DonationList::filters( array( 'paged' => array( 'x' ) ), Mode::Live ), static fn( string $v ): string => $v ) );
 	}
 
 	public function test_where_uses_placeholders_only(): void {
@@ -89,7 +93,8 @@ final class DonationAdminTest extends WpTestCase {
 					'mode'     => 'live',
 					'campaign' => '3',
 					's'        => "50%_' OR '1",
-				)
+				),
+				Mode::Live
 			),
 			static fn( string $v ): string => addcslashes( $v, '_%\\' )
 		);

@@ -214,38 +214,21 @@ final class DashboardControllerTest extends WpTestCase {
 		$this->assertSame( 102000, $data['series']['points'][5]['sum'] );
 		$this->assertSame( 1, $data['series']['points'][5]['count'] );
 
-		$this->assertFalse( $data['scope']['include_test'], 'Live site: test donations are left out by default.' );
+		$this->assertArrayNotHasKey( 'scope', $data, 'No "Include test donations" switch (OPEN-QUESTIONS 180).' );
+		$this->assertSame( 0, $data['campaign'] );
 
 		$test = $this->get( $this->controller( Mode::Test ), array( 'period' => '7d' ) );
 		$this->assertTrue( $test['test'] );
-		$this->assertSame(
-			array(
-				'include_test' => true,
-				'test_count'   => 1,
-			),
-			$test['scope'],
-			'Test mode includes test donations by default and says how many.'
-		);
-		$this->assertSame( '11 420 Kč', str_replace( "\u{00A0}", ' ', $test['tiles']['total']['value'] ), 'Live and test donations together, labelled.' );
+		$this->assertSame( '9 900 Kč', str_replace( "\u{00A0}", ' ', $test['tiles']['total']['value'] ), 'Test mode: test donations only, never with live ones.' );
 
-		$live = $this->get(
-			$this->controller( Mode::Test ),
-			array(
-				'period' => '7d',
-				'test'   => '0',
-			)
-		);
-		$this->assertSame( '1 520 Kč', str_replace( "\u{00A0}", ' ', $live['tiles']['total']['value'] ), 'The switch leaves test donations out.' );
-		$this->assertFalse( $live['scope']['include_test'] );
-
-		$with = $this->get(
+		$asked = $this->get(
 			$this->controller(),
 			array(
 				'period' => '7d',
 				'test'   => '1',
 			)
 		);
-		$this->assertSame( '11 420 Kč', str_replace( "\u{00A0}", ' ', $with['tiles']['total']['value'] ), 'A live site can include them on request.' );
+		$this->assertSame( '1 520 Kč', str_replace( "\u{00A0}", ' ', $asked['tiles']['total']['value'] ), 'A live site never shows test donations, whatever the request says.' );
 	}
 
 	public function test_period_choices_and_invalid_input(): void {

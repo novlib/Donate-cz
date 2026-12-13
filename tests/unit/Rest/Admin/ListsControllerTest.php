@@ -134,7 +134,7 @@ final class ListsControllerTest extends WpTestCase {
 		$this->assertSame(
 			array(
 				'status'   => 'paid',
-				'mode'     => '',
+				'mode'     => 'live',
 				'campaign' => 0,
 				'search'   => 'eva',
 				'orderby'  => 'date',

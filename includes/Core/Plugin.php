@@ -799,7 +799,7 @@ final class Plugin {
 		return new DashboardController(
 			$c->get( Reports::class ),
 			$c->get( ReportStore::class ),
-			static fn( TotalsScope $scope ): array => $c->get( DonationList::class )->page( DonationList::filters( array( 'mode' => $scope->include_test ? '' : 'live' ) ) )['rows'],
+			static fn( TotalsScope $scope ): array => $c->get( DonationList::class )->page( DonationList::filters( array( 'campaign' => (string) $scope->campaign_id ), $scope->mode ) )['rows'],
 			static fn(): array => SystemAlerts::for_container( $c )->all(),
 			static function ( int $id ) use ( $c ): string {
 				$campaign = $id > 0 ? $c->get( CampaignRepository::class )->find( $id ) : null;
@@ -811,7 +811,8 @@ final class Plugin {
 			},
 			static fn(): int => time(),
 			wp_timezone(),
-			$c->get( Settings::class )->mode()
+			$c->get( Settings::class )->mode(),
+			static fn(): array => $c->get( CampaignRepository::class )->choices()
 		);
 	}
 

@@ -203,8 +203,8 @@ final class DonorsPage {
 		$manage    = current_user_can( Capabilities::MANAGE_DONORS );
 		$active    = 'active' === $donor['status'];
 		$name      = trim( $donor['first_name'] . ' ' . $donor['last_name'] );
-		// Read-only switch of the totals, whitelisted by TotalsScope::from_input().
-		$scope    = TotalsScope::from_input( isset( $_GET[ TotalsScope::QUERY_ARG ] ) ? sanitize_key( wp_unslash( $_GET[ TotalsScope::QUERY_ARG ] ) ) : null, $this->shell->mode() ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		// The site mode decides which donations count (OPEN-QUESTIONS 180).
+		$scope    = TotalsScope::for_mode( $this->shell->mode() );
 		$counted  = $this->donations->totals( $scope, 0, $id );
 		$lifetime = $this->donors->lifetime( $id, $scope );
 
@@ -221,26 +221,25 @@ final class DonorsPage {
 		}
 		$rows = array(
 			__( 'ID', 'donate-cz' )                => $public_id,
-			__( 'Status', 'donate-cz' )            => self::status_label( $donor['status'] ) . ( '' !== $donor['anonymize_after'] ? ' · ' . sprintf( /* translators: %s: date. */ __( 'receipts archived until %s', 'donate-cz' ), $this->privacy->archive_end( $donor['anonymize_after'] ) ) : '' ),
 			__( 'Lifetime value', 'donate-cz' )    => array() === $totals ? '—' : implode( ', ', $totals ),
 			__( 'Paid donations', 'donate-cz' )    => (string) $counted['count'],
 			__( 'First donation', 'donate-cz' )    => '' === $counted['first'] ? '—' : $this->local_date( $counted['first'] ),
 			__( 'Last donation', 'donate-cz' )     => '' === $counted['last'] ? '—' : $this->local_date( $counted['last'] ),
-			__( 'Counted donations', 'donate-cz' ) => self::scope_label( $scope, $counted['test_count'] ),
+			__( 'Counted donations', 'donate-cz' ) => self::scope_label( $scope ),
 			__( 'Annual receipt', 'donate-cz' )    => '1' === $donor['annual_receipt'] ? __( 'Yes', 'donate-cz' ) : __( 'No', 'donate-cz' ),
 			__( 'Marketing consent', 'donate-cz' ) => '1' === $donor['marketing_consent'] ? sprintf( /* translators: 1: date, 2: text version. */ __( 'Yes (%1$s, text version %2$s)', 'donate-cz' ), $this->local_date( $donor['consent_at'] ), $donor['consent_text_version'] ) : __( 'No', 'donate-cz' ),
 			__( 'Created', 'donate-cz' )           => $this->local_date( $donor['created_at'] ),
 		);
 		echo '<table class="widefat striped dcz-detail"><tbody>';
+		$archived = '' !== $donor['anonymize_after'] ? ' ' . sprintf( /* translators: %s: date. */ __( 'receipts archived until %s', 'donate-cz' ), $this->privacy->archive_end( $donor['anonymize_after'] ) ) : '';
+		echo '<tr><th scope="row">' . esc_html__( 'Status', 'donate-cz' ) . '</th><td>' . StatusBadge::html( $donor['status'], self::status_label( $donor['status'] ) ) . esc_html( $archived ) . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- StatusBadge::html() escapes.
 		foreach ( $rows as $label => $value ) {
 			echo '<tr><th scope="row">' . esc_html( $label ) . '</th><td>' . esc_html( $value ) . '</td></tr>';
 		}
 		echo '</tbody></table>';
-		echo '<p><a href="' . esc_url( add_query_arg( TotalsScope::QUERY_ARG, $scope->include_test ? '0' : '1', self::detail_url( $public_id ) ) ) . '">'
-			. esc_html( $scope->include_test ? __( 'Count live donations only', 'donate-cz' ) : __( 'Include test donations', 'donate-cz' ) ) . '</a></p>';
 
 		$this->render_profile( $donor, $manage && $active );
-		$this->render_donations( $id );
+		$this->render_donations( $id, $scope );
 		$this->render_subscriptions( $id );
 		$this->render_receipts( $id );
 		$this->render_notes( $id, $public_id, $manage );
@@ -256,18 +255,12 @@ final class DonorsPage {
 	/**
 	 * Which donations the totals count.
 	 *
-	 * @param TotalsScope $scope      Scope.
-	 * @param int         $test_count Counted test donations.
+	 * @param TotalsScope $scope Scope.
 	 */
-	public static function scope_label( TotalsScope $scope, int $test_count ): string {
-		if ( ! $scope->include_test ) {
-			return __( 'Live donations only (paid, net of refunds)', 'donate-cz' );
-		}
-		return sprintf(
-			/* translators: %d: number of test donations. */
-			_n( 'Live and test donations (paid, net of refunds); test donations counted: %d', 'Live and test donations (paid, net of refunds); test donations counted: %d', $test_count, 'donate-cz' ),
-			$test_count
-		);
+	public static function scope_label( TotalsScope $scope ): string {
+		return $scope->is_test()
+			? __( 'Test donations only, the site is in test mode (paid, net of refunds)', 'donate-cz' )
+			: __( 'Live donations only (paid, net of refunds)', 'donate-cz' );
 	}
 
 	/**
@@ -315,11 +308,12 @@ final class DonorsPage {
 	/**
 	 * Donation history.
 	 *
-	 * @param int $id Donor ID.
+	 * @param int         $id    Donor ID.
+	 * @param TotalsScope $scope Donations of the site mode only.
 	 */
-	private function render_donations( int $id ): void {
+	private function render_donations( int $id, TotalsScope $scope ): void {
 		echo '<h2>' . esc_html__( 'Donations', 'donate-cz' ) . '</h2>';
-		$items = $this->donations->donor_donations( $id, 100 );
+		$items = array_values( array_filter( $this->donations->donor_donations( $id, 100 ), static fn( Donation $d ): bool => $scope->includes( $d->mode->value ) ) );
 		if ( array() === $items ) {
 			echo '<p>' . esc_html__( 'No donations yet.', 'donate-cz' ) . '</p>';
 			return;
@@ -329,7 +323,7 @@ final class DonorsPage {
 			$type = DonationType::OneTime === $donation->type ? '' : ' (' . __( 'monthly', 'donate-cz' ) . ')';
 			echo '<tr><td><a href="' . esc_url( DonationsPage::detail_url( $donation->id ) ) . '">' . esc_html( $this->local_date( $donation->paid_at ?? $donation->created_at ) ) . '</a></td>';
 			echo '<td>' . esc_html( ( $this->campaign )( $donation->campaign_id ) . $type ) . '</td>';
-			echo '<td>' . esc_html( $donation->charged_amount()->format() ) . '</td><td>' . esc_html( $donation->status->label() )
+			echo '<td>' . esc_html( $donation->charged_amount()->format() ) . '</td><td>' . StatusBadge::html( $donation->status->value, $donation->status->label() ) // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- StatusBadge::html() escapes.
 				. ( Mode::Test === $donation->mode ? ' <span class="dcz-badge">' . esc_html_x( 'Test', 'badge of a test donation', 'donate-cz' ) . '</span>' : '' ) . '</td></tr>';
 		}
 		echo '</tbody></table>';
@@ -347,7 +341,7 @@ final class DonorsPage {
 		}
 		echo '<h2>' . esc_html__( 'Monthly donations', 'donate-cz' ) . '</h2><table class="widefat striped"><thead><tr><th>' . esc_html__( 'Campaign', 'donate-cz' ) . '</th><th>' . esc_html__( 'Amount', 'donate-cz' ) . '</th><th>' . esc_html__( 'Status', 'donate-cz' ) . '</th></tr></thead><tbody>';
 		foreach ( $items as $subscription ) {
-			echo '<tr><td>' . esc_html( ( $this->campaign )( $subscription->campaign_id ) ) . '</td><td>' . esc_html( $subscription->amount->format() ) . '</td><td>' . esc_html( $subscription->status->label() ) . '</td></tr>';
+			echo '<tr><td>' . esc_html( ( $this->campaign )( $subscription->campaign_id ) ) . '</td><td>' . esc_html( $subscription->amount->format() ) . '</td><td>' . StatusBadge::html( $subscription->status->value, $subscription->status->label() ) . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- StatusBadge::html() escapes.
 		}
 		echo '</tbody></table>';
 	}
