@@ -55,6 +55,7 @@ final class AdminShell {
 	 */
 	public const PARENT_PAGES = array(
 		BankPage::SLUG            => GatewaysPage::SLUG,
+		AddonsPage::SLUG          => GatewaysPage::SLUG,
 		ReceiptTemplatePage::SLUG => SettingsPage::RECEIPTS_SLUG,
 	);
 
@@ -149,7 +150,7 @@ final class AdminShell {
 				'label'    => __( 'Settings', 'donate-cz' ),
 				'url'      => $page( Admin::SETTINGS_SLUG ),
 				'cap'      => Capabilities::MANAGE_SETTINGS,
-				'pages'    => array( Admin::SETTINGS_SLUG, GatewaysPage::SLUG, BankPage::SLUG, EmailsPage::SLUG, SettingsPage::RECEIPTS_SLUG, ReceiptTemplatePage::SLUG, AppearancePage::SLUG, CardProtectionPage::SLUG ),
+				'pages'    => array( Admin::SETTINGS_SLUG, GatewaysPage::SLUG, BankPage::SLUG, AddonsPage::SLUG, EmailsPage::SLUG, SettingsPage::RECEIPTS_SLUG, ReceiptTemplatePage::SLUG, AppearancePage::SLUG, CardProtectionPage::SLUG ),
 				'children' => array(
 					Admin::SETTINGS_SLUG        => __( 'General', 'donate-cz' ),
 					GatewaysPage::SLUG          => __( 'Payments', 'donate-cz' ),

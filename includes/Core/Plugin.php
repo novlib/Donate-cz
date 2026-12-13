@@ -86,6 +86,9 @@ use DonateCZ\Repositories\WpdbDonationStore;
 use DonateCZ\Repositories\ReceiptStore;
 use DonateCZ\Repositories\WpdbReceiptStore;
 use DonateCZ\Receipts\LocalTime;
+use DonateCZ\Addons\AddonCatalog;
+use DonateCZ\Addons\GatewayContext;
+use DonateCZ\Addons\LicenseGate;
 use DonateCZ\Receipts\PdfRenderer;
 use DonateCZ\Receipts\ReceiptTemplate;
 use DonateCZ\Receipts\ReceiptFiles;
@@ -643,11 +646,13 @@ final class Plugin {
 		}
 
 		/**
-		 * Lets extensions register additional gateway adapters.
+		 * Lets add-ons register additional gateway adapters (add-on API,
+		 * AddonCatalog::API_VERSION).
 		 *
 		 * @param GatewayRegistry $registry Registry.
+		 * @param GatewayContext  $context  Services of Donate CZ for gateways.
 		 */
-		do_action( 'dcz_gateways', $registry );
+		do_action( 'dcz_gateways', $registry, new GatewayContext( $c ) );
 
 		return $registry;
 	}
@@ -766,6 +771,28 @@ final class Plugin {
 			return;
 		}
 		GitHubUpdater::for_container( $c )->register_hooks();
+		if ( is_admin() || wp_doing_cron() ) {
+			self::register_addon_updaters( $c );
+		}
+	}
+
+	/**
+	 * Updates of the installed official add-ons from their own GitHub
+	 * repositories, verified with the release key of Donate CZ.
+	 *
+	 * @param Container $c Services.
+	 */
+	private static function register_addon_updaters( Container $c ): void {
+		foreach ( AddonCatalog::all() as $addon ) {
+			$path = WP_PLUGIN_DIR . '/' . $addon['file'];
+			if ( ! is_file( $path ) || ! LicenseGate::updates_allowed( $addon['slug'] ) ) {
+				continue;
+			}
+			$version = (string) get_file_data( $path, array( 'Version' => 'Version' ) )['Version'];
+			if ( '' !== $version ) {
+				GitHubUpdater::for_addon( $c, $addon['file'], $version, $addon['repository'], $addon['slug'] )->register_hooks();
+			}
+		}
 	}
 
 	/**

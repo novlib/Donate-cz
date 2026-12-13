@@ -94,7 +94,7 @@ final class ReceiptTemplatePage {
 		echo '<nav class="dcz-ui dcz-views" aria-label="' . esc_attr__( 'Receipts', 'donate-cz' ) . '"><ul class="dcz-subtabs__list">';
 		foreach ( $views as $slug => $label ) {
 			$is = $slug === $current;
-			echo '<li><a class="dcz-subtab' . ( $is ? ' is-current' : '' ) . '" href="' . esc_url( admin_url( 'admin.php?page=' . $slug ) ) . '"' . ( $is ? ' aria-current="page"' : '' ) . '>' . esc_html( $label ) . '</a></li>';
+			echo '<li><a class="dcz-subtabs__tab" href="' . esc_url( admin_url( 'admin.php?page=' . $slug ) ) . '"' . ( $is ? ' aria-current="page"' : '' ) . '>' . esc_html( $label ) . '</a></li>';
 		}
 		echo '</ul></nav>';
 	}

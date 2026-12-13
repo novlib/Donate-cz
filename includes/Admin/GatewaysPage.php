@@ -134,8 +134,8 @@ final class GatewaysPage {
 	}
 
 	/**
-	 * Views of Settings → Payments: gateways and methods, and the Fio bank
-	 * transfer screen (OPEN-QUESTIONS 181). Each link is shown only to users
+	 * Views of Settings → Payments: gateways and methods, the Fio bank
+	 * transfer screen (OPEN-QUESTIONS 181) and the add-ons (M12). Each link is shown only to users
 	 * who may open it; with one view left there is no navigation.
 	 *
 	 * @param string $current Page slug of the current view.
@@ -147,6 +147,9 @@ final class GatewaysPage {
 		}
 		if ( current_user_can( Capabilities::MANAGE_DONATIONS ) ) {
 			$views[ BankPage::SLUG ] = BankPage::title();
+		}
+		if ( current_user_can( Capabilities::MANAGE_SETTINGS ) ) {
+			$views[ AddonsPage::SLUG ] = AddonsPage::title();
 		}
 		if ( count( $views ) < 2 ) {
 			return;

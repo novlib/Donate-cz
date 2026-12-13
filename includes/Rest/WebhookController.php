@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace DonateCZ\Rest;
 
 use DonateCZ\Core\Logger;
+use DonateCZ\Addons\AddonCatalog;
 use DonateCZ\Payments\GatewayRegistry;
 use DonateCZ\Payments\InvalidNotification;
 use DonateCZ\Payments\PaymentProcessor;
@@ -107,8 +108,15 @@ final class WebhookController {
 	 * @param \WP_REST_Request<array<string, mixed>> $request Request.
 	 */
 	public function handle( \WP_REST_Request $request ): \WP_REST_Response {
-		$gateway = $this->gateways->get( Param::text( $request, 'gateway' ) );
+		$id      = Param::text( $request, 'gateway' );
+		$gateway = $this->gateways->get( $id );
 		if ( null === $gateway ) {
+			if ( null !== AddonCatalog::for_gateway( $id ) ) {
+				// The gateway's add-on is not active (yet): a temporary error makes the gateway send the notification again later.
+				$response = self::reply( 503 );
+				$response->header( 'Retry-After', '3600' );
+				return $response;
+			}
 			return self::reply( 404 );
 		}
 		if ( strlen( $request->get_body() ) > self::MAX_BODY ) {

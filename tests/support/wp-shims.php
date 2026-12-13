@@ -18,6 +18,9 @@ namespace {
 	if ( ! defined( 'ABSPATH' ) ) {
 		define( 'ABSPATH', sys_get_temp_dir() . '/dcz-wp/' );
 	}
+	if ( ! defined( 'WP_PLUGIN_DIR' ) ) {
+		define( 'WP_PLUGIN_DIR', sys_get_temp_dir() . '/dcz-wp/wp-content/plugins' );
+	}
 	if ( ! defined( 'MINUTE_IN_SECONDS' ) ) {
 		define( 'MINUTE_IN_SECONDS', 60 );
 	}
@@ -590,6 +593,32 @@ namespace {
 	}
 	function is_admin(): bool {
 		return DczWpState::$is_admin;
+	}
+	function wp_doing_cron(): bool {
+		return false;
+	}
+	function get_plugins(): array {
+		return DczWpState::$plugins;
+	}
+	function is_plugin_active( string $plugin ): bool {
+		return in_array( $plugin, DczWpState::$active_plugins, true );
+	}
+	function activate_plugin( string $plugin ): mixed {
+		if ( ! isset( DczWpState::$plugins[ $plugin ] ) ) {
+			return new WP_Error( 'plugin_not_found', 'Plugin file does not exist.' );
+		}
+		DczWpState::$active_plugins[] = $plugin;
+		return null;
+	}
+	function deactivate_plugins( string|array $plugins ): void {
+		DczWpState::$active_plugins = array_values( array_diff( DczWpState::$active_plugins, (array) $plugins ) );
+	}
+	function wp_clean_plugins_cache(): void {
+	}
+	function wp_delete_file( string $file ): void {
+		if ( is_file( $file ) ) {
+			unlink( $file ); // phpcs:ignore WordPress.WP.AlternativeFunctions.unlink_unlink -- Test shim.
+		}
 	}
 	function wp_specialchars_decode( string $text, mixed $quote_style = ENT_NOQUOTES ): string {
 		return htmlspecialchars_decode( $text, ENT_QUOTES );

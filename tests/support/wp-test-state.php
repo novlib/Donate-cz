@@ -34,6 +34,14 @@ final class DczWpState {
 	/** @var array<string, array<string, mixed>> */
 	public static array $rest_routes = array();
 	/**
+	 * Installed plugins: basename => header data (get_plugins()).
+	 *
+	 * @var array<string, array<string, string>>
+	 */
+	public static array $plugins = array();
+	/** @var list<string> Active plugin basenames. */
+	public static array $active_plugins = array();
+	/**
 	 * Whether $wp_rewrite exists. WordPress creates it after plugins_loaded;
 	 * the shims of functions that need it throw while this is false.
 	 */
@@ -96,6 +104,8 @@ final class DczWpState {
 	}
 
 	public static function reset(): void {
+		self::$plugins             = array();
+		self::$active_plugins      = array();
 		self::$http                = array();
 		self::$rewrite_ready       = true;
 		self::$is_admin            = false;

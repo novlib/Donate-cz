@@ -832,6 +832,23 @@ final class Settings {
 	}
 
 	/**
+	 * Whether a gateway has stored secrets ("<gateway>_test_…" or
+	 * "<gateway>_live_…" names): the site has set it up. Nothing is
+	 * decrypted. Other secrets that share the prefix (fio_token of the Fio
+	 * bank API) do not count.
+	 *
+	 * @param string $gateway Gateway ID.
+	 */
+	public function has_gateway_secrets( string $gateway ): bool {
+		foreach ( $this->stored_secrets() as $name => $value ) {
+			if ( '' !== $value && ( str_starts_with( $name, $gateway . '_test_' ) || str_starts_with( $name, $gateway . '_live_' ) ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
 	 * Stored encrypted secrets.
 	 *
 	 * @return array<string, string>

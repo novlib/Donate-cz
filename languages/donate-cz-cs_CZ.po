@@ -3997,9 +3997,6 @@ msgstr "Aktualizace databáze pluginu Donate CZ selhala, plugin proto běží v 
 msgid "Back up the database before updating."
 msgstr "Před aktualizací zálohujte databázi."
 
-msgid "Donate CZ %s is a security update. Back up the database and update the plugin as soon as possible."
-msgstr "Donate CZ %s je bezpečnostní aktualizace. Zálohujte databázi a plugin co nejdříve aktualizujte."
-
 msgid "New major version: back up the database first. It is not installed automatically."
 msgstr "Nová hlavní verze: nejdřív zálohujte databázi. Automaticky se neinstaluje."
 
@@ -4580,3 +4577,132 @@ msgstr "Použijte je v nadpisu, textech, podpisu a patičce. Kliknutím vložít
 
 msgid "Year of the donations"
 msgstr "Rok darů"
+
+msgid "%1$s %2$s is a security update. Back up the database and update the plugin as soon as possible."
+msgstr "%1$s %2$s je bezpečnostní aktualizace. Zálohujte databázi a plugin co nejdříve aktualizujte."
+
+msgid "Activate"
+msgstr "Aktivovat"
+
+msgid "Add-on"
+msgstr "Add-on"
+
+msgid "Add-ons"
+msgstr "Add-ony"
+
+msgid "Card payments through GP webpay, also for Fio banka merchants."
+msgstr "Platby kartou přes GP webpay, i pro obchodníky Fio banky."
+
+msgid "Card payments through the ČSOB payment gateway."
+msgstr "Platby kartou přes platební bránu ČSOB."
+
+msgid "Cards and bank buttons through Comgate."
+msgstr "Karty a bankovní tlačítka přes Comgate."
+
+msgid "Cards and bank buttons through Pays.cz."
+msgstr "Karty a bankovní tlačítka přes Pays.cz."
+
+msgid "Cards and bank buttons through ThePay."
+msgstr "Karty a bankovní tlačítka přes ThePay."
+
+msgid "Cards, bank buttons and payment wallets through GoPay."
+msgstr "Karty, bankovní tlačítka a platební peněženky přes GoPay."
+
+msgid "Check for new versions"
+msgstr "Zkontrolovat nové verze"
+
+msgid "Deactivate"
+msgstr "Deaktivovat"
+
+msgid "Deactivating an add-on keeps its keys and settings. Installed add-ons are also updated in Dashboard → Updates like other plugins."
+msgstr "Deaktivací add-onu se jeho klíče a nastavení neztratí. Nainstalované add-ony se aktualizují i v Nástěnka → Aktualizace jako ostatní pluginy."
+
+msgid "Donate CZ: a payment gateway add-on is missing."
+msgstr "Donate CZ: chybí add-on platební brány."
+
+msgid "Expired (no updates)"
+msgstr "Vypršela (bez aktualizací)"
+
+msgid "Free"
+msgstr "Zdarma"
+
+msgid "Inactive"
+msgstr "Neaktivní"
+
+msgid "Install and activate"
+msgstr "Nainstalovat a aktivovat"
+
+msgid "Install and activate %s"
+msgstr "Nainstalovat a aktivovat %s"
+
+msgid "Installing plugins is not allowed for your account or on this site (e.g. DISALLOW_FILE_MODS). Download the add-on from GitHub and let the site administrator install it."
+msgstr "Instalace pluginů není vašemu účtu nebo na tomto webu povolena (např. DISALLOW_FILE_MODS). Stáhněte add-on z GitHubu a nechte ho nainstalovat správce webu."
+
+msgid "Licence"
+msgstr "Licence"
+
+msgid "Manage add-ons"
+msgstr "Spravovat add-ony"
+
+msgid "Missing"
+msgstr "Chybí"
+
+msgid "No release of the add-on was found on GitHub."
+msgstr "Na GitHubu nebylo nalezeno žádné vydání add-onu."
+
+msgid "Not installed"
+msgstr "Nenainstalováno"
+
+msgid "Releases on GitHub"
+msgstr "Vydání na GitHubu"
+
+msgid "Stripe, PayPal and bank transfer are part of Donate CZ. Other Czech payment gateways are separate add-ons: install only the ones you use. Each add-on is a plugin of its own, verified by its signature before it is installed."
+msgstr "Stripe, PayPal a bankovní převod jsou součástí Donate CZ. Ostatní české platební brány jsou samostatné add-ony: nainstalujte jen ty, které používáte. Každý add-on je samostatný plugin a před instalací se ověří jeho podpis."
+
+msgid "The add-on could not be downloaded from GitHub. Try again later."
+msgstr "Add-on se nepodařilo stáhnout z GitHubu. Zkuste to později."
+
+msgid "The add-on could not be saved to a temporary file."
+msgstr "Add-on se nepodařilo uložit do dočasného souboru."
+
+msgid "The add-on has been activated."
+msgstr "Add-on byl aktivován."
+
+msgid "The add-on has been deactivated."
+msgstr "Add-on byl deaktivován."
+
+msgid "The add-on has been installed and activated."
+msgstr "Add-on byl nainstalován a aktivován."
+
+msgid "The add-on has been updated."
+msgstr "Add-on byl aktualizován."
+
+msgid "The add-on needs a valid licence for downloads."
+msgstr "Ke stažení add-onu je potřeba platná licence."
+
+msgid "The add-on was not installed because its package could not be verified: %s"
+msgstr "Add-on nebyl nainstalován, protože jeho balíček nešlo ověřit: %s"
+
+msgid "The versions have been checked."
+msgstr "Verze byly zkontrolovány."
+
+msgid "Unknown add-on."
+msgstr "Neznámý add-on."
+
+msgid "Update"
+msgstr "Aktualizovat"
+
+msgid "Version"
+msgstr "Verze"
+
+msgid "Version %s is available."
+msgstr "Je dostupná verze %s."
+
+msgid "WordPress could not install the add-on. If it asks for FTP details, upload the ZIP from GitHub in Plugins → Add New instead."
+msgstr "WordPress nemohl add-on nainstalovat. Pokud vyžaduje údaje k FTP, nahrajte ZIP z GitHubu v Pluginy → Instalace pluginů."
+
+msgid "Your site has keys of this gateway: activate the add-on, otherwise its payments fail."
+msgstr "Váš web má klíče této brány: aktivujte add-on, jinak její platby selžou."
+
+msgid "Your site uses %s, which is now a separate add-on. Until it is installed and active, donations through it cannot be paid and its payment notifications are not processed."
+msgstr "Váš web používá %s, což je nyní samostatný add-on. Dokud nebude nainstalovaný a aktivní, dary přes něj nejde zaplatit a jeho platební notifikace se nezpracují."

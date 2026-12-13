@@ -41,6 +41,10 @@ use DonateCZ\Payments\Gateways\StripeGateway;
 use DonateCZ\Payments\MethodRouting;
 use DonateCZ\Payments\RefundService;
 use DonateCZ\Payments\SubscriptionService;
+use DonateCZ\Addons\AddonManager;
+use DonateCZ\Core\Logger;
+use DonateCZ\Updates\ReleaseSource;
+use DonateCZ\Updates\ReleaseVerifier;
 use DonateCZ\Receipts\AnnualReceipts;
 use DonateCZ\Receipts\PdfRenderer;
 use DonateCZ\Receipts\ReceiptFiles;
@@ -75,7 +79,7 @@ final class Admin {
 	/**
 	 * Registered pages left out of the side menu.
 	 */
-	public const HIDDEN_PAGES = array( BankPage::SLUG, ReceiptTemplatePage::SLUG );
+	public const HIDDEN_PAGES = array( BankPage::SLUG, ReceiptTemplatePage::SLUG, AddonsPage::SLUG );
 
 	public const RETRY_ACTION = 'dcz_retry_migrations';
 
@@ -129,6 +133,7 @@ final class Admin {
 		$this->gateways_page()->register();
 		$this->emails_page()->register();
 		$this->receipt_template_page()->register();
+		$this->addons_page()->register();
 		$this->appearance_page()->register();
 		$this->bank_page()->register();
 		$this->receipts_page()->register();
@@ -358,6 +363,30 @@ final class Admin {
 	}
 
 	/**
+	 * Add-on manager.
+	 */
+	private function addons_page(): AddonsPage {
+		$c = $this->container;
+		return new AddonsPage(
+			static fn(): AddonManager => new AddonManager(
+				static fn( string $repository, string $slug ): ReleaseSource => new ReleaseSource(
+					$c->get( HttpClient::class ),
+					$c->get( OptionStore::class ),
+					static fn(): string => defined( 'DCZ_GITHUB_TOKEN' ) && is_string( DCZ_GITHUB_TOKEN ) ? trim( DCZ_GITHUB_TOKEN ) : '',
+					static fn(): int => time(),
+					$repository,
+					$slug
+				),
+				new ReleaseVerifier(),
+				static fn( string $file ): string => AddonManager::wordpress_installer( $file ),
+				static fn( string $gateway ): bool => $c->get( Settings::class )->has_gateway_secrets( $gateway ),
+				$c->get( Logger::class ),
+				$c->get( AuditLog::class )
+			)
+		);
+	}
+
+	/**
 	 * Receipt PDF template editor.
 	 */
 	private function receipt_template_page(): ReceiptTemplatePage {
@@ -492,6 +521,16 @@ final class Admin {
 		add_submenu_page( self::MENU_SLUG, __( 'Payments', 'donate-cz' ), __( 'Payments', 'donate-cz' ), Capabilities::MANAGE_SETTINGS, GatewaysPage::SLUG, array( $gateways, 'render' ) );
 		add_submenu_page( self::MENU_SLUG, __( 'E-mails', 'donate-cz' ), __( 'E-mails', 'donate-cz' ), Capabilities::MANAGE_SETTINGS, EmailsPage::SLUG, array( $emails, 'render' ) );
 		add_submenu_page( self::MENU_SLUG, __( 'Receipt settings', 'donate-cz' ), __( 'Receipt settings', 'donate-cz' ), Capabilities::MANAGE_SETTINGS, SettingsPage::RECEIPTS_SLUG, array( $settings, 'render_receipts' ) );
+		// Hidden from the menu (without_hidden()), opened from Settings → Payments.
+		$addons = add_submenu_page( self::MENU_SLUG, AddonsPage::title(), AddonsPage::title(), Capabilities::MANAGE_SETTINGS, AddonsPage::SLUG, array( $this->addons_page(), 'render' ) );
+		if ( is_string( $addons ) ) {
+			add_action(
+				'load-' . $addons,
+				static function (): void {
+					$GLOBALS['title'] = AddonsPage::title(); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Title of the plugin's own hidden page.
+				}
+			);
+		}
 		// Hidden from the menu (without_hidden()), opened from Settings → Receipts.
 		$template = add_submenu_page( self::MENU_SLUG, ReceiptTemplatePage::title(), ReceiptTemplatePage::title(), Capabilities::MANAGE_SETTINGS, ReceiptTemplatePage::SLUG, array( $this->receipt_template_page(), 'render' ) );
 		if ( is_string( $template ) ) {

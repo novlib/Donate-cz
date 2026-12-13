@@ -85,6 +85,42 @@ final class GitHubUpdater {
 	}
 
 	/**
+	 * Updater of an add-on published in its own GitHub repository, signed
+	 * with the same release key as Donate CZ (ReleaseVerifier).
+	 *
+	 * @param Container $c           Services.
+	 * @param string    $plugin_file Plugin basename, e.g. "donate-cz-gopay/donate-cz-gopay.php".
+	 * @param string    $installed   Installed version.
+	 * @param string    $repository  GitHub "owner/name".
+	 * @param string    $slug        Plugin slug.
+	 */
+	public static function for_addon( Container $c, string $plugin_file, string $installed, string $repository, string $slug ): self {
+		$settings = $c->get( Settings::class );
+		return new self(
+			$plugin_file,
+			$installed,
+			new ReleaseSource(
+				$c->get( HttpClient::class ),
+				$c->get( OptionStore::class ),
+				static fn(): string => defined( 'DCZ_GITHUB_TOKEN' ) && is_string( DCZ_GITHUB_TOKEN ) ? trim( DCZ_GITHUB_TOKEN ) : '',
+				static fn(): int => time(),
+				$repository,
+				$slug
+			),
+			new ReleaseVerifier(),
+			$c->get( Logger::class ),
+			static fn(): bool => (bool) $settings->get( 'updater_beta' )
+		);
+	}
+
+	/**
+	 * Main file of the updated plugin.
+	 */
+	private function main_file(): string {
+		return self::SLUG === $this->source->slug() ? DCZ_FILE : WP_PLUGIN_DIR . '/' . $this->plugin_file;
+	}
+
+	/**
 	 * Releases and the stored check results.
 	 */
 	public function source(): ReleaseSource {
@@ -178,8 +214,8 @@ final class GitHubUpdater {
 		$data  = is_array( $plugin_data ) ? $plugin_data : array();
 		$newer = version_compare( $release['version'], $this->installed, '>' );
 		return array(
-			'id'             => 'github.com/' . ReleaseSource::REPOSITORY,
-			'slug'           => self::SLUG,
+			'id'             => 'github.com/' . $this->source->repository(),
+			'slug'           => $this->source->slug(),
 			'plugin'         => $this->plugin_file,
 			'version'        => $newer ? $release['version'] : $this->installed,
 			'url'            => $release['html_url'],
@@ -245,7 +281,7 @@ final class GitHubUpdater {
 		}
 		$release = $this->source->cached( true );
 		if ( null === $release || $package !== $release['zip'] ) {
-			if ( str_starts_with( $package, ReleaseSource::API . '/' ) ) {
+			if ( str_starts_with( $package, $this->source->api() . '/' ) ) {
 				return new \WP_Error( 'dcz_update_unknown', __( 'The Donate CZ update package is not known. Check for updates again.', 'donate-cz' ) );
 			}
 			return $reply;
@@ -258,7 +294,7 @@ final class GitHubUpdater {
 			/* translators: %s: reason in English. */
 			return new \WP_Error( 'dcz_update_verification', sprintf( __( 'The Donate CZ update was cancelled because the package could not be verified: %s Download the release from GitHub and check it manually.', 'donate-cz' ), $problem ) );
 		}
-		$file = wp_tempnam( self::SLUG . '-' . $release['version'] . '.zip' );
+		$file = wp_tempnam( $this->source->slug() . '-' . $release['version'] . '.zip' );
 		if ( '' === $file || false === file_put_contents( $file, $zip ) ) { // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- Temporary file for the upgrader.
 			return new \WP_Error( 'dcz_update_write', __( 'The Donate CZ update could not be saved to a temporary file.', 'donate-cz' ) );
 		}
@@ -300,7 +336,7 @@ final class GitHubUpdater {
 	 * @return mixed
 	 */
 	public function filter_plugin_information( $result, $action, $args ) {
-		if ( 'plugin_information' !== $action || ! is_object( $args ) || self::SLUG !== ( $args->slug ?? '' ) ) {
+		if ( 'plugin_information' !== $action || ! is_object( $args ) || $this->source->slug() !== ( $args->slug ?? '' ) ) {
 			return $result;
 		}
 		$release = $this->release();
@@ -308,7 +344,7 @@ final class GitHubUpdater {
 			return $result;
 		}
 		$headers   = get_file_data(
-			DCZ_FILE,
+			$this->main_file(),
 			array(
 				'Name'        => 'Plugin Name',
 				'Description' => 'Description',
@@ -325,7 +361,7 @@ final class GitHubUpdater {
 			. sprintf( '<p><a href="%1$s" target="_blank" rel="noopener noreferrer">%2$s</a></p>', esc_url( $release['html_url'] ), esc_html__( 'View the release on GitHub', 'donate-cz' ) );
 		return (object) array(
 			'name'          => $headers['Name'],
-			'slug'          => self::SLUG,
+			'slug'          => $this->source->slug(),
 			'version'       => $release['version'],
 			'author'        => esc_html( $headers['Author'] ),
 			'homepage'      => esc_url( $headers['PluginURI'] ),
@@ -351,12 +387,14 @@ final class GitHubUpdater {
 		if ( null === $release || ! $release['security'] || ! version_compare( $release['version'], $this->installed, '>' ) ) {
 			return;
 		}
+		$name = self::SLUG === $this->source->slug() ? 'Donate CZ' : (string) get_file_data( $this->main_file(), array( 'Name' => 'Plugin Name' ) )['Name'];
 		printf(
 			'<div class="notice notice-error"><p><strong>%1$s</strong> <a href="%2$s">%3$s</a></p></div>',
 			esc_html(
 				sprintf(
-					/* translators: %s: version number. */
-					__( 'Donate CZ %s is a security update. Back up the database and update the plugin as soon as possible.', 'donate-cz' ),
+					/* translators: 1: plugin name, 2: version number. */
+					__( '%1$s %2$s is a security update. Back up the database and update the plugin as soon as possible.', 'donate-cz' ),
+					'' !== $name ? $name : $this->source->slug(),
 					$release['version']
 				)
 			),

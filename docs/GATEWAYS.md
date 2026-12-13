@@ -168,6 +168,16 @@ Bez Webhook ID se PayPal nepovažuje za nastavený: každou notifikaci plugin ov
 - Neúspěšné platby PayPal opakuje sám. Po počtu neúspěšných pokusů z **Nastavení → Platby → Měsíční dary** (výchozí 3; platí pro plány vytvořené po změně nastavení) předplatné pozastaví a plugin ho zruší.
 - Refundace jednorázového daru funguje z detailu daru. Platby měsíčních darů vracejte v účtu PayPal (viz `OPEN-QUESTIONS.md`).
 
+## Add-ony platebních bran
+
+Stripe, PayPal a bankovní převod (QR platba a Fio) jsou součástí Donate CZ. Brány **GoPay, Comgate, ThePay, Pays, GP webpay (i Fio banka) a ČSOB** jsou od verze 1.0.8 samostatné add-ony: každá je vlastní plugin ve vlastním repozitáři na GitHubu (`novlib/donate-cz-gopay`, `-comgate`, `-thepay`, `-pays`, `-gpwebpay`, `-csob`).
+
+- **Instalace:** Nastavení → Platby → **Add-ony** → **Nainstalovat a aktivovat**. Plugin stáhne nejnovější vydání add-onu z GitHubu a před instalací ověří kontrolní součet SHA-256 a podpis Ed25519 stejným klíčem jako aktualizace Donate CZ. Neověřený balíček se nikdy nenainstaluje. Je potřeba oprávnění ke správě nastavení Donate CZ a k instalaci pluginů (`install_plugins`). Na webu s `DISALLOW_FILE_MODS` nebo s FTP údaji pro zápis nahrajte ZIP z GitHubu ručně v Pluginy → Instalace pluginů.
+- **Aktualizace:** nainstalované add-ony nabízí WordPress v Nástěnka → Aktualizace jako ostatní pluginy, se stejným ověřením podpisu. Tlačítko **Zkontrolovat nové verze** se zeptá GitHubu hned.
+- **Klíče a nastavení** zůstávají v Donate CZ. Deaktivace add-onu nic nemaže a po aktivaci brána funguje se stejnými klíči.
+- **Přechod z verze 1.0.7:** aktualizace Donate CZ žádný add-on sama neinstaluje. Pokud má web klíče některé z těchto bran, zobrazí se v administraci červené upozornění s tlačítkem **Nainstalovat a aktivovat**. Dokud add-on není aktivní, dar přes bránu nejde zaplatit a notifikace brány dostávají odpověď **503** (s `Retry-After: 3600`), aby je brána poslala znovu později a žádná platba se neztratila. Proto add-on nainstalujte hned po aktualizaci.
+- **Pro vývojáře:** add-on registruje bránu akcí `dcz_gateways` (`$registry`, `$context`). `DonateCZ\Addons\GatewayContext` poskytuje služby jádra (HTTP klient, cache tokenů, čísla objednávek, úložiště klíčů, log, dary, režim, tajné klíče, čas, adresy REST). Verze API je `AddonCatalog::API_VERSION` (nyní 1).
+
 ## GoPay
 
 Platba kartou (včetně Apple Pay a Google Pay) a bankovním tlačítkem přes **GoPay REST API**.
