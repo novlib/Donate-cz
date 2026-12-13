@@ -330,4 +330,93 @@ describe( 'Donors', () => {
 		);
 		expect( c.textContent ).toContain( 'Anonymization due' );
 	} );
+
+	it( 'filters by a tag and tags selected donors in bulk', async () => {
+		const page = ( tags ) => ( {
+			rows: [
+				{
+					id: UUID,
+					url: '/x',
+					name: 'Eva',
+					email: 'eva@example.org',
+					donations: 1,
+					total: '100 Kč',
+					last: '',
+					tags,
+					status: 'active',
+					status_label: 'Active',
+				},
+			],
+			total: 1,
+			per_page: 20,
+			filters: { page: 1 },
+			statuses: [],
+			tags: [ { value: 'VIP', label: 'VIP (1)' } ],
+			can_tag: true,
+			due: 0,
+			export: null,
+		} );
+		apiFetch.mockResolvedValue( page( [ 'VIP' ] ) );
+		const c = await show( <Donors /> );
+		await flush();
+		expect( c.textContent ).toContain( 'What are tags for?' );
+		expect( c.querySelector( '.dcz-bulk' ) ).toBeNull();
+
+		const tag = c.querySelector( 'button.dcz-tag' );
+		await act( async () => tag.click() );
+		await flush();
+		expect( apiFetch.mock.calls.at( -1 )[ 0 ].path ).toBe(
+			'/donate-cz/v1/admin/donors?tag=VIP'
+		);
+
+		const box = c.querySelector( 'tbody input[type="checkbox"]' );
+		expect( box.getAttribute( 'aria-label' ) ).toBe( 'Select Eva' );
+		await act( async () => box.click() );
+		const bar = c.querySelector( '.dcz-bulk' );
+		expect( bar.textContent ).toContain( '1 donor selected' );
+
+		const input = bar.querySelector( 'input' );
+		const setValue = Object.getOwnPropertyDescriptor(
+			window.HTMLInputElement.prototype,
+			'value'
+		).set;
+		await act( async () => {
+			setValue.call( input, 'newsletter' );
+			input.dispatchEvent( new Event( 'input', { bubbles: true } ) );
+		} );
+		apiFetch.mockResolvedValueOnce( {
+			ok: true,
+			changed: 1,
+			message: 'Tags changed for 1 donor.',
+		} );
+		const add = [ ...bar.querySelectorAll( 'button' ) ].find(
+			( b ) => b.textContent === 'Add tag'
+		);
+		await act( async () => add.click() );
+		await flush();
+		const post = apiFetch.mock.calls.find(
+			( call ) => call[ 0 ].method === 'POST'
+		)[ 0 ];
+		expect( post.path ).toBe( '/donate-cz/v1/admin/donors/tags' );
+		expect( post.data ).toEqual( { ids: [ UUID ], add: 'newsletter' } );
+		expect( c.textContent ).toContain( 'Tags changed for 1 donor.' );
+		expect( c.querySelector( '.dcz-bulk' ) ).toBeNull();
+	} );
+
+	it( 'offers no selection without the right to tag', async () => {
+		apiFetch.mockResolvedValue( {
+			rows: [],
+			total: 0,
+			per_page: 20,
+			filters: { page: 1 },
+			statuses: [],
+			tags: [],
+			can_tag: false,
+			due: 0,
+			export: null,
+		} );
+		const c = await show( <Donors /> );
+		await flush();
+		expect( c.querySelector( 'input[type="checkbox"]' ) ).toBeNull();
+	} );
 } );

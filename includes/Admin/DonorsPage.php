@@ -299,7 +299,12 @@ final class DonorsPage {
 			$type = 'email' === $field ? 'email' : ( 'birth_date' === $field ? 'date' : 'text' );
 			echo '<tr><th scope="row"><label for="dcz-donor-' . esc_attr( $field ) . '">' . esc_html( $label ) . '</label></th><td><input type="' . esc_attr( $type ) . '" class="regular-text" id="dcz-donor-' . esc_attr( $field ) . '" name="' . esc_attr( $field ) . '" value="' . esc_attr( $donor[ $field ] ) . '" maxlength="' . (int) DonorService::FIELDS[ $field ] . '"></td></tr>';
 		}
-		echo '<tr><th scope="row"><label for="dcz-donor-tags">' . esc_html__( 'Tags', 'donate-cz' ) . '</label></th><td><input type="text" class="regular-text" id="dcz-donor-tags" name="tags" value="' . esc_attr( implode( ', ', DonorService::column_to_tags( $donor['tags'] ) ) ) . '"><p class="description">' . esc_html__( 'Separate tags with commas.', 'donate-cz' ) . '</p></td></tr>';
+		echo '<tr><th scope="row"><label for="dcz-donor-tags">' . esc_html__( 'Tags', 'donate-cz' ) . '</label></th><td><input type="text" class="regular-text" id="dcz-donor-tags" name="tags" list="dcz-donor-tag-list" aria-describedby="dcz-donor-tags-help" value="' . esc_attr( implode( ', ', DonorService::column_to_tags( $donor['tags'] ) ) ) . '">';
+		echo '<datalist id="dcz-donor-tag-list">';
+		foreach ( array_keys( $this->service->tag_counts() ) as $tag ) {
+			echo '<option value="' . esc_attr( (string) $tag ) . '"></option>';
+		}
+		echo '</datalist><p class="description" id="dcz-donor-tags-help">' . esc_html__( 'Separate tags with commas.', 'donate-cz' ) . ' ' . esc_html__( 'Tags are your own labels, e.g. regular donor, company, VIP, newsletter or needs a receipt. Donors never see them; use them to filter and export the donor list.', 'donate-cz' ) . '</p></td></tr>';
 		echo '</tbody></table>';
 		submit_button( __( 'Save donor', 'donate-cz' ) );
 		echo '</form>';

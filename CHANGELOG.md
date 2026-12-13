@@ -15,6 +15,7 @@ Milník M12, vyjde jako 1.0.8. Fáze a rozhodnutí jsou v `docs/OPEN-QUESTIONS.m
 - Detail daru čekajícího na bankovní převod odkazuje na stránku **Fio – Bankovní převod** (pro Správce darů, který nevidí Nastavení).
 - **Kampaň je formulář s vlastním shortcodem** `[donate_cz_form id="a1b2c3"]`. ID má šest znaků (a–z, 0–9), je jedinečné a nemění se. Shortcode je v editoru kampaně a v novém sloupci **Shortcode** v seznamu kampaní, oboje s tlačítkem **Kopírovat**. Funguje v libovolné stránce, příspěvku i modulu page builderu. Starý `[donate_form id="…"]` funguje dál.
 - Existující kampaně dostanou ID formuláře automaticky při aktualizaci (migrace databáze 12), nové kampaně hned při založení a kopie kampaně vždy nové ID.
+- **Štítky dárců:** v seznamu Dárci lze označit více dárců (zaškrtávací pole) a štítek jim najednou **přidat** nebo **odebrat**. Filtr Štítek je výběr ze všech používaných štítků s počtem dárců a kliknutí na štítek v tabulce vyfiltruje dárce s tímto štítkem. Nápověda „K čemu slouží štítky?“ je v seznamu dárců a u pole Štítky v detailu dárce, které nabízí už používané štítky. Hromadná změna vyžaduje oprávnění ke správě dárců a zapisuje se do auditního logu (bez osobních údajů).
 - Editor kampaně: přepínač **Přijímá dary**. Kampaň přijímá dary jen tehdy, když je publikovaná a přepínač je zapnutý. U vypnutého přepínače se volí, jak se kampaň ukáže (Pozastaveno, Ukončeno, Archivováno).
 
 ### Changed

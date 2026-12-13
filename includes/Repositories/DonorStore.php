@@ -140,4 +140,11 @@ interface DonorStore {
 	 * @return list<int>
 	 */
 	public function ids_by_email( string $email ): array;
+
+	/**
+	 * Tag columns (",a,b,") of the donors that have tags.
+	 *
+	 * @return list<string>
+	 */
+	public function tag_columns(): array;
 }

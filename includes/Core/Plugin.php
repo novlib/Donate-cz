@@ -846,7 +846,8 @@ final class Plugin {
 				return false === $time ? '' : (string) wp_date( $format, $time );
 			},
 			static fn(): int => $c->get( DonorPrivacy::class )->due_count(),
-			$c->get( Settings::class )->mode()
+			$c->get( Settings::class )->mode(),
+			$c->get( DonorService::class )
 		);
 	}
 

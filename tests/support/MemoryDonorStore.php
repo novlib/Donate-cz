@@ -274,4 +274,15 @@ final class MemoryDonorStore implements DonorStore {
 		}
 		return $ids;
 	}
+
+	public function tag_columns(): array {
+		$out = array();
+		foreach ( $this->donations->donors as $row ) {
+			$tags = (string) ( $row['tags'] ?? '' );
+			if ( '' !== $tags ) {
+				$out[] = $tags;
+			}
+		}
+		return $out;
+	}
 }

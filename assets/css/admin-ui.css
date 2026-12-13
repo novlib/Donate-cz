@@ -795,16 +795,55 @@ body.dcz-screen.block-editor-page .interface-interface-skeleton {
 	gap: var(--dcz-space-2) var(--dcz-space-3);
 }
 
-/* "Include test donations" switch (lists and Dashboard). */
-.dcz-check {
-	display: inline-flex;
-	align-items: center;
-	gap: var(--dcz-space-2);
-	white-space: nowrap;
+/* Row selection checkboxes (DataTable select). */
+.dcz-table .dcz-check {
+	width: 28px;
+	padding-right: 0;
 }
 
 .dcz-check input {
 	margin: 0;
+}
+
+/* Bulk tag bar of the donor list (M12). */
+.dcz-bulk {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--dcz-space-2);
+	padding: var(--dcz-space-3);
+	border-radius: var(--dcz-radius, 8px);
+	background: var(--dcz-accent-soft);
+}
+
+/* Collapsible help (What are tags for?). */
+.dcz-help {
+	font-size: 13px;
+	color: var(--dcz-text-muted, #50575e);
+}
+
+.dcz-help summary {
+	cursor: pointer;
+	font-weight: 600;
+	color: var(--dcz-accent);
+}
+
+.dcz-help ul {
+	margin: var(--dcz-space-2) 0 0 1.2em;
+	list-style: disc;
+}
+
+/* A tag in the table filters the list. */
+.dcz-ui button.dcz-tag {
+	border: 0;
+	font: inherit;
+	font-size: 12px;
+	cursor: pointer;
+}
+
+.dcz-ui button.dcz-tag:hover,
+.dcz-ui button.dcz-tag:focus-visible {
+	text-decoration: underline;
 }
 
 .dcz-toolbar__end {

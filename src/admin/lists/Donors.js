@@ -2,7 +2,8 @@
  * Donors (M11b). The profile, notes, merging and anonymization stay on the
  * PHP detail screen linked from the name.
  */
-import { useEffect, useId, useState } from 'react';
+import { useId, useState } from 'react';
+import apiFetch from '@wordpress/api-fetch';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import DataTable from '../components/DataTable';
 import StatusBadge from '../components/StatusBadge';
@@ -29,25 +30,102 @@ export const KEYS = [
 	'paged',
 ];
 
+export const TAGS_ROUTE = '/donate-cz/v1/admin/donors/tags';
+
 /**
- * Tag filter (one tag; applied on Enter or when leaving the field).
+ * Short help on what tags are for (point 8 of M12).
  *
- * @param {Object}                  props          Props.
- * @param {string}                  props.value    Current tag.
- * @param {(value: string) => void} props.onChange Called with the tag.
- * @return {import('react').ReactElement} Field.
+ * @return {import('react').ReactElement} Help.
  */
-function TagFilter( { value, onChange } ) {
+export function TagHelp() {
+	return (
+		<details className="dcz-help">
+			<summary>{ __( 'What are tags for?', 'donate-cz' ) }</summary>
+			<p>
+				{ __(
+					'Tags are your own labels for donors, for example “regular donor”, “company”, “VIP”, “newsletter” or “needs a receipt”. They are visible only in the administration and donors never see them.',
+					'donate-cz'
+				) }
+			</p>
+			<ul>
+				<li>
+					{ __(
+						'Assign: open a donor and type the tags separated by commas, or select donors in this list and add a tag to all of them at once.',
+						'donate-cz'
+					) }
+				</li>
+				<li>
+					{ __(
+						'Filter: choose a tag in the Tag filter or click a tag in the table.',
+						'donate-cz'
+					) }
+				</li>
+				<li>
+					{ __(
+						'Export: the CSV export of donors has a Tags column and follows the current filter, so you can export, for example, only the VIP donors.',
+						'donate-cz'
+					) }
+				</li>
+			</ul>
+		</details>
+	);
+}
+
+/**
+ * Adds or removes a tag on the selected donors.
+ *
+ * @param {Object}                               props          Props.
+ * @param {string[]}                             props.selected Selected donor IDs.
+ * @param {Array<{value: string}>}               props.tags     Tags in use (suggestions).
+ * @param {(type: string, text: string) => void} props.onDone   Called with a notice after the change.
+ * @param {() => void}                           props.onClear  Clears the selection.
+ * @return {import('react').ReactElement} Bar.
+ */
+export function BulkTags( { selected, tags, onDone, onClear } ) {
 	const id = useId();
-	const [ text, setText ] = useState( value );
-	useEffect( () => setText( value ), [ value ] );
-	const apply = () => {
-		if ( text.trim() !== value ) {
-			onChange( text.trim() );
+	const [ text, setText ] = useState( '' );
+	const [ busy, setBusy ] = useState( false );
+	const send = ( key ) => {
+		if ( text.trim() === '' ) {
+			return;
 		}
+		setBusy( true );
+		apiFetch( {
+			path: TAGS_ROUTE,
+			method: 'POST',
+			data: { ids: selected, [ key ]: text.trim() },
+		} )
+			.then( ( result ) => {
+				setText( '' );
+				onDone( 'success', result?.message || '' );
+			} )
+			.catch( ( failure ) =>
+				onDone(
+					'error',
+					failure?.message ||
+						__( 'The tags could not be changed.', 'donate-cz' )
+				)
+			)
+			.finally( () => setBusy( false ) );
 	};
 	return (
-		<span className="dcz-filter">
+		<div
+			className="dcz-bulk"
+			role="group"
+			aria-label={ __( 'Tags of the selected donors', 'donate-cz' ) }
+		>
+			<span className="dcz-small">
+				{ sprintf(
+					/* translators: %s: number of donors. */
+					_n(
+						'%s donor selected',
+						'%s donors selected',
+						selected.length,
+						'donate-cz'
+					),
+					String( selected.length )
+				) }
+			</span>
 			<label htmlFor={ id } className="dcz-visually-hidden">
 				{ __( 'Tag', 'donate-cz' ) }
 			</label>
@@ -55,19 +133,42 @@ function TagFilter( { value, onChange } ) {
 				id={ id }
 				className="dcz-input dcz-tag-input"
 				type="text"
+				list={ id + '-list' }
 				value={ text }
-				maxLength={ 40 }
-				placeholder={ __( 'Tag', 'donate-cz' ) }
+				maxLength={ 200 }
+				placeholder={ __( 'Tag, e.g. VIP', 'donate-cz' ) }
 				onChange={ ( event ) => setText( event.target.value ) }
-				onBlur={ apply }
-				onKeyDown={ ( event ) => {
-					if ( event.key === 'Enter' ) {
-						event.preventDefault();
-						apply();
-					}
-				} }
 			/>
-		</span>
+			<datalist id={ id + '-list' }>
+				{ tags.map( ( tag ) => (
+					<option key={ tag.value } value={ tag.value } />
+				) ) }
+			</datalist>
+			<button
+				type="button"
+				className="dcz-button dcz-button--primary"
+				disabled={ busy || text.trim() === '' }
+				onClick={ () => send( 'add' ) }
+			>
+				{ __( 'Add tag', 'donate-cz' ) }
+			</button>
+			<button
+				type="button"
+				className="dcz-button"
+				disabled={ busy || text.trim() === '' }
+				onClick={ () => send( 'remove' ) }
+			>
+				{ __( 'Remove tag', 'donate-cz' ) }
+			</button>
+			<button
+				type="button"
+				className="dcz-button dcz-button--link"
+				disabled={ busy }
+				onClick={ onClear }
+			>
+				{ __( 'Clear selection', 'donate-cz' ) }
+			</button>
+		</div>
 	);
 }
 
@@ -75,7 +176,13 @@ function TagFilter( { value, onChange } ) {
  * @return {import('react').ReactElement} Screen.
  */
 export default function Donors() {
-	const { query, update, data, error, loading } = useList( ROUTE, KEYS );
+	const { query, update, data, error, loading, reload } = useList(
+		ROUTE,
+		KEYS
+	);
+	const [ selected, setSelected ] = useState( [] );
+	const [ notice, setNotice ] = useState( null );
+	const canTag = Boolean( data?.can_tag );
 	const columns = [
 		{
 			key: 'name',
@@ -118,9 +225,18 @@ export default function Donors() {
 				( row.tags || [] ).length ? (
 					<span className="dcz-tags">
 						{ row.tags.map( ( tag ) => (
-							<span key={ tag } className="dcz-badge">
+							<button
+								key={ tag }
+								type="button"
+								className="dcz-badge dcz-badge--neutral dcz-tag"
+								title={ __(
+									'Show donors with this tag',
+									'donate-cz'
+								) }
+								onClick={ () => update( { tag } ) }
+							>
 								{ tag }
-							</span>
+							</button>
 						) ) }
 					</span>
 				) : (
@@ -179,7 +295,10 @@ export default function Donors() {
 					value={ query.status }
 					onChange={ ( status ) => update( { status } ) }
 				/>
-				<TagFilter
+				<FilterSelect
+					label={ __( 'Tag', 'donate-cz' ) }
+					allLabel={ __( 'All tags', 'donate-cz' ) }
+					options={ data?.tags || [] }
 					value={ query.tag }
 					onChange={ ( tag ) => update( { tag } ) }
 				/>
@@ -200,7 +319,25 @@ export default function Donors() {
 					<ExportForm export={ data?.export } />
 				</span>
 			</div>
+			<TagHelp />
+			{ canTag && selected.length > 0 ? (
+				<BulkTags
+					selected={ selected }
+					tags={ data?.tags || [] }
+					onDone={ ( type, text ) => {
+						setNotice( { type, text } );
+						if ( type === 'success' ) {
+							setSelected( [] );
+							reload();
+						}
+					} }
+					onClear={ () => setSelected( [] ) }
+				/>
+			) : null }
 			<Notice type="error" text={ error } />
+			{ notice ? (
+				<Notice type={ notice.type } text={ notice.text } />
+			) : null }
 			<section className="dcz-card">
 				<DataTable
 					caption={ __( 'Donors', 'donate-cz' ) }
@@ -214,6 +351,20 @@ export default function Donors() {
 						update( nextSort( query, key, 'created' ) )
 					}
 					loading={ loading }
+					select={
+						canTag
+							? {
+									selected,
+									onChange: setSelected,
+									label: ( row ) =>
+										sprintf(
+											/* translators: %s: donor name. */
+											__( 'Select %s', 'donate-cz' ),
+											row.name || row.email
+										),
+								}
+							: undefined
+					}
 				/>
 				{ data ? (
 					<Pagination

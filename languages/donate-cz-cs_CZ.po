@@ -4394,3 +4394,69 @@ msgstr "Dary se přijímají jen tehdy, když je kampaň publikovaná a tento p�
 
 msgid "When switched off, show the campaign as"
 msgstr "Když je vypnutý, zobrazit kampaň jako"
+
+msgid "Choose donors and enter a tag."
+msgstr "Vyberte dárce a zadejte štítek."
+
+msgid "Tags are your own labels, e.g. regular donor, company, VIP, newsletter or needs a receipt. Donors never see them; use them to filter and export the donor list."
+msgstr "Štítky jsou vaše vlastní označení, např. pravidelný dárce, firma, VIP, newsletter nebo vyžaduje potvrzení. Dárci je nikdy nevidí; slouží k filtrování a exportu seznamu dárců."
+
+#. translators: %d: number of donors.
+msgid "Tags changed for %d donor."
+msgid_plural "Tags changed for %d donors."
+msgstr[0] "Štítky změněny u %d dárce."
+msgstr[1] "Štítky změněny u %d dárců."
+msgstr[2] "Štítky změněny u %d dárců."
+
+#. translators: %s: number of donors.
+msgid "%s donor selected"
+msgid_plural "%s donors selected"
+msgstr[0] "Vybrán %s dárce"
+msgstr[1] "Vybráni %s dárci"
+msgstr[2] "Vybráno %s dárců"
+
+msgid "Add tag"
+msgstr "Přidat štítek"
+
+msgid "All tags"
+msgstr "Všechny štítky"
+
+msgid "Assign: open a donor and type the tags separated by commas, or select donors in this list and add a tag to all of them at once."
+msgstr "Přiřazení: otevřete dárce a napište štítky oddělené čárkou, nebo v tomto seznamu označte více dárců a přidejte jim štítek najednou."
+
+msgid "Clear selection"
+msgstr "Zrušit výběr"
+
+msgid "Export: the CSV export of donors has a Tags column and follows the current filter, so you can export, for example, only the VIP donors."
+msgstr "Export: export dárců do CSV má sloupec Štítky a řídí se aktuálním filtrem, takže můžete vyexportovat třeba jen dárce VIP."
+
+msgid "Filter: choose a tag in the Tag filter or click a tag in the table."
+msgstr "Filtr: vyberte štítek ve filtru Štítek nebo klikněte na štítek v tabulce."
+
+msgid "Remove tag"
+msgstr "Odebrat štítek"
+
+#. translators: %s: donor name.
+msgid "Select %s"
+msgstr "Vybrat: %s"
+
+msgid "Select all rows on this page"
+msgstr "Vybrat všechny řádky na této stránce"
+
+msgid "Show donors with this tag"
+msgstr "Zobrazit dárce s tímto štítkem"
+
+msgid "Tag, e.g. VIP"
+msgstr "Štítek, např. VIP"
+
+msgid "Tags are your own labels for donors, for example “regular donor”, “company”, “VIP”, “newsletter” or “needs a receipt”. They are visible only in the administration and donors never see them."
+msgstr "Štítky jsou vaše vlastní označení dárců, například „pravidelný dárce“, „firma“, „VIP“, „newsletter“ nebo „vyžaduje potvrzení“. Vidíte je jen v administraci, dárci je nikdy nevidí."
+
+msgid "Tags of the selected donors"
+msgstr "Štítky vybraných dárců"
+
+msgid "The tags could not be changed."
+msgstr "Štítky se nepodařilo změnit."
+
+msgid "What are tags for?"
+msgstr "K čemu slouží štítky?"

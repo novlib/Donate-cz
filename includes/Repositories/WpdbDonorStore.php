@@ -323,4 +323,15 @@ final class WpdbDonorStore implements DonorStore {
 		$ids   = $this->db->get_col( $this->db->prepare( "SELECT id FROM {$table} WHERE email = %s ORDER BY id ASC", strtolower( trim( $email ) ) ) );
 		return array_values( array_map( 'intval', $ids ) );
 	}
+
+	/**
+	 * Tag columns of the donors that have tags.
+	 *
+	 * @return list<string>
+	 */
+	public function tag_columns(): array {
+		$table = $this->t( 'donors' );
+		$cols  = $this->db->get_col( "SELECT tags FROM {$table} WHERE tags IS NOT NULL AND tags <> '' LIMIT 100000" ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- No values; table from the whitelist.
+		return array_values( array_map( 'strval', $cols ) );
+	}
 }

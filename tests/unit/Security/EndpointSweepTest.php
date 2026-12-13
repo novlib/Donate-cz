@@ -62,6 +62,7 @@ final class EndpointSweepTest extends WpTestCase {
 		'donate-cz/v1/admin/subscriptions' => Capabilities::VIEW_DONATIONS,
 		'donate-cz/v1/admin/subscriptions/(?P<id>[0-9a-f-]{36})/cancel' => Capabilities::MANAGE_DONATIONS,
 		'donate-cz/v1/admin/donors'        => Capabilities::VIEW_DONATIONS,
+		'donate-cz/v1/admin/donors/tags'   => Capabilities::MANAGE_DONORS,
 	);
 
 	/**
