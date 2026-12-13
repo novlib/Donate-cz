@@ -570,7 +570,8 @@ final class ReceiptService {
 		$data              = $receipt->data;
 		$data['test']      = Mode::Test === $receipt->mode;
 		$image             = (int) ( $data['signature_image'] ?? 0 );
-		$bytes             = $this->renderer->render( $data, $image > 0 ? ( $this->image )( $image ) : '' );
+		$logo              = (int) ( $data['logo_image'] ?? 0 );
+		$bytes             = $this->renderer->render( $data, $image > 0 ? ( $this->image )( $image ) : '', $logo > 0 ? ( $this->image )( $logo ) : '' );
 		$path              = $this->files->store( $bytes, $receipt->series_year );
 		$receipt->pdf_path = $path;
 		$this->receipts->update( $receipt );
@@ -654,6 +655,9 @@ final class ReceiptService {
 			'place'           => (string) $this->settings->get( 'receipt_place' ),
 			'signatory'       => (string) $this->settings->get( 'receipt_signatory' ),
 			'signature_image' => (int) $this->settings->get( 'receipt_signature_image' ),
+			'logo_image'      => (int) $this->settings->get( 'receipt_logo_image' ),
+			'page_footer'     => (string) $this->settings->get( 'receipt_page_footer' ),
+			'year'            => (string) $receipt->year,
 			'issued_date'     => $this->time->date( $receipt->issued_at ),
 		);
 	}

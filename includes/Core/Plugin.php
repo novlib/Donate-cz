@@ -87,6 +87,7 @@ use DonateCZ\Repositories\ReceiptStore;
 use DonateCZ\Repositories\WpdbReceiptStore;
 use DonateCZ\Receipts\LocalTime;
 use DonateCZ\Receipts\PdfRenderer;
+use DonateCZ\Receipts\ReceiptTemplate;
 use DonateCZ\Receipts\ReceiptFiles;
 use DonateCZ\Receipts\ReceiptService;
 use DonateCZ\Donors\DonorPrivacy;
@@ -406,13 +407,7 @@ final class Plugin {
 				$c->get( Logger::class ),
 				static fn( string $name ): Lock => new DbLock( $wpdb, $name, 10 ),
 				static fn(): int => time(),
-				static function ( int $attachment ): string {
-					$file = get_attached_file( $attachment );
-					if ( ! is_string( $file ) || ! is_file( $file ) || filesize( $file ) > PdfRenderer::MAX_IMAGE_BYTES ) {
-						return '';
-					}
-					return (string) file_get_contents( $file ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Local media file, checked by PdfRenderer::image_uri().
-				},
+				static fn( int $attachment ): string => ReceiptTemplate::attachment_bytes( $attachment ),
 				$c->get( AuditLog::class )
 			)
 		);

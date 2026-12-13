@@ -287,6 +287,23 @@ final class ReceiptServiceTest extends WpTestCase {
 		}
 	}
 
+	public function test_the_snapshot_keeps_the_template_logo_page_footer_and_year(): void {
+		$this->f->settings->update(
+			array(
+				'receipt_logo_image'  => '12',
+				'receipt_page_footer' => 'www.example.org',
+				'receipt_intro'       => 'Dear {donor_name}',
+			)
+		);
+		$donation = $this->paid();
+		$receipt  = $this->receipt( (int) $donation->receipt_id );
+		$this->assertSame( 12, $receipt->data['logo_image'] );
+		$this->assertSame( 'www.example.org', $receipt->data['page_footer'] );
+		$this->assertSame( (string) $receipt->year, $receipt->data['year'] );
+		$this->assertSame( 'Dear {donor_name}', $receipt->data['intro'], 'Stored raw, filled when drawn.' );
+		$this->assertStringContainsString( 'Dear Jana', PdfRenderer::html( $receipt->data ) );
+	}
+
 	public function test_signature_images_are_embedded_only_as_small_jpeg_or_png(): void {
 		$jpeg = "\xFF\xD8\xFF\xE0" . str_repeat( 'a', 20 );
 		$this->assertStringStartsWith( 'data:image/jpeg;base64,', PdfRenderer::image_uri( $jpeg ) );

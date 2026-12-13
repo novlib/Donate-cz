@@ -42,9 +42,10 @@ final class PdfRenderer {
 	 *
 	 * @param array<string, mixed> $snapshot Receipt snapshot (ReceiptService::snapshot()).
 	 * @param string               $image    Signature image bytes ('' = none).
+	 * @param string               $logo     Logo image bytes ('' = none).
 	 * @return string PDF bytes.
 	 */
-	public function render( array $snapshot, string $image = '' ): string {
+	public function render( array $snapshot, string $image = '', string $logo = '' ): string {
 		self::load();
 		if ( ! is_dir( $this->cache_dir ) ) {
 			mkdir( $this->cache_dir, 0750, true ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_mkdir -- Private cache directory.
@@ -64,7 +65,7 @@ final class PdfRenderer {
 		$options->setDefaultPaperSize( 'a4' );
 
 		$dompdf = new Dompdf( $options );
-		$dompdf->loadHtml( self::html( $snapshot, self::image_uri( $image ) ), 'UTF-8' );
+		$dompdf->loadHtml( self::html( $snapshot, self::image_uri( $image ), self::image_uri( $logo ) ), 'UTF-8' );
 		$dompdf->render();
 		return (string) $dompdf->output();
 	}
@@ -74,13 +75,16 @@ final class PdfRenderer {
 	 *
 	 * @param array<string, mixed> $s     Snapshot.
 	 * @param string               $image Data URI of the signature ('' = none).
+	 * @param string               $logo  Data URI of the logo ('' = none).
 	 */
-	public static function html( array $s, string $image = '' ): string {
-		$text  = static fn( string $key ): string => is_scalar( $s[ $key ] ?? null ) ? (string) $s[ $key ] : '';
-		$block = static fn( string $value ): string => nl2br( esc_html( $value ), false );
-		$org   = is_array( $s['organization'] ?? null ) ? $s['organization'] : array();
-		$donor = is_array( $s['donor'] ?? null ) ? $s['donor'] : array();
-		$part  = static fn( array $from, string $key ): string => is_scalar( $from[ $key ] ?? null ) ? (string) $from[ $key ] : '';
+	public static function html( array $s, string $image = '', string $logo = '' ): string {
+		// Template texts may hold placeholders ({donor_name} …, ReceiptTemplate).
+		$filled = array( 'title', 'intro', 'footer', 'page_footer', 'signatory' );
+		$text   = static fn( string $key ): string => is_scalar( $s[ $key ] ?? null ) ? ( in_array( $key, $filled, true ) ? ReceiptTemplate::fill( (string) $s[ $key ], $s ) : (string) $s[ $key ] ) : '';
+		$block  = static fn( string $value ): string => nl2br( esc_html( $value ), false );
+		$org    = is_array( $s['organization'] ?? null ) ? $s['organization'] : array();
+		$donor  = is_array( $s['donor'] ?? null ) ? $s['donor'] : array();
+		$part   = static fn( array $from, string $key ): string => is_scalar( $from[ $key ] ?? null ) ? (string) $from[ $key ] : '';
 
 		$css = '@page{margin:22mm 20mm}body{font-family:"DejaVu Sans",sans-serif;font-size:10pt;color:#111;line-height:1.45}'
 			. 'h1{font-size:17pt;margin:0 0 2mm}.number{color:#444;margin:0 0 7mm}table{border-collapse:collapse;width:100%}'
@@ -89,10 +93,14 @@ final class PdfRenderer {
 			. '.gifts tfoot td{font-weight:bold;border-bottom:0}.facts td{padding:1mm 4mm 1mm 0;vertical-align:top}.facts td:first-child{color:#555;width:38mm}'
 			. '.note{margin:5mm 0}.issued{margin-top:10mm}.signature img{max-height:28mm;max-width:60mm}'
 			. '.void{border:2px solid #b00;color:#b00;padding:2mm 3mm;margin-bottom:5mm;font-weight:bold}'
-			. '.test{position:fixed;top:95mm;left:0;right:0;text-align:center;font-size:44pt;color:#d33;opacity:.18}';
+			. '.test{position:fixed;top:95mm;left:0;right:0;text-align:center;font-size:44pt;color:#d33;opacity:.18}'
+			. '.logo{margin:0 0 5mm}.logo img{max-height:22mm;max-width:70mm}'
+			. '.page-footer{position:fixed;bottom:-14mm;left:0;right:0;font-size:8pt;color:#555;border-top:1px solid #ccc;padding-top:1.5mm;text-align:center}';
 
 		$html  = '<!DOCTYPE html><html><head><meta charset="utf-8"><title>' . esc_html( $text( 'number' ) ) . '</title><style>' . $css . '</style></head><body>';
 		$html .= ! empty( $s['test'] ) ? '<div class="test">' . esc_html__( 'TEST – NOT VALID', 'donate-cz' ) . '</div>' : '';
+		$html .= '' !== $text( 'page_footer' ) ? '<div class="page-footer">' . $block( $text( 'page_footer' ) ) . '</div>' : '';
+		$html .= '' !== $logo ? '<div class="logo"><img src="' . esc_attr( $logo ) . '" alt=""></div>' : '';
 		$html .= '<h1>' . esc_html( $text( 'title' ) ) . '</h1>';
 		/* translators: %s: receipt number. */
 		$html .= '<p class="number">' . esc_html( sprintf( __( 'Receipt number %s', 'donate-cz' ), $text( 'number' ) ) ) . '</p>';

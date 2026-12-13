@@ -2523,9 +2523,6 @@ msgstr "Potvrzení o daru"
 msgid "Empty: \"Donation receipt\" (annual: \"Annual donation receipt for <year>\")."
 msgstr "Prázdné: „Potvrzení o daru“ (roční: „Souhrnné potvrzení o darech za rok <rok>“)."
 
-msgid "ID of a JPEG image from the media library (PNG needs the GD extension). 0 = none. The image is embedded, never loaded from a URL."
-msgstr "ID obrázku JPEG z knihovny médií (PNG vyžaduje rozšíření GD). 0 = žádný. Obrázek se vloží přímo do PDF, nikdy se nenačítá z adresy URL."
-
 msgid "Information for donors in the form"
 msgstr "Informace pro dárce ve formuláři"
 
@@ -2567,9 +2564,6 @@ msgstr "Zobrazí se, když dárce o potvrzení požádá, např. aktuální podm
 
 msgid "Signed by"
 msgstr "Podepisuje"
-
-msgid "Stamp or signature image (attachment ID)"
-msgstr "Obrázek razítka nebo podpisu (ID přílohy)"
 
 msgid "Subject of the donation"
 msgstr "Předmět daru"
@@ -4460,3 +4454,129 @@ msgstr "Štítky se nepodařilo změnit."
 
 msgid "What are tags for?"
 msgstr "K čemu slouží štítky?"
+
+msgid "A scan of the stamp or the signature. A JPEG image (PNG needs the GD extension), at most 1 MB."
+msgstr "Sken razítka nebo podpisu. Obrázek JPEG (PNG potřebuje rozšíření GD), nejvýše 1 MB."
+
+msgid "Address of the donor"
+msgstr "Adresa dárce"
+
+msgid "Attachment ID from the media library, 0 = none. The image is embedded in the PDF, never loaded from a URL."
+msgstr "ID přílohy z knihovny médií, 0 = žádný. Obrázek se vloží přímo do PDF, nikdy se nenačítá z URL."
+
+msgid "Choose image"
+msgstr "Vybrat obrázek"
+
+msgid "Company ID of the organization"
+msgstr "IČO organizace"
+
+msgid "Company of the donor"
+msgstr "Firma dárce"
+
+msgid "Date of issue"
+msgstr "Datum vystavení"
+
+msgid "E.g. a name and a function on two lines."
+msgstr "Např. jméno a funkce na dvou řádcích."
+
+msgid "E.g. a note on the tax deduction under § 15 (1) of the Income Tax Act."
+msgstr "Např. poznámka k odpočtu daru podle § 15 odst. 1 zákona o daních z příjmů."
+
+msgid "E.g. a thank-you: Dear {donor_name}, thank you for your donations in {year}."
+msgstr "Např. poděkování: {donor_name}, děkujeme za vaše dary v roce {year}."
+
+msgid "Edit the organization details in the general settings"
+msgstr "Údaje organizace upravíte v obecném nastavení"
+
+msgid "Header"
+msgstr "Hlavička"
+
+msgid "Jana Nováková"
+msgstr "Jana Nováková"
+
+msgid "List of the donations (date and value, one per line)"
+msgstr "Seznam darů (datum a hodnota, každý na řádku)"
+
+msgid "Logo"
+msgstr "Logo"
+
+msgid "Name of the donor"
+msgstr "Jméno dárce"
+
+msgid "Name of the organization"
+msgstr "Název organizace"
+
+msgid "Not filled in yet."
+msgstr "Zatím nevyplněno."
+
+msgid "Organization details"
+msgstr "Údaje organizace"
+
+msgid "PDF preview"
+msgstr "Náhled PDF"
+
+msgid "PDF template of the receipt"
+msgstr "Šablona PDF potvrzení"
+
+msgid "Page footer"
+msgstr "Patička stránky"
+
+msgid "Placeholders"
+msgstr "Zástupné proměnné"
+
+msgid "Purpose of the donation"
+msgstr "Účel daru"
+
+msgid "Receipt number"
+msgstr "Číslo potvrzení"
+
+msgid "Restore defaults"
+msgstr "Obnovit výchozí"
+
+msgid "Restore the default template? Your texts, logo and signature in the template will be removed."
+msgstr "Obnovit výchozí šablonu? Vaše texty, logo a podpis v šabloně budou odstraněny."
+
+msgid "Sample organization, z. s."
+msgstr "Ukázková organizace, z. s."
+
+msgid "Save template"
+msgstr "Uložit šablonu"
+
+msgid "Shown at the top left. A JPEG image (PNG needs the GD extension), at most 1 MB."
+msgstr "Zobrazí se vlevo nahoře. Obrázek JPEG (PNG potřebuje rozšíření GD), nejvýše 1 MB."
+
+msgid "Signature and footer"
+msgstr "Podpis a patička"
+
+msgid "Small text at the bottom of every page, e.g. a web address, a bank account or the registration of the organization."
+msgstr "Drobný text dole na každé stránce, např. webová adresa, bankovní účet nebo zápis organizace v rejstříku."
+
+msgid "Stamp or signature"
+msgstr "Razítko nebo podpis"
+
+msgid "Texts"
+msgstr "Texty"
+
+msgid "The PDF preview could not be created. Check the log and that the PDF library is installed."
+msgstr "Náhled PDF se nepodařilo vytvořit. Zkontrolujte log a zda je nainstalovaná knihovna PDF."
+
+msgid "The default template has been restored."
+msgstr "Výchozí šablona byla obnovena."
+
+msgid "The preview uses the values in this form with sample data, also before you save them. It is marked TEST – NOT VALID."
+msgstr "Náhled použije hodnoty z tohoto formuláře s ukázkovými daty, i když je ještě neuložíte. Je označený TEST – NEPLATNÉ."
+
+msgid "The template has been saved. New receipts use it."
+msgstr "Šablona byla uložena. Nová potvrzení ji použijí."
+
+msgid "The template is used for every new receipt, annual and one-time. Receipts that were already issued keep their texts; a corrected receipt uses the current template."
+msgstr "Šablona se použije pro každé nové potvrzení, roční i jednorázové. Už vydaná potvrzení si ponechají své texty; opravné potvrzení použije aktuální šablonu."
+
+msgid "The texts, logo, stamp and signature of the PDF are edited in the PDF template."
+msgstr "Texty, logo, razítko a podpis v PDF upravíte v šabloně PDF."
+
+msgid "Use them in the title, the texts, the signature and the page footer. Click one to insert it at the cursor of the last edited field."
+msgstr "Použijte je v nadpisu, textech, podpisu a patičce. Kliknutím vložíte proměnnou na místo kurzoru v naposledy upravovaném poli."
+
+msgid "Year of the donations"
+msgstr "Rok darů"

@@ -163,20 +163,14 @@ final class SettingsPage {
 				'receipts' => array(
 					'label'  => __( 'Donation receipts', 'donate-cz' ),
 					'fields' => array(
-						'receipts_eligible'       => __( 'The recipient is eligible for the tax deduction', 'donate-cz' ),
-						'receipts_auto_send'      => __( 'Send receipts automatically', 'donate-cz' ),
-						'receipt_number_format'   => __( 'Number format', 'donate-cz' ),
-						'receipt_title'           => __( 'Title', 'donate-cz' ),
-						'receipt_purpose'         => __( 'Default purpose', 'donate-cz' ),
-						'receipt_intro'           => __( 'Text above the details', 'donate-cz' ),
-						'receipt_footer'          => __( 'Text below the details', 'donate-cz' ),
-						'receipt_place'           => __( 'Place of issue', 'donate-cz' ),
-						'receipt_signatory'       => __( 'Signed by', 'donate-cz' ),
-						'receipt_signature_image' => __( 'Stamp or signature image (attachment ID)', 'donate-cz' ),
-						'receipt_annual_day'      => __( 'Annual receipts from', 'donate-cz' ),
-						'receipt_birth_date'      => __( 'Ask for the date of birth', 'donate-cz' ),
-						'ares_lookup'             => __( 'Fill in company details from ARES', 'donate-cz' ),
-						'receipt_form_info'       => __( 'Information for donors in the form', 'donate-cz' ),
+						'receipts_eligible'     => __( 'The recipient is eligible for the tax deduction', 'donate-cz' ),
+						'receipts_auto_send'    => __( 'Send receipts automatically', 'donate-cz' ),
+						'receipt_number_format' => __( 'Number format', 'donate-cz' ),
+						'receipt_purpose'       => __( 'Default purpose', 'donate-cz' ),
+						'receipt_annual_day'    => __( 'Annual receipts from', 'donate-cz' ),
+						'receipt_birth_date'    => __( 'Ask for the date of birth', 'donate-cz' ),
+						'ares_lookup'           => __( 'Fill in company details from ARES', 'donate-cz' ),
+						'receipt_form_info'     => __( 'Information for donors in the form', 'donate-cz' ),
 					),
 				),
 			),
@@ -506,9 +500,7 @@ final class SettingsPage {
 			'receipts_eligible'        => __( 'Only a recipient named in the Income Tax Act (§ 15 and § 20) may issue receipts for a tax deduction. Without this, the form offers no receipt. You are responsible for the content of the receipts; have them checked by a tax adviser.', 'donate-cz' ),
 			'receipts_auto_send'       => __( 'A single receipt is e-mailed right after payment, annual receipts in January. When off, receipts are issued but you send them from Donate CZ → Receipts.', 'donate-cz' ),
 			'receipt_number_format'    => __( 'One series for all receipts, starting at 1 every year. {YYYY} or {YY} = year of issue, {NNNN} = number padded to that many digits. Letters, digits and - / . _ only. Test receipts get the prefix TEST-.', 'donate-cz' ),
-			'receipt_title'            => __( 'Empty: "Donation receipt" (annual: "Annual donation receipt for <year>").', 'donate-cz' ),
 			'receipt_purpose'          => __( 'Used when the campaign has no purpose for receipts. The purpose must be one the law allows for a deduction.', 'donate-cz' ),
-			'receipt_signature_image'  => __( 'ID of a JPEG image from the media library (PNG needs the GD extension). 0 = none. The image is embedded, never loaded from a URL.', 'donate-cz' ),
 			'receipt_annual_day'       => __( 'Day in January from which annual receipts for the previous year are issued and sent automatically (1–31, default 10).', 'donate-cz' ),
 			'dashboard_widget'         => __( 'Shows income today, this month and this year and the MRR on the WordPress dashboard to users who may see donations.', 'donate-cz' ),
 			'ares_lookup'              => __( 'When a donor enters a company ID (IČO), the form fills in the empty company name and address from the public ARES register. Only the IČO is sent to ARES, from your server; the donor can change the values.', 'donate-cz' ),
@@ -534,6 +526,18 @@ final class SettingsPage {
 	}
 
 	/**
+	 * Views above a settings screen (Receipts: settings / PDF template).
+	 *
+	 * @param string $branch Branch.
+	 */
+	private static function render_views( string $branch ): void {
+		if ( self::RECEIPTS === $branch ) {
+			ReceiptTemplatePage::render_views( self::RECEIPTS_SLUG );
+			echo '<p>' . esc_html__( 'The texts, logo, stamp and signature of the PDF are edited in the PDF template.', 'donate-cz' ) . '</p>';
+		}
+	}
+
+	/**
 	 * A screen saved through options.php.
 	 *
 	 * @param string $branch Branch.
@@ -544,6 +548,7 @@ final class SettingsPage {
 			wp_die( esc_html__( 'You are not allowed to access this page.', 'donate-cz' ), '', array( 'response' => 403 ) );
 		}
 		echo '<div class="wrap"><h1>' . esc_html( $title ) . '</h1>';
+		self::render_views( $branch );
 		settings_errors();
 		echo '<form method="post" action="options.php">';
 		settings_fields( self::GROUP );

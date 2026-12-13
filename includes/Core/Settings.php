@@ -375,6 +375,16 @@ final class Settings {
 				'default' => 0,
 				'min'     => 0,
 			),
+			'receipt_logo_image'       => array(
+				'type'    => 'int',
+				'default' => 0,
+				'min'     => 0,
+			),
+			'receipt_page_footer'      => array(
+				'type'       => 'text',
+				'default'    => '',
+				'max_length' => 500,
+			),
 			'receipt_birth_date'       => array(
 				'type'    => 'bool',
 				'default' => false,

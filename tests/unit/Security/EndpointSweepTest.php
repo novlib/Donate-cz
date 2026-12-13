@@ -242,7 +242,8 @@ final class EndpointSweepTest extends WpTestCase {
 
 	public function test_every_admin_action_checks_a_nonce_and_a_capability(): void {
 		$handlers = self::admin_handlers();
-		$this->assertCount( 25, $handlers, 'A new admin-post handler must be reviewed and counted here (M11b: subscription cancel moved to REST; M11c: Stripe connect; 1.0.6: update check; 1.0.7: recalculate totals).' );
+		$this->assertCount( 28, $handlers, 'A new admin-post handler must be reviewed and counted here (M11b: subscription cancel moved to REST; M11c: Stripe connect; 1.0.6: update check; 1.0.7: recalculate totals; 1.0.8: receipt template save, preview, reset).' );
+		$this->assertArrayHasKey( 'DonateCZ\Admin\ReceiptTemplatePage::handle_preview', $handlers );
 		$this->assertArrayHasKey( 'DonateCZ\\Admin\\ToolsPage::handle_recalculate_totals', $handlers );
 		foreach ( $handlers as $key => $handler ) {
 			$body = self::body( $handler['class'], $handler['method'] );

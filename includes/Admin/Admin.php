@@ -42,6 +42,9 @@ use DonateCZ\Payments\MethodRouting;
 use DonateCZ\Payments\RefundService;
 use DonateCZ\Payments\SubscriptionService;
 use DonateCZ\Receipts\AnnualReceipts;
+use DonateCZ\Receipts\PdfRenderer;
+use DonateCZ\Receipts\ReceiptFiles;
+use DonateCZ\Receipts\ReceiptTemplate;
 use DonateCZ\Receipts\ReceiptDelivery;
 use DonateCZ\Receipts\ReceiptService;
 use DonateCZ\Repositories\ReceiptStore;
@@ -72,7 +75,7 @@ final class Admin {
 	/**
 	 * Registered pages left out of the side menu.
 	 */
-	public const HIDDEN_PAGES = array( BankPage::SLUG );
+	public const HIDDEN_PAGES = array( BankPage::SLUG, ReceiptTemplatePage::SLUG );
 
 	public const RETRY_ACTION = 'dcz_retry_migrations';
 
@@ -125,6 +128,7 @@ final class Admin {
 		$this->donations_page()->register();
 		$this->gateways_page()->register();
 		$this->emails_page()->register();
+		$this->receipt_template_page()->register();
 		$this->appearance_page()->register();
 		$this->bank_page()->register();
 		$this->receipts_page()->register();
@@ -354,6 +358,20 @@ final class Admin {
 	}
 
 	/**
+	 * Receipt PDF template editor.
+	 */
+	private function receipt_template_page(): ReceiptTemplatePage {
+		$c = $this->container;
+		return new ReceiptTemplatePage(
+			$c->get( Settings::class ),
+			static fn(): PdfRenderer => new PdfRenderer( ReceiptFiles::wordpress_base() . '/.cache' ),
+			static fn( int $attachment ): string => ReceiptTemplate::attachment_bytes( $attachment ),
+			$c->get( AuditLog::class ),
+			static fn(): int => time()
+		);
+	}
+
+	/**
 	 * Appearance presets page.
 	 */
 	private function appearance_page(): AppearancePage {
@@ -474,6 +492,17 @@ final class Admin {
 		add_submenu_page( self::MENU_SLUG, __( 'Payments', 'donate-cz' ), __( 'Payments', 'donate-cz' ), Capabilities::MANAGE_SETTINGS, GatewaysPage::SLUG, array( $gateways, 'render' ) );
 		add_submenu_page( self::MENU_SLUG, __( 'E-mails', 'donate-cz' ), __( 'E-mails', 'donate-cz' ), Capabilities::MANAGE_SETTINGS, EmailsPage::SLUG, array( $emails, 'render' ) );
 		add_submenu_page( self::MENU_SLUG, __( 'Receipt settings', 'donate-cz' ), __( 'Receipt settings', 'donate-cz' ), Capabilities::MANAGE_SETTINGS, SettingsPage::RECEIPTS_SLUG, array( $settings, 'render_receipts' ) );
+		// Hidden from the menu (without_hidden()), opened from Settings → Receipts.
+		$template = add_submenu_page( self::MENU_SLUG, ReceiptTemplatePage::title(), ReceiptTemplatePage::title(), Capabilities::MANAGE_SETTINGS, ReceiptTemplatePage::SLUG, array( $this->receipt_template_page(), 'render' ) );
+		if ( is_string( $template ) ) {
+			add_action(
+				'load-' . $template,
+				static function (): void {
+					$GLOBALS['title'] = ReceiptTemplatePage::title(); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Title of the plugin's own hidden page.
+					add_action( 'admin_enqueue_scripts', 'wp_enqueue_media' );
+				}
+			);
+		}
 		add_submenu_page( self::MENU_SLUG, __( 'Appearance', 'donate-cz' ), __( 'Appearance', 'donate-cz' ), Capabilities::MANAGE_SETTINGS, AppearancePage::SLUG, array( $look, 'render' ) );
 		add_submenu_page( self::MENU_SLUG, __( 'Security', 'donate-cz' ), __( 'Security', 'donate-cz' ), Capabilities::MANAGE_SETTINGS, CardProtectionPage::SLUG, array( $this->protection_page(), 'render' ) );
 		add_submenu_page( self::MENU_SLUG, __( 'Tools', 'donate-cz' ), __( 'Tools', 'donate-cz' ), Capabilities::MANAGE_SETTINGS, self::TOOLS_SLUG, array( $tools, 'render' ) );

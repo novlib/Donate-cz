@@ -109,3 +109,36 @@
 .column-dcz_shortcode {
 	width: 17em;
 }
+
+/* Receipt PDF template (M12). */
+.dcz-media {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+}
+
+.dcz-media .description {
+	flex-basis: 100%;
+}
+
+.dcz-media__preview {
+	max-width: 120px;
+	max-height: 60px;
+	width: auto;
+	height: auto;
+	border: 1px solid #dcdcde;
+	background: #fff;
+}
+
+.dcz-receipt-template .form-table h2 {
+	margin: 1em 0 0;
+}
+
+.dcz-placeholders {
+	max-width: 640px;
+}
+
+.dcz-placeholders td {
+	vertical-align: middle;
+}
