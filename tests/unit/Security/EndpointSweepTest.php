@@ -124,7 +124,7 @@ final class EndpointSweepTest extends WpTestCase {
 		$routes   = \DczWpState::$rest_routes;
 		$expected = array_merge(
 			array_keys( array_filter( self::PUBLIC_ROUTES, static fn( string $k ): bool => ! class_exists( $k ), ARRAY_FILTER_USE_KEY ) ),
-			array( RestApi::NAMESPACE . WebhookController::ROUTE, RestApi::NAMESPACE . PayLinkController::ROUTE, RestApi::NAMESPACE . '/ares/(?P<ico>\d{8})' ),
+			array( RestApi::ROUTE_NAMESPACE . WebhookController::ROUTE, RestApi::ROUTE_NAMESPACE . PayLinkController::ROUTE, RestApi::ROUTE_NAMESPACE . '/ares/(?P<ico>\d{8})' ),
 			array_keys( self::ADMIN_ROUTES )
 		);
 		sort( $expected );
@@ -149,7 +149,7 @@ final class EndpointSweepTest extends WpTestCase {
 		$this->register_routes( true );
 		foreach ( array_keys( self::roles() ) as $role ) {
 			$this->as_role( $role );
-			$this->assertTrue( (bool) call_user_func( \DczWpState::$rest_routes[ RestApi::NAMESPACE . '/ares/(?P<ico>\d{8})' ]['permission_callback'], new \WP_REST_Request( 'GET', '/' ) ) );
+			$this->assertTrue( (bool) call_user_func( \DczWpState::$rest_routes[ RestApi::ROUTE_NAMESPACE . '/ares/(?P<ico>\d{8})' ]['permission_callback'], new \WP_REST_Request( 'GET', '/' ) ) );
 		}
 	}
 

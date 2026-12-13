@@ -77,7 +77,7 @@ final class RestApiTest extends WpTestCase {
 		$this->api->register_routes();
 		$this->assertNotEmpty( \DczWpState::$rest_routes );
 		foreach ( \DczWpState::$rest_routes as $route => $args ) {
-			$this->assertStringStartsWith( RestApi::NAMESPACE, $route );
+			$this->assertStringStartsWith( RestApi::ROUTE_NAMESPACE, $route );
 			$this->assertArrayHasKey( 'permission_callback', $args, $route );
 			$this->assertIsCallable( $args['permission_callback'], $route );
 			$this->assertNotSame( '__return_true', $args['permission_callback'], $route );

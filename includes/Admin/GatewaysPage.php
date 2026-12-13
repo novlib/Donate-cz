@@ -81,7 +81,7 @@ final class GatewaysPage {
 	 * @param string $gateway_id Gateway ID.
 	 */
 	public static function webhook_url( string $gateway_id ): string {
-		return rest_url( RestApi::NAMESPACE . '/webhook/' . $gateway_id );
+		return rest_url( RestApi::ROUTE_NAMESPACE . '/webhook/' . $gateway_id );
 	}
 
 	/**

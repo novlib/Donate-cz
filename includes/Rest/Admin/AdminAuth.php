@@ -19,7 +19,7 @@ defined( 'ABSPATH' ) || exit;
  */
 final class AdminAuth {
 
-	public const NAMESPACE = 'donate-cz/v1';
+	public const ROUTE_NAMESPACE = 'donate-cz/v1';
 
 	/**
 	 * Route prefix of every administration route.

@@ -87,7 +87,7 @@ final class DashboardController {
 	 */
 	public function register_routes(): void {
 		register_rest_route(
-			AdminAuth::NAMESPACE,
+			AdminAuth::ROUTE_NAMESPACE,
 			self::ROUTE,
 			array(
 				'methods'             => 'GET',

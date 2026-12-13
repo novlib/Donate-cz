@@ -77,7 +77,7 @@ final class ListsController {
 	public function register_routes(): void {
 		$text = array( 'type' => 'string' );
 		register_rest_route(
-			AdminAuth::NAMESPACE,
+			AdminAuth::ROUTE_NAMESPACE,
 			self::DONATIONS,
 			array(
 				'methods'             => 'GET',
@@ -94,7 +94,7 @@ final class ListsController {
 			)
 		);
 		register_rest_route(
-			AdminAuth::NAMESPACE,
+			AdminAuth::ROUTE_NAMESPACE,
 			self::SUBSCRIPTIONS,
 			array(
 				'methods'             => 'GET',
@@ -107,7 +107,7 @@ final class ListsController {
 			)
 		);
 		register_rest_route(
-			AdminAuth::NAMESPACE,
+			AdminAuth::ROUTE_NAMESPACE,
 			self::CANCEL,
 			array(
 				'methods'             => 'POST',
@@ -122,7 +122,7 @@ final class ListsController {
 			)
 		);
 		register_rest_route(
-			AdminAuth::NAMESPACE,
+			AdminAuth::ROUTE_NAMESPACE,
 			self::DONORS,
 			array(
 				'methods'             => 'GET',

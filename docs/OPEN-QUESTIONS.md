@@ -547,7 +547,7 @@ Vlastník 5. 12. 2026 odsouhlasil rozdělení milníku a doporučení u bodů 14
 
 ### Rozhodnutí vlastníka 13. 12. 2026
 
-Zadání je v `donate-cz-pokracuj_v1.md` (9 bodů). Vlastník schválil plán ve fázích F1–F7 a k otázkám rozhodl:
+Zadání je v `docs/donate-cz-pokracuj_v1.md` (9 bodů). Vlastník schválil plán ve fázích F1–F7 a k otázkám rozhodl:
 
 - **Bod 7 (editace formuláře):** Donate CZ nestaví na SureDonation (zadání kap. 1 ho uvádí jen jako inspiraci). Bloky a anglické texty ze screenshotů („Make my donation anonymous“, „Subscription Plan“, „Donate Button“…) patří pluginu SureDonation, ne Donate CZ. Vlastník zvolil **vlastní blokový skladač formuláře** (fáze F7). Gift Aid (britská daňová úleva) navrhujeme vynechat, pokud ho vlastník nebude chtít.
 - **Bod 5 (add-ony):** v jádru zůstává Stripe, PayPal a bankovní převod (QR a párování Fio). GoPay, Comgate, ThePay, Pays, GP webpay a ČSOB se přesunou do samostatných add-onů. Tím se mění kap. 1 a 7 zadání.

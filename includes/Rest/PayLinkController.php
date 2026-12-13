@@ -78,7 +78,7 @@ final class PayLinkController {
 	 * Registers the route.
 	 */
 	public function register_routes(): void {
-		register_rest_route( RestApi::NAMESPACE, self::ROUTE, $this->route() );
+		register_rest_route( RestApi::ROUTE_NAMESPACE, self::ROUTE, $this->route() );
 	}
 
 	/**

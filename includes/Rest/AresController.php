@@ -59,7 +59,7 @@ final class AresController {
 	 */
 	public function register_routes(): void {
 		register_rest_route(
-			RestApi::NAMESPACE,
+			RestApi::ROUTE_NAMESPACE,
 			self::ROUTE,
 			array(
 				'methods'             => 'GET',

@@ -872,7 +872,7 @@ final class Plugin {
 	private function register_frontend(): void {
 		$c     = $this->container;
 		$clock = static fn(): int => time();
-		$api   = rest_url( RestApi::NAMESPACE . '/' );
+		$api   = rest_url( RestApi::ROUTE_NAMESPACE . '/' );
 
 		$look     = $c->get( Appearance::class );
 		$assets   = new Assets( $c->get( Settings::class ), static fn(): string => $look->css() );

@@ -24,8 +24,8 @@ defined( 'ABSPATH' ) || exit;
  */
 final class Blocks {
 
-	public const HANDLE    = 'dcz-blocks';
-	public const NAMESPACE = 'donate-cz';
+	public const HANDLE          = 'dcz-blocks';
+	public const BLOCK_NAMESPACE = 'donate-cz';
 
 	/**
 	 * Constructor.
@@ -335,7 +335,7 @@ final class Blocks {
 				);
 			}
 			register_block_type(
-				self::NAMESPACE . '/' . $slug,
+				self::BLOCK_NAMESPACE . '/' . $slug,
 				array(
 					'api_version'     => '3',
 					'title'           => $definition['title'],
@@ -399,7 +399,7 @@ final class Blocks {
 			$campaigns[ (string) $campaign->id ] = '' !== $campaign->title ? $campaign->title : '#' . $campaign->id;
 		}
 		$config = array(
-			'namespace' => self::NAMESPACE,
+			'namespace' => self::BLOCK_NAMESPACE,
 			'blocks'    => self::definitions(),
 			'campaigns' => $campaigns,
 			'themes'    => array( '' => __( 'Default', 'donate-cz' ) ) + ( null === $this->presets ? array() : ( $this->presets )() ),

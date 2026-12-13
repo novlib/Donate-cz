@@ -168,7 +168,7 @@ final class AresLookupTest extends WpTestCase {
 		$f          = new DonationFlow();
 		$controller = $this->controller( $f );
 		$controller->register_routes();
-		$route = \DczWpState::$rest_routes[ \DonateCZ\Rest\RestApi::NAMESPACE . AresController::ROUTE ] ?? null;
+		$route = \DczWpState::$rest_routes[ \DonateCZ\Rest\RestApi::ROUTE_NAMESPACE . AresController::ROUTE ] ?? null;
 		$this->assertIsArray( $route );
 		$this->assertSame( array( $controller, 'enabled' ), $route['permission_callback'] );
 		$this->assertFalse( $controller->enabled() );
