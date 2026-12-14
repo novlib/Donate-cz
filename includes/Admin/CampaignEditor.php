@@ -150,10 +150,8 @@ final class CampaignEditor {
 			__( 'Form options', 'donate-cz' ),
 			$s,
 			array(
+				// Message, anonymity and dedication are blocks of the form since 1.0.8.
 				'tax_receipt_enabled' => __( 'Offer a receipt for a tax deduction', 'donate-cz' ),
-				'allow_anonymous'     => __( 'Allow anonymous donations', 'donate-cz' ),
-				'allow_message'       => __( 'Allow a message', 'donate-cz' ),
-				'allow_dedication'    => __( 'Allow a dedication (in honor / in memory of)', 'donate-cz' ),
 			)
 		);
 		$this->row_input( __( 'Purpose on the receipt', 'donate-cz' ), $name( 'tax_receipt_purpose' ), (string) $s['tax_receipt_purpose'], 'text' );
@@ -308,7 +306,7 @@ final class CampaignEditor {
 		}
 		unset( $out['accepting'], $out['stopped_status'] );
 		// Unchecked checkboxes are not submitted.
-		foreach ( array( 'show_progress', 'show_donor_count', 'show_days_left', 'allow_custom_amount', 'tax_receipt_enabled', 'allow_anonymous', 'allow_message', 'allow_dedication' ) as $key ) {
+		foreach ( array( 'show_progress', 'show_donor_count', 'show_days_left', 'allow_custom_amount', 'tax_receipt_enabled' ) as $key ) {
 			$out[ $key ] = ! empty( $out[ $key ] );
 		}
 		$out['methods_override'] = isset( $out['methods_override'] ) && is_array( $out['methods_override'] ) ? $out['methods_override'] : array();

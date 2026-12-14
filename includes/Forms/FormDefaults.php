@@ -52,10 +52,44 @@ final class FormDefaults {
 		$data  = $form->to_array();
 		$inner = '';
 		foreach ( $data['blocks'] as $block ) {
-			$inner .= '<!-- wp:' . FormFields::NAMESPACE_PREFIX . $block['type'] . self::attributes( $block['attrs'] ) . " /-->\n";
+			$inner .= '<!-- wp:' . FormFields::NAMESPACE_PREFIX . $block['type'] . self::attributes( self::locked( $block['type'], $block['attrs'] ) ) . " /-->\n";
 		}
 		$name = FormFields::NAMESPACE_PREFIX . FormFields::WRAPPER;
-		return '<!-- wp:' . $name . self::attributes( $data['attrs'] ) . " -->\n" . $inner . '<!-- /wp:' . $name . " -->\n";
+		return '<!-- wp:' . $name . self::attributes( self::locked( FormFields::WRAPPER, $data['attrs'] ) ) . " -->\n" . $inner . '<!-- /wp:' . $name . " -->\n";
+	}
+
+	/**
+	 * Block template of a new campaign (register_post_type 'template').
+	 *
+	 * @return list<array{0: string, 1: array<string, mixed>, 2: list<array{0: string, 1: array<string, mixed>}>}>
+	 */
+	public static function template(): array {
+		$inner = array();
+		foreach ( self::for_campaign()->blocks() as $block ) {
+			$inner[] = array( FormFields::NAMESPACE_PREFIX . $block->type, self::locked( $block->type, $block->attrs ) );
+		}
+		return array( array( FormFields::NAMESPACE_PREFIX . FormFields::WRAPPER, self::locked( FormFields::WRAPPER, array() ), $inner ) );
+	}
+
+	/**
+	 * Editor lock: the wrapper and the required blocks cannot be removed
+	 * (the server adds missing required blocks anyway), the wrapper cannot
+	 * be moved.
+	 *
+	 * @param string               $type  Type.
+	 * @param array<string, mixed> $attrs Attributes.
+	 * @return array<string, mixed>
+	 */
+	private static function locked( string $type, array $attrs ): array {
+		if ( FormFields::WRAPPER === $type ) {
+			return $attrs + array(
+				'lock' => array(
+					'move'   => true,
+					'remove' => true,
+				),
+			);
+		}
+		return in_array( $type, FormFields::REQUIRED, true ) ? $attrs + array( 'lock' => array( 'remove' => true ) ) : $attrs;
 	}
 
 	/**

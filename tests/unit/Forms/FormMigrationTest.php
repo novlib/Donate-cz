@@ -49,7 +49,7 @@ final class FormMigrationTest extends WpTestCase {
 		DatabaseMigrations::campaign_forms( self::writer() ); // Running twice changes nothing.
 
 		$this->assertSame( $after, \DczWpState::$posts[51]->post_content );
-		$this->assertStringStartsWith( '<!-- wp:dcz-form/form -->', $after );
+		$this->assertStringStartsWith( '<!-- wp:dcz-form/form ', $after );
 		$this->assertSame( "<!-- wp:paragraph -->\n<p>Our <strong>roof</strong> leaks.</p>\n<!-- /wp:paragraph -->", get_post_meta( 51, Campaign::DESCRIPTION_META, true ), 'The description moves to its own field.' );
 
 		$repo     = new CampaignRepository();
@@ -60,7 +60,7 @@ final class FormMigrationTest extends WpTestCase {
 		$this->assertTrue( $campaign->form()->has( 'dedication' ) );
 		$this->assertStringContainsString( 'leaks', $campaign->description );
 
-		$this->assertStringStartsWith( '<!-- wp:dcz-form/form -->', \DczWpState::$posts[52]->post_content, 'Campaigns in the trash too.' );
+		$this->assertStringStartsWith( '<!-- wp:dcz-form/form ', \DczWpState::$posts[52]->post_content, 'Campaigns in the trash too.' );
 		$this->assertSame( '', get_post_meta( 52, Campaign::DESCRIPTION_META, true ), 'An empty content is no description.' );
 		$this->assertSame( 'Kept', get_post_meta( 53, Campaign::DESCRIPTION_META, true ), 'An existing description is not overwritten.' );
 		$this->assertSame( 'Not a campaign', \DczWpState::$posts[54]->post_content );
@@ -69,7 +69,7 @@ final class FormMigrationTest extends WpTestCase {
 
 	public function test_saving_the_content_stores_or_removes_the_form(): void {
 		$post               = \DczWpState::add_post( 60, Campaign::POST_TYPE, 'draft', 'New', '' );
-		$post->post_content = str_replace( '<!-- wp:dcz-form/email /-->', '<!-- wp:dcz-form/email {"label":"Your e-mail <b>"} /-->', FormDefaults::markup( FormDefaults::for_campaign() ) );
+		$post->post_content = str_replace( '<!-- wp:dcz-form/email {"lock":{"remove":true}} /-->', '<!-- wp:dcz-form/email {"label":"Your e-mail <b>","lock":{"remove":true}} /-->', FormDefaults::markup( FormDefaults::for_campaign() ) );
 		FormSync::on_save( 60, $post );
 
 		$stored = FormSchema::from_array( json_decode( (string) get_post_meta( 60, Campaign::FORM_META, true ), true ) );

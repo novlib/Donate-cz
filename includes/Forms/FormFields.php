@@ -128,10 +128,34 @@ final class FormFields {
 			'textarea'        => $field,
 			'number'          => array_merge( $field, array( 'min', 'max', 'step' ) ),
 			'url'             => $field,
-			'date'            => array_merge( array_diff( $field, array( 'pattern', 'maxLength', 'placeholder' ) ), array( 'mode' ) ),
-			'checkbox'        => array_diff( $field, array( 'pattern', 'maxLength', 'placeholder' ) ),
-			'select'          => array_merge( array_diff( $field, array( 'pattern', 'maxLength' ) ), array( 'options' ) ),
+			'date'            => array_merge( array_values( array_diff( $field, array( 'pattern', 'maxLength', 'placeholder' ) ) ), array( 'mode' ) ),
+			'checkbox'        => array_values( array_diff( $field, array( 'pattern', 'maxLength', 'placeholder' ) ) ),
+			'select'          => array_merge( array_values( array_diff( $field, array( 'pattern', 'maxLength' ) ) ), array( 'options' ) ),
 		);
+	}
+
+	/**
+	 * Attributes a block type keeps.
+	 *
+	 * @param string $type Type.
+	 * @return list<string>
+	 */
+	public static function attribute_names( string $type ): array {
+		return self::allowed()[ $type ] ?? array();
+	}
+
+	/**
+	 * JSON type of an attribute in the block editor.
+	 *
+	 * @param string $name Attribute.
+	 */
+	public static function attribute_type( string $name ): string {
+		return match ( $name ) {
+			'required' => 'boolean',
+			'maxLength', 'width', 'level', 'id' => 'integer',
+			'options' => 'array',
+			default => 'string',
+		};
 	}
 
 	/**

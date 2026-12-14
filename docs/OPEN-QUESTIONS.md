@@ -606,4 +606,16 @@ Zadání je v `docs/donate-cz-pokracuj_v1.md` (9 bodů). Vlastník schválil pl�
      - Dosavadní obsah přesune do meta `_dcz_description` (pole „Popis kampaně“, překládá se přes WPML), pokud je meta prázdná.
      - Do obsahu vloží výchozí formulář podle dosavadních voleb vzkaz/anonymita/věnování.
      - Opakované spuštění nic nemění. Obsah se zapisuje přímo do `wp_posts` (bez revizí a hooků) a mezipaměť příspěvku se vyčistí.
-   - **Dál:** F7b editor bloků v Gutenbergu (registrace bloků, panel nastavení, šablona nových kampaní, odstranění voleb vzkaz/anonymita/věnování z meta boxu), F7c volby bloků Částka a Platební metody, F7d dokončení a dokumentace.
+   - **Dál:** F7b editor bloků (bod 190), F7c volby bloků Částka a Platební metody, F7d dokončení a dokumentace.
+
+190. **Editor formuláře v Gutenbergu (F7b).**
+   - **Bez sestavování:** skript `assets/js/form-builder.js` je čistý JavaScript nad globálními `wp.*`, stejně jako dosavadní `blocks.js`. Minifikuje se přes esbuild (`npm run build`). Definice bloků, ovládací prvky a všechny texty posílá PHP (`FormEditor::definitions()` → `window.dczFormBuilder`), takže překlady zůstávají v `.po` a seznam atributů má jediný zdroj (`FormFields`). Test hlídá, že editor zná přesně ty atributy, které server ponechá.
+   - **Načítání:** skript se načte jen v editoru kampaně (`enqueue_block_editor_assets` + obrazovka `dcz_campaign`). Styl plátna (`assets/css/form-builder.css`) je `editor_style` obalového bloku, aby se dostal i do iframe editoru.
+   - **Omezení bloků:**
+     - V editoru kampaně se nabízejí jen bloky `dcz-form/*` (`allowed_block_types_all`) ve třech vlastních kategoriích.
+     - Pole mají `parent` = obal, takže jinde vložit nejdou. Obal nejde vložit z nabídky (`inserter: false`), přichází jen ze šablony nové kampaně (`template` typu příspěvku) nebo z migrace.
+     - Bloky s pevným významem jsou ve formuláři nejvýš jednou (`multiple: false`).
+   - **Zámky:** obal má zámek přesunu i smazání, povinné bloky zámek smazání (atribut `lock` v šabloně i ve značkách z migrace). Server zámek nečte. Kdyby někdo povinný blok odemkl a smazal, server ho při uložení doplní na konec (bod 189).
+   - **Náhled v editoru** je jen jednoduchý obrázek pole (popisek, rámeček, šířka, nápověda). Skutečný formulář vykresluje server. Blok HTML se v editoru ukazuje jako text, nikdy se nevkládá jako HTML.
+   - **Volby kampaně** Povolit anonymní dary / vzkaz / věnování zmizely z meta boxu. Uložené hodnoty zůstávají a slouží jen výchozímu formuláři kampaně bez bloků.
+   - **Bez živého náhledu:** kampaň není veřejný typ příspěvku, takže tlačítko Náhled v editoru není. Formulář je vidět na stránce se shortcodem po uložení kampaně (upozornění v obalovém bloku). Klasický editor (plugin Classic Editor) bloky neumí: obsah kampaně tam je jako text komentářů a formulář funguje dál podle uložené meta.

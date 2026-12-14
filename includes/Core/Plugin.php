@@ -14,6 +14,7 @@ defined( 'ABSPATH' ) || exit;
 use DonateCZ\Admin\Admin;
 use DonateCZ\Admin\DonationsPage;
 use DonateCZ\Campaigns\CampaignPostType;
+use DonateCZ\Forms\FormEditor;
 use DonateCZ\Forms\FormSync;
 use DonateCZ\Campaigns\CampaignRepository;
 use DonateCZ\Campaigns\ProgressService;
@@ -671,6 +672,7 @@ final class Plugin {
 
 		( new CampaignPostType() )->register();
 		( new FormSync() )->register();
+		( new FormEditor() )->register();
 
 		if ( $this->container->get( SafeMode::class )->is_active() ) {
 			// Safe mode: no new features until migrations succeed. Webhooks are

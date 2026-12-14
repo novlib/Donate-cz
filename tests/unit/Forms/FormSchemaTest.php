@@ -80,7 +80,7 @@ final class FormSchemaTest extends WpTestCase {
 			self::types( $form )
 		);
 		$markup = FormDefaults::markup( $form );
-		$this->assertStringStartsWith( "<!-- wp:dcz-form/form -->\n<!-- wp:dcz-form/amount /-->\n", $markup );
+		$this->assertStringStartsWith( "<!-- wp:dcz-form/form {\"lock\":{\"move\":true,\"remove\":true}} -->\n<!-- wp:dcz-form/amount {\"lock\":{\"remove\":true}} /-->\n<!-- wp:dcz-form/page-break /-->\n", $markup );
 		$this->assertEquals( $form->to_array(), FormSchema::from_blocks( parse_blocks( $markup ) )?->to_array() );
 
 		// Attributes are escaped like serialize_block_attributes(): they cannot end the comment.

@@ -63,7 +63,8 @@ final class CampaignAdminTest extends WpTestCase {
 		$this->assertSame( '2027-03-01 10:00:00 UTC', $out['start_at'] );
 		$this->assertSame( '', $out['end_at'] );
 		$this->assertTrue( $out['show_progress'] );
-		$this->assertFalse( $out['allow_message'], 'Unchecked boxes become false.' );
+		$this->assertFalse( $out['show_donor_count'], 'Unchecked boxes become false.' );
+		$this->assertArrayNotHasKey( 'allow_message', $out, 'Message, anonymity and dedication are form blocks now.' );
 
 		$count = CampaignEditor::from_form(
 			array(

@@ -58,6 +58,8 @@ final class DczWpState {
 	public static array $blocks = array();
 	/** @var array<string, list<string>> Inline scripts by handle. */
 	public static array $inline_scripts = array();
+	/** @var object|null Current admin screen (get_current_screen()). */
+	public static ?object $screen = null;
 
 	/** @var array<string, list<string>> */
 	public static array $inline_styles = array();
@@ -121,6 +123,7 @@ final class DczWpState {
 		self::$enqueued            = array();
 		self::$blocks              = array();
 		self::$inline_scripts      = array();
+		self::$screen              = null;
 		self::$inline_styles       = array();
 		self::$locales             = array( 'cs_CZ' );
 		self::$switch_log          = array();

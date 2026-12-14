@@ -340,6 +340,11 @@ namespace {
 	function wp_register_script( string $handle, string|false $src, array $deps = array(), mixed $ver = false, mixed $args = array() ): bool {
 		return true;
 	}
+	if ( ! function_exists( 'get_current_screen' ) ) {
+		function get_current_screen(): ?object {
+			return DczWpState::$screen;
+		}
+	}
 	function wp_add_inline_script( string $handle, string $data, string $position = 'after' ): bool {
 		DczWpState::$inline_scripts[ $handle ][] = $data;
 		return true;

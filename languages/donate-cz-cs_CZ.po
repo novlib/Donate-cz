@@ -4541,3 +4541,246 @@ msgstr "— Vyberte —"
 
 msgid "Form fields"
 msgstr "Pole formuláře"
+
+msgid "0 means the default."
+msgstr "0 znamená výchozí hodnotu."
+
+msgid "A heading inside the form."
+msgstr "Nadpis uvnitř formuláře."
+
+msgid "A message from the donor."
+msgstr "Vzkaz od dárce."
+
+msgid "A paragraph of text inside the form."
+msgstr "Odstavec textu uvnitř formuláře."
+
+msgid "Address"
+msgstr "Adresa"
+
+msgid "Alternative text"
+msgstr "Alternativní text"
+
+msgid "Amounts, the custom amount and the frequency follow the campaign settings below the editor."
+msgstr "Částky, vlastní částka a frekvence se řídí nastavením kampaně pod editorem."
+
+msgid "An image inside the form."
+msgstr "Obrázek uvnitř formuláře."
+
+msgid "Anonymous donation"
+msgstr "Anonymní dar"
+
+msgid "Checkbox"
+msgstr "Zaškrtávací pole"
+
+msgid "Checked by default"
+msgstr "Ve výchozím stavu zaškrtnuto"
+
+msgid "Choice"
+msgstr "Výběr"
+
+msgid "Choice of the amount and the frequency. Required."
+msgstr "Volba částky a frekvence. Povinný blok."
+
+msgid "Choice of the payment method. Required."
+msgstr "Volba platební metody. Povinný blok."
+
+msgid "Choices"
+msgstr "Možnosti"
+
+msgid "Choose an image"
+msgstr "Vybrat obrázek"
+
+msgid "Choose the image in the block settings."
+msgstr "Obrázek vyberte v nastavení bloku."
+
+msgid "Consent"
+msgstr "Souhlas"
+
+msgid "Consent to news by e-mail. Shown when it is enabled in the settings."
+msgstr "Souhlas se zasíláním novinek e-mailem. Zobrazí se, když je zapnutý v nastavení."
+
+msgid "Consent to the processing of personal data. Required."
+msgstr "Souhlas se zpracováním osobních údajů. Povinný blok."
+
+msgid "Cover the fee"
+msgstr "Úhrada poplatku"
+
+msgid "Date and time"
+msgstr "Datum a čas"
+
+msgid "Declarations only, for example color: #333; padding: 8px. They apply to this block."
+msgstr "Jen deklarace, například color: #333; padding: 8px. Platí pro tento blok."
+
+msgid "Default value"
+msgstr "Výchozí hodnota"
+
+msgid "Describes the image for people who cannot see it."
+msgstr "Popisuje obrázek pro lidi, kteří ho nevidí."
+
+msgid "E-mail of the donor. Required."
+msgstr "E-mail dárce. Povinný blok."
+
+msgid "Error message"
+msgstr "Chybová hláška"
+
+msgid "Field key"
+msgstr "Klíč pole"
+
+msgid "First and last name"
+msgstr "Jméno a příjmení"
+
+msgid "First name label"
+msgstr "Popisek jména"
+
+msgid "For example 1 for whole numbers. Empty allows any number."
+msgstr "Například 1 pro celá čísla. Prázdné pole povolí libovolné číslo."
+
+msgid "Form content"
+msgstr "Obsah formuláře"
+
+msgid "HTML"
+msgstr "HTML"
+
+msgid "Heading"
+msgstr "Nadpis"
+
+msgid "Heading of the step. Leave empty for the default."
+msgstr "Nadpis kroku. Nechte prázdné pro výchozí."
+
+msgid "Help text"
+msgstr "Nápověda"
+
+msgid "Image"
+msgstr "Obrázek"
+
+msgid "In honor or in memory of someone."
+msgstr "Na počest nebo na památku někoho."
+
+msgid "Last name label"
+msgstr "Popisek příjmení"
+
+msgid "Leave empty for the default text in the language of the page."
+msgstr "Nechte prázdné pro výchozí text v jazyce stránky."
+
+msgid "Long text"
+msgstr "Dlouhý text"
+
+msgid "Maximum"
+msgstr "Maximum"
+
+msgid "Maximum length"
+msgstr "Maximální délka"
+
+msgid "Minimum"
+msgstr "Minimum"
+
+msgid "Name of the donor. Required."
+msgstr "Jméno dárce. Povinný blok."
+
+msgid "Name of the first step"
+msgstr "Název prvního kroku"
+
+msgid "Name of the value in the data (a–z, 0–9, _). Made from the label when empty."
+msgstr "Název hodnoty v datech (a–z, 0–9, _). Když je prázdný, vytvoří se z popisku."
+
+msgid "New step"
+msgstr "Nový krok"
+
+msgid "Newsletter consent"
+msgstr "Souhlas s novinkami"
+
+msgid "One choice per line. Write value|label for a value that differs from the label."
+msgstr "Jedna možnost na řádek. Pro hodnotu odlišnou od popisku napište hodnota|popisek."
+
+msgid "Own HTML. Scripts and unsafe markup are removed."
+msgstr "Vlastní HTML. Skripty a nebezpečné značky se odstraní."
+
+msgid "Own field of the form. Its value is stored with the donation."
+msgstr "Vlastní pole formuláře. Jeho hodnota se uloží k daru."
+
+msgid "Own fields"
+msgstr "Vlastní pole"
+
+msgid "Page break"
+msgstr "Konec stránky"
+
+msgid "Pattern (regular expression)"
+msgstr "Vzor (regulární výraz)"
+
+msgid "Phone number of the donor."
+msgstr "Telefonní číslo dárce."
+
+msgid "Placeholder"
+msgstr "Zástupný text"
+
+msgid "Remove the image"
+msgstr "Odebrat obrázek"
+
+msgid "Required"
+msgstr "Povinné"
+
+msgid "Sends the form. Required, always the last block."
+msgstr "Odešle formulář. Povinný blok, vždy poslední."
+
+msgid "Set the text in the block settings."
+msgstr "Text nastavte v nastavení bloku."
+
+msgid "Short name in the step indicator."
+msgstr "Krátký název v ukazateli kroků."
+
+msgid "Shown when the value is missing or invalid. Leave empty for the default."
+msgstr "Zobrazí se, když hodnota chybí nebo je neplatná. Nechte prázdné pro výchozí."
+
+msgid "Starts a new step of the multi-step form."
+msgstr "Začne nový krok vícekrokového formuláře."
+
+msgid "Step"
+msgstr "Krok"
+
+msgid "Step name"
+msgstr "Název kroku"
+
+msgid "Step title"
+msgstr "Nadpis kroku"
+
+msgid "Street, city and postal code. Shown also with the tax receipt when the form has no address block."
+msgstr "Ulice, obec a PSČ. Bez tohoto bloku se adresa zobrazí u potvrzení o daru."
+
+msgid "Text field"
+msgstr "Textové pole"
+
+msgid "The donation form of the campaign. Add, remove and move the blocks inside it."
+msgstr "Darovací formulář kampaně. Bloky v něm přidávejte, odebírejte a přesouvejte."
+
+msgid "The donor can add the payment fee. Shown only when a method has a fee."
+msgstr "Dárce může přidat platební poplatek. Zobrazí se jen u metody s poplatkem."
+
+msgid "The donor can ask for a receipt for a tax deduction (with the address)."
+msgstr "Dárce může požádat o potvrzení o daru pro odečet z daní (s adresou)."
+
+msgid "The donor can hide their name."
+msgstr "Dárce může skrýt své jméno."
+
+msgid "The payment methods of the campaign are offered here."
+msgstr "Zde se nabídnou platební metody kampaně."
+
+msgid "The whole value must match, for example [0-9]{4} for four digits."
+msgstr "Vzoru musí odpovídat celá hodnota, například [0-9]{4} pro čtyři číslice."
+
+msgid "This is the donation form of the campaign. The form is shown wherever you place the campaign shortcode or the Donation form block. Changes take effect when you save the campaign."
+msgstr "Toto je darovací formulář kampaně. Zobrazí se všude, kam vložíte shortcode kampaně nebo blok Darovací formulář. Změny platí po uložení kampaně."
+
+msgid "Title of the first step"
+msgstr "Nadpis prvního kroku"
+
+msgid "Web address"
+msgstr "Webová adresa"
+
+msgid "Width"
+msgstr "Šířka"
+
+msgid "With the multi-step layout, each Page break starts a new step."
+msgstr "Ve vícekrokovém rozvržení začíná každý Konec stránky nový krok."
+
+msgid "Write the HTML in the block settings."
+msgstr "HTML napište v nastavení bloku."
