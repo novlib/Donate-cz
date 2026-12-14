@@ -12,6 +12,29 @@ const SCOPE = [ '.dcz-shell', '#dcz-admin-app' ];
 const NOTICE =
 	'The site is in test mode: the figures show test donations only.';
 
+/**
+ * Cell of a table row in the column with this header. By name, not by
+ * position: users who may tag donors get a selection column first (M12 F3).
+ *
+ * @param {import('@playwright/test').Locator} row  Table row.
+ * @param {string}                             name Column header.
+ * @return {Promise<import('@playwright/test').Locator>} Cell.
+ */
+async function column( row, name ) {
+	const index = await row
+		.locator( 'xpath=ancestor::table[1]' )
+		.evaluate(
+			( table, label ) =>
+				[ ...table.tHead.rows[ 0 ].cells ].findIndex(
+					( cell ) =>
+						cell.textContent.replace( /[↑↓]/g, '' ).trim() === label
+				),
+			name
+		);
+	expect( index, `column "${ name }"` ).toBeGreaterThanOrEqual( 0 );
+	return row.locator( ':scope > td, :scope > th' ).nth( index );
+}
+
 test( 'Donor list: counted and labelled by the site mode; search works', async ( {
 	page,
 } ) => {
@@ -21,28 +44,32 @@ test( 'Donor list: counted and labelled by the site mode; search works', async (
 		page.getByRole( 'checkbox', { name: 'Include test donations' } )
 	).toHaveCount( 0 );
 	const row = page.getByRole( 'row' ).filter( { hasText: DONOR.email } );
-	const cells = row.getByRole( 'cell' );
-	// Donor, Donations, Total given, Last donation, Tags, Status.
-	await expect( cells.nth( 1 ) ).toHaveText( '1' );
-	await expect( cells.nth( 2 ) ).toContainText( '1 000' );
+	const total = await column( row, 'Total given' );
+	await expect( await column( row, 'Donor' ) ).toContainText( DONOR.email );
+	await expect( await column( row, 'Donations' ) ).toHaveText( '1' );
+	await expect( total ).toContainText( '1 000' );
+	await expect( total.getByText( 'Test', { exact: true } ) ).toBeVisible();
+	await expect( await column( row, 'Last donation' ) ).not.toHaveText( '—' );
+	await expect( await column( row, 'Tags' ) ).toHaveText( '—' );
+	await expect( await column( row, 'Status' ) ).toHaveText( 'Active' );
+	// The administrator may tag donors: each row has a selection checkbox.
 	await expect(
-		cells.nth( 2 ).getByText( 'Test', { exact: true } )
+		row.getByRole( 'checkbox', {
+			name: `Select ${ DONOR.first } ${ DONOR.last }`,
+		} )
 	).toBeVisible();
-	await expect( cells.nth( 3 ) ).not.toHaveText( '—' );
-	await expect( cells.nth( 4 ) ).toHaveText( '—' );
-	await expect( cells.nth( 5 ) ).toHaveText( 'Active' );
 	await expectAccessible( page, SCOPE );
 
 	// The mode never comes from the request.
 	await page.goto( admin( 'donors', 'test=0' ) );
-	await expect( cells.nth( 2 ) ).toContainText( '1 000' );
+	await expect( total ).toContainText( '1 000' );
 
 	const search = page.getByRole( 'searchbox', { name: 'Search donors' } );
 	await search.fill( 'e2e-donor' );
 	await search.press( 'Enter' );
 	await expect( page ).toHaveURL( /[?&]s=e2e-donor/ );
 	await expect( row ).toHaveCount( 1 );
-	await expect( cells.nth( 2 ) ).toContainText( '1 000' );
+	await expect( total ).toContainText( '1 000' );
 	await search.fill( 'nobody-at-all' );
 	await search.press( 'Enter' );
 	await expect( page.getByText( 'No donors found.' ) ).toBeVisible();
