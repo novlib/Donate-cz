@@ -30,7 +30,7 @@ Kontroly dělejte na **zkušebním webu** (kopie bez skutečných dárců) s pla
 | Header/e-mail injection | `Emails/EmailsTest` |
 | Open redirect | `Security/SecurityPrimitivesTest`, `Rest/RestApiTest`, testy bran (cizí hostitel) |
 | SSRF | `HttpClientTest`, `Donors/AresLookupTest`, `Updates/UpdaterTest` |
-| Škodlivý soubor (PEM, CSV) | `Security/RsaKeyTest`, `Payments/CardGatewaysTest`, `Banking/StatementImportTest` |
+| Škodlivý soubor (PEM, CSV) | `Security/RsaKeyTest`, `Admin/GatewayKeyFieldsTest`, `Http/SoapXmlTest`, `Banking/StatementImportTest` |
 | Únik tajemství | `SecretLeakTest`, `Core/LoggingTest`, `Core/SettingsTest`, `DistBuilderTest` |
 | Dodavatelský řetězec a aktualizace | `Updates/UpdaterTest`, `DistBuilderTest`, `RepositoryHygieneTest`, workflow `Security` |
 | DoS | `Rest/RestApiTest` (velikost těla), limity v `DonationFlowTest`, `WebhookTest`, `PublicEndpointFuzzTest` |

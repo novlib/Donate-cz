@@ -20,6 +20,7 @@ use DonateCZ\Frontend\ProgressRenderer;
 use DonateCZ\Frontend\ShortcodeAtts;
 use DonateCZ\Frontend\Shortcodes;
 use DonateCZ\Tests\Support\DonationFlow;
+use DonateCZ\Tests\Support\ReminderGateway;
 use DonateCZ\Tests\Support\WpTestCase;
 
 final class FrontendRenderingTest extends WpTestCase {
@@ -202,7 +203,7 @@ final class FrontendRenderingTest extends WpTestCase {
 		$html     = $this->renderer()->render( $campaign, $this->renderer()->parse_args( array() ), DonationFlow::NOW );
 		$this->assertStringNotContainsString( 'data-dcz-reminder', $html, 'The mock gateway charges monthly donations itself.' );
 
-		$this->f->with_pays();
+		$this->f->with_gateway( new ReminderGateway(), array( 'card', 'bank_button' ) );
 		$html = $this->renderer()->render( $campaign, $this->renderer()->parse_args( array() ), DonationFlow::NOW );
 		$this->assertStringContainsString( 'value="monthly"', $html );
 		$this->assertStringContainsString( '<small class="dcz-method__note" data-dcz-reminder hidden>', $html );

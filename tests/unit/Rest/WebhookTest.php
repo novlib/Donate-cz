@@ -20,6 +20,7 @@ use DonateCZ\Payments\PaymentProcessor;
 use DonateCZ\Rest\WebhookController;
 use DonateCZ\Tests\Support\DonationFlow;
 use DonateCZ\Tests\Support\MemoryLock;
+use DonateCZ\Tests\Support\ReminderGateway;
 use DonateCZ\Tests\Support\WpTestCase;
 
 final class WebhookTest extends WpTestCase {
@@ -62,20 +63,13 @@ final class WebhookTest extends WpTestCase {
 		$this->assertNotSame( '__return_true', $route['permission_callback'] );
 	}
 
-	public function test_gopay_get_notification_is_checked_by_a_status_query(): void {
-		$this->f->with_gopay();
-		$this->f->http->reply(
-			array(
-				'access_token' => 'tok',
-				'expires_in'   => 1800,
-			)
-		);
-		$this->f->http->reply( array( 'errors' => array( array( 'error_name' => 'PAYMENT_NOT_FOUND' ) ) ), 404 );
-		$request = new \WP_REST_Request( 'GET', '/donate-cz/v1/webhook/gopay' );
-		$request->set_param( 'gateway', 'gopay' );
+	public function test_get_notification_needs_no_content_type_unless_it_has_a_body(): void {
+		// GoPay (add-on) notifies with GET and only a payment ID.
+		$this->f->with_gateway( new ReminderGateway(), array( 'card' ) );
+		$request = new \WP_REST_Request( 'GET', '/donate-cz/v1/webhook/' . ReminderGateway::ID );
+		$request->set_param( 'gateway', ReminderGateway::ID );
 		$request->set_param( 'id', '3000006529' );
-		$this->assertSame( 400, $this->webhooks->handle( $request )->get_status(), 'No content type needed for GET; unknown payment refused.' );
-		$this->assertSame( 'GET', end( $this->f->http->requests )['method'] );
+		$this->assertSame( 200, $this->webhooks->handle( $request )->get_status(), 'No content type needed for GET.' );
 
 		// A GET with a body still needs a JSON or form content type.
 		$request->set_body( 'x' );

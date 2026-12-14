@@ -13,13 +13,16 @@ declare(strict_types=1);
 namespace DonateCZ\Tests\Unit\Core;
 
 use DonateCZ\Admin\Admin;
+use DonateCZ\Addons\GatewayContext;
 use DonateCZ\Admin\DonationsPage;
 use DonateCZ\Core\DatabaseMigrations;
+use DonateCZ\Core\LazyUrl;
 use DonateCZ\Core\Migrator;
 use DonateCZ\Core\Plugin;
 use DonateCZ\Payments\GatewayRegistry;
 use DonateCZ\Payments\PayLink;
 use DonateCZ\Payments\PaymentProcessor;
+use DonateCZ\Tests\Support\ReminderGateway;
 use DonateCZ\Tests\Support\WpTestCase;
 
 final class BootTest extends WpTestCase {
@@ -99,12 +102,23 @@ final class BootTest extends WpTestCase {
 	 * on first use.
 	 */
 	public function test_gateways_processor_pay_link_and_admin_need_no_rewrite(): void {
+		$url = null;
+		add_action(
+			'dcz_gateways',
+			static function ( GatewayRegistry $registry, GatewayContext $context ) use ( &$url ): void {
+				// What add-ons (ThePay, Pays) do: a notification URL when the gateway is created.
+				$url = $context->rest_url( '/webhook/' . ReminderGateway::ID );
+				$registry->register( new ReminderGateway() );
+			},
+			10,
+			2
+		);
 		Plugin::boot();
 		$c = Plugin::instance()->container();
 
 		$gateways = $c->get( GatewayRegistry::class )->all();
-		$this->assertArrayHasKey( 'thepay', $gateways );
-		$this->assertArrayHasKey( 'pays', $gateways );
+		$this->assertArrayHasKey( ReminderGateway::ID, $gateways );
+		$this->assertInstanceOf( LazyUrl::class, $url );
 		$c->get( PaymentProcessor::class );
 		$c->get( PayLink::class );
 
@@ -118,24 +132,9 @@ final class BootTest extends WpTestCase {
 
 		// Later, with $wp_rewrite: the URLs are built from it.
 		\DczWpState::$rewrite_ready = true;
-		$this->assertSame( 'https://example.org/wp-json/donate-cz/v1/webhook/pays', $this->field( $gateways['pays'], 'pays_url_confirm' ) );
+		$this->assertSame( 'https://example.org/wp-json/donate-cz/v1/webhook/reminder', LazyUrl::resolve( $url ) );
 		do_action( 'admin_init' ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Core hook.
 		$this->assertArrayHasKey( 'admin_post_' . DonationsPage::REFUND_ACTION, \DczWpState::$filters );
-	}
-
-	/**
-	 * Description of a gateway settings field.
-	 *
-	 * @param object $gateway Gateway.
-	 * @param string $key     Field key.
-	 */
-	private function field( object $gateway, string $key ): string {
-		foreach ( $gateway->settings_fields() as $field ) {
-			if ( $key === $field['key'] ) {
-				return (string) $field['description'];
-			}
-		}
-		return '';
 	}
 
 	public function test_register_runtime_is_hooked_at_priority_zero(): void {

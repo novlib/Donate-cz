@@ -17,7 +17,7 @@ Donate CZ je plugin pro sběr jednorázových i měsíčních darů přizpůsobe
 Hlavní funkce:
 
 * Jednorázové a měsíční dary v CZK, kampaně s cílem, ukazatelem plnění a seznamem dárců.
-* Platební brány GoPay, Comgate, ThePay, Pays, ČSOB, GP webpay, Stripe a PayPal, bankovní převod s QR platbou a variabilním symbolem, párování plateb z výpisu (Fio API nebo import souboru).
+* Platební brány Stripe a PayPal, bankovní převod s QR platbou a variabilním symbolem, párování plateb z výpisu (Fio API nebo import souboru). Brány GoPay, Comgate, ThePay, Pays, ČSOB a GP webpay jsou samostatné add-ony, které se instalují v Nastavení → Platby → Add-ony.
 * Potvrzení o daru pro daňové účely (PDF), jednotlivě i souhrnně za rok.
 * Portál dárce: přehled darů, potvrzení a správa měsíčních darů po přihlášení odkazem nebo kódem z e-mailu.
 * Upravitelné e-maily s vlastním vzhledem, předvolby vzhledu formuláře s živým náhledem.
@@ -56,7 +56,7 @@ Ano. Každý web sítě má vlastní tabulky a nastavení. Síťová správa za 
 
 Plugin se připojuje k externím službám jen tehdy, když je správce nastaví:
 
-* Platební brány (GoPay, Comgate, ThePay, Pays, ČSOB, GP webpay, Stripe, PayPal): při platbě se bráně předá částka, číslo daru a údaje potřebné k platbě; brána posílá zpět notifikace o stavu platby. Platí podmínky a zásady ochrany osobních údajů zvolené brány.
+* Platební brány (Stripe, PayPal a brány z add-onů: GoPay, Comgate, ThePay, Pays, ČSOB, GP webpay): při platbě se bráně předá částka, číslo daru a údaje potřebné k platbě; brána posílá zpět notifikace o stavu platby. Platí podmínky a zásady ochrany osobních údajů zvolené brány.
 * Fio banka (API): stahování pohybů na účtu kvůli párování převodů, jen se zadaným tokenem.
 * ARES (https://ares.gov.cz, Ministerstvo financí ČR): po zapnutí v nastavení se při zadání IČO odešle ze serveru jen toto IČO, aby se doplnil název firmy a adresa.
 * Cloudflare Turnstile (https://www.cloudflare.com/products/turnstile/): jen pokud správce vyplní klíče v Donate CZ → Ochrana plateb. Ověřovací skript z challenges.cloudflare.com se dárci načte, až když aktivita vypadá jako card testing; server pak Cloudflaru pošle jen token z ověření (IP adresu dárce neposílá). Platí zásady ochrany osobních údajů Cloudflare.

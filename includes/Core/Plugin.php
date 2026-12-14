@@ -42,15 +42,9 @@ use DonateCZ\Http\TransientTokenCache;
 use DonateCZ\Http\WpHttpClient;
 use DonateCZ\Payments\CancellationQueue;
 use DonateCZ\Payments\GatewayRegistry;
-use DonateCZ\Payments\Gateways\ComgateGateway;
-use DonateCZ\Payments\Gateways\CsobGateway;
-use DonateCZ\Payments\Gateways\GoPayGateway;
-use DonateCZ\Payments\Gateways\GpWebpayGateway;
 use DonateCZ\Payments\Gateways\MockGateway;
 use DonateCZ\Payments\Gateways\PayPalGateway;
-use DonateCZ\Payments\Gateways\PaysGateway;
 use DonateCZ\Payments\Gateways\StripeGateway;
-use DonateCZ\Payments\Gateways\ThePayGateway;
 use DonateCZ\Payments\MethodRouting;
 use DonateCZ\Payments\OrderNumbers;
 use DonateCZ\Payments\PayLink;
@@ -563,76 +557,9 @@ final class Plugin {
 			)
 		);
 		$registry->register(
-			new GoPayGateway(
-				$c->get( HttpClient::class ),
-				$c->get( TokenCache::class ),
-				$settings->mode(),
-				static fn( string $name ): string => $settings->get_secret( $name ),
-				static fn(): int => time()
-			)
-		);
-
-		$registry->register(
-			new ComgateGateway(
-				$c->get( HttpClient::class ),
-				$c->get( OrderNumbers::class ),
-				static fn( int $id ): ?string => $c->get( DonationStore::class )->find_donation_by_id( $id )?->public_id,
-				$settings->mode(),
-				static fn( string $name ): string => $settings->get_secret( $name ),
-				static fn(): int => time()
-			)
-		);
-		foreach ( array( GpWebpayGateway::ID, GpWebpayGateway::ID_FIO ) as $profile ) {
-			$registry->register(
-				new GpWebpayGateway(
-					$c->get( HttpClient::class ),
-					$c->get( KeyStore::class ),
-					$c->get( OrderNumbers::class ),
-					$settings->mode(),
-					static fn( string $name ): string => $settings->get_secret( $name ),
-					static fn(): int => time(),
-					$profile
-				)
-			);
-		}
-		$registry->register(
-			new CsobGateway(
-				$c->get( HttpClient::class ),
-				$c->get( KeyStore::class ),
-				$c->get( OrderNumbers::class ),
-				$settings->mode(),
-				static fn( string $name ): string => $settings->get_secret( $name ),
-				static fn(): int => time(),
-				(bool) $settings->get( 'csob_recurring' )
-			)
-		);
-		$registry->register(
-			new ThePayGateway(
-				$c->get( HttpClient::class ),
-				$c->get( Logger::class ),
-				$settings->mode(),
-				static fn( string $name ): string => $settings->get_secret( $name ),
-				static fn(): int => time(),
-				LazyUrl::rest( '/webhook/' . ThePayGateway::ID ),
-				static function ( string $public_id ) use ( $c ): ?string {
-					$store    = $c->get( DonationStore::class );
-					$donation = $store->find_donation( $public_id );
-					return null === $donation || null === $donation->subscription_id ? null : $store->find_subscription_by_id( $donation->subscription_id )?->public_id;
-				}
-			)
-		);
-		$registry->register(
 			new TransferGateway(
 				$c->get( TransferInstructions::class ),
 				new VariableSymbols( $c->get( DonationStore::class ), (int) $settings->get( 'variable_symbol_length' ) )
-			)
-		);
-		$registry->register(
-			new PaysGateway(
-				$settings->mode(),
-				static fn( string $name ): string => $settings->get_secret( $name ),
-				LazyUrl::rest( '/return/' . PaysGateway::ID ),
-				LazyUrl::rest( '/webhook/' . PaysGateway::ID )
 			)
 		);
 

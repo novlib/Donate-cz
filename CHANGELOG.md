@@ -28,6 +28,7 @@ Milník M12, vyjde jako 1.0.8. Fáze a rozhodnutí jsou v `docs/OPEN-QUESTIONS.m
 - Texty, podpis a obrázek razítka potvrzení se přesunuly z Nastavení potvrzení do nové stránky Šablona PDF potvrzení. Uložené hodnoty zůstávají.
 - **Testovací dary podle režimu webu:** v testovacím režimu se na Nástěnce, v Darech, Dárcích, Reportech, v seznamu kampaní i v exportech CSV ukazují a počítají jen testovací dary, v ostrém režimu jen ostré. Přepínač **Zahrnout testovací dary** (Nástěnka, Dárci, Reporty) a filtr Ostré/Testovací v Darech byly odstraněny. V testovacím režimu to Nástěnka a Reporty oznamují větou se štítkem Test. Mění rozhodnutí z verze 1.0.7, podrobnosti jsou v `docs/OPEN-QUESTIONS.md`, bod 180.
 - **Bankovní převody** zmizely z levého menu i z horních záložek. Stránka se jmenuje **Fio – Bankovní převod** a je v Nastavení → Platby (přepínač „Brány a způsoby platby / Fio – Bankovní převod“). Adresa stránky i potřebné oprávnění zůstaly, takže staré odkazy fungují a Správce darů stránku dál otevře z upozornění na Nástěnce.
+- **Brány GoPay, Comgate, ThePay, Pays, GP webpay (i Fio banka) a ČSOB už nejsou součástí Donate CZ.** Každá je samostatný add-on (`donate-cz-gopay`, `-comgate`, `-thepay`, `-pays`, `-gpwebpay`, `-csob`), který se instaluje v Nastavení → Platby → Add-ony. Klíče a nastavení zůstávají. **Po aktualizaci nainstalujte add-on každé brány, kterou používáte**, jinak přes ni nepůjde platit (upozornění v administraci nabídne instalaci). Stripe, PayPal a bankovní převod zůstávají v jádru.
 
 ### Fixed
 
