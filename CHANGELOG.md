@@ -7,7 +7,9 @@ a projekt používá [sémantické verzování](https://semver.org/lang/cs/).
 
 ## [Unreleased]
 
-Milník M12, vyjde jako 1.0.8. Fáze a rozhodnutí jsou v `docs/OPEN-QUESTIONS.md`, oddíl M12.
+## [1.0.8] - 2026-12-14
+
+Milník M12. Fáze a rozhodnutí jsou v `docs/OPEN-QUESTIONS.md`, oddíl M12.
 
 ### Added
 
@@ -366,7 +368,8 @@ První stabilní vydání: dary jednorázové i měsíční přes Stripe, PayPal
 - Základní struktura WordPress pluginu.
 - Workflow pro vydání přes GitHub Releases.
 
-[Unreleased]: https://github.com/novlib/Donate-cz/compare/v1.0.7...HEAD
+[Unreleased]: https://github.com/novlib/Donate-cz/compare/v1.0.8...HEAD
+[1.0.8]: https://github.com/novlib/Donate-cz/compare/v1.0.7...v1.0.8
 [1.0.7]: https://github.com/novlib/Donate-cz/compare/v1.0.6...v1.0.7
 [1.0.6]: https://github.com/novlib/Donate-cz/compare/v1.0.5...v1.0.6
 [1.0.5]: https://github.com/novlib/Donate-cz/compare/v1.0.4...v1.0.5
