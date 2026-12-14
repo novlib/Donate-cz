@@ -402,9 +402,11 @@ final class FormRenderer {
 			case 'amount':
 				return $this->amount_block( $uid, $offer, (array) $context['amounts'], (int) $context['preselected'], (array) $context['frequency'] );
 			case 'donor-name':
+				// Only the error message goes to each input; the help is shown once.
+				$message = new FormBlock( 'donor-name', array( 'errorMessage' => $block->text( 'errorMessage' ) ) );
 				return '<div class="dcz-row">'
-					. $this->input( $uid, 'first_name', '' !== $block->text( 'firstLabel' ) ? $block->text( 'firstLabel' ) : __( 'First name', 'donate-cz' ), 'text', 'given-name', true, 100 )
-					. $this->input( $uid, 'last_name', '' !== $block->text( 'lastLabel' ) ? $block->text( 'lastLabel' ) : __( 'Last name', 'donate-cz' ), 'text', 'family-name', true, 100 )
+					. $this->input( $uid, 'first_name', '' !== $block->text( 'firstLabel' ) ? $block->text( 'firstLabel' ) : __( 'First name', 'donate-cz' ), 'text', 'given-name', true, 100, '', $message )
+					. $this->input( $uid, 'last_name', '' !== $block->text( 'lastLabel' ) ? $block->text( 'lastLabel' ) : __( 'Last name', 'donate-cz' ), 'text', 'family-name', true, 100, '', $message )
 					. '</div>' . $this->help( $uid . '-name', $block );
 			case 'email':
 				return $this->input( $uid, 'email', $label( __( 'E-mail', 'donate-cz' ) ), 'email', 'email', true, 191, '', $block );
@@ -416,7 +418,7 @@ final class FormRenderer {
 			case 'tax-receipt':
 				return $this->receipt_block( $uid, $campaign, $form, $block );
 			case 'anonymous':
-				return $this->checkbox( $uid, 'anonymous', $label( __( 'Do not show my name publicly', 'donate-cz' ) ) );
+				return $this->checkbox( $uid, 'anonymous', $label( __( 'Do not show my name publicly', 'donate-cz' ) ), '', false, $block );
 			case 'comment':
 				$required = (bool) $block->attr( 'required', false );
 				$max      = (int) $block->attr( 'maxLength', 0 );
@@ -430,22 +432,23 @@ final class FormRenderer {
 					. '<option value="in_honor">' . esc_html__( 'In honor of', 'donate-cz' ) . '</option>'
 					. '<option value="in_memory">' . esc_html__( 'In memory of', 'donate-cz' ) . '</option>'
 					. '</select></div>'
+					. $this->help( $uid . '-dedication_type', $block )
 					. '<div class="dcz-group" id="' . esc_attr( $uid ) . '-dedication" hidden>' . $this->input( $uid, 'dedication_name', __( 'Name', 'donate-cz' ), 'text', 'off', true, 191 ) . '</div>';
 			case 'payment-methods':
 				$choice = 'payment' === $offer->look['recurringPlace'] ? $this->frequency_choice( $uid, (array) $context['frequency'], $offer ) : '';
-				return $choice . $this->methods_block( $uid, (array) $context['methods'], (array) $context['reminder'], $label( __( 'Payment method', 'donate-cz' ) ) );
+				return $choice . $this->methods_block( $uid, (array) $context['methods'], (array) $context['reminder'], $label( __( 'Payment method', 'donate-cz' ) ) ) . $this->help( $uid . '-method', $block );
 			case 'cover-fees':
 				$methods = (array) $context['methods'];
 				$fees    = array() !== array_filter( $methods, static fn( array $m ): bool => $m['fee_bp'] > 0 || $m['fee_fixed'] > 0 );
-				return $fees ? $this->checkbox( $uid, 'cover_fees', $label( __( 'I will cover the payment fee so that the full amount goes to the cause', 'donate-cz' ) ) ) : '';
+				return $fees ? $this->checkbox( $uid, 'cover_fees', $label( __( 'I will cover the payment fee so that the full amount goes to the cause', 'donate-cz' ) ), '', false, $block ) : '';
 			case 'consent':
-				return $this->checkbox( $uid, 'consent', $this->consent_label( $block->text( 'label' ) ), 'required' . $this->message_attribute( $block ), true );
+				return $this->checkbox( $uid, 'consent', $this->consent_label( $block->text( 'label' ) ), 'required' . $this->message_attribute( $block ), true, $block, false );
 			case 'marketing':
 				if ( ! $this->settings->get( 'marketing_consent' ) ) {
 					return '';
 				}
 				$text = '' !== $block->text( 'label' ) ? $block->text( 'label' ) : $this->settings->text( 'marketing_text' );
-				return $this->checkbox( $uid, 'marketing', '' !== $text ? esc_html( $text ) : esc_html__( 'Send me news about the organization’s work by e-mail', 'donate-cz' ), '', true );
+				return $this->checkbox( $uid, 'marketing', '' !== $text ? esc_html( $text ) : esc_html__( 'Send me news about the organization’s work by e-mail', 'donate-cz' ), '', true, $block, false );
 			case 'donate-button':
 				return $this->submit_block( $uid, (array) $context['args'], (bool) $context['stepper'] && ! $context['first'], $block->text( 'text' ) );
 			case 'heading':
@@ -566,8 +569,9 @@ final class FormRenderer {
 			return '';
 		}
 		$label = '' !== $block->text( 'label' ) ? $block->text( 'label' ) : __( 'I want a receipt for a tax deduction', 'donate-cz' );
-		$html  = $this->checkbox( $uid, 'tax_receipt', $label, 'data-dcz-toggle="' . esc_attr( $uid ) . '-receipt"' );
-		$html .= '<div class="dcz-group" id="' . esc_attr( $uid ) . '-receipt" hidden>';
+		$open  = self::checked_by_default( $block );
+		$html  = $this->checkbox( $uid, 'tax_receipt', $label, 'data-dcz-toggle="' . esc_attr( $uid ) . '-receipt"', false, $block );
+		$html .= '<div class="dcz-group" id="' . esc_attr( $uid ) . '-receipt"' . ( $open ? '' : ' hidden' ) . '>';
 		$info  = trim( $this->settings->text( 'receipt_form_info' ) );
 		if ( '' !== $info ) {
 			$html .= '<p class="dcz-hint">' . nl2br( esc_html( $info ), false ) . '</p>';
@@ -800,17 +804,30 @@ final class FormRenderer {
 	/**
 	 * Checkbox with label.
 	 *
-	 * @param string $uid        Instance ID.
-	 * @param string $name       Field name.
-	 * @param string $label      Label (plain text, or escaped HTML when $label_html).
-	 * @param string $attributes Extra attributes (trusted, built here).
-	 * @param bool   $label_html The label is already escaped HTML.
+	 * @param string         $uid        Instance ID.
+	 * @param string         $name       Field name.
+	 * @param string         $label      Label (plain text, or escaped HTML when $label_html).
+	 * @param string         $attributes Extra attributes (trusted, built here).
+	 * @param bool           $label_html The label is already escaped HTML.
+	 * @param FormBlock|null $block      Block with help text and default value.
+	 * @param bool           $may_check  The block may check the box in advance (never for consents).
 	 */
-	private function checkbox( string $uid, string $name, string $label, string $attributes = '', bool $label_html = false ): string {
-		$id = $uid . '-' . $name;
-		return '<div class="dcz-field dcz-field--check"><input type="checkbox" id="' . esc_attr( $id ) . '" name="' . esc_attr( $name ) . '" value="1" aria-describedby="' . esc_attr( $id ) . '-error" ' . $attributes . '>'
+	private function checkbox( string $uid, string $name, string $label, string $attributes = '', bool $label_html = false, ?FormBlock $block = null, bool $may_check = true ): string {
+		$id      = $uid . '-' . $name;
+		$help    = null === $block ? '' : $this->help( $id, $block );
+		$checked = $may_check && null !== $block && self::checked_by_default( $block );
+		return '<div class="dcz-field dcz-field--check"><input type="checkbox" id="' . esc_attr( $id ) . '" name="' . esc_attr( $name ) . '" value="1" aria-describedby="' . esc_attr( $id ) . '-error' . ( '' !== $help ? ' ' . esc_attr( $id ) . '-help' : '' ) . '" ' . $attributes . ( $checked ? ' checked' : '' ) . '>'
 			. '<label for="' . esc_attr( $id ) . '">' . ( $label_html ? $label : esc_html( $label ) ) . '</label>'
-			. self::error_slot( $uid, $name ) . '</div>';
+			. $help . self::error_slot( $uid, $name ) . '</div>';
+	}
+
+	/**
+	 * Whether a checkbox block is checked in advance ("Checked by default").
+	 *
+	 * @param FormBlock $block Block.
+	 */
+	private static function checked_by_default( FormBlock $block ): bool {
+		return in_array( strtolower( $block->text( 'defaultValue' ) ), array( '1', 'yes', 'true', 'ano' ), true );
 	}
 
 	/**

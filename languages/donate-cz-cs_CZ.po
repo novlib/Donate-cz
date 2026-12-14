@@ -4837,7 +4837,7 @@ msgid "In the Amount block"
 msgstr "V bloku Částka"
 
 msgid "In the Payment methods block"
-msgstr "V bloku Platební metody"
+msgstr "V bloku Způsoby platby"
 
 msgid "Label of the monthly checkbox"
 msgstr "Popisek zaškrtávacího pole měsíčního daru"

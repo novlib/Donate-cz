@@ -167,8 +167,9 @@ final class DonationValidator {
 		}
 
 		// Donor.
-		$this->text( $input, 'first_name', 100, true, __( 'Enter your first name.', 'donate-cz' ) );
-		$this->text( $input, 'last_name', 100, true, __( 'Enter your last name.', 'donate-cz' ) );
+		$name = $form->first( 'donor-name' );
+		$this->text( $input, 'first_name', 100, true, self::message( $name, __( 'Enter your first name.', 'donate-cz' ) ) );
+		$this->text( $input, 'last_name', 100, true, self::message( $name, __( 'Enter your last name.', 'donate-cz' ) ) );
 
 		$email = strtolower( trim( self::str( $input, 'email' ) ) );
 		if ( '' === $email || strlen( $email ) > 191 || ! is_email( $email ) || sanitize_email( $email ) !== $email ) {

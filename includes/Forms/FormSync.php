@@ -43,6 +43,32 @@ final class FormSync {
 	}
 
 	/**
+	 * Deletes the autosaves of a campaign (all users).
+	 *
+	 * @param int $post_id Campaign.
+	 * @return int Deleted autosaves.
+	 */
+	public static function delete_autosaves( int $post_id ): int {
+		$count    = 0;
+		$children = get_children(
+			array(
+				'post_parent' => $post_id,
+				'post_type'   => 'revision',
+				'post_status' => 'inherit',
+				'numberposts' => -1,
+			)
+		);
+		foreach ( $children as $child ) {
+			// Autosaves are revisions named "<parent>-autosave-v1".
+			if ( $child instanceof \WP_Post && str_contains( $child->post_name, '-autosave-' ) ) {
+				wp_delete_post_revision( $child->ID );
+				++$count;
+			}
+		}
+		return $count;
+	}
+
+	/**
 	 * Stores the form found in a content (or removes the stored one).
 	 *
 	 * @param int    $post_id Campaign.

@@ -36,7 +36,7 @@ Shortcody: `[donate_form]`, `[donate_button]`, `[donate_progress]`, `[donate_cam
 3. Nahrajte ZIP a plugin aktivujte.
 4. Klikněte na „Vytvořit stránky“ v upozornění: vznikne stránka poděkování a stránka portálu dárce.
 5. V Donate CZ → Nastavení vyplňte údaje organizace, v Donate CZ → Platební brány nastavte bránu (postup pro každou bránu je v docs/GATEWAYS.md) a založte kampaň.
-6. Formulář vložte shortcodem `[donate_form]` nebo blokem „Darovací formulář“.
+6. Formulář kampaně upravte v editoru kampaně (bloky, návod v docs/FORMS.md) a vložte ho shortcodem `[donate_cz_form id="…"]` z editoru kampaně nebo blokem „Darovací formulář“.
 
 == Frequently Asked Questions ==
 

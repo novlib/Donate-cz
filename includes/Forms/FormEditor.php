@@ -245,6 +245,7 @@ final class FormEditor {
 	 * @return list<array<string, mixed>>
 	 */
 	private static function controls( string $type, array $names ): array {
+		$box = in_array( $type, array( 'checkbox', 'anonymous', 'cover-fees', 'tax-receipt' ), true );
 		$all = array(
 			'fieldKey'       => array(
 				'control' => 'text',
@@ -290,8 +291,8 @@ final class FormEditor {
 				'label'   => __( 'Help text', 'donate-cz' ),
 			),
 			'defaultValue'   => array(
-				'control' => 'checkbox' === $type ? 'toggleText' : 'text',
-				'label'   => 'checkbox' === $type ? __( 'Checked by default', 'donate-cz' ) : __( 'Default value', 'donate-cz' ),
+				'control' => $box ? 'toggleText' : 'text',
+				'label'   => $box ? __( 'Checked by default', 'donate-cz' ) : __( 'Default value', 'donate-cz' ),
 			),
 			'errorMessage'   => array(
 				'control' => 'text',

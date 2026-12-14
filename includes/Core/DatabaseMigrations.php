@@ -53,6 +53,8 @@ final class DatabaseMigrations {
 				$this->create_tables(); // Adds dcz_donations.form_fields (1.0.8).
 				self::campaign_forms( $this->content_writer() ); // Forms from blocks (1.0.8, OPEN-QUESTIONS 189).
 			},
+			// Autosaves from before the forms hold the old content (1.0.8, OPEN-QUESTIONS 192).
+			14 => static fn() => self::campaign_autosaves(),
 		);
 	}
 
@@ -88,9 +90,39 @@ final class DatabaseMigrations {
 	private function content_writer(): \Closure {
 		$db = $this->db;
 		return static function ( int $id, string $content ) use ( $db ): void {
-			$db->update( $db->posts, array( 'post_content' => $content ), array( 'ID' => $id ), array( '%s' ), array( '%d' ) );
+			// The new content is newer than any autosave: the editor must not offer to restore one.
+			$db->update(
+				$db->posts,
+				array(
+					'post_content'      => $content,
+					'post_modified'     => current_time( 'mysql' ),
+					'post_modified_gmt' => current_time( 'mysql', true ),
+				),
+				array( 'ID' => $id ),
+				array( '%s', '%s', '%s' ),
+				array( '%d' )
+			);
 			clean_post_cache( $id );
 		};
+	}
+
+	/**
+	 * Deletes the autosaves of all campaigns. Since the forms (migration 13)
+	 * an autosave from before holds the old content, the campaign description:
+	 * restoring it in the editor would replace the donation form.
+	 */
+	public static function campaign_autosaves(): void {
+		$ids = get_posts(
+			array(
+				'post_type'   => Campaign::POST_TYPE,
+				'post_status' => array( 'publish', 'future', 'draft', 'pending', 'private', 'trash' ),
+				'numberposts' => -1,
+				'fields'      => 'ids',
+			)
+		);
+		foreach ( $ids as $id ) {
+			FormSync::delete_autosaves( (int) $id );
+		}
 	}
 
 	/**

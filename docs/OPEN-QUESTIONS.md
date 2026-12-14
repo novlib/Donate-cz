@@ -606,7 +606,7 @@ Zadání je v `docs/donate-cz-pokracuj_v1.md` (9 bodů). Vlastník schválil pl�
      - Dosavadní obsah přesune do meta `_dcz_description` (pole „Popis kampaně“, překládá se přes WPML), pokud je meta prázdná.
      - Do obsahu vloží výchozí formulář podle dosavadních voleb vzkaz/anonymita/věnování.
      - Opakované spuštění nic nemění. Obsah se zapisuje přímo do `wp_posts` (bez revizí a hooků) a mezipaměť příspěvku se vyčistí.
-   - **Dál:** F7b editor bloků (bod 190), F7c volby bloků Částka a Platební metody, F7d dokončení a dokumentace.
+   - **Dál:** F7b editor bloků (bod 190), F7c volby bloků Částka a Způsoby platby, F7d dokončení a dokumentace (bod 192).
 
 190. **Editor formuláře v Gutenbergu (F7b).**
    - **Bez sestavování:** skript `assets/js/form-builder.js` je čistý JavaScript nad globálními `wp.*`, stejně jako dosavadní `blocks.js`. Minifikuje se přes esbuild (`npm run build`). Definice bloků, ovládací prvky a všechny texty posílá PHP (`FormEditor::definitions()` → `window.dczFormBuilder`), takže překlady zůstávají v `.po` a seznam atributů má jediný zdroj (`FormFields`). Test hlídá, že editor zná přesně ty atributy, které server ponechá.
@@ -620,7 +620,7 @@ Zadání je v `docs/donate-cz-pokracuj_v1.md` (9 bodů). Vlastník schválil pl�
    - **Volby kampaně** Povolit anonymní dary / vzkaz / věnování zmizely z meta boxu. Uložené hodnoty zůstávají a slouží jen výchozímu formuláři kampaně bez bloků.
    - **Bez živého náhledu:** kampaň není veřejný typ příspěvku, takže tlačítko Náhled v editoru není. Formulář je vidět na stránce se shortcodem po uložení kampaně (upozornění v obalovém bloku). Klasický editor (plugin Classic Editor) bloky neumí: obsah kampaně tam je jako text komentářů a formulář funguje dál podle uložené meta.
 
-191. **Volby bloků Částka a Platební metody (F7c).**
+191. **Volby bloků Částka a Způsoby platby (F7c).**
    - **Jedno místo pravidel:** `FormOffer::of( $campaign )` spojí nastavení kampaně s volbami bloků. Čte ho renderer, konfigurace skriptu i validátor, takže server přijme přesně to, co formulář nabízí. Nevyplněná volba bloku = nastavení kampaně.
    - **Částky:**
      - Nabízená částka (z bloku nebo navrhovaná v kampani) se přijme vždy. Nejnižší a nejvyšší vlastní částka platí jen pro částku, kterou dárce napíše sám.
@@ -628,10 +628,17 @@ Zadání je v `docs/donate-cz-pokracuj_v1.md` (9 bodů). Vlastník schválil pl�
      - Bez nabízených částek se vlastní částka povolí sama.
    - **Pevná částka a částka z pole:** server je počítá sám a částku z požadavku ignoruje.
      - Pole musí být vlastní pole typu Číslo nebo Výběr s celými korunami. Jinak se volba nepoužije a částku volí dárce.
-     - U částky z pole platí nejnižší částka z bloku Platební metody.
+     - U částky z pole platí nejnižší částka z bloku Způsoby platby.
    - **Typ platby:** jen jednorázově / měsíčně / obojí (rozhodnutí vlastníka z 14. 12. 2026: interval jen měsíčně). Volba bloku přebíjí nastavení Opakování v kampani.
    - **Ukončení po N platbách** využívá existující `installments_total` předplatného. Po poslední platbě je předplatné Dokončeno a plugin ho zastaví u brány (`dcz_subscription_completed`). Obnovení měsíčního daru dárcem (portál) převezme zbývající počet plateb.
    - **Název plánu** se posílá bráně jako popis měsíčního daru. Využije ho Stripe (název produktu). PayPal má pro měsíční dary sdílený plán a popis nepřebírá. Prázdný = „Dar: název kampaně“.
    - **Metody formuláře:** vybírají se z metod aktivních právě teď (i add-ony bran). Prázdný výběr = metody kampaně (Přepisy metod v nastavení kampaně), jinak volba bloku přebíjí kampaň.
    - **Mapování polí** jméno / e-mail / telefon zákazníka pro bránu není potřeba: tyto údaje mají ve formuláři vlastní pevné bloky (Jméno a příjmení, E-mail, Telefon) a brána je dostává vždy z nich.
    - **Obnovení měsíčního daru** z portálu dárce dál kontroluje částku podle nastavení kampaně (ne bloku). Formulář obnovení má jen pole částky.
+
+192. **Dokončení formulářů z bloků (F7d).**
+   - **Volby pevných bloků:** nápověda u všech pevných bloků s polem, šířka i u bloků Jméno a příjmení, Adresa, Věnování, Tlačítko Darovat a Obrázek. Výchozí zaškrtnutí jen u Anonymního daru, Úhrady poplatku a Potvrzení o daru (u potvrzení se pak rovnou ukážou jeho údaje). Souhlas a Souhlas s novinkami se předem zaškrtnout nedají ani přes uložená data: atribut se při uložení zahodí (GDPR, platný souhlas musí být aktivní).
+   - **Chybová zpráva** bloku Jméno a příjmení platí pro obě pole, v prohlížeči i na serveru. Vzor vstupu a maximální délka u pevných polí nejsou: jméno a e-mail kontroluje server pevnými pravidly (délka podle sloupců tabulky).
+   - **Hláška o automaticky uložené verzi:** migrace 13 přepsala obsah kampaní, takže starší automatické uložení (s původním popisem kampaně) by editor nabídl obnovit a obnovení by formulář přepsalo popisem. Migrace 14 proto smaže automatická uložení všech kampaní (revize zůstávají) a migrace nově nastavuje datum úpravy. Hlášku samotnou plugin neskrývá: u běžných neuložených úprav je užitečná.
+   - **E2E:** `tests/e2e/11-form-builder.spec.mjs` založí v editoru novou kampaň, ověří šablonu a zámky bloků, přidá vlastní pole a vlastní částky a zkontroluje formulář na stránce. Spouští se v CI (lokálně jen podle podmínek pro MariaDB).
+   - **Čeština:** všechny texty editoru a formuláře jdou přes překlady (kontroluje `php bin/i18n.php missing` v testech). Hlášky ze zadání („Payment“, „Make my donation anonymous“, „Subscription Plan“…) pocházejí z jiného pluginu, v Donate CZ mají české znění.

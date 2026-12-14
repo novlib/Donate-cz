@@ -278,6 +278,8 @@ namespace {
 			public string $post_title   = '';
 			public string $post_content = '';
 			public string $post_excerpt = '';
+			public string $post_name    = '';
+			public int $post_parent     = 0;
 
 			/** Same signature as core: copies the given fields. */
 			public function __construct( object $post ) {
@@ -293,6 +295,26 @@ namespace {
 	}
 	function wp_rand( int $min = 0, int $max = 0 ): int {
 		return random_int( $min, $max );
+	}
+	/**
+	 * Children of a post (revisions, attachments) by parent and type.
+	 *
+	 * @param array<string, mixed> $args Query.
+	 * @return array<int, WP_Post>
+	 */
+	function get_children( array $args = array() ): array {
+		$out = array();
+		foreach ( DczWpState::$posts as $id => $post ) {
+			if ( $post->post_parent === (int) ( $args['post_parent'] ?? 0 ) && ( ! isset( $args['post_type'] ) || $post->post_type === $args['post_type'] ) ) {
+				$out[ $id ] = $post;
+			}
+		}
+		return $out;
+	}
+	function wp_delete_post_revision( int $id ): ?WP_Post {
+		$post = DczWpState::$posts[ $id ] ?? null;
+		unset( DczWpState::$posts[ $id ] );
+		return $post;
 	}
 	function get_post( int $id ): ?WP_Post {
 		return DczWpState::$posts[ $id ] ?? null;
