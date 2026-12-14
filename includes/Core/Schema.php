@@ -126,6 +126,7 @@ final class Schema {
   message text DEFAULT NULL,
   dedication_type varchar(20) NOT NULL DEFAULT '',
   dedication_name varchar(191) NOT NULL DEFAULT '',
+  form_fields text DEFAULT NULL,
   tax_receipt_requested tinyint(1) NOT NULL DEFAULT 0,
   receipt_id bigint(20) unsigned DEFAULT NULL,
   mode varchar(4) NOT NULL DEFAULT 'test',

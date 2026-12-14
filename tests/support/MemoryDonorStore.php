@@ -206,6 +206,7 @@ final class MemoryDonorStore implements DonorStore {
 				$this->donations->donations[ $key ]['message']         = null;
 				$this->donations->donations[ $key ]['dedication_name'] = '';
 				$this->donations->donations[ $key ]['dedication_type'] = '';
+				$this->donations->donations[ $key ]['form_fields']     = null;
 				$this->donations->donations[ $key ]['ip_hash']         = '';
 				$this->donations->donations[ $key ]['utm']             = null;
 			}

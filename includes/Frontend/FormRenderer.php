@@ -15,6 +15,10 @@ use DonateCZ\Domain\Campaign;
 use DonateCZ\Domain\Money;
 use DonateCZ\Domain\RenewalMode;
 use DonateCZ\Donations\DonationService;
+use DonateCZ\Forms\CustomFields;
+use DonateCZ\Forms\FormBlock;
+use DonateCZ\Forms\FormFields;
+use DonateCZ\Forms\FormSchema;
 use DonateCZ\Payments\GatewayRegistry;
 use DonateCZ\Payments\Gateways\PayPalGateway;
 use DonateCZ\Payments\MethodRouting;
@@ -234,16 +238,7 @@ final class FormRenderer {
 			return $html . '</div>';
 		}
 
-		$html .= '<form class="dcz-form" novalidate data-dcz-step-count="' . ( $stepper ? 3 : 1 ) . '" aria-describedby="' . esc_attr( $uid ) . '-status">';
-		$html .= '<noscript><p class="dcz-notice">' . esc_html__( 'Please enable JavaScript to donate.', 'donate-cz' ) . '</p></noscript>';
-
-		if ( $stepper ) {
-			$html .= $this->stepper_nav();
-		}
-
-		$html .= $this->step_amount( $uid, $campaign, $amounts, $preselected, $frequency, $stepper );
-		$html .= $this->step_donor( $uid, $campaign, $stepper );
-		$html .= $this->step_payment( $uid, $methods, $args, $stepper, $reminder );
+		$html .= $this->body( $uid, $campaign, $args, $stepper, $amounts, $preselected, $frequency, $methods, $reminder );
 
 		$html .= '<p class="dcz-status" id="' . esc_attr( $uid ) . '-status" role="alert" data-dcz-status></p>';
 		$html .= '</form>';
@@ -261,30 +256,212 @@ final class FormRenderer {
 	}
 
 	/**
-	 * Step indicator.
+	 * The form from the campaign's blocks (M12 F7): one fieldset per step
+	 * (page breaks), each block in its own wrapper with width, classes and
+	 * custom CSS.
+	 *
+	 * @param string                                                                                                                              $uid         Instance ID.
+	 * @param Campaign                                                                                                                            $campaign    Campaign.
+	 * @param array<string, mixed>                                                                                                                $args        Arguments.
+	 * @param bool                                                                                                                                $stepper     Multi-step layout.
+	 * @param list<int>                                                                                                                           $amounts     Suggested amounts.
+	 * @param int                                                                                                                                 $preselected Preselected amount.
+	 * @param list<string>                                                                                                                        $frequency   Allowed frequencies (first = default).
+	 * @param list<array{id: string, label: string, gateway: string, min: int, max: int, fee_bp: int, fee_fixed: int, once: bool, monthly: bool}> $methods     Methods.
+	 * @param list<string>                                                                                                                        $reminder    Methods whose monthly donations are paid by hand.
 	 */
-	private function stepper_nav(): string {
-		$steps = array( __( 'Amount', 'donate-cz' ), __( 'Your details', 'donate-cz' ), __( 'Payment', 'donate-cz' ) );
-		$html  = '<ol class="dcz-steps" aria-label="' . esc_attr__( 'Donation steps', 'donate-cz' ) . '">';
-		foreach ( $steps as $i => $label ) {
+	private function body( string $uid, Campaign $campaign, array $args, bool $stepper, array $amounts, int $preselected, array $frequency, array $methods, array $reminder ): string {
+		$form  = $campaign->form();
+		$steps = $form->steps();
+		$count = count( $steps );
+		$css   = '';
+		$index = 0;
+		$html  = '';
+
+		$labels = array();
+		foreach ( $steps as $i => $step ) {
+			$labels[] = $this->step_labels( $form, $step );
+		}
+
+		$html .= '<form class="dcz-form" novalidate data-dcz-step-count="' . ( $stepper ? $count : 1 ) . '" aria-describedby="' . esc_attr( $uid ) . '-status">';
+		$html .= '<noscript><p class="dcz-notice">' . esc_html__( 'Please enable JavaScript to donate.', 'donate-cz' ) . '</p></noscript>';
+		if ( $stepper && $count > 1 ) {
+			$html .= $this->stepper_nav( array_column( $labels, 'label' ) );
+		}
+
+		$context = array(
+			'uid'         => $uid,
+			'campaign'    => $campaign,
+			'form'        => $form,
+			'args'        => $args,
+			'stepper'     => $stepper && $count > 1,
+			'amounts'     => $amounts,
+			'preselected' => $preselected,
+			'frequency'   => $frequency,
+			'methods'     => $methods,
+			'reminder'    => $reminder,
+		);
+		foreach ( $steps as $i => $step ) {
+			$number = $i + 1;
+			$html  .= '<fieldset class="dcz-step" data-dcz-step="' . $number . '"' . ( $context['stepper'] && $i > 0 ? ' hidden' : '' ) . '><legend class="dcz-step__title">' . esc_html( $labels[ $i ]['title'] ) . '</legend><div class="dcz-blocks">';
+			foreach ( $step['blocks'] as $block ) {
+				$context['first'] = 0 === $i;
+				$inner            = $this->block( $block, $context );
+				if ( '' === $inner ) {
+					continue;
+				}
+				$id    = $uid . '-b' . ( ++$index );
+				$width = (int) $block->attr( 'width', 100 );
+				$class = 'dcz-block dcz-block--' . $block->type . ( 100 !== $width ? ' dcz-w-' . $width : '' ) . ( '' !== $block->text( 'className' ) ? ' ' . $block->text( 'className' ) : '' );
+				$html .= '<div class="' . esc_attr( $class ) . '" id="' . esc_attr( $id ) . '">' . $inner . '</div>';
+				if ( '' !== $block->text( 'customCss' ) ) {
+					// Declarations only (FormFields::css()): they cannot leave the rule.
+					$css .= '#' . $id . '{' . $block->text( 'customCss' ) . '}';
+				}
+			}
+			$html .= '</div>';
+			if ( $context['stepper'] && $number < $count ) {
+				$html .= '<div class="dcz-nav">'
+					. ( $i > 0 ? '<button type="button" class="dcz-button dcz-button--ghost" data-dcz-back>' . esc_html__( 'Back', 'donate-cz' ) . '</button>' : '' )
+					. '<button type="button" class="dcz-button dcz-button--primary" data-dcz-next>' . esc_html__( 'Continue', 'donate-cz' ) . '</button></div>';
+			}
+			$html .= '</fieldset>';
+		}
+		if ( '' !== $css ) {
+			$html .= '<style>' . wp_strip_all_tags( $css ) . '</style>';
+		}
+		return $html;
+	}
+
+	/**
+	 * Indicator label and legend of a step: from its page break (or the
+	 * form block for the first step), else from what the step contains.
+	 *
+	 * @param FormSchema                                            $form Form.
+	 * @param array{break: FormBlock|null, blocks: list<FormBlock>} $step Step.
+	 * @return array{label: string, title: string}
+	 */
+	private function step_labels( FormSchema $form, array $step ): array {
+		$types = array_map( static fn( FormBlock $b ): string => $b->type, $step['blocks'] );
+		if ( in_array( 'amount', $types, true ) ) {
+			$label = __( 'Amount', 'donate-cz' );
+			$title = __( 'Choose your gift', 'donate-cz' );
+		} elseif ( in_array( 'payment-methods', $types, true ) ) {
+			$label = __( 'Payment', 'donate-cz' );
+			$title = $label;
+		} else {
+			$label = __( 'Your details', 'donate-cz' );
+			$title = $label;
+		}
+		$own_label = null === $step['break'] ? $form->wrapper( 'firstLabel' ) : $step['break']->text( 'label' );
+		$own_title = null === $step['break'] ? $form->wrapper( 'firstTitle' ) : $step['break']->text( 'title' );
+		return array(
+			'label' => '' !== $own_label ? $own_label : $label,
+			'title' => '' !== $own_title ? $own_title : ( '' !== $own_label ? $own_label : $title ),
+		);
+	}
+
+	/**
+	 * Step indicator.
+	 *
+	 * @param list<string> $labels Step labels.
+	 */
+	private function stepper_nav( array $labels ): string {
+		$html = '<ol class="dcz-steps" aria-label="' . esc_attr__( 'Donation steps', 'donate-cz' ) . '">';
+		foreach ( $labels as $i => $label ) {
 			$html .= '<li class="dcz-steps__item" data-dcz-step-indicator="' . ( $i + 1 ) . '"' . ( 0 === $i ? ' aria-current="step"' : '' ) . '><span class="dcz-steps__num" aria-hidden="true">' . ( $i + 1 ) . '</span> <span class="dcz-steps__label">' . esc_html( $label ) . '</span></li>';
 		}
 		return $html . '</ol>';
 	}
 
 	/**
-	 * Step 1: frequency and amount.
+	 * Markup of one block ('' when it shows nothing here).
 	 *
-	 * @param string       $uid       Instance ID.
-	 * @param Campaign     $campaign  Campaign.
-	 * @param list<int>    $amounts   Suggested amounts.
-	 * @param int          $preselected Preselected amount.
-	 * @param list<string> $frequency Allowed frequencies (first = default).
-	 * @param bool         $stepper   Multi-step layout.
+	 * @param FormBlock            $block   Block.
+	 * @param array<string, mixed> $context Render context (see body()).
 	 */
-	private function step_amount( string $uid, Campaign $campaign, array $amounts, int $preselected, array $frequency, bool $stepper ): string {
-		$html = '<fieldset class="dcz-step" data-dcz-step="1"><legend class="dcz-step__title">' . esc_html__( 'Choose your gift', 'donate-cz' ) . '</legend>';
+	private function block( FormBlock $block, array $context ): string {
+		$uid      = (string) $context['uid'];
+		$campaign = $context['campaign'];
+		$form     = $context['form'];
+		if ( ! $campaign instanceof Campaign || ! $form instanceof FormSchema ) {
+			return '';
+		}
+		$label = static fn( string $fallback ): string => '' !== $block->text( 'label' ) ? $block->text( 'label' ) : $fallback;
 
+		switch ( $block->type ) {
+			case 'amount':
+				return $this->amount_block( $uid, $campaign, (array) $context['amounts'], (int) $context['preselected'], (array) $context['frequency'] );
+			case 'donor-name':
+				return '<div class="dcz-row">'
+					. $this->input( $uid, 'first_name', '' !== $block->text( 'firstLabel' ) ? $block->text( 'firstLabel' ) : __( 'First name', 'donate-cz' ), 'text', 'given-name', true, 100 )
+					. $this->input( $uid, 'last_name', '' !== $block->text( 'lastLabel' ) ? $block->text( 'lastLabel' ) : __( 'Last name', 'donate-cz' ), 'text', 'family-name', true, 100 )
+					. '</div>' . $this->help( $uid . '-name', $block );
+			case 'email':
+				return $this->input( $uid, 'email', $label( __( 'E-mail', 'donate-cz' ) ), 'email', 'email', true, 191, '', $block );
+			case 'phone':
+				$required = (bool) $block->attr( 'required', false );
+				return $this->input( $uid, 'phone', $label( $required ? __( 'Phone', 'donate-cz' ) : __( 'Phone (optional)', 'donate-cz' ) ), 'tel', 'tel', $required, 20, '', $block );
+			case 'address':
+				return $this->address( $uid, (bool) $block->attr( 'required', false ) ) . $this->help( $uid . '-address', $block );
+			case 'tax-receipt':
+				return $this->receipt_block( $uid, $campaign, $form, $block );
+			case 'anonymous':
+				return $this->checkbox( $uid, 'anonymous', $label( __( 'Do not show my name publicly', 'donate-cz' ) ) );
+			case 'comment':
+				$required = (bool) $block->attr( 'required', false );
+				$max      = (int) $block->attr( 'maxLength', 0 );
+				return '<div class="dcz-field"><label for="' . esc_attr( $uid ) . '-message">' . esc_html( $label( $required ? __( 'Message', 'donate-cz' ) : __( 'Message (optional)', 'donate-cz' ) ) ) . ( $required ? ' <span class="dcz-required" aria-hidden="true">*</span>' : '' ) . '</label>'
+					. '<textarea id="' . esc_attr( $uid ) . '-message" name="message" rows="3" maxlength="' . ( $max > 0 ? $max : 1000 ) . '"' . $this->field_attributes( $block, $required ) . ' aria-describedby="' . esc_attr( $uid ) . '-message-error' . ( '' !== $block->text( 'help' ) ? ' ' . esc_attr( $uid ) . '-message-help' : '' ) . '"></textarea>'
+					. $this->help( $uid . '-message', $block ) . self::error_slot( $uid, 'message' ) . '</div>';
+			case 'dedication':
+				return '<div class="dcz-field"><label for="' . esc_attr( $uid ) . '-dedication_type">' . esc_html( $label( __( 'Dedicate this gift (optional)', 'donate-cz' ) ) ) . '</label>'
+					. '<select id="' . esc_attr( $uid ) . '-dedication_type" name="dedication_type" data-dcz-toggle-select="' . esc_attr( $uid ) . '-dedication">'
+					. '<option value="">' . esc_html__( 'No dedication', 'donate-cz' ) . '</option>'
+					. '<option value="in_honor">' . esc_html__( 'In honor of', 'donate-cz' ) . '</option>'
+					. '<option value="in_memory">' . esc_html__( 'In memory of', 'donate-cz' ) . '</option>'
+					. '</select></div>'
+					. '<div class="dcz-group" id="' . esc_attr( $uid ) . '-dedication" hidden>' . $this->input( $uid, 'dedication_name', __( 'Name', 'donate-cz' ), 'text', 'off', true, 191 ) . '</div>';
+			case 'payment-methods':
+				return $this->methods_block( $uid, (array) $context['methods'], (array) $context['reminder'], $label( __( 'Payment method', 'donate-cz' ) ) );
+			case 'cover-fees':
+				$methods = (array) $context['methods'];
+				$fees    = array() !== array_filter( $methods, static fn( array $m ): bool => $m['fee_bp'] > 0 || $m['fee_fixed'] > 0 );
+				return $fees ? $this->checkbox( $uid, 'cover_fees', $label( __( 'I will cover the payment fee so that the full amount goes to the cause', 'donate-cz' ) ) ) : '';
+			case 'consent':
+				return $this->checkbox( $uid, 'consent', $this->consent_label( $block->text( 'label' ) ), 'required' . $this->message_attribute( $block ), true );
+			case 'marketing':
+				if ( ! $this->settings->get( 'marketing_consent' ) ) {
+					return '';
+				}
+				$text = '' !== $block->text( 'label' ) ? $block->text( 'label' ) : $this->settings->text( 'marketing_text' );
+				return $this->checkbox( $uid, 'marketing', '' !== $text ? esc_html( $text ) : esc_html__( 'Send me news about the organization’s work by e-mail', 'donate-cz' ), '', true );
+			case 'donate-button':
+				return $this->submit_block( $uid, (array) $context['args'], (bool) $context['stepper'] && ! $context['first'], $block->text( 'text' ) );
+			case 'heading':
+				$level = (int) $block->attr( 'level', 3 );
+				return '' === $block->text( 'text' ) ? '' : '<h' . $level . ' class="dcz-form-heading">' . esc_html( $block->text( 'text' ) ) . '</h' . $level . '>';
+			case 'paragraph':
+				return '' === $block->text( 'text' ) ? '' : '<p class="dcz-form-text">' . nl2br( esc_html( $block->text( 'text' ) ), false ) . '</p>';
+			case 'html':
+				return wp_kses_post( $block->text( 'content' ) );
+			case 'image':
+				return $this->image( $block );
+		}
+		return $block->is_custom() ? $this->custom_field( $uid, $block ) : '';
+	}
+
+	/**
+	 * Frequency, suggested amounts and the custom amount.
+	 *
+	 * @param string       $uid         Instance ID.
+	 * @param Campaign     $campaign    Campaign.
+	 * @param list<int>    $amounts     Suggested amounts.
+	 * @param int          $preselected Preselected amount.
+	 * @param list<string> $frequency   Allowed frequencies (first = default).
+	 */
+	private function amount_block( string $uid, Campaign $campaign, array $amounts, int $preselected, array $frequency ): string {
+		$html = '';
 		if ( count( $frequency ) > 1 ) {
 			$html .= '<div class="dcz-frequency" role="radiogroup" aria-label="' . esc_attr__( 'Frequency', 'donate-cz' ) . '">';
 			foreach ( $frequency as $i => $value ) {
@@ -311,129 +488,227 @@ final class FormRenderer {
 				. '</div>';
 		}
 		$html .= self::error_slot( $uid, 'amount' ) . self::error_slot( $uid, 'frequency' );
-		$html .= '<p class="dcz-summary" aria-live="polite" data-dcz-summary></p>';
-
-		if ( $stepper ) {
-			$html .= '<div class="dcz-nav"><button type="button" class="dcz-button dcz-button--primary" data-dcz-next>' . esc_html__( 'Continue', 'donate-cz' ) . '</button></div>';
-		}
-		return $html . '</fieldset>';
+		return $html . '<p class="dcz-summary" aria-live="polite" data-dcz-summary></p>';
 	}
 
 	/**
-	 * Step 2: donor details.
+	 * Street, city and postal code.
 	 *
-	 * @param string   $uid      Instance ID.
-	 * @param Campaign $campaign Campaign.
-	 * @param bool     $stepper  Multi-step layout.
+	 * @param string $uid      Instance ID.
+	 * @param bool   $required Required.
 	 */
-	private function step_donor( string $uid, Campaign $campaign, bool $stepper ): string {
-		$html  = '<fieldset class="dcz-step" data-dcz-step="2"' . ( $stepper ? ' hidden' : '' ) . '><legend class="dcz-step__title">' . esc_html__( 'Your details', 'donate-cz' ) . '</legend>';
-		$html .= '<div class="dcz-row">';
-		$html .= $this->input( $uid, 'first_name', __( 'First name', 'donate-cz' ), 'text', 'given-name', true, 100 );
-		$html .= $this->input( $uid, 'last_name', __( 'Last name', 'donate-cz' ), 'text', 'family-name', true, 100 );
-		$html .= '</div>';
-		$html .= $this->input( $uid, 'email', __( 'E-mail', 'donate-cz' ), 'email', 'email', true, 191 );
-		$html .= $this->input( $uid, 'phone', __( 'Phone (optional)', 'donate-cz' ), 'tel', 'tel', false, 20 );
-
-		// Receipts only when the organization is an eligible recipient (setting) and the campaign offers them.
-		if ( $this->settings->get( 'receipts_eligible' ) && $campaign->get( 'tax_receipt_enabled' ) ) {
-			$html .= $this->checkbox( $uid, 'tax_receipt', __( 'I want a receipt for a tax deduction', 'donate-cz' ), 'data-dcz-toggle="' . esc_attr( $uid ) . '-receipt"' );
-			$html .= '<div class="dcz-group" id="' . esc_attr( $uid ) . '-receipt" hidden>';
-			$info  = trim( $this->settings->text( 'receipt_form_info' ) );
-			if ( '' !== $info ) {
-				$html .= '<p class="dcz-hint">' . nl2br( esc_html( $info ), false ) . '</p>';
-			}
-			$html .= $this->input( $uid, 'street', __( 'Street and number', 'donate-cz' ), 'text', 'street-address', true, 200 );
-			$html .= '<div class="dcz-row">';
-			$html .= $this->input( $uid, 'city', __( 'City', 'donate-cz' ), 'text', 'address-level2', true, 100 );
-			$html .= $this->input( $uid, 'zip', __( 'Postal code', 'donate-cz' ), 'text', 'postal-code', true, 6, 'numeric' );
-			$html .= '</div>';
-			$html .= $this->input( $uid, 'company', __( 'Company (optional)', 'donate-cz' ), 'text', 'organization', false, 200 );
-			$html .= $this->input( $uid, 'ico', __( 'Company ID (optional)', 'donate-cz' ), 'text', 'off', false, 8, 'numeric' );
-			if ( $this->settings->get( 'receipt_birth_date' ) ) {
-				$html .= $this->input( $uid, 'birth_date', __( 'Date of birth (optional)', 'donate-cz' ), 'date', 'bday', false, 10 );
-			}
-			$html .= '</div>';
-		}
-
-		if ( $campaign->get( 'allow_anonymous' ) ) {
-			$html .= $this->checkbox( $uid, 'anonymous', __( 'Do not show my name publicly', 'donate-cz' ) );
-		}
-		if ( $campaign->get( 'allow_message' ) ) {
-			$html .= '<div class="dcz-field"><label for="' . esc_attr( $uid ) . '-message">' . esc_html__( 'Message (optional)', 'donate-cz' ) . '</label>'
-				. '<textarea id="' . esc_attr( $uid ) . '-message" name="message" rows="3" maxlength="1000" aria-describedby="' . esc_attr( $uid ) . '-message-error"></textarea>'
-				. self::error_slot( $uid, 'message' ) . '</div>';
-		}
-		if ( $campaign->get( 'allow_dedication' ) ) {
-			$html .= '<div class="dcz-field"><label for="' . esc_attr( $uid ) . '-dedication_type">' . esc_html__( 'Dedicate this gift (optional)', 'donate-cz' ) . '</label>'
-				. '<select id="' . esc_attr( $uid ) . '-dedication_type" name="dedication_type" data-dcz-toggle-select="' . esc_attr( $uid ) . '-dedication">'
-				. '<option value="">' . esc_html__( 'No dedication', 'donate-cz' ) . '</option>'
-				. '<option value="in_honor">' . esc_html__( 'In honor of', 'donate-cz' ) . '</option>'
-				. '<option value="in_memory">' . esc_html__( 'In memory of', 'donate-cz' ) . '</option>'
-				. '</select></div>';
-			$html .= '<div class="dcz-group" id="' . esc_attr( $uid ) . '-dedication" hidden>' . $this->input( $uid, 'dedication_name', __( 'Name', 'donate-cz' ), 'text', 'off', true, 191 ) . '</div>';
-		}
-
-		if ( $stepper ) {
-			$html .= '<div class="dcz-nav"><button type="button" class="dcz-button dcz-button--ghost" data-dcz-back>' . esc_html__( 'Back', 'donate-cz' ) . '</button>'
-				. '<button type="button" class="dcz-button dcz-button--primary" data-dcz-next>' . esc_html__( 'Continue', 'donate-cz' ) . '</button></div>';
-		}
-		return $html . '</fieldset>';
+	private function address( string $uid, bool $required ): string {
+		return $this->input( $uid, 'street', __( 'Street and number', 'donate-cz' ), 'text', 'street-address', $required, 200 )
+			. '<div class="dcz-row">'
+			. $this->input( $uid, 'city', __( 'City', 'donate-cz' ), 'text', 'address-level2', $required, 100 )
+			. $this->input( $uid, 'zip', __( 'Postal code', 'donate-cz' ), 'text', 'postal-code', $required, 6, 'numeric' )
+			. '</div>';
 	}
 
 	/**
-	 * Step 3: payment method, consents, submit.
+	 * Receipt request with the details the receipt needs. Only when the
+	 * organization issues receipts and the campaign offers them.
 	 *
-	 * @param string                                                                                                                              $uid     Instance ID.
-	 * @param list<array{id: string, label: string, gateway: string, min: int, max: int, fee_bp: int, fee_fixed: int, once: bool, monthly: bool}> $methods Methods.
-	 * @param array<string, mixed>                                                                                                                $args    Arguments.
-	 * @param bool                                                                                                                                $stepper Multi-step layout.
+	 * @param string     $uid      Instance ID.
+	 * @param Campaign   $campaign Campaign.
+	 * @param FormSchema $form     Form.
+	 * @param FormBlock  $block    Block.
+	 */
+	private function receipt_block( string $uid, Campaign $campaign, FormSchema $form, FormBlock $block ): string {
+		if ( ! $this->settings->get( 'receipts_eligible' ) || ! $campaign->get( 'tax_receipt_enabled' ) ) {
+			return '';
+		}
+		$label = '' !== $block->text( 'label' ) ? $block->text( 'label' ) : __( 'I want a receipt for a tax deduction', 'donate-cz' );
+		$html  = $this->checkbox( $uid, 'tax_receipt', $label, 'data-dcz-toggle="' . esc_attr( $uid ) . '-receipt"' );
+		$html .= '<div class="dcz-group" id="' . esc_attr( $uid ) . '-receipt" hidden>';
+		$info  = trim( $this->settings->text( 'receipt_form_info' ) );
+		if ( '' !== $info ) {
+			$html .= '<p class="dcz-hint">' . nl2br( esc_html( $info ), false ) . '</p>';
+		}
+		if ( ! $form->has( 'address' ) ) {
+			$html .= $this->address( $uid, true );
+		}
+		$html .= $this->input( $uid, 'company', __( 'Company (optional)', 'donate-cz' ), 'text', 'organization', false, 200 );
+		$html .= $this->input( $uid, 'ico', __( 'Company ID (optional)', 'donate-cz' ), 'text', 'off', false, 8, 'numeric' );
+		if ( $this->settings->get( 'receipt_birth_date' ) ) {
+			$html .= $this->input( $uid, 'birth_date', __( 'Date of birth (optional)', 'donate-cz' ), 'date', 'bday', false, 10 );
+		}
+		return $html . '</div>';
+	}
+
+	/**
+	 * Payment methods.
+	 *
+	 * @param string                                                                                                                              $uid      Instance ID.
+	 * @param list<array{id: string, label: string, gateway: string, min: int, max: int, fee_bp: int, fee_fixed: int, once: bool, monthly: bool}> $methods  Methods.
 	 * @param list<string>                                                                                                                        $reminder Methods whose monthly donations are paid by hand.
+	 * @param string                                                                                                                              $label    Group label.
 	 */
-	private function step_payment( string $uid, array $methods, array $args, bool $stepper, array $reminder = array() ): string {
-		$html = '<fieldset class="dcz-step" data-dcz-step="3"' . ( $stepper ? ' hidden' : '' ) . '><legend class="dcz-step__title">' . esc_html__( 'Payment', 'donate-cz' ) . '</legend>';
-
-		$html .= '<div class="dcz-methods" role="radiogroup" aria-label="' . esc_attr__( 'Payment method', 'donate-cz' ) . '" aria-describedby="' . esc_attr( $uid ) . '-method-error">';
+	private function methods_block( string $uid, array $methods, array $reminder, string $label ): string {
+		$html = '<div class="dcz-methods" role="radiogroup" aria-label="' . esc_attr( $label ) . '" aria-describedby="' . esc_attr( $uid ) . '-method-error">';
 		foreach ( $methods as $i => $method ) {
 			$html .= '<label class="dcz-method" data-dcz-once="' . ( $method['once'] ? '1' : '0' ) . '" data-dcz-monthly="' . ( $method['monthly'] ? '1' : '0' ) . '"><input type="radio" name="method" value="' . esc_attr( $method['id'] ) . '"' . ( 0 === $i ? ' checked' : '' ) . '> <span>' . esc_html( $method['label'] ) . '</span>'
 				. ( $method['monthly'] && in_array( $method['id'], $reminder, true ) ? ' <small class="dcz-method__note" data-dcz-reminder hidden>' . esc_html__( 'Monthly donations by this method are not charged automatically: before each payment date you get an e-mail with a payment link.', 'donate-cz' ) . '</small>' : '' )
 				. '</label>';
 		}
-		$html .= '</div>' . self::error_slot( $uid, 'method' );
+		return $html . '</div>' . self::error_slot( $uid, 'method' );
+	}
 
-		$has_fees = array() !== array_filter( $methods, static fn( array $m ): bool => $m['fee_bp'] > 0 || $m['fee_fixed'] > 0 );
-		if ( $has_fees ) {
-			$html .= $this->checkbox( $uid, 'cover_fees', __( 'I will cover the payment fee so that the full amount goes to the cause', 'donate-cz' ) );
-		}
-
-		$html .= $this->checkbox( $uid, 'consent', $this->consent_label(), 'required', true );
-		if ( $this->settings->get( 'marketing_consent' ) ) {
-			$text  = $this->settings->text( 'marketing_text' );
-			$html .= $this->checkbox( $uid, 'marketing', '' !== $text ? esc_html( $text ) : esc_html__( 'Send me news about the organization’s work by e-mail', 'donate-cz' ), '', true );
-		}
-
+	/**
+	 * Honeypot, summary and the submit button (always the last block).
+	 *
+	 * @param string               $uid  Instance ID.
+	 * @param array<string, mixed> $args Arguments.
+	 * @param bool                 $back Show the Back button.
+	 * @param string               $text Button text from the block.
+	 */
+	private function submit_block( string $uid, array $args, bool $back, string $text ): string {
 		// Honeypot: hidden from people and assistive technology; bots fill it.
-		$html .= '<div class="dcz-hp" aria-hidden="true"><label for="' . esc_attr( $uid ) . '-website">' . esc_html__( 'Leave this field empty', 'donate-cz' ) . '</label><input type="text" id="' . esc_attr( $uid ) . '-website" name="website" tabindex="-1" autocomplete="off" value=""></div>';
-
+		$html  = '<div class="dcz-hp" aria-hidden="true"><label for="' . esc_attr( $uid ) . '-website">' . esc_html__( 'Leave this field empty', 'donate-cz' ) . '</label><input type="text" id="' . esc_attr( $uid ) . '-website" name="website" tabindex="-1" autocomplete="off" value=""></div>';
 		$html .= '<p class="dcz-summary" aria-live="polite" data-dcz-summary></p>';
 
-		$button = '' !== $args['button_text'] ? (string) $args['button_text'] : __( 'Donate', 'donate-cz' );
+		// The shortcode attribute wins over the block, as it did before the builder.
+		$button = '' !== $args['button_text'] ? (string) $args['button_text'] : ( '' !== $text ? $text : __( 'Donate', 'donate-cz' ) );
 		$html  .= '<div class="dcz-nav">';
-		if ( $stepper ) {
+		if ( $back ) {
 			$html .= '<button type="button" class="dcz-button dcz-button--ghost" data-dcz-back>' . esc_html__( 'Back', 'donate-cz' ) . '</button>';
 		}
 		$html .= '<button type="submit" class="dcz-button dcz-button--primary dcz-submit" data-dcz-submit' . ( $this->is_preview() ? ' disabled' : '' ) . '>' . esc_html( $button ) . '</button></div>';
 		if ( $this->is_preview() ) {
 			$html .= '<p class="dcz-notice">' . esc_html__( 'Preview: the form cannot be submitted in the editor.', 'donate-cz' ) . '</p>';
 		}
-		return $html . '</fieldset>';
+		return $html;
+	}
+
+	/**
+	 * Image block.
+	 *
+	 * @param FormBlock $block Block.
+	 */
+	private function image( FormBlock $block ): string {
+		$id  = (int) $block->attr( 'id', 0 );
+		$alt = $block->text( 'alt' );
+		if ( $id > 0 ) {
+			$img = wp_get_attachment_image(
+				$id,
+				'large',
+				false,
+				array(
+					'class' => 'dcz-form-image',
+					'alt'   => $alt,
+				)
+			);
+			if ( '' !== $img ) {
+				return $img;
+			}
+		}
+		$url = $block->text( 'url' );
+		return '' === $url ? '' : '<img class="dcz-form-image" src="' . esc_url( $url ) . '" alt="' . esc_attr( $alt ) . '" loading="lazy">';
+	}
+
+	/**
+	 * A custom field of the form. Its value is sent in "fields" under its key.
+	 *
+	 * @param string    $uid   Instance ID.
+	 * @param FormBlock $block Field.
+	 */
+	private function custom_field( string $uid, FormBlock $block ): string {
+		$key      = $block->key();
+		$name     = 'field_' . $key;
+		$id       = $uid . '-' . $name;
+		$required = (bool) $block->attr( 'required', false );
+		$label    = '' !== $block->text( 'label' ) ? $block->text( 'label' ) : $key;
+		$default  = $block->text( 'defaultValue' );
+		$describe = ' aria-describedby="' . esc_attr( $id ) . '-error' . ( '' !== $block->text( 'help' ) ? ' ' . esc_attr( $id ) . '-help' : '' ) . '"';
+		$common   = ' id="' . esc_attr( $id ) . '" name="' . esc_attr( $name ) . '" data-dcz-custom="' . esc_attr( $key ) . '"' . $this->field_attributes( $block, $required ) . $describe;
+
+		if ( 'checkbox' === $block->type ) {
+			$checked = in_array( strtolower( $default ), array( '1', 'yes', 'true', 'ano' ), true );
+			return '<div class="dcz-field dcz-field--check"><input type="checkbox" value="1"' . $common . ( $checked ? ' checked' : '' ) . '>'
+				. '<label for="' . esc_attr( $id ) . '">' . esc_html( $label ) . ( $required ? ' <span class="dcz-required" aria-hidden="true">*</span>' : '' ) . '</label>'
+				. $this->help( $id, $block ) . self::error_slot( $uid, $name ) . '</div>';
+		}
+
+		$html = '<div class="dcz-field"><label for="' . esc_attr( $id ) . '">' . esc_html( $label ) . ( $required ? ' <span class="dcz-required" aria-hidden="true">*</span>' : '' ) . '</label>';
+		$max  = (int) $block->attr( 'maxLength', 0 );
+		$max  = $max > 0 ? $max : ( 'textarea' === $block->type ? CustomFields::MAX_TEXTAREA : CustomFields::MAX_LENGTH );
+		if ( 'textarea' === $block->type ) {
+			$html .= '<textarea rows="3" maxlength="' . $max . '"' . $common . $this->placeholder( $block ) . '>' . esc_textarea( $default ) . '</textarea>';
+		} elseif ( 'select' === $block->type ) {
+			$html .= '<select' . $common . '><option value="">' . esc_html( '' !== $block->text( 'placeholder' ) ? $block->text( 'placeholder' ) : __( '— Choose —', 'donate-cz' ) ) . '</option>';
+			foreach ( (array) $block->attr( 'options', array() ) as $option ) {
+				if ( is_array( $option ) ) {
+					$value = (string) ( $option['value'] ?? '' );
+					$html .= '<option value="' . esc_attr( $value ) . '"' . ( $value === $default ? ' selected' : '' ) . '>' . esc_html( (string) ( $option['label'] ?? '' ) ) . '</option>';
+				}
+			}
+			$html .= '</select>';
+		} else {
+			$type  = 'date' === $block->type ? (string) $block->attr( 'mode', 'date' ) : FormFields::CUSTOM[ $block->type ];
+			$extra = '';
+			if ( 'number' === $block->type ) {
+				foreach ( array( 'min', 'max', 'step' ) as $attr ) {
+					$extra .= '' !== $block->text( $attr ) ? ' ' . $attr . '="' . esc_attr( $block->text( $attr ) ) . '"' : '';
+				}
+				$extra .= '' === $block->text( 'step' ) ? ' step="any"' : '';
+			}
+			if ( in_array( $block->type, array( 'text', 'url', 'number' ), true ) ) {
+				$extra .= ' maxlength="' . $max . '"';
+			}
+			if ( '' !== $block->text( 'pattern' ) && in_array( $block->type, array( 'text', 'url' ), true ) ) {
+				$extra .= ' pattern="' . esc_attr( $block->text( 'pattern' ) ) . '"';
+			}
+			$html .= '<input type="' . esc_attr( $type ) . '"' . $common . $extra . $this->placeholder( $block ) . ' value="' . esc_attr( $default ) . '">';
+		}
+		return $html . $this->help( $id, $block ) . self::error_slot( $uid, $name ) . '</div>';
+	}
+
+	/**
+	 * Required and error message attributes of a field.
+	 *
+	 * @param FormBlock $block    Block.
+	 * @param bool      $required Required.
+	 */
+	private function field_attributes( FormBlock $block, bool $required ): string {
+		return ( $required ? ' required aria-required="true"' : '' ) . $this->message_attribute( $block );
+	}
+
+	/**
+	 * The block's own error message for the script (data-dcz-message).
+	 *
+	 * @param FormBlock $block Block.
+	 */
+	private function message_attribute( FormBlock $block ): string {
+		return '' !== $block->text( 'errorMessage' ) ? ' data-dcz-message="' . esc_attr( $block->text( 'errorMessage' ) ) . '"' : '';
+	}
+
+	/**
+	 * Placeholder attribute.
+	 *
+	 * @param FormBlock $block Block.
+	 */
+	private function placeholder( FormBlock $block ): string {
+		return '' !== $block->text( 'placeholder' ) ? ' placeholder="' . esc_attr( $block->text( 'placeholder' ) ) . '"' : '';
+	}
+
+	/**
+	 * Help text below a field ('' when the block has none).
+	 *
+	 * @param string    $id    Field element ID.
+	 * @param FormBlock $block Block.
+	 */
+	private function help( string $id, FormBlock $block ): string {
+		$help = $block->text( 'help' );
+		return '' === $help ? '' : '<p class="dcz-hint" id="' . esc_attr( $id ) . '-help">' . nl2br( esc_html( $help ), false ) . '</p>';
 	}
 
 	/**
 	 * Consent label with links to the terms and privacy pages (escaped HTML).
+	 *
+	 * @param string $own Label of the consent block ('' = the text from the settings).
 	 */
-	private function consent_label(): string {
-		$custom = $this->settings->text( 'consent_text' );
+	private function consent_label( string $own = '' ): string {
+		$custom = '' !== $own ? $own : $this->settings->text( 'consent_text' );
 		$label  = esc_html( '' !== $custom ? $custom : __( 'I agree to the processing of my personal data for the purpose of this donation.', 'donate-cz' ) );
 
 		$links = array();
@@ -453,23 +728,26 @@ final class FormRenderer {
 	/**
 	 * Text input with label and error slot.
 	 *
-	 * @param string $uid          Instance ID.
-	 * @param string $name         Field name.
-	 * @param string $label        Label.
-	 * @param string $type         Input type.
-	 * @param string $autocomplete Autocomplete token.
-	 * @param bool   $required     Required.
-	 * @param int    $maxlength    Maximum length.
-	 * @param string $inputmode    Input mode.
+	 * @param string         $uid          Instance ID.
+	 * @param string         $name         Field name.
+	 * @param string         $label        Label.
+	 * @param string         $type         Input type.
+	 * @param string         $autocomplete Autocomplete token.
+	 * @param bool           $required     Required.
+	 * @param int            $maxlength    Maximum length.
+	 * @param string         $inputmode    Input mode.
+	 * @param FormBlock|null $block        Block with placeholder, help and error message.
 	 */
-	private function input( string $uid, string $name, string $label, string $type, string $autocomplete, bool $required, int $maxlength, string $inputmode = '' ): string {
-		$id = $uid . '-' . $name;
+	private function input( string $uid, string $name, string $label, string $type, string $autocomplete, bool $required, int $maxlength, string $inputmode = '', ?FormBlock $block = null ): string {
+		$id   = $uid . '-' . $name;
+		$help = null === $block ? '' : $this->help( $id, $block );
 		return '<div class="dcz-field"><label for="' . esc_attr( $id ) . '">' . esc_html( $label ) . ( $required ? ' <span class="dcz-required" aria-hidden="true">*</span>' : '' ) . '</label>'
 			. '<input type="' . esc_attr( $type ) . '" id="' . esc_attr( $id ) . '" name="' . esc_attr( $name ) . '" autocomplete="' . esc_attr( $autocomplete ) . '" maxlength="' . (int) $maxlength . '"'
 			. ( '' !== $inputmode ? ' inputmode="' . esc_attr( $inputmode ) . '"' : '' )
 			. ( $required ? ' required aria-required="true"' : '' )
-			. ' aria-describedby="' . esc_attr( $id ) . '-error">'
-			. self::error_slot( $uid, $name ) . '</div>';
+			. ( null === $block ? '' : $this->placeholder( $block ) . $this->message_attribute( $block ) )
+			. ' aria-describedby="' . esc_attr( $id ) . '-error' . ( '' !== $help ? ' ' . esc_attr( $id ) . '-help' : '' ) . '">'
+			. $help . self::error_slot( $uid, $name ) . '</div>';
 	}
 
 	/**
@@ -600,6 +878,7 @@ final class FormRenderer {
 		return array(
 			'required'     => __( 'This field is required.', 'donate-cz' ),
 			'email'        => __( 'Enter a valid e-mail address.', 'donate-cz' ),
+			'invalid'      => __( 'Enter a valid value.', 'donate-cz' ),
 			'amount'       => __( 'Enter the amount you want to give.', 'donate-cz' ),
 			/* translators: %s: amount. */
 			'amountMin'    => __( 'The minimum donation is %s.', 'donate-cz' ),

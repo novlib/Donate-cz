@@ -135,6 +135,11 @@ final class DonationsPage {
 			__( 'Dedication', 'donate-cz' )         => '' === $donation->dedication_name ? '—' : $donation->dedication_name,
 			__( 'Message', 'donate-cz' )            => '' === $donation->message ? '—' : $donation->message,
 		);
+		foreach ( $donation->form_fields as $field ) {
+			// Answers of the form's own fields, under the label the donor saw.
+			$label          = isset( $rows[ $field['label'] ] ) ? $field['label'] . ' (' . $field['key'] . ')' : $field['label'];
+			$rows[ $label ] = '' === $field['value'] ? '—' : $field['value'];
+		}
 		if ( '' !== $donation->failure_code ) {
 			$rows[ __( 'Reason of the failure', 'donate-cz' ) ] = ReportsPage::reason_label( $donation->failure_code ) . ( '' === $donation->failure_message ? '' : ' – ' . $donation->failure_message );
 		}

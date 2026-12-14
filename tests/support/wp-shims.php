@@ -459,6 +459,46 @@ namespace {
 	function wp_is_post_revision( int $id ): bool {
 		return false;
 	}
+	function wp_is_post_autosave( int $id ): bool {
+		return false;
+	}
+	function delete_post_meta( int $id, string $key, mixed $value = '' ): bool {
+		unset( DczWpState::$meta[ $id ][ $key ] );
+		return true;
+	}
+	function clean_post_cache( int $id ): void {
+	}
+	/**
+	 * Block parser for tests: the block comment grammar of WordPress
+	 * (<!-- wp:name {json} /--> and paired blocks, nested), enough for
+	 * the form builder. Free HTML between blocks is ignored.
+	 *
+	 * @return list<array{blockName: string, attrs: array<string, mixed>, innerBlocks: list<array<string, mixed>>}>
+	 */
+	function parse_blocks( string $content ): array {
+		$stack = array( array( 'innerBlocks' => array() ) );
+		preg_match_all( '#<!--\s+(/)?wp:([a-z][a-z0-9_-]*(?:/[a-z][a-z0-9_-]*)?)\s+(\{(?:(?!-->).)*?\}\s+)?(/)?-->#s', $content, $m, PREG_SET_ORDER );
+		foreach ( $m as $token ) {
+			$name = false === strpos( $token[2], '/' ) ? 'core/' . $token[2] : $token[2];
+			if ( '/' === $token[1] ) {
+				$block = array_pop( $stack );
+				$stack[ count( $stack ) - 1 ]['innerBlocks'][] = $block;
+				continue;
+			}
+			$attrs = isset( $token[3] ) && '' !== trim( $token[3] ) ? json_decode( trim( $token[3] ), true ) : array();
+			$block = array(
+				'blockName'   => $name,
+				'attrs'       => is_array( $attrs ) ? $attrs : array(),
+				'innerBlocks' => array(),
+			);
+			if ( isset( $token[4] ) && '/' === $token[4] ) {
+				$stack[ count( $stack ) - 1 ]['innerBlocks'][] = $block;
+			} else {
+				$stack[] = $block;
+			}
+		}
+		return $stack[0]['innerBlocks'];
+	}
 	function register_rest_route( string $namespace, string $route, array $args = array() ): bool {
 		DczWpState::$rest_routes[ $namespace . $route ] = $args;
 		return true;

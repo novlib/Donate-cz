@@ -12,6 +12,8 @@ namespace DonateCZ\Donations;
 use DonateCZ\Domain\Campaign;
 use DonateCZ\Domain\Money;
 use DonateCZ\Domain\PaymentMethod;
+use DonateCZ\Forms\CustomFields;
+use DonateCZ\Forms\FormBlock;
 use DonateCZ\Payments\FeeCalculator;
 
 defined( 'ABSPATH' ) || exit;
@@ -20,6 +22,8 @@ defined( 'ABSPATH' ) || exit;
  * Validates and normalizes the submitted form (spec 6.1, 23.1 "amount
  * manipulation"). Nothing the browser sends is trusted: the campaign, its
  * limits, the method, its gateway and the fee are always recomputed here.
+ * Which optional fields exist, and the rules of the form's own fields,
+ * come from the campaign's form (M12 F7), never from the request.
  */
 final class DonationValidator {
 
@@ -72,6 +76,7 @@ final class DonationValidator {
 		$this->data   = array();
 		$this->errors = array();
 		$c            = $this->campaign;
+		$form         = $c->form();
 
 		if ( ! $c->accepts_donations( $now ) ) {
 			$this->errors['campaign'] = __( 'This campaign does not accept donations at the moment.', 'donate-cz' );
@@ -139,7 +144,7 @@ final class DonationValidator {
 
 		// Covered fees are computed from the method's fee settings, never taken from input.
 		$this->data['fee'] = 0;
-		if ( null !== $method && self::flag( $input, 'cover_fees' ) && ! isset( $this->errors['amount'] ) ) {
+		if ( null !== $method && $form->has( 'cover-fees' ) && self::flag( $input, 'cover_fees' ) && ! isset( $this->errors['amount'] ) ) {
 			$this->data['fee'] = FeeCalculator::covered_fee( $amount, $method['fee_bp'], $method['fee_fixed'] );
 		}
 
@@ -149,13 +154,16 @@ final class DonationValidator {
 
 		$email = strtolower( trim( self::str( $input, 'email' ) ) );
 		if ( '' === $email || strlen( $email ) > 191 || ! is_email( $email ) || sanitize_email( $email ) !== $email ) {
-			$this->errors['email'] = __( 'Enter a valid e-mail address.', 'donate-cz' );
+			$this->errors['email'] = self::message( $form->first( 'email' ), __( 'Enter a valid e-mail address.', 'donate-cz' ) );
 		}
 		$this->data['email'] = $email;
 
-		$phone = self::str( $input, 'phone' );
-		if ( '' !== $phone && 1 !== preg_match( '/^\+?[0-9 ]{6,20}$/D', $phone ) ) {
-			$this->errors['phone'] = __( 'Enter a valid phone number.', 'donate-cz' );
+		$phone_block = $form->first( 'phone' );
+		$phone       = null === $phone_block ? '' : self::str( $input, 'phone' );
+		if ( '' === trim( $phone ) && null !== $phone_block && $phone_block->attr( 'required', false ) ) {
+			$this->errors['phone'] = self::message( $phone_block, __( 'Enter your phone number.', 'donate-cz' ) );
+		} elseif ( '' !== $phone && 1 !== preg_match( '/^\+?[0-9 ]{6,20}$/D', $phone ) ) {
+			$this->errors['phone'] = self::message( $phone_block, __( 'Enter a valid phone number.', 'donate-cz' ) );
 		}
 		$this->data['phone'] = preg_replace( '/\s+/', ' ', trim( $phone ) ) ?? '';
 
@@ -167,12 +175,15 @@ final class DonationValidator {
 		$this->data['ico'] = $ico;
 
 		// Tax receipt: address is required for the receipt.
-		$receipt                   = $this->receipts_enabled && (bool) $c->get( 'tax_receipt_enabled' ) && self::flag( $input, 'tax_receipt' );
+		$receipt                   = $this->receipts_enabled && (bool) $c->get( 'tax_receipt_enabled' ) && $form->has( 'tax-receipt' ) && self::flag( $input, 'tax_receipt' );
 		$this->data['tax_receipt'] = $receipt;
-		$this->text( $input, 'street', 200, $receipt, __( 'Enter your street and house number.', 'donate-cz' ) );
-		$this->text( $input, 'city', 100, $receipt, __( 'Enter your city.', 'donate-cz' ) );
+		// The address block asks for the address always; without it only a receipt needs one.
+		$address = $form->first( 'address' );
+		$needs   = $receipt || ( null !== $address && (bool) $address->attr( 'required', false ) );
+		$this->text( $input, 'street', 200, $needs, __( 'Enter your street and house number.', 'donate-cz' ) );
+		$this->text( $input, 'city', 100, $needs, __( 'Enter your city.', 'donate-cz' ) );
 		$zip = preg_replace( '/\s+/', '', self::str( $input, 'zip' ) ) ?? '';
-		if ( ( $receipt || '' !== $zip ) && 1 !== preg_match( '/^\d{5}$/D', $zip ) ) {
+		if ( ( $needs || '' !== $zip ) && 1 !== preg_match( '/^\d{5}$/D', $zip ) ) {
 			$this->errors['zip'] = __( 'Enter a valid postal code (5 digits).', 'donate-cz' );
 		}
 		$this->data['zip'] = $zip;
@@ -189,16 +200,18 @@ final class DonationValidator {
 		}
 
 		// Optional extras, only where the campaign allows them.
-		$this->data['anonymous'] = (bool) $c->get( 'allow_anonymous' ) && self::flag( $input, 'anonymous' );
+		$this->data['anonymous'] = $form->has( 'anonymous' ) && self::flag( $input, 'anonymous' );
 
 		$this->data['message'] = '';
-		if ( $c->get( 'allow_message' ) ) {
-			$this->text( $input, 'message', 1000, false, '', true );
+		$comment               = $form->first( 'comment' );
+		if ( null !== $comment ) {
+			$max = (int) $comment->attr( 'maxLength', 0 );
+			$this->text( $input, 'message', $max > 0 ? $max : 1000, (bool) $comment->attr( 'required', false ), self::message( $comment, __( 'This field is required.', 'donate-cz' ) ), true );
 		}
 
 		$this->data['dedication_type'] = '';
 		$this->data['dedication_name'] = '';
-		if ( $c->get( 'allow_dedication' ) ) {
+		if ( $form->has( 'dedication' ) ) {
 			$type = self::str( $input, 'dedication_type' );
 			if ( in_array( $type, self::DEDICATION_TYPES, true ) ) {
 				$this->data['dedication_type'] = $type;
@@ -208,9 +221,14 @@ final class DonationValidator {
 
 		// Consents.
 		if ( ! self::flag( $input, 'consent' ) ) {
-			$this->errors['consent'] = __( 'Please agree to the processing of your personal data.', 'donate-cz' );
+			$this->errors['consent'] = self::message( $form->first( 'consent' ), __( 'Please agree to the processing of your personal data.', 'donate-cz' ) );
 		}
-		$this->data['marketing'] = $this->marketing_enabled && self::flag( $input, 'marketing' );
+		$this->data['marketing'] = $this->marketing_enabled && $form->has( 'marketing' ) && self::flag( $input, 'marketing' );
+
+		// The form's own fields.
+		$custom               = CustomFields::validate( $form, $input['fields'] ?? array() );
+		$this->data['fields'] = $custom['values'];
+		$this->errors        += $custom['errors'];
 
 		// Context.
 		$source                    = $input['source_page'] ?? 0;
@@ -236,6 +254,17 @@ final class DonationValidator {
 	 */
 	public function errors(): array {
 		return $this->errors;
+	}
+
+	/**
+	 * Error text of a block: its own message, else the default.
+	 *
+	 * @param FormBlock|null $block   Block.
+	 * @param string         $fallback Default message.
+	 */
+	private static function message( ?FormBlock $block, string $fallback ): string {
+		$custom = null === $block ? '' : $block->text( 'errorMessage' );
+		return '' !== $custom ? $custom : $fallback;
 	}
 
 	/**

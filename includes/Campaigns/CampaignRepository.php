@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace DonateCZ\Campaigns;
 
 use DonateCZ\Domain\Campaign;
+use DonateCZ\Forms\FormSchema;
 use DonateCZ\I18n\Multilingual;
 
 defined( 'ABSPATH' ) || exit;
@@ -63,8 +64,10 @@ final class CampaignRepository implements CampaignSource {
 			$translation = get_post( $shown );
 			$post        = $translation instanceof \WP_Post && 'publish' === $translation->post_status ? $translation : $post;
 		}
+		$campaign->form        = FormSchema::from_array( json_decode( (string) get_post_meta( $id, Campaign::FORM_META, true ), true ) );
+		$description           = (string) get_post_meta( $post->ID, Campaign::DESCRIPTION_META, true );
 		$campaign->title       = (string) $post->post_title;
-		$campaign->description = (string) $post->post_content;
+		$campaign->description = '' === $description && $post->ID !== $id ? (string) get_post_meta( $id, Campaign::DESCRIPTION_META, true ) : $description;
 		$campaign->excerpt     = (string) $post->post_excerpt;
 		$campaign->image_id    = (int) get_post_thumbnail_id( $post );
 		return $campaign;

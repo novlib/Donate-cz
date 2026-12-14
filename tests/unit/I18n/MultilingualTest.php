@@ -121,6 +121,9 @@ final class MultilingualTest extends WpTestCase {
 	public function test_campaign_translations_share_the_original_settings_and_totals(): void {
 		\DczWpState::add_post( 10, Campaign::POST_TYPE, 'publish', 'Nová střecha', 'Popis' );
 		\DczWpState::add_post( 11, Campaign::POST_TYPE, 'publish', 'New roof', 'Description' );
+		// Since 1.0.8 the description has its own field (the content holds the form).
+		\DczWpState::$meta[10][ Campaign::DESCRIPTION_META ] = 'Popis';
+		\DczWpState::$meta[11][ Campaign::DESCRIPTION_META ] = 'Description';
 		$this->lang->link(
 			array(
 				'cs_CZ' => 10,

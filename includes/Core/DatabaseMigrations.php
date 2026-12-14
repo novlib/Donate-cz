@@ -11,6 +11,7 @@ namespace DonateCZ\Core;
 
 use DonateCZ\Campaigns\CampaignRepository;
 use DonateCZ\Domain\Campaign;
+use DonateCZ\Forms\FormSync;
 use DonateCZ\Repositories\WpdbDonorStore;
 
 defined( 'ABSPATH' ) || exit;
@@ -48,7 +49,48 @@ final class DatabaseMigrations {
 			10 => fn() => $this->fill_donor_summaries(), // Stored donor totals (M9, OPEN-QUESTIONS 49).
 			11 => static fn() => self::campaign_draft_to_active(), // The post status decides whether a campaign is live (1.0.3).
 			12 => static fn() => self::campaign_form_ids(), // Form IDs of [donate_cz_form] (1.0.8, OPEN-QUESTIONS 183).
+			13 => function (): void {
+				$this->create_tables(); // Adds dcz_donations.form_fields (1.0.8).
+				self::campaign_forms( $this->content_writer() ); // Forms from blocks (1.0.8, OPEN-QUESTIONS 189).
+			},
 		);
+	}
+
+	/**
+	 * Every campaign gets its form as blocks: the content of a 1.0.7
+	 * campaign (its description) moves to the description field and the
+	 * content becomes the form the campaign showed until now (owner's
+	 * choice: convert all campaigns at once). Runs on every post status,
+	 * translations included; converted campaigns are skipped.
+	 *
+	 * @param \Closure $write Writes a post content: fn( int $id, string $content ): void.
+	 */
+	public static function campaign_forms( \Closure $write ): void {
+		$ids = get_posts(
+			array(
+				'post_type'   => Campaign::POST_TYPE,
+				'post_status' => array( 'publish', 'future', 'draft', 'pending', 'private', 'trash' ),
+				'numberposts' => -1,
+				'orderby'     => 'ID',
+				'order'       => 'ASC',
+				'fields'      => 'ids',
+			)
+		);
+		foreach ( $ids as $id ) {
+			FormSync::convert( (int) $id, $write );
+		}
+	}
+
+	/**
+	 * Writes a post content directly: no revision, no save hooks and no
+	 * content filters, which a migration must not trigger.
+	 */
+	private function content_writer(): \Closure {
+		$db = $this->db;
+		return static function ( int $id, string $content ) use ( $db ): void {
+			$db->update( $db->posts, array( 'post_content' => $content ), array( 'ID' => $id ), array( '%s' ), array( '%d' ) );
+			clean_post_cache( $id );
+		};
 	}
 
 	/**

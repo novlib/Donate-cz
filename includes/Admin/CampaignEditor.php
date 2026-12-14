@@ -27,9 +27,10 @@ defined( 'ABSPATH' ) || exit;
  */
 final class CampaignEditor {
 
-	public const NONCE_FIELD      = 'dcz_campaign_nonce';
-	public const FIELD            = 'dcz_campaign';
-	public const DUPLICATE_ACTION = 'dcz_duplicate_campaign';
+	public const NONCE_FIELD       = 'dcz_campaign_nonce';
+	public const FIELD             = 'dcz_campaign';
+	public const DESCRIPTION_FIELD = 'dcz_campaign_description';
+	public const DUPLICATE_ACTION  = 'dcz_duplicate_campaign';
 
 	/**
 	 * Constructor.
@@ -92,6 +93,7 @@ final class CampaignEditor {
 			. esc_html__( 'Other shortcodes:', 'donate-cz' ) . ' <code>[donate_button id="' . (int) $post->ID . '"]</code> <code>[donate_progress id="' . (int) $post->ID . '"]</code></p>';
 		echo '<table class="form-table" role="presentation"><tbody>';
 
+		$this->row_description( (string) get_post_meta( (int) $post->ID, Campaign::DESCRIPTION_META, true ) );
 		$this->row_accepting( (string) $s['status'] );
 		$this->row_select( __( 'Type', 'donate-cz' ), $name( 'type' ), (string) $s['type'], self::type_labels() );
 		$this->row_select(
@@ -227,6 +229,18 @@ final class CampaignEditor {
 	}
 
 	/**
+	 * Description row: plain HTML, shown by [donate_campaign] and by the
+	 * form with show_description.
+	 *
+	 * @param string $description Current description.
+	 */
+	private function row_description( string $description ): void {
+		echo '<tr><th scope="row"><label for="dcz-description">' . esc_html__( 'Campaign description', 'donate-cz' ) . '</label></th><td>'
+			. '<textarea id="dcz-description" name="' . esc_attr( self::DESCRIPTION_FIELD ) . '" rows="5" class="large-text">' . esc_textarea( $description ) . '</textarea>'
+			. '<p class="description">' . esc_html__( 'The story of the campaign for campaign cards and pages. The donation form itself is built from the blocks in the editor above.', 'donate-cz' ) . '</p></td></tr>';
+	}
+
+	/**
 	 * Saves the settings box.
 	 *
 	 * @param int      $post_id Post ID.
@@ -246,6 +260,10 @@ final class CampaignEditor {
 		// Sanitized field by field in from_form() and Campaign::sanitize().
 		$raw = isset( $_POST[ self::FIELD ] ) && is_array( $_POST[ self::FIELD ] ) ? wp_unslash( $_POST[ self::FIELD ] ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 		$this->campaigns->save_settings( $post_id, self::from_form( (array) $raw, static fn( string $local ): string => (string) get_gmt_from_date( $local, 'Y-m-d H:i:s' ) ) );
+		if ( isset( $_POST[ self::DESCRIPTION_FIELD ] ) && is_string( $_POST[ self::DESCRIPTION_FIELD ] ) ) {
+			// The editor content holds the form; the description has its own field (OPEN-QUESTIONS 189).
+			update_post_meta( $post_id, Campaign::DESCRIPTION_META, wp_slash( wp_kses_post( wp_unslash( $_POST[ self::DESCRIPTION_FIELD ] ) ) ) );
+		}
 		ProgressService::invalidate( $post_id );
 		$this->audit->record( 'campaign.updated', 'campaign', (string) $post_id );
 	}
@@ -434,6 +452,10 @@ final class CampaignEditor {
 		// The copy is a draft post (not live); its fundraising settings are kept.
 		$this->campaigns->save_settings( (int) $new_id, $this->campaigns->settings( $post_id ) );
 		$this->campaigns->ensure_form_id( (int) $new_id ); // A new form ID, never the original's.
+		$description = (string) get_post_meta( $post_id, Campaign::DESCRIPTION_META, true );
+		if ( '' !== $description ) {
+			update_post_meta( (int) $new_id, Campaign::DESCRIPTION_META, wp_slash( $description ) );
+		}
 		$thumbnail = get_post_thumbnail_id( $post_id );
 		if ( $thumbnail ) {
 			set_post_thumbnail( (int) $new_id, (int) $thumbnail );

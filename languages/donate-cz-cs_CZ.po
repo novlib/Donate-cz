@@ -4520,3 +4520,24 @@ msgstr "Váš web má klíče této brány: aktivujte add-on, jinak její platby
 
 msgid "Your site uses %s, which is now a separate add-on. Until it is installed and active, donations through it cannot be paid and its payment notifications are not processed."
 msgstr "Váš web používá %s, což je nyní samostatný add-on. Dokud nebude nainstalovaný a aktivní, dary přes něj nejde zaplatit a jeho platební notifikace se nezpracují."
+
+msgid "Campaign description"
+msgstr "Popis kampaně"
+
+msgid "Enter a valid value."
+msgstr "Zadejte platnou hodnotu."
+
+msgid "Enter a valid web address (https://…)."
+msgstr "Zadejte platnou webovou adresu (https://…)."
+
+msgid "Enter your phone number."
+msgstr "Zadejte telefonní číslo."
+
+msgid "The story of the campaign for campaign cards and pages. The donation form itself is built from the blocks in the editor above."
+msgstr "Příběh kampaně pro karty a stránky kampaní. Samotný darovací formulář se skládá z bloků v editoru výše."
+
+msgid "— Choose —"
+msgstr "— Vyberte —"
+
+msgid "Form fields"
+msgstr "Pole formuláře"

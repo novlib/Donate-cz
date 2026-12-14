@@ -9,6 +9,9 @@ declare(strict_types=1);
 
 namespace DonateCZ\Domain;
 
+use DonateCZ\Forms\FormDefaults;
+use DonateCZ\Forms\FormSchema;
+
 defined( 'ABSPATH' ) || exit;
 
 /**
@@ -26,6 +29,17 @@ final class Campaign {
 	 * Post meta with the form ID: six characters a-z and 0-9.
 	 */
 	public const FORM_ID_META = '_dcz_form_id';
+
+	/**
+	 * Post meta with the form built from the blocks of the content (JSON, FormSchema::to_array()).
+	 */
+	public const FORM_META = '_dcz_form';
+
+	/**
+	 * Post meta with the campaign description (HTML). Until 1.0.7 it was the
+	 * post content, which now holds the form (migration 13).
+	 */
+	public const DESCRIPTION_META = '_dcz_description';
 
 	/**
 	 * Whether a string is a well-formed form ID.
@@ -63,7 +77,7 @@ final class Campaign {
 	public string $title = '';
 
 	/**
-	 * Description (post content, already filtered HTML is produced by the renderer).
+	 * Description (HTML from DESCRIPTION_META; the renderer filters it).
 	 *
 	 * @var string
 	 */
@@ -96,6 +110,13 @@ final class Campaign {
 	 * @var int
 	 */
 	public int $image_id = 0;
+
+	/**
+	 * Form built in the editor (null: the default form, see form()).
+	 *
+	 * @var FormSchema|null
+	 */
+	public ?FormSchema $form = null;
 
 	/**
 	 * Settings (see defaults()).
@@ -305,6 +326,14 @@ final class Campaign {
 	 */
 	public function accepts_donations( int $now ): bool {
 		return $this->published && 'active' === $this->effective_status( $now );
+	}
+
+	/**
+	 * The donation form: the one built in the editor, else the default form
+	 * from the settings.
+	 */
+	public function form(): FormSchema {
+		return $this->form ?? FormDefaults::for_campaign( $this );
 	}
 
 	/**

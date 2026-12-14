@@ -121,6 +121,13 @@ final class DonorsTest extends WpTestCase {
 		$d->mode            = Mode::Live;
 		$d->message         = 'Pro Alíka';
 		$d->dedication_name = 'Babička';
+		$d->form_fields     = array(
+			array(
+				'key'   => 'member',
+				'label' => 'Member number',
+				'value' => 'M-4521',
+			),
+		);
 		$d->ip_hash         = 'hash';
 		$d->created_at      = $paid_at;
 		$d->paid_at         = $paid_at;
@@ -346,6 +353,7 @@ final class DonorsTest extends WpTestCase {
 		$this->assertSame( 50000, (int) $row['amount'] );
 		$this->assertNull( $row['message'] );
 		$this->assertSame( '', $row['dedication_name'] );
+		$this->assertNull( $row['form_fields'], 'The form\'s own fields can hold personal data.' );
 		$this->assertSame( '', $row['ip_hash'] );
 		$this->assertSame( array(), $this->donors->notes( $id ) );
 		$this->assertSame( array(), $this->donors->tokens );
@@ -490,6 +498,7 @@ final class DonorsTest extends WpTestCase {
 		$text = (string) json_encode( $export, JSON_UNESCAPED_UNICODE );
 		$this->assertStringContainsString( 'Nováková', $text );
 		$this->assertStringContainsString( 'Pro Alíka', $text );
+		$this->assertStringContainsString( '{"name":"Member number","value":"M-4521"}', $text, 'The form\'s own fields are exported.' );
 		$this->assertStringNotContainsString( 'someone-else', $text );
 	}
 
@@ -674,6 +683,49 @@ final class DonorsTest extends WpTestCase {
 		$this->assertCount( 1, $audit );
 		$this->assertStringContainsString( '"rows":1200', (string) $audit[0]['context'] );
 		$this->assertStringNotContainsString( 'jana@example.org', (string) $audit[0]['context'], 'The search term may be personal data.' );
+	}
+
+	public function test_donation_export_has_the_form_fields_column(): void {
+		$row    = array(
+			'public_id'             => 'd1',
+			'campaign_id'           => '7',
+			'amount'                => '50000',
+			'fee_covered_amount'    => '0',
+			'refunded_amount'       => '0',
+			'currency'              => 'CZK',
+			'status'                => 'paid',
+			'type'                  => 'one_time',
+			'gateway'               => 'stripe',
+			'gateway_method'        => 'card',
+			'variable_symbol'       => '',
+			'mode'                  => 'live',
+			'is_anonymous'          => '0',
+			'tax_receipt_requested' => '0',
+			'created_at'            => '2027-01-01 00:00:00',
+			'paid_at'               => null,
+			'form_fields'           => '[{"key":"member","label":"=Member","value":"1"},{"key":"shirt","label":"T-shirt","value":"L"},{"bad":1}]',
+			'email'                 => 'jana@example.org',
+			'first_name'            => 'Jana',
+			'last_name'             => 'Nováková',
+			'company'               => '',
+		);
+		$export = new CsvExport(
+			static fn( array $filters, int $offset ): array => 0 === $offset ? array( $row ) : array(),
+			static fn(): array => array(),
+			static fn(): string => 'Campaign',
+			static fn( string $utc ): string => $utc,
+			$this->audit
+		);
+		$out    = '';
+		$export->write(
+			'donations',
+			array(),
+			static function ( string $chunk ) use ( &$out ): void {
+				$out .= $chunk;
+			}
+		);
+		$this->assertStringContainsString( ';"Form fields"' . "\r\n", $out );
+		$this->assertStringContainsString( ';"\'=Member: 1; T-shirt: L"' . "\r\n", $out, 'A cell that would start a formula is defused.' );
 	}
 
 	public function test_export_needs_a_nonce_and_the_export_capability(): void {

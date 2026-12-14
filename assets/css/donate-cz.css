@@ -284,6 +284,45 @@
 	gap: 0 0.75rem;
 }
 
+/* Blocks of the form builder: full width unless the block sets 75/50/25 %. */
+.dcz-blocks {
+	display: flex;
+	flex-wrap: wrap;
+	column-gap: 0.75rem;
+}
+
+.dcz-blocks > .dcz-block {
+	flex: 1 1 100%;
+	min-width: 0;
+}
+
+.dcz-blocks > .dcz-w-75 {
+	flex-basis: calc(75% - 0.375rem);
+}
+
+.dcz-blocks > .dcz-w-50 {
+	flex-basis: calc(50% - 0.375rem);
+}
+
+.dcz-blocks > .dcz-w-25 {
+	flex-basis: calc(25% - 0.5625rem);
+}
+
+.dcz-form-heading {
+	margin: 1rem 0 0.5rem;
+}
+
+.dcz-form-text {
+	margin: 0.5rem 0;
+}
+
+.dcz-form-image {
+	display: block;
+	max-width: 100%;
+	height: auto;
+	margin: 0.5rem 0;
+}
+
 .dcz-group {
 	padding-left: 0.75rem;
 	border-left: 3px solid var(--dcz-color-surface);
@@ -894,4 +933,10 @@ html.dcz-scroll-lock {
 
 .dcz-preview-doc > * + * {
 	margin-top: 2rem;
+}
+
+@container dcz (max-width: 30rem) {
+	.dcz-blocks > .dcz-block {
+		flex-basis: 100%;
+	}
 }

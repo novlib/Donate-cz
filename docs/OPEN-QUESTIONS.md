@@ -592,3 +592,18 @@ Zadání je v `docs/donate-cz-pokracuj_v1.md` (9 bodů). Vlastník schválil pl�
    - **Testy:** testy bran se přesunuly do add-onů a běží nad testovací podporou jádra (`../Donate-cz` nebo `DCZ_CORE_DIR`). V jádru zůstaly testy sdílených částí: `Http/SoapXmlTest` (XXE) a `Admin/GatewayKeyFieldsTest` (pole s klíči, kap. 23.1). Ostatní testy jádra místo konkrétních bran používají testovací `ReminderGateway`.
    - **Každý add-on má** README s návodem k bráně (převzatý z `GATEWAYS.md`), CHANGELOG, phpcs, PHPUnit, `bin/build-zip.php`, `bin/i18n.php` a workflow `ci.yml` a `release.yml` (podepsané vydání stejným klíčem jako jádro z prostředí `release`).
    - **Úkoly pro vlastníka:** založit na GitHubu repozitáře `novlib/donate-cz-<brána>`, nahrát do nich lokální repozitáře, vytvořit prostředí `release` s tajemstvím `DCZ_SIGNING_SECRET_KEY` a vydat tag `v1.0.0`. Teprve potom půjde add-on nainstalovat z Nastavení → Platby → Add-ony. Body 57, 77, 79, 85 a 86 (ověření bran) platí dál pro kód v add-onech.
+
+189. **Vlastní tvůrce formulářů – serverová část (F7a).** Rozhodnutí vlastníka ze 14. 12. 2026: interval jen měsíčně, popis kampaně do vlastního pole, převést všechny kampaně migrací, Gift Aid vynechat.
+   - **Uložení:** formulář je v obsahu kampaně jako bloky `dcz-form/*` uvnitř obalu `dcz-form/form`. Jmenný prostor je jiný než u dosavadních bloků `donate-cz/*`. Při uložení kampaně (`save_post_dcz_campaign`) se bloky přečtou, očistí a uloží jako JSON do meta `_dcz_form`. Formulář se vykresluje a ověřuje jen z této meta, nikdy přímo z obsahu. Kampaň bez formuláře dostane výchozí formulář podle svého nastavení (`FormDefaults`), takže dosavadní vzhled zůstává.
+   - **Povinné bloky:** částka, jméno, e-mail, platební metody, souhlas a tlačítko. Chybějící povinný blok se doplní na konec, zdvojené bloky se zahodí a tlačítko je vždy poslední. Vlastních polí může být nejvýš 30, bloků nejvýš 80.
+   - **Bezpečnost (kap. 23.1):**
+     - Každý atribut má vlastní pravidlo, neznámé atributy se zahazují. Texty jsou bez HTML, blok HTML prochází `wp_kses_post`, adresa obrázku smí být jen http/https.
+     - Vlastní CSS smí obsahovat jen deklarace (bez `{}`, `<>`, `@`, `\`, `url()`, `expression()`, `var()` a komentářů). Platí jen pro svůj blok (`#id{…}`).
+     - Regulární výraz pole (pattern) se ověřuje i na serveru celý (`^…$`, Unicode). Výraz, který nejde přeložit nebo používá pojmenované skupiny či speciální escape sekvence, se zahodí.
+     - Server přijme jen pole, která formulář obsahuje: hodnoty jiných klíčů ignoruje a volitelné bloky (telefon, anonymita, věnování, úhrada poplatků, marketing, potvrzení) bez bloku nepřijme. Testy: `tests/unit/Forms/*`, `tests/js/frontend-form.test.js`.
+   - **Hodnoty vlastních polí** se ukládají do nového sloupce `dcz_donations.form_fields` (JSON `{key, label, value}`, popisek v době daru, u výběru popisek volby). Ukazují se v detailu daru, v exportu CSV (sloupec „Pole formuláře“, chráněný proti vzorcům) a v exportu osobních údajů. Při anonymizaci dárce se mažou a měsíční dary je přebírají z prvního daru.
+   - **Migrace 13** převede všechny kampaně ve všech stavech (i koš):
+     - Dosavadní obsah přesune do meta `_dcz_description` (pole „Popis kampaně“, překládá se přes WPML), pokud je meta prázdná.
+     - Do obsahu vloží výchozí formulář podle dosavadních voleb vzkaz/anonymita/věnování.
+     - Opakované spuštění nic nemění. Obsah se zapisuje přímo do `wp_posts` (bez revizí a hooků) a mezipaměť příspěvku se vyčistí.
+   - **Dál:** F7b editor bloků v Gutenbergu (registrace bloků, panel nastavení, šablona nových kampaní, odstranění voleb vzkaz/anonymita/věnování z meta boxu), F7c volby bloků Částka a Platební metody, F7d dokončení a dokumentace.

@@ -145,6 +145,14 @@ final class Donation {
 	public string $dedication_name = '';
 
 	/**
+	 * Values of the custom fields of the form (M12 F7): label and value as
+	 * the donor saw them, so they stay readable when the form changes.
+	 *
+	 * @var list<array{key: string, label: string, value: string}>
+	 */
+	public array $form_fields = array();
+
+	/**
 	 * Whether the donor requested a tax receipt.
 	 *
 	 * @var bool
@@ -282,6 +290,7 @@ final class Donation {
 		$d->message               = (string) ( $row['message'] ?? '' );
 		$d->dedication_type       = (string) ( $row['dedication_type'] ?? '' );
 		$d->dedication_name       = (string) ( $row['dedication_name'] ?? '' );
+		$d->form_fields           = self::form_fields_of( Row::json_array( $row, 'form_fields' ) );
 		$d->tax_receipt_requested = ! empty( $row['tax_receipt_requested'] );
 		$d->receipt_id            = Row::nullable_int( $row, 'receipt_id' );
 		$d->mode                  = Mode::tryFrom( (string) ( $row['mode'] ?? '' ) ) ?? Mode::Test;
@@ -324,6 +333,7 @@ final class Donation {
 			'message'               => $this->message,
 			'dedication_type'       => $this->dedication_type,
 			'dedication_name'       => $this->dedication_name,
+			'form_fields'           => Row::encode_json( $this->form_fields ),
 			'tax_receipt_requested' => $this->tax_receipt_requested ? 1 : 0,
 			'receipt_id'            => $this->receipt_id,
 			'mode'                  => $this->mode->value,
@@ -339,5 +349,25 @@ final class Donation {
 			'failure_code'          => $this->failure_code,
 			'failure_message'       => $this->failure_message,
 		);
+	}
+
+	/**
+	 * Stored custom field values: well-formed entries only.
+	 *
+	 * @param array<mixed> $data Decoded JSON.
+	 * @return list<array{key: string, label: string, value: string}>
+	 */
+	public static function form_fields_of( array $data ): array {
+		$out = array();
+		foreach ( $data as $field ) {
+			if ( is_array( $field ) && is_string( $field['key'] ?? null ) && is_string( $field['label'] ?? null ) && is_string( $field['value'] ?? null ) ) {
+				$out[] = array(
+					'key'   => $field['key'],
+					'label' => $field['label'],
+					'value' => $field['value'],
+				);
+			}
+		}
+		return $out;
 	}
 }

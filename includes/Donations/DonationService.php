@@ -212,6 +212,7 @@ final class DonationService {
 		$donation->message               = (string) $data['message'];
 		$donation->dedication_type       = (string) $data['dedication_type'];
 		$donation->dedication_name       = (string) $data['dedication_name'];
+		$donation->form_fields           = $data['fields'];
 		$donation->tax_receipt_requested = (bool) $data['tax_receipt'];
 		$donation->mode                  = $this->settings->mode();
 		$donation->ip_hash               = $ip_hash;
@@ -290,6 +291,7 @@ final class DonationService {
 			$donation->tax_receipt_requested = $previous->tax_receipt_requested;
 			$donation->dedication_type       = $previous->dedication_type;
 			$donation->dedication_name       = $previous->dedication_name;
+			$donation->form_fields           = $previous->form_fields;
 		}
 		$donation->gateway_extra['restart_of'] = $old->public_id;
 		if ( $old->status->is_running() ) {
