@@ -11,8 +11,10 @@ namespace DonateCZ\Admin;
 
 use DonateCZ\Core\AuditLog;
 use DonateCZ\Core\Capabilities;
+use DonateCZ\Domain\Donation;
 use DonateCZ\Domain\DonationStatus;
 use DonateCZ\Domain\DonationType;
+use DonateCZ\Domain\Mode;
 use DonateCZ\Donors\DonorService;
 use DonateCZ\Repositories\DonationList;
 use DonateCZ\Repositories\DonorList;
@@ -41,13 +43,15 @@ final class CsvExport {
 	 * @param \Closure(int): string                                                      $campaign  Campaign title by ID.
 	 * @param \Closure(string): string                                                   $date      UTC datetime → local "Y-m-d H:i".
 	 * @param AuditLog                                                                   $audit     Audit log.
+	 * @param Mode                                                                       $mode      Payment mode of the site: only its donations are exported.
 	 */
 	public function __construct(
 		private \Closure $donations,
 		private \Closure $donors,
 		private \Closure $campaign,
 		private \Closure $date,
-		private AuditLog $audit
+		private AuditLog $audit,
+		private Mode $mode = Mode::Live
 	) {
 	}
 
@@ -116,7 +120,7 @@ final class CsvExport {
 	public function write( string $type, array $input, \Closure $out ): int {
 		$input = array_filter( $input, 'is_string', ARRAY_FILTER_USE_KEY );
 		if ( 'donors' === $type ) {
-			$filters = DonorList::filters( $input );
+			$filters = DonorList::filters( $input, $this->mode );
 			$source  = $this->donors;
 			$header  = array( 'ID', __( 'E-mail', 'donate-cz' ), __( 'First name', 'donate-cz' ), __( 'Last name', 'donate-cz' ), __( 'Company', 'donate-cz' ), __( 'Company ID', 'donate-cz' ), __( 'Phone', 'donate-cz' ), __( 'Street and number', 'donate-cz' ), __( 'City', 'donate-cz' ), __( 'Postal code', 'donate-cz' ), __( 'Country', 'donate-cz' ), __( 'Status', 'donate-cz' ), __( 'Tags', 'donate-cz' ), __( 'Marketing consent', 'donate-cz' ), __( 'Created', 'donate-cz' ), __( 'Donations', 'donate-cz' ), __( 'Total (CZK)', 'donate-cz' ), __( 'Last donation', 'donate-cz' ) );
 			$map     = fn( array $r ): array => array(
@@ -140,9 +144,9 @@ final class CsvExport {
 				null === $r['last_paid'] ? '' : ( $this->date )( (string) $r['last_paid'] ),
 			);
 		} else {
-			$filters = DonationList::filters( $input );
+			$filters = DonationList::filters( $input, $this->mode );
 			$source  = $this->donations;
-			$header  = array( 'ID', __( 'Created', 'donate-cz' ), __( 'Paid', 'donate-cz' ), __( 'Campaign', 'donate-cz' ), __( 'Amount', 'donate-cz' ), __( 'Covered fee', 'donate-cz' ), __( 'Refunded', 'donate-cz' ), __( 'Currency', 'donate-cz' ), __( 'Status', 'donate-cz' ), __( 'Type', 'donate-cz' ), __( 'Gateway', 'donate-cz' ), __( 'Payment method', 'donate-cz' ), __( 'Variable symbol', 'donate-cz' ), __( 'Mode', 'donate-cz' ), __( 'Anonymous', 'donate-cz' ), __( 'Tax receipt', 'donate-cz' ), __( 'E-mail', 'donate-cz' ), __( 'First name', 'donate-cz' ), __( 'Last name', 'donate-cz' ), __( 'Company', 'donate-cz' ) );
+			$header  = array( 'ID', __( 'Created', 'donate-cz' ), __( 'Paid', 'donate-cz' ), __( 'Campaign', 'donate-cz' ), __( 'Amount', 'donate-cz' ), __( 'Covered fee', 'donate-cz' ), __( 'Refunded', 'donate-cz' ), __( 'Currency', 'donate-cz' ), __( 'Status', 'donate-cz' ), __( 'Type', 'donate-cz' ), __( 'Gateway', 'donate-cz' ), __( 'Payment method', 'donate-cz' ), __( 'Variable symbol', 'donate-cz' ), __( 'Mode', 'donate-cz' ), __( 'Anonymous', 'donate-cz' ), __( 'Tax receipt', 'donate-cz' ), __( 'E-mail', 'donate-cz' ), __( 'First name', 'donate-cz' ), __( 'Last name', 'donate-cz' ), __( 'Company', 'donate-cz' ), __( 'Form fields', 'donate-cz' ) );
 			$map     = fn( array $r ): array => array(
 				(string) $r['public_id'],
 				( $this->date )( (string) $r['created_at'] ),
@@ -164,6 +168,7 @@ final class CsvExport {
 				(string) $r['first_name'],
 				(string) $r['last_name'],
 				(string) $r['company'],
+				self::form_fields( $r['form_fields'] ?? null ),
 			);
 		}
 
@@ -196,5 +201,19 @@ final class CsvExport {
 			)
 		);
 		return $count;
+	}
+
+	/**
+	 * The form's own fields of a donation in one cell: "Label: value; …".
+	 *
+	 * @param mixed $json Column value.
+	 */
+	private static function form_fields( mixed $json ): string {
+		$data = is_string( $json ) ? json_decode( $json, true ) : null;
+		$out  = array();
+		foreach ( Donation::form_fields_of( is_array( $data ) ? $data : array() ) as $field ) {
+			$out[] = $field['label'] . ': ' . $field['value'];
+		}
+		return implode( '; ', $out );
 	}
 }

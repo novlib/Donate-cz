@@ -38,7 +38,7 @@ defined( 'ABSPATH' ) || exit;
  */
 final class RestApi {
 
-	public const NAMESPACE = 'donate-cz/v1';
+	public const ROUTE_NAMESPACE = 'donate-cz/v1';
 
 	/**
 	 * Largest accepted donation request body (bytes).
@@ -143,7 +143,7 @@ final class RestApi {
 	 */
 	public function register_routes(): void {
 		foreach ( $this->routes() as $route => $args ) {
-			register_rest_route( self::NAMESPACE, $route, $args );
+			register_rest_route( self::ROUTE_NAMESPACE, $route, $args );
 		}
 	}
 
@@ -388,7 +388,7 @@ final class RestApi {
 	 * @return mixed
 	 */
 	public function add_headers( mixed $response, mixed $server, \WP_REST_Request $request ): mixed {
-		if ( ! $response instanceof \WP_REST_Response || ! str_starts_with( $request->get_route(), '/' . self::NAMESPACE . '/' ) ) {
+		if ( ! $response instanceof \WP_REST_Response || ! str_starts_with( $request->get_route(), '/' . self::ROUTE_NAMESPACE . '/' ) ) {
 			return $response;
 		}
 		$headers = $response->get_headers();

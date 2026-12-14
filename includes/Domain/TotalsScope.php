@@ -12,26 +12,24 @@ namespace DonateCZ\Domain;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * The one rule for every total in the administration: donor list and
- * detail, Dashboard, campaign list and Reports (OPEN-QUESTIONS 179).
+ * The one rule for every figure in the administration: Dashboard,
+ * Donations, Donors, campaign list, Reports and CSV exports
+ * (OPEN-QUESTIONS 179, changed by 180).
  *
+ * - Mode: the payment mode of the site decides. In test mode only test
+ *   donations count and are listed, in live mode only live ones; the two
+ *   are never mixed and there is no switch.
  * - Counted: paid and partially refunded donations in CZK, each net of
  *   refunds (amount + covered fee - refunded, never below zero). Pending,
  *   awaiting transfer, failed, cancelled and fully refunded donations do
- *   not count; the donor detail lists them with their status.
- * - Live donations always count; test donations only with "Include test
- *   donations", which is on by default while the site is in test mode.
- *   Totals that include test donations carry a "Test" label.
+ *   not count; lists show them with their status.
+ * - Campaign: optional, for the Dashboard filter (0 = all campaigns).
  *
- * The public campaign progress keeps its own rule (site mode only, see
- * ProgressService). SQL fragments are built from fixed values only.
+ * The public campaign progress keeps its own rule (site mode too, see
+ * ProgressService). SQL fragments are built from fixed values and an
+ * integer only.
  */
 final class TotalsScope {
-
-	/**
-	 * Request parameter of the "Include test donations" switch (1 or 0).
-	 */
-	public const QUERY_ARG = 'test';
 
 	/**
 	 * Counted states.
@@ -46,55 +44,41 @@ final class TotalsScope {
 	/**
 	 * Constructor.
 	 *
-	 * @param bool $include_test Whether test donations count too.
+	 * @param Mode $mode        Mode whose donations count.
+	 * @param int  $campaign_id Campaign, 0 = all.
 	 */
-	private function __construct( public readonly bool $include_test ) {
+	private function __construct( public readonly Mode $mode, public readonly int $campaign_id = 0 ) {
 	}
 
 	/**
-	 * Live donations only.
+	 * The scope of the site: donations of its payment mode.
+	 *
+	 * @param Mode $site        Payment mode of the site.
+	 * @param int  $campaign_id Campaign, 0 = all.
+	 */
+	public static function for_mode( Mode $site, int $campaign_id = 0 ): self {
+		return new self( $site, max( 0, $campaign_id ) );
+	}
+
+	/**
+	 * Live donations only (stored donor summaries).
 	 */
 	public static function live(): self {
-		return new self( false );
+		return new self( Mode::Live );
 	}
 
 	/**
-	 * Live and test donations.
+	 * Whether the figures are test donations.
 	 */
-	public static function with_test(): self {
-		return new self( true );
-	}
-
-	/**
-	 * The default: test donations count while the site is in test mode.
-	 *
-	 * @param Mode $site Payment mode of the site.
-	 */
-	public static function default_for( Mode $site ): self {
-		return new self( Mode::Test === $site );
-	}
-
-	/**
-	 * From the switch ("1" or "0"); anything else gives the default.
-	 *
-	 * @param mixed $value Request value.
-	 * @param Mode  $site  Payment mode of the site.
-	 */
-	public static function from_input( mixed $value, Mode $site ): self {
-		if ( true === $value || '1' === $value || 1 === $value ) {
-			return self::with_test();
-		}
-		if ( false === $value || '0' === $value || 0 === $value ) {
-			return self::live();
-		}
-		return self::default_for( $site );
+	public function is_test(): bool {
+		return Mode::Test === $this->mode;
 	}
 
 	/**
 	 * Cache key part.
 	 */
 	public function key(): string {
-		return $this->include_test ? 'all' : 'live';
+		return $this->mode->value . ( $this->campaign_id > 0 ? '-c' . $this->campaign_id : '' );
 	}
 
 	/**
@@ -103,7 +87,18 @@ final class TotalsScope {
 	 * @param string $mode Stored mode (live or test).
 	 */
 	public function includes( string $mode ): bool {
-		return Mode::Live->value === $mode || ( $this->include_test && Mode::Test->value === $mode );
+		return $this->mode->value === $mode;
+	}
+
+	/**
+	 * Whether a stored row (donation or monthly donation) is in the scope:
+	 * its mode and campaign, whatever its status (same rule as mode_sql()).
+	 *
+	 * @param array<string, mixed> $row Row.
+	 */
+	public function matches( array $row ): bool {
+		return $this->includes( (string) ( $row['mode'] ?? '' ) )
+			&& ( 0 === $this->campaign_id || (int) ( $row['campaign_id'] ?? 0 ) === $this->campaign_id );
 	}
 
 	/**
@@ -114,7 +109,7 @@ final class TotalsScope {
 	public function counts( array $row ): bool {
 		return in_array( (string) ( $row['status'] ?? '' ), self::STATUSES, true )
 			&& self::CURRENCY === (string) ( $row['currency'] ?? '' )
-			&& $this->includes( (string) ( $row['mode'] ?? '' ) );
+			&& $this->matches( $row );
 	}
 
 	/**
@@ -127,13 +122,14 @@ final class TotalsScope {
 	}
 
 	/**
-	 * Mode condition.
+	 * Mode (and campaign) condition, for donations and monthly donations.
 	 *
 	 * @param string $alias Table alias with a dot ("d.") or ''.
 	 */
 	public function mode_sql( string $alias = '' ): string {
-		$a = self::alias( $alias );
-		return $this->include_test ? "{$a}mode IN ('live','test')" : "{$a}mode = 'live'";
+		$a   = self::alias( $alias );
+		$sql = "{$a}mode = '" . ( $this->is_test() ? 'test' : 'live' ) . "'";
+		return $this->campaign_id > 0 ? $sql . " AND {$a}campaign_id = " . (int) $this->campaign_id : $sql;
 	}
 
 	/**

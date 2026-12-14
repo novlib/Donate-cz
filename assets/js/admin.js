@@ -13,6 +13,12 @@
  * [data-dcz-insert] buttons put a tag into a field, [data-dcz-reset]
  * empties an e-mail's subject and text (the default text applies).
  *
+ * Receipt PDF template (includes/Admin/ReceiptTemplatePage.php):
+ * [data-dcz-insert] with data-dcz-target="@last" inserts into the last
+ * focused [data-dcz-placeholder-field]; [data-dcz-media] rows pick an image
+ * from the media library (wp.media) into their [data-dcz-media-id] field.
+ * Without this script the attachment ID is typed in.
+ *
  * Encryption key generator (includes/Admin/EncryptionKeyHelp.php):
  * [data-dcz-keygen-section] with [data-dcz-keygen] buttons. The key is made
  * here with crypto.getRandomValues() (32 bytes, 64 hexadecimal characters),
@@ -184,7 +190,8 @@
 
 	document.addEventListener( 'click', function ( event ) {
 		var button = event.target instanceof Element ? event.target.closest( '[data-dcz-insert]' ) : null;
-		var field = button ? document.getElementById( button.getAttribute( 'data-dcz-target' ) || '' ) : null;
+		var target = button ? button.getAttribute( 'data-dcz-target' ) || '' : '';
+		var field = '@last' === target ? lastPlaceholderField : button ? document.getElementById( target ) : null;
 		if ( ! field ) {
 			return;
 		}
@@ -196,6 +203,59 @@
 		field.setSelectionRange( from + text.length, from + text.length );
 		field.dispatchEvent( new Event( 'input', { bubbles: true } ) );
 	} );
+
+	var lastPlaceholderField = null;
+	document.addEventListener( 'focusin', function ( event ) {
+		if ( event.target instanceof Element && event.target.hasAttribute( 'data-dcz-placeholder-field' ) ) {
+			lastPlaceholderField = event.target;
+		}
+	} );
+
+	function initMedia( row ) {
+		var input = row.querySelector( '[data-dcz-media-id]' );
+		var choose = row.querySelector( '[data-dcz-media-choose]' );
+		var remove = row.querySelector( '[data-dcz-media-remove]' );
+		var thumb = row.querySelector( '[data-dcz-media-thumb]' );
+		if ( ! input || ! choose || ! remove || ! thumb || ! window.wp || ! window.wp.media ) {
+			return;
+		}
+		var frame = null;
+		var sync = function () {
+			remove.hidden = '0' === input.value || '' === input.value;
+		};
+		choose.hidden = false;
+		sync();
+		choose.addEventListener( 'click', function () {
+			if ( ! frame ) {
+				frame = window.wp.media( {
+					title: choose.getAttribute( 'data-dcz-media-title' ) || '',
+					library: { type: [ 'image/jpeg', 'image/png' ] },
+					multiple: false,
+				} );
+				frame.on( 'select', function () {
+					var picked = frame.state().get( 'selection' ).first().toJSON();
+					var url = picked.sizes && picked.sizes.thumbnail ? picked.sizes.thumbnail.url : picked.url;
+					input.value = String( picked.id );
+					thumb.textContent = '';
+					if ( url ) {
+						var img = document.createElement( 'img' );
+						img.src = url;
+						img.alt = '';
+						img.className = 'dcz-media__preview';
+						thumb.appendChild( img );
+					}
+					sync();
+				} );
+			}
+			frame.open();
+		} );
+		remove.addEventListener( 'click', function () {
+			input.value = '0';
+			thumb.textContent = '';
+			sync();
+		} );
+		input.addEventListener( 'input', sync );
+	}
 
 	function initEmailPicker( root ) {
 		var select = root.querySelector( '[data-dcz-email-select]' );
@@ -310,6 +370,7 @@
 		Array.prototype.forEach.call( document.querySelectorAll( '[data-dcz-tabs]' ), initTabs );
 		Array.prototype.forEach.call( document.querySelectorAll( '[data-dcz-email-picker]' ), initEmailPicker );
 		Array.prototype.forEach.call( document.querySelectorAll( '[data-dcz-keygen-section]' ), initKeyGenerator );
+		Array.prototype.forEach.call( document.querySelectorAll( '[data-dcz-media]' ), initMedia );
 	};
 	if ( document.readyState === 'loading' ) {
 		document.addEventListener( 'DOMContentLoaded', start );

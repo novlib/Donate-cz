@@ -62,6 +62,7 @@ final class EndpointSweepTest extends WpTestCase {
 		'donate-cz/v1/admin/subscriptions' => Capabilities::VIEW_DONATIONS,
 		'donate-cz/v1/admin/subscriptions/(?P<id>[0-9a-f-]{36})/cancel' => Capabilities::MANAGE_DONATIONS,
 		'donate-cz/v1/admin/donors'        => Capabilities::VIEW_DONATIONS,
+		'donate-cz/v1/admin/donors/tags'   => Capabilities::MANAGE_DONORS,
 	);
 
 	/**
@@ -124,7 +125,7 @@ final class EndpointSweepTest extends WpTestCase {
 		$routes   = \DczWpState::$rest_routes;
 		$expected = array_merge(
 			array_keys( array_filter( self::PUBLIC_ROUTES, static fn( string $k ): bool => ! class_exists( $k ), ARRAY_FILTER_USE_KEY ) ),
-			array( RestApi::NAMESPACE . WebhookController::ROUTE, RestApi::NAMESPACE . PayLinkController::ROUTE, RestApi::NAMESPACE . '/ares/(?P<ico>\d{8})' ),
+			array( RestApi::ROUTE_NAMESPACE . WebhookController::ROUTE, RestApi::ROUTE_NAMESPACE . PayLinkController::ROUTE, RestApi::ROUTE_NAMESPACE . '/ares/(?P<ico>\d{8})' ),
 			array_keys( self::ADMIN_ROUTES )
 		);
 		sort( $expected );
@@ -149,7 +150,7 @@ final class EndpointSweepTest extends WpTestCase {
 		$this->register_routes( true );
 		foreach ( array_keys( self::roles() ) as $role ) {
 			$this->as_role( $role );
-			$this->assertTrue( (bool) call_user_func( \DczWpState::$rest_routes[ RestApi::NAMESPACE . '/ares/(?P<ico>\d{8})' ]['permission_callback'], new \WP_REST_Request( 'GET', '/' ) ) );
+			$this->assertTrue( (bool) call_user_func( \DczWpState::$rest_routes[ RestApi::ROUTE_NAMESPACE . '/ares/(?P<ico>\d{8})' ]['permission_callback'], new \WP_REST_Request( 'GET', '/' ) ) );
 		}
 	}
 
@@ -241,7 +242,8 @@ final class EndpointSweepTest extends WpTestCase {
 
 	public function test_every_admin_action_checks_a_nonce_and_a_capability(): void {
 		$handlers = self::admin_handlers();
-		$this->assertCount( 25, $handlers, 'A new admin-post handler must be reviewed and counted here (M11b: subscription cancel moved to REST; M11c: Stripe connect; 1.0.6: update check; 1.0.7: recalculate totals).' );
+		$this->assertCount( 29, $handlers, 'A new admin-post handler must be reviewed and counted here (M11b: subscription cancel moved to REST; M11c: Stripe connect; 1.0.6: update check; 1.0.7: recalculate totals; 1.0.8: receipt template save, preview, reset; add-on manager).' );
+		$this->assertArrayHasKey( 'DonateCZ\Admin\ReceiptTemplatePage::handle_preview', $handlers );
 		$this->assertArrayHasKey( 'DonateCZ\\Admin\\ToolsPage::handle_recalculate_totals', $handlers );
 		foreach ( $handlers as $key => $handler ) {
 			$body = self::body( $handler['class'], $handler['method'] );

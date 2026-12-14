@@ -375,6 +375,16 @@ final class Settings {
 				'default' => 0,
 				'min'     => 0,
 			),
+			'receipt_logo_image'       => array(
+				'type'    => 'int',
+				'default' => 0,
+				'min'     => 0,
+			),
+			'receipt_page_footer'      => array(
+				'type'       => 'text',
+				'default'    => '',
+				'max_length' => 500,
+			),
 			'receipt_birth_date'       => array(
 				'type'    => 'bool',
 				'default' => false,
@@ -819,6 +829,23 @@ final class Settings {
 	 */
 	public static function constant_name( string $name ): string {
 		return 'DCZ_' . strtoupper( $name );
+	}
+
+	/**
+	 * Whether a gateway has stored secrets ("<gateway>_test_…" or
+	 * "<gateway>_live_…" names): the site has set it up. Nothing is
+	 * decrypted. Other secrets that share the prefix (fio_token of the Fio
+	 * bank API) do not count.
+	 *
+	 * @param string $gateway Gateway ID.
+	 */
+	public function has_gateway_secrets( string $gateway ): bool {
+		foreach ( $this->stored_secrets() as $name => $value ) {
+			if ( '' !== $value && ( str_starts_with( $name, $gateway . '_test_' ) || str_starts_with( $name, $gateway . '_live_' ) ) ) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/**

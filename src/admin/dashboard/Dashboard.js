@@ -1,31 +1,32 @@
 /**
- * Dashboard screen (M11a): alerts, period, tiles, chart, latest donations.
+ * Dashboard screen (M11a): alerts, period, campaign, tiles, chart, latest
+ * donations. The site mode decides which donations count (OPEN-QUESTIONS 180).
  */
 import { useEffect, useRef, useState } from 'react';
 import apiFetch from '@wordpress/api-fetch';
-import { __, _n, sprintf } from '@wordpress/i18n';
+import { __ } from '@wordpress/i18n';
 import Alerts from '../components/Alerts';
-import { TestBadge, TestToggle } from '../components/ListParts';
+import { FilterSelect, TestBadge } from '../components/ListParts';
 import LatestTable from '../components/LatestTable';
 import LineChart from '../components/LineChart';
 import PeriodPicker from '../components/PeriodPicker';
 import Tiles from '../components/Tiles';
 
 /**
- * REST path of the dashboard data for a period.
+ * REST path of the dashboard data for a period and a campaign.
  *
- * @param {Object} period {period, from, to}.
- * @param {string} [test] "1" or "0" ("Include test donations"); '' = the server's default.
+ * @param {Object} period     {period, from, to}.
+ * @param {string} [campaign] Campaign ID; '' = all campaigns.
  * @return {string} Path.
  */
-export function dashboardPath( period, test = '' ) {
+export function dashboardPath( period, campaign = '' ) {
 	const query = new URLSearchParams( { period: period.period } );
 	if ( period.period === 'custom' ) {
 		query.set( 'from', period.from );
 		query.set( 'to', period.to );
 	}
-	if ( test === '1' || test === '0' ) {
-		query.set( 'test', test );
+	if ( /^[1-9][0-9]*$/.test( campaign ) ) {
+		query.set( 'campaign', campaign );
 	}
 	return `/donate-cz/v1/admin/dashboard?${ query.toString() }`;
 }
@@ -39,7 +40,7 @@ export default function Dashboard() {
 		from: '',
 		to: '',
 	} );
-	const [ test, setTest ] = useState( '' );
+	const [ campaign, setCampaign ] = useState( '' );
 	const [ data, setData ] = useState( null );
 	const [ error, setError ] = useState( '' );
 	const [ loading, setLoading ] = useState( true );
@@ -49,7 +50,7 @@ export default function Dashboard() {
 		const id = ++request.current;
 		setLoading( true );
 		setError( '' );
-		apiFetch( { path: dashboardPath( period, test ) } )
+		apiFetch( { path: dashboardPath( period, campaign ) } )
 			.then( ( result ) => {
 				if ( id === request.current ) {
 					setData( result );
@@ -68,7 +69,12 @@ export default function Dashboard() {
 					setLoading( false );
 				}
 			} );
-	}, [ period, test ] );
+	}, [ period, campaign ] );
+
+	const campaigns = ( data?.campaigns || [] ).map( ( item ) => ( {
+		value: String( item.id ),
+		label: item.title,
+	} ) );
 
 	return (
 		<div className="dcz-stack">
@@ -78,25 +84,20 @@ export default function Dashboard() {
 					{ __( 'Donations overview', 'donate-cz' ) }
 				</h2>
 				<PeriodPicker value={ period } onChange={ setPeriod } />
-				<TestToggle
-					checked={
-						test ? test === '1' : !! data?.scope?.include_test
-					}
-					onChange={ ( on ) => setTest( on ? '1' : '0' ) }
+				<FilterSelect
+					label={ __( 'Campaign', 'donate-cz' ) }
+					allLabel={ __( 'All campaigns', 'donate-cz' ) }
+					options={ campaigns }
+					value={ campaign }
+					onChange={ setCampaign }
 				/>
 			</div>
-			{ data?.scope?.include_test ? (
+			{ data?.test ? (
 				<p className="dcz-muted">
 					<TestBadge />{ ' ' }
-					{ sprintf(
-						/* translators: %d: number of test donations. */
-						_n(
-							'The figures include test donations (%d in this period).',
-							'The figures include test donations (%d in this period).',
-							data.scope.test_count,
-							'donate-cz'
-						),
-						data.scope.test_count
+					{ __(
+						'The site is in test mode: the figures show test donations only.',
+						'donate-cz'
 					) }
 				</p>
 			) : null }

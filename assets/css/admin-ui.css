@@ -113,7 +113,7 @@ body.dcz-screen #wpbody-content {
 	color: #fff;
 }
 
-/* Same look on every screen: admin.css (older PHP screens) has its own .dcz-badge. */
+/* Same look on every screen. */
 .dcz-ui .dcz-shell__mode {
 	grid-area: mode;
 	justify-self: end;
@@ -250,6 +250,11 @@ body.dcz-screen.block-editor-page .interface-interface-skeleton {
 	padding: 0 var(--dcz-space-6) 14px;
 }
 
+/* Views inside one settings screen (Settings → Payments). */
+.dcz-views {
+	margin: var(--dcz-space-2) 0 var(--dcz-space-4);
+}
+
 .dcz-subtabs__list {
 	display: inline-flex;
 	max-width: 100%;
@@ -294,6 +299,16 @@ body.dcz-screen.block-editor-page .interface-interface-skeleton {
 .dcz-badge--info {
 	background: #eaf1fe;
 	color: #1d4fb8;
+}
+
+.dcz-badge--neutral {
+	background: #eef0f5;
+	color: #454a60;
+}
+
+/* A Test badge right after a status badge. */
+.dcz-badge + .dcz-badge {
+	margin-left: 4px;
 }
 
 /* App layout ------------------------------------------------------------- */
@@ -780,16 +795,55 @@ body.dcz-screen.block-editor-page .interface-interface-skeleton {
 	gap: var(--dcz-space-2) var(--dcz-space-3);
 }
 
-/* "Include test donations" switch (lists and Dashboard). */
-.dcz-check {
-	display: inline-flex;
-	align-items: center;
-	gap: var(--dcz-space-2);
-	white-space: nowrap;
+/* Row selection checkboxes (DataTable select). */
+.dcz-table .dcz-check {
+	width: 28px;
+	padding-right: 0;
 }
 
 .dcz-check input {
 	margin: 0;
+}
+
+/* Bulk tag bar of the donor list (M12). */
+.dcz-bulk {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--dcz-space-2);
+	padding: var(--dcz-space-3);
+	border-radius: var(--dcz-radius, 8px);
+	background: var(--dcz-accent-soft);
+}
+
+/* Collapsible help (What are tags for?). */
+.dcz-help {
+	font-size: 13px;
+	color: var(--dcz-text-muted, #50575e);
+}
+
+.dcz-help summary {
+	cursor: pointer;
+	font-weight: 600;
+	color: var(--dcz-accent);
+}
+
+.dcz-help ul {
+	margin: var(--dcz-space-2) 0 0 1.2em;
+	list-style: disc;
+}
+
+/* A tag in the table filters the list. */
+.dcz-ui button.dcz-tag {
+	border: 0;
+	font: inherit;
+	font-size: 12px;
+	cursor: pointer;
+}
+
+.dcz-ui button.dcz-tag:hover,
+.dcz-ui button.dcz-tag:focus-visible {
+	text-decoration: underline;
 }
 
 .dcz-toolbar__end {

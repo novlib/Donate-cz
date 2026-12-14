@@ -7,6 +7,53 @@ a projekt používá [sémantické verzování](https://semver.org/lang/cs/).
 
 ## [Unreleased]
 
+## [1.0.8] - 2026-12-14
+
+Milník M12. Fáze a rozhodnutí jsou v `docs/OPEN-QUESTIONS.md`, oddíl M12.
+
+### Added
+
+- Nástěnka: výběr **kampaně** vedle období („Všechny kampaně“ nebo jedna kampaň). Filtr mění dlaždice, graf i tabulku Nedávné dary.
+- Detail daru čekajícího na bankovní převod odkazuje na stránku **Fio – Bankovní převod** (pro Správce darů, který nevidí Nastavení).
+- **Kampaň je formulář s vlastním shortcodem** `[donate_cz_form id="a1b2c3"]`. ID má šest znaků (a–z, 0–9), je jedinečné a nemění se. Shortcode je v editoru kampaně a v novém sloupci **Shortcode** v seznamu kampaní, oboje s tlačítkem **Kopírovat**. Funguje v libovolné stránce, příspěvku i modulu page builderu. Starý `[donate_form id="…"]` funguje dál.
+- Existující kampaně dostanou ID formuláře automaticky při aktualizaci (migrace databáze 12), nové kampaně hned při založení a kopie kampaně vždy nové ID.
+- **Štítky dárců:** v seznamu Dárci lze označit více dárců (zaškrtávací pole) a štítek jim najednou **přidat** nebo **odebrat**. Filtr Štítek je výběr ze všech používaných štítků s počtem dárců a kliknutí na štítek v tabulce vyfiltruje dárce s tímto štítkem. Nápověda „K čemu slouží štítky?“ je v seznamu dárců a u pole Štítky v detailu dárce, které nabízí už používané štítky. Hromadná změna vyžaduje oprávnění ke správě dárců a zapisuje se do auditního logu (bez osobních údajů).
+- **Šablona PDF potvrzení** (Nastavení → Potvrzení → Šablona PDF potvrzení): nadpis, logo, texty nad a pod údaji, místo vydání, podpis, razítko nebo podpis jako obrázek a nová patička stránky. Texty mohou obsahovat **zástupné proměnné** (`{donor_name}`, `{donor_address}`, `{amount}`, `{year}`, `{donation_list}`, `{receipt_number}`, `{issue_date}`, `{organization_name}` a další), které se vkládají kliknutím. **Náhled PDF** ukáže ukázkové roční potvrzení s hodnotami z formuláře ještě před uložením (vždy s vodoznakem TEST – NEPLATNÉ). **Obnovit výchozí** vrátí šablonu do původního stavu. Logo a razítko se vybírají z knihovny médií.
+- Dokumentace: návrh licencování placených add-onů s porovnáním variant a doporučením (`docs/LICENSING.md`, jen návrh, bez kódu).
+- **Správce add-onů** (Nastavení → Platby → Add-ony): seznam oficiálních add-onů platebních bran se stavem, verzí a licencí a tlačítky Nainstalovat a aktivovat, Aktualizovat, Aktivovat, Deaktivovat a Zkontrolovat nové verze. Balíčky se stahují z GitHubu a před instalací se ověřuje jejich podpis. Nainstalované add-ony se aktualizují i v Nástěnka → Aktualizace.
+- Upozornění, když web má klíče brány, jejíž add-on není aktivní, s tlačítkem pro instalaci. Notifikace takové brány dostanou dočasnou chybu 503, aby je brána poslala znovu.
+- Pro vývojáře: API pro add-ony bran (`dcz_gateways` s `GatewayContext`, verze 1) a připravené místo pro licence add-onů.
+- Editor kampaně: přepínač **Přijímá dary**. Kampaň přijímá dary jen tehdy, když je publikovaná a přepínač je zapnutý. U vypnutého přepínače se volí, jak se kampaň ukáže (Pozastaveno, Ukončeno, Archivováno).
+- **Formulář kampaně se skládá z bloků (základ, F7a).** Darovací formulář kampaně je uložený v obsahu kampaně jako bloky (částka, jméno, e-mail, telefon, adresa, potvrzení o daru, anonymita, vzkaz, věnování, platební metody, úhrada poplatků, souhlas, marketing, tlačítko a nově i **vlastní pole**: text, víceřádkový text, číslo, webová adresa, datum a čas, zaškrtávací pole, výběr) a obsahové bloky (nadpis, odstavec, HTML, obrázek). **Konec stránky** dělí formulář na kroky. Každé pole může mít vlastní popisek, nápovědu, zástupný text, chybovou hlášku, povinnost, šířku (100/75/50/25 %), třídu CSS a vlastní CSS jen pro svůj blok. Hodnoty vlastních polí se ukládají k daru (detail daru, export CSV „Pole formuláře“, export osobních údajů) a při anonymizaci dárce se mažou.
+- **Editor formuláře v Gutenbergu (F7b).** V editoru kampaně je formulář jako blok **Darovací formulář** a jeho pole jako bloky ve skupinách Darovací formulář, Vlastní pole a Obsah formuláře. Bloky se přidávají, odebírají a přesouvají myší. V postranním panelu se nastavuje popisek, zástupný text, nápověda, chybová hláška, povinnost, šířka, klíč pole, vzor, rozsah čísla, typ data, možnosti výběru a u obrázku výběr z knihovny médií. Vlastní CSS a třída CSS jsou v části Pokročilé. Povinné bloky (částka, jméno, e-mail, platební metody, souhlas, tlačítko) nejde smazat. Nová kampaň začíná výchozím formulářem. V editoru kampaně se nabízejí jen bloky formuláře a bloky formuláře nejdou vložit jinam.
+- **Volby bloků Částka a Způsoby platby (F7c).**
+  - Blok **Částka**: rozvržení mřížka nebo seznam, 1–4 sloupce, vlastní nabízené částky s popisem a obrázkem (nejvýš 8), předvybraná částka, povolení vlastní částky s nejnižší a nejvyšší hodnotou, vzhled jen text, s ikonou výběru (fajfka, kroužek, srdce) nebo s obrázky.
+  - Blok **Způsoby platby**: platební metody formuláře (jen aktivní, včetně add-onů), typ platby (jednorázově, měsíčně, obojí), umístění a vzhled volby měsíčního daru (dvě dlaždice nebo jedno zaškrtávací pole s vlastním popiskem, v bloku Částka nebo Způsoby platby), název plánu u brány, ukončení měsíčního daru po zadaném počtu plateb a typ částky: volí dárce, pevná, nebo podle jiného pole (Číslo nebo Výběr) s nejnižší částkou.
+  - Nevyplněné volby se řídí nastavením kampaně. Server přijme jen to, co formulář nabízí: pevnou částku a částku z pole počítá sám, nikdy je nebere z požadavku. Minimum pro platbu kartou platí vždy.
+- **Dokončení formulářů z bloků (F7d).**
+  - Pevné bloky formuláře mají nápovědu pod polem. Anonymní dar, Úhrada poplatku a Potvrzení o daru můžou být ve výchozím stavu zaškrtnuté. Souhlasy nikdy (GDPR).
+  - Blok Jméno a příjmení má vlastní chybovou zprávu. Šířku lze nastavit i u bloků Jméno a příjmení, Adresa, Věnování, Tlačítko Darovat a Obrázek.
+  - Editor kampaně po aktualizaci nenabízí obnovit automaticky uloženou verzi z doby před formuláři (staré automatické uložení se smaže).
+  - Návod pro správce webu: docs/FORMS.md.
+
+### Changed
+
+- Texty, podpis a obrázek razítka potvrzení se přesunuly z Nastavení potvrzení do nové stránky Šablona PDF potvrzení. Uložené hodnoty zůstávají.
+- **Testovací dary podle režimu webu:** v testovacím režimu se na Nástěnce, v Darech, Dárcích, Reportech, v seznamu kampaní i v exportech CSV ukazují a počítají jen testovací dary, v ostrém režimu jen ostré. Přepínač **Zahrnout testovací dary** (Nástěnka, Dárci, Reporty) a filtr Ostré/Testovací v Darech byly odstraněny. V testovacím režimu to Nástěnka a Reporty oznamují větou se štítkem Test. Mění rozhodnutí z verze 1.0.7, podrobnosti jsou v `docs/OPEN-QUESTIONS.md`, bod 180.
+- **Bankovní převody** zmizely z levého menu i z horních záložek. Stránka se jmenuje **Fio – Bankovní převod** a je v Nastavení → Platby (přepínač „Brány a způsoby platby / Fio – Bankovní převod“). Adresa stránky i potřebné oprávnění zůstaly, takže staré odkazy fungují a Správce darů stránku dál otevře z upozornění na Nástěnce.
+- **Brány GoPay, Comgate, ThePay, Pays, GP webpay (i Fio banka) a ČSOB už nejsou součástí Donate CZ.** Každá je samostatný add-on (`donate-cz-gopay`, `-comgate`, `-thepay`, `-pays`, `-gpwebpay`, `-csob`), který se instaluje v Nastavení → Platby → Add-ony. Klíče a nastavení zůstávají. **Po aktualizaci nainstalujte add-on každé brány, kterou používáte**, jinak přes ni nepůjde platit (upozornění v administraci nabídne instalaci). Stripe, PayPal a bankovní převod zůstávají v jádru.
+- **Popis kampaně má vlastní pole „Popis kampaně“** v editoru kampaně, protože obsah kampaně teď tvoří formulář. Aktualizace (migrace databáze 13) převede **všechny kampaně**: dosavadní obsah přesune do pole Popis kampaně a do obsahu vloží formulář, který odpovídá dosavadnímu nastavení kampaně (vzkaz, anonymita, věnování). Vzhled a chování formulářů zůstávají stejné.
+- Volby **Povolit anonymní dary**, **Povolit vzkaz** a **Povolit věnování** zmizely z nastavení kampaně. Nahrazují je bloky Anonymní dar, Vzkaz a Věnování ve formuláři (migrace je do formuláře převedla podle dosavadního nastavení).
+
+### Fixed
+
+- Testy na PHP 8.6 hlásily zastaralou konstantu `NAMESPACE` (třídy RestApi, AdminAuth, Blocks). Konstanty jsou přejmenované, adresy REST API ani názvy bloků se nemění.
+- Štítky stavu daru (Zaplaceno, Čeká na platbu, Selhalo, Vráceno, Zrušeno) byly na Nástěnce, v Darech i v Dárcích šedé. Starší styl administrace přebíjel barvy. Štítky mají barvy a ikony podle designu a stejný vzhled je i v detailu daru, v detailu dárce (dary, měsíční dary, stav dárce) a v Reportech (neúspěšné platby).
+- Český překlad věty „All details needed in the current payment mode are set.“ (popisek stavu brány) ukazoval nesouvisející text o výměně šifrovacího klíče.
+- Stránky bez položky v menu (**Fio – Bankovní převod**, **Add-ony**, **Šablona potvrzení**) nešly otevřít: WordPress hlásil „Nemáte oprávnění pro přístup na tuto stránku“. Plugin je z menu odebíral dřív, než WordPress ověřil přístup. Teď je odebírá až potom (`admin_head`), adresy ani oprávnění se nemění.
+- Bezpečnostní aktualizace vývojových nástrojů (nejsou součástí ZIP pluginu): `composer/composer` 2.11.4 (GHSA-9hpw-685q-356f) a `css-what` 8.1.0 (GHSA-2xp8-p559-r942, GHSA-9j36-46c5-8qff).
+- Hlavička „Tested up to“ v `readme.txt` je 7.2 (aktuální WordPress, instalační testy na něm procházejí).
+
 ## [1.0.7] - 2026-12-07
 
 ### Fixed
@@ -324,7 +371,8 @@ První stabilní vydání: dary jednorázové i měsíční přes Stripe, PayPal
 - Základní struktura WordPress pluginu.
 - Workflow pro vydání přes GitHub Releases.
 
-[Unreleased]: https://github.com/novlib/Donate-cz/compare/v1.0.7...HEAD
+[Unreleased]: https://github.com/novlib/Donate-cz/compare/v1.0.8...HEAD
+[1.0.8]: https://github.com/novlib/Donate-cz/compare/v1.0.7...v1.0.8
 [1.0.7]: https://github.com/novlib/Donate-cz/compare/v1.0.6...v1.0.7
 [1.0.6]: https://github.com/novlib/Donate-cz/compare/v1.0.5...v1.0.6
 [1.0.5]: https://github.com/novlib/Donate-cz/compare/v1.0.4...v1.0.5

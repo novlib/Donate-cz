@@ -63,15 +63,16 @@ final class TotalsScopeTest extends WpTestCase {
 
 	public function test_the_rule_counts_completed_donations_net_of_refunds(): void {
 		$live = TotalsScope::live();
-		$all  = TotalsScope::with_test();
+		$all  = TotalsScope::for_mode( Mode::Test );
 		$this->assertTrue( $live->counts( self::row( array() ) ), 'Paid.' );
 		$this->assertTrue( $live->counts( self::row( array( 'status' => 'partially_refunded' ) ) ), 'Partially refunded.' );
 		foreach ( array( 'pending', 'awaiting_transfer', 'failed', 'cancelled', 'expired', 'refunded' ) as $status ) {
-			$this->assertFalse( $all->counts( self::row( array( 'status' => $status ) ) ), $status . ' does not count.' );
+			$this->assertFalse( $live->counts( self::row( array( 'status' => $status ) ) ), $status . ' does not count.' );
 		}
-		$this->assertFalse( $all->counts( self::row( array( 'currency' => 'EUR' ) ) ), 'CZK only.' );
-		$this->assertFalse( $live->counts( self::row( array( 'mode' => 'test' ) ) ), 'Test donations only on request.' );
+		$this->assertFalse( $live->counts( self::row( array( 'currency' => 'EUR' ) ) ), 'CZK only.' );
+		$this->assertFalse( $live->counts( self::row( array( 'mode' => 'test' ) ) ), 'Live mode: no test donations.' );
 		$this->assertTrue( $all->counts( self::row( array( 'mode' => 'test' ) ) ) );
+		$this->assertFalse( $all->counts( self::row( array() ) ), 'Test mode: no live donations (OPEN-QUESTIONS 180).' );
 
 		$this->assertSame( 10500, TotalsScope::net( self::row( array( 'fee_covered_amount' => 500 ) ) ), 'A covered fee counts.' );
 		$this->assertSame(
@@ -89,31 +90,44 @@ final class TotalsScopeTest extends WpTestCase {
 		$this->assertSame( 0, TotalsScope::net( self::row( array( 'refunded_amount' => 20000 ) ) ), 'Never below zero.' );
 
 		$this->assertSame( "d.status IN ('paid','partially_refunded') AND d.currency = 'CZK' AND d.mode = 'live'", $live->where_sql( 'd.' ) );
-		$this->assertSame( "mode IN ('live','test')", $all->mode_sql() );
+		$this->assertSame( "mode = 'test'", $all->mode_sql() );
 		$this->assertSame( "mode = 'live'", $live->mode_sql( "x'; DROP TABLE t; --" ), 'Only a one-letter alias is used.' );
 		$this->assertSame( 'GREATEST(CAST(amount AS SIGNED) + CAST(fee_covered_amount AS SIGNED) - CAST(refunded_amount AS SIGNED), 0)', TotalsScope::net_sql() );
 	}
 
-	public function test_include_test_donations_defaults_to_the_site_mode(): void {
-		$this->assertTrue( TotalsScope::default_for( Mode::Test )->include_test, 'Test mode: included.' );
-		$this->assertFalse( TotalsScope::default_for( Mode::Live )->include_test, 'Live mode: left out.' );
-		$this->assertFalse( TotalsScope::from_input( '0', Mode::Test )->include_test );
-		$this->assertTrue( TotalsScope::from_input( '1', Mode::Live )->include_test );
-		$this->assertTrue( TotalsScope::from_input( 'yes', Mode::Test )->include_test, 'Unknown values: the default.' );
-		$this->assertFalse( TotalsScope::from_input( null, Mode::Live )->include_test );
-		$this->assertSame( array( 'all', 'live' ), array( TotalsScope::with_test()->key(), TotalsScope::live()->key() ) );
+	public function test_the_site_mode_decides_and_a_campaign_narrows(): void {
+		$this->assertTrue( TotalsScope::for_mode( Mode::Test )->is_test(), 'Test mode: test donations only.' );
+		$this->assertFalse( TotalsScope::for_mode( Mode::Live )->is_test(), 'Live mode: live donations only.' );
+		$this->assertSame( array( 'test', 'live', 'live-c7' ), array( TotalsScope::for_mode( Mode::Test )->key(), TotalsScope::live()->key(), TotalsScope::for_mode( Mode::Live, 7 )->key() ) );
+		$this->assertSame( 0, TotalsScope::for_mode( Mode::Live, -3 )->campaign_id );
 
-		$this->assertSame( 'Live donations only (paid, net of refunds)', DonorsPage::scope_label( TotalsScope::live(), 0 ) );
-		$this->assertStringContainsString( 'test donations counted: 2', DonorsPage::scope_label( TotalsScope::with_test(), 2 ) );
+		$seven = TotalsScope::for_mode( Mode::Live, 7 );
+		$this->assertSame( "d.mode = 'live' AND d.campaign_id = 7", $seven->mode_sql( 'd.' ) );
+		$this->assertTrue( $seven->counts( self::row( array( 'campaign_id' => 7 ) ) ) );
+		$this->assertFalse( $seven->counts( self::row( array( 'campaign_id' => 8 ) ) ), 'Another campaign.' );
+		$this->assertTrue( TotalsScope::live()->counts( self::row( array( 'campaign_id' => 8 ) ) ), 'All campaigns.' );
+
+		$this->assertSame( 'Live donations only (paid, net of refunds)', DonorsPage::scope_label( TotalsScope::live() ) );
+		$this->assertStringContainsString( 'Test donations only', DonorsPage::scope_label( TotalsScope::for_mode( Mode::Test ) ) );
+	}
+
+	public function test_admin_screens_have_no_include_test_switch(): void {
+		$root = dirname( __DIR__, 3 ) . '/';
+		foreach ( array( 'includes/Admin/DonorsPage.php', 'includes/Admin/ReportsPage.php', 'includes/Rest/Admin/DashboardController.php', 'includes/Rest/Admin/ListsController.php', 'src/admin/dashboard/Dashboard.js', 'src/admin/lists/Donors.js', 'src/admin/lists/Donations.js' ) as $file ) {
+			$source = (string) file_get_contents( $root . $file );
+			$this->assertStringNotContainsString( 'Include test donations', $source, $file );
+			$this->assertStringNotContainsString( 'TestToggle', $source, $file );
+		}
 	}
 
 	/**
 	 * Dashboard data for the last 30 days.
 	 *
-	 * @param string $test "1", "0" or '' (default).
+	 * @param Mode $mode     Payment mode of the site.
+	 * @param int  $campaign Campaign filter (0 = all).
 	 * @return array<string, mixed>
 	 */
-	private function dashboard( string $test = '' ): array {
+	private function dashboard( Mode $mode = Mode::Test, int $campaign = 0 ): array {
 		$reports    = new MemoryReportStore( $this->f->store );
 		$controller = new DashboardController(
 			new Reports( $reports, new ArrayOptionStore() ),
@@ -124,13 +138,15 @@ final class TotalsScopeTest extends WpTestCase {
 			static fn( string $utc ): string => $utc,
 			static fn(): int => DonationFlow::NOW + 60,
 			new \DateTimeZone( 'Europe/Prague' ),
-			Mode::Test
+			$mode,
+			static fn(): array => array(
+				7 => 'Seven',
+				8 => 'Eight',
+			)
 		);
 		$request    = new \WP_REST_Request( 'GET', '/donate-cz/v1/admin/dashboard' );
 		$request->set_param( 'period', '30d' );
-		if ( '' !== $test ) {
-			$request->set_param( 'test', $test );
-		}
+		$request->set_param( 'campaign', $campaign );
 		$data = $controller->get( $request )->get_data();
 		$this->assertIsArray( $data );
 		return $data;
@@ -146,7 +162,7 @@ final class TotalsScopeTest extends WpTestCase {
 	private function figures( TotalsScope $scope, int $donor_id ): array {
 		$donor    = $this->f->store->totals( $scope, 0, $donor_id );
 		$campaign = $this->f->store->totals( $scope, 7 );
-		$tiles    = $this->dashboard( $scope->include_test ? '1' : '0' )['tiles'];
+		$tiles    = $this->dashboard( $scope->mode, $scope->campaign_id )['tiles'];
 		$period   = Period::from_request( 'last30', '', '', DonationFlow::NOW + 60, new \DateTimeZone( 'Europe/Prague' ) );
 		$report   = ( new Reports( new MemoryReportStore( $this->f->store ), new ArrayOptionStore() ) )->build( $period, $scope )['summary'];
 		return array(
@@ -170,7 +186,7 @@ final class TotalsScopeTest extends WpTestCase {
 			'dashboard' => array( 0, 0 ),
 			'reports'   => array( 0, 0 ),
 		);
-		$this->assertSame( $zero, $this->figures( TotalsScope::with_test(), $donor_id ), 'Pending: not counted.' );
+		$this->assertSame( $zero, $this->figures( TotalsScope::for_mode( Mode::Test ), $donor_id ), 'Pending: not counted.' );
 
 		$paid = new NormalizedEvent( 'mock', 'evt_paid', NormalizedEvent::PAYMENT_PAID, $donation->public_id, $this->f->mock->payment_id( $donation->public_id ), null, 50000, 'CZK', Mode::Test );
 		$this->assertSame( PaymentProcessor::PROCESSED, $this->f->processor->process( $paid ) );
@@ -180,10 +196,15 @@ final class TotalsScopeTest extends WpTestCase {
 			'dashboard' => array( 50000, 1 ),
 			'reports'   => array( 50000, 1 ),
 		);
-		$this->assertSame( $one, $this->figures( TotalsScope::with_test(), $donor_id ), 'Paid: the same number everywhere.' );
+		$this->assertSame( $one, $this->figures( TotalsScope::for_mode( Mode::Test ), $donor_id ), 'Paid: the same number everywhere.' );
 		$this->assertSame( $zero, $this->figures( TotalsScope::live(), $donor_id ), 'A test donation never counts as live.' );
-		$this->assertSame( 1, $this->f->store->totals( TotalsScope::with_test(), 0, $donor_id )['test_count'], 'Labelled as test.' );
-		$this->assertSame( 1, $this->dashboard()['scope']['test_count'], 'Dashboard default in test mode includes it, with the count.' );
+		$this->assertSame( 1, $this->f->store->totals( TotalsScope::for_mode( Mode::Test ), 0, $donor_id )['test_count'], 'Labelled as test.' );
+		$this->assertTrue( $this->dashboard()['test'], 'The Dashboard says it shows test donations.' );
+		$this->assertSame( 0, (int) $this->dashboard( Mode::Test, 8 )['tiles']['count']['value'], 'Another campaign: nothing.' );
+		$this->assertSame( 8, $this->dashboard( Mode::Test, 8 )['campaign'] );
+		$this->assertSame( 0, $this->dashboard( Mode::Test, 99 )['campaign'], 'An unknown campaign: all campaigns.' );
+		$this->assertSame( $one, $this->figures( TotalsScope::for_mode( Mode::Test, 7 ), $donor_id ), 'Its own campaign: counted.' );
+		$this->assertSame( 0, (int) $this->dashboard( Mode::Live )['tiles']['count']['value'], 'Live mode: the test donation is left out.' );
 
 		$partial = new NormalizedEvent( 'mock', 'evt_partial', NormalizedEvent::PAYMENT_REFUNDED, $donation->public_id, $this->f->mock->payment_id( $donation->public_id ), null, null, 'CZK', Mode::Test, 20000 );
 		$this->assertSame( PaymentProcessor::PROCESSED, $this->f->processor->process( $partial ) );
@@ -195,13 +216,13 @@ final class TotalsScopeTest extends WpTestCase {
 				'dashboard' => array( 30000, 1 ),
 				'reports'   => array( 30000, 1 ),
 			),
-			$this->figures( TotalsScope::with_test(), $donor_id ),
+			$this->figures( TotalsScope::for_mode( Mode::Test ), $donor_id ),
 			'Partial refund: net everywhere.'
 		);
 
 		$full = new NormalizedEvent( 'mock', 'evt_full', NormalizedEvent::PAYMENT_REFUNDED, $donation->public_id, $this->f->mock->payment_id( $donation->public_id ), null, null, 'CZK', Mode::Test, 50000 );
 		$this->assertSame( PaymentProcessor::PROCESSED, $this->f->processor->process( $full ) );
-		$this->assertSame( $zero, $this->figures( TotalsScope::with_test(), $donor_id ), 'Fully refunded: back to zero everywhere.' );
+		$this->assertSame( $zero, $this->figures( TotalsScope::for_mode( Mode::Test ), $donor_id ), 'Fully refunded: back to zero everywhere.' );
 	}
 
 	public function test_failed_and_live_donations(): void {
@@ -209,9 +230,9 @@ final class TotalsScopeTest extends WpTestCase {
 		$donation = $this->f->store->only();
 		$failed   = new NormalizedEvent( 'mock', 'evt_failed', NormalizedEvent::PAYMENT_FAILED, $donation->public_id, $this->f->mock->payment_id( $donation->public_id ), null, null, null, Mode::Test );
 		$this->assertSame( PaymentProcessor::PROCESSED, $this->f->processor->process( $failed ) );
-		$this->assertSame( 0, $this->f->store->totals( TotalsScope::with_test(), 0, (int) $donation->donor_id )['count'], 'Failed: not counted.' );
+		$this->assertSame( 0, $this->f->store->totals( TotalsScope::for_mode( Mode::Test ), 0, (int) $donation->donor_id )['count'], 'Failed: not counted.' );
 
-		// A live donation of the same donor counts in both scopes.
+		// A live donation of the same donor counts in live mode only.
 		$id                                   = (int) array_key_first( $this->f->store->donations );
 		$this->f->store->donations[ $id + 1 ] = array_merge(
 			$this->f->store->donations[ $id ],
@@ -225,7 +246,8 @@ final class TotalsScopeTest extends WpTestCase {
 		);
 		$this->assertSame( 50000, $this->f->store->totals( TotalsScope::live(), 0, (int) $donation->donor_id )['amount'] );
 		$this->assertSame( 0, $this->f->store->totals( TotalsScope::live(), 0, (int) $donation->donor_id )['test_count'] );
-		$this->assertSame( 50000, $this->f->store->totals( TotalsScope::with_test(), 7 )['amount'] );
+		$this->assertSame( 0, $this->f->store->totals( TotalsScope::for_mode( Mode::Test ), 7 )['amount'], 'Test mode: the live donation is left out.' );
+		$this->assertSame( 50000, $this->f->store->totals( TotalsScope::live(), 7 )['amount'] );
 	}
 
 	public function test_recalculation_clears_every_cache_once(): void {

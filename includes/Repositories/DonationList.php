@@ -45,18 +45,21 @@ final class DonationList {
 	/**
 	 * Validated filters from the request.
 	 *
+	 * The mode is never taken from the request: the list shows the donations
+	 * of the site's payment mode only (TotalsScope, OPEN-QUESTIONS 180).
+	 *
 	 * @param array<string, mixed> $input Query parameters.
+	 * @param Mode                 $site  Payment mode of the site.
 	 * @return array{status: string, mode: string, campaign: int, search: string, orderby: string, order: string, page: int}
 	 */
-	public static function filters( array $input ): array {
+	public static function filters( array $input, Mode $site ): array {
 		$string  = static fn( string $key ): string => isset( $input[ $key ] ) && is_string( $input[ $key ] ) ? $input[ $key ] : '';
 		$status  = $string( 'status' );
-		$mode    = $string( 'mode' );
 		$orderby = $string( 'orderby' );
 		$search  = (string) preg_replace( '/[\x00-\x1F\x7F]/u', '', $string( 's' ) );
 		return array(
 			'status'   => null !== DonationStatus::tryFrom( $status ) ? $status : '',
-			'mode'     => null !== Mode::tryFrom( $mode ) ? $mode : '',
+			'mode'     => $site->value,
 			'campaign' => isset( $input['campaign'] ) && is_scalar( $input['campaign'] ) ? max( 0, (int) $input['campaign'] ) : 0,
 			'search'   => mb_substr( trim( $search ), 0, 100 ),
 			'orderby'  => isset( self::SORTABLE[ $orderby ] ) ? $orderby : 'date',
@@ -155,7 +158,7 @@ final class DonationList {
 		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared -- Whitelisted tables, columns and placeholders built by where().
 		$rows = $this->db->get_results(
 			$this->db->prepare(
-				'SELECT d.public_id, d.campaign_id, d.amount, d.fee_covered_amount, d.refunded_amount, d.currency, d.status, d.type, d.gateway, d.gateway_method, d.variable_symbol, d.mode, d.is_anonymous, d.tax_receipt_requested, d.created_at, d.paid_at, dn.email, dn.first_name, dn.last_name, dn.company '
+				'SELECT d.public_id, d.campaign_id, d.amount, d.fee_covered_amount, d.refunded_amount, d.currency, d.status, d.type, d.gateway, d.gateway_method, d.variable_symbol, d.mode, d.is_anonymous, d.tax_receipt_requested, d.created_at, d.paid_at, d.form_fields, dn.email, dn.first_name, dn.last_name, dn.company '
 				. "FROM {$donations} d LEFT JOIN {$donors} dn ON dn.id = d.donor_id WHERE {$where} ORDER BY " . self::order_by( $filters ) . ' LIMIT %d OFFSET %d',
 				array_merge( $values, array( $limit, $offset ) )
 			),

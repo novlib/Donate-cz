@@ -27,9 +27,10 @@ defined( 'ABSPATH' ) || exit;
  */
 final class CampaignEditor {
 
-	public const NONCE_FIELD      = 'dcz_campaign_nonce';
-	public const FIELD            = 'dcz_campaign';
-	public const DUPLICATE_ACTION = 'dcz_duplicate_campaign';
+	public const NONCE_FIELD       = 'dcz_campaign_nonce';
+	public const FIELD             = 'dcz_campaign';
+	public const DESCRIPTION_FIELD = 'dcz_campaign_description';
+	public const DUPLICATE_ACTION  = 'dcz_duplicate_campaign';
 
 	/**
 	 * Constructor.
@@ -38,7 +39,7 @@ final class CampaignEditor {
 	 * @param ProgressService    $progress  Progress.
 	 * @param AuditLog           $audit     Audit log.
 	 * @param DonationStore|null $donations Donations (campaign list totals).
-	 * @param Mode               $mode      Site mode (default of "Include test donations").
+	 * @param Mode               $mode      Site mode: only its donations count.
 	 */
 	public function __construct(
 		private CampaignRepository $campaigns,
@@ -55,6 +56,7 @@ final class CampaignEditor {
 	public function register(): void {
 		$type = Campaign::POST_TYPE;
 		add_action( 'add_meta_boxes_' . $type, array( $this, 'add_meta_box' ) );
+		add_action( 'save_post_' . $type, array( $this, 'assign_form_id' ), 5, 2 );
 		add_action( 'save_post_' . $type, array( $this, 'save' ), 10, 2 );
 		add_filter( 'manage_' . $type . '_posts_columns', array( self::class, 'columns' ) );
 		add_action( 'manage_' . $type . '_posts_custom_column', array( $this, 'render_column' ), 10, 2 );
@@ -84,11 +86,16 @@ final class CampaignEditor {
 		$name   = static fn( string $key ): string => self::FIELD . '[' . $key . ']';
 		$local  = static fn( string $utc ): string => '' === $utc ? '' : (string) get_date_from_gmt( $utc, 'Y-m-d\TH:i' );
 
-		echo '<p>' . esc_html__( 'Shortcode:', 'donate-cz' ) . ' <code>[donate_form id="' . (int) $post->ID . '"]</code> <code>[donate_button id="' . (int) $post->ID . '"]</code> <code>[donate_progress id="' . (int) $post->ID . '"]</code></p>';
+		// Every campaign is a donation form with its own shortcode (OPEN-QUESTIONS 183).
+		$form_id = $this->campaigns->ensure_form_id( (int) $post->ID );
+		echo '<p><strong>' . esc_html__( 'Form shortcode', 'donate-cz' ) . '</strong><br>' . self::shortcode_field( 'dcz-form-shortcode', $form_id, __( 'Form shortcode', 'donate-cz' ) ) . '</p>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- shortcode_field() escapes.
+		echo '<p class="description">' . esc_html__( 'Paste it into any page, post or page-builder module to show this form.', 'donate-cz' ) . ' '
+			. esc_html__( 'Other shortcodes:', 'donate-cz' ) . ' <code>[donate_button id="' . (int) $post->ID . '"]</code> <code>[donate_progress id="' . (int) $post->ID . '"]</code></p>';
 		echo '<table class="form-table" role="presentation"><tbody>';
 
+		$this->row_description( (string) get_post_meta( (int) $post->ID, Campaign::DESCRIPTION_META, true ) );
+		$this->row_accepting( (string) $s['status'] );
 		$this->row_select( __( 'Type', 'donate-cz' ), $name( 'type' ), (string) $s['type'], self::type_labels() );
-		$this->row_select( __( 'Fundraising', 'donate-cz' ), $name( 'status' ), (string) $s['status'], self::status_labels(), __( 'Only a published campaign accepts donations; publish or unpublish it in the Publish box.', 'donate-cz' ) );
 		$this->row_select(
 			__( 'Goal', 'donate-cz' ),
 			$name( 'goal_type' ),
@@ -143,10 +150,8 @@ final class CampaignEditor {
 			__( 'Form options', 'donate-cz' ),
 			$s,
 			array(
+				// Message, anonymity and dedication are blocks of the form since 1.0.8.
 				'tax_receipt_enabled' => __( 'Offer a receipt for a tax deduction', 'donate-cz' ),
-				'allow_anonymous'     => __( 'Allow anonymous donations', 'donate-cz' ),
-				'allow_message'       => __( 'Allow a message', 'donate-cz' ),
-				'allow_dedication'    => __( 'Allow a dedication (in honor / in memory of)', 'donate-cz' ),
 			)
 		);
 		$this->row_input( __( 'Purpose on the receipt', 'donate-cz' ), $name( 'tax_receipt_purpose' ), (string) $s['tax_receipt_purpose'], 'text' );
@@ -182,6 +187,58 @@ final class CampaignEditor {
 	}
 
 	/**
+	 * Gives a new campaign its form ID as soon as WordPress creates the post
+	 * (the auto-draft of "Add New"), so the shortcode is shown before the
+	 * first save. Not a user action: no nonce, nothing from the request.
+	 *
+	 * @param int      $post_id Post ID.
+	 * @param \WP_Post $post    Post.
+	 */
+	public function assign_form_id( int $post_id, \WP_Post $post ): void {
+		if ( wp_is_post_revision( $post_id ) || Campaign::POST_TYPE !== $post->post_type ) {
+			return;
+		}
+		$this->campaigns->ensure_form_id( $post_id );
+	}
+
+	/**
+	 * Shortcode of a form ([donate_cz_form id="…"]).
+	 *
+	 * @param string $form_id Form ID.
+	 */
+	public static function shortcode( string $form_id ): string {
+		return Campaign::valid_form_id( $form_id ) ? '[donate_cz_form id="' . $form_id . '"]' : '';
+	}
+
+	/**
+	 * Read-only shortcode field with a Copy button (assets/js/admin.js).
+	 *
+	 * @param string $id      Field ID.
+	 * @param string $form_id Form ID.
+	 * @param string $label   Accessible name of the field.
+	 */
+	public static function shortcode_field( string $id, string $form_id, string $label ): string {
+		$code = self::shortcode( $form_id );
+		if ( '' === $code ) {
+			return '<span aria-hidden="true">—</span><span class="screen-reader-text">' . esc_html__( 'The form ID is assigned when the campaign is saved.', 'donate-cz' ) . '</span>';
+		}
+		return '<span class="dcz-shortcode"><input type="text" class="code dcz-shortcode__input" id="' . esc_attr( $id ) . '" value="' . esc_attr( $code ) . '" size="' . (int) strlen( $code ) . '" readonly aria-label="' . esc_attr( $label ) . '" onfocus="this.select()"> '
+			. '<button type="button" class="button button-small" data-dcz-copy="' . esc_attr( $id ) . '" data-dcz-copied="' . esc_attr__( 'Copied', 'donate-cz' ) . '">' . esc_html__( 'Copy', 'donate-cz' ) . '</button></span>';
+	}
+
+	/**
+	 * Description row: plain HTML, shown by [donate_campaign] and by the
+	 * form with show_description.
+	 *
+	 * @param string $description Current description.
+	 */
+	private function row_description( string $description ): void {
+		echo '<tr><th scope="row"><label for="dcz-description">' . esc_html__( 'Campaign description', 'donate-cz' ) . '</label></th><td>'
+			. '<textarea id="dcz-description" name="' . esc_attr( self::DESCRIPTION_FIELD ) . '" rows="5" class="large-text">' . esc_textarea( $description ) . '</textarea>'
+			. '<p class="description">' . esc_html__( 'The story of the campaign for campaign cards and pages. The donation form itself is built from the blocks in the editor above.', 'donate-cz' ) . '</p></td></tr>';
+	}
+
+	/**
 	 * Saves the settings box.
 	 *
 	 * @param int      $post_id Post ID.
@@ -201,6 +258,10 @@ final class CampaignEditor {
 		// Sanitized field by field in from_form() and Campaign::sanitize().
 		$raw = isset( $_POST[ self::FIELD ] ) && is_array( $_POST[ self::FIELD ] ) ? wp_unslash( $_POST[ self::FIELD ] ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 		$this->campaigns->save_settings( $post_id, self::from_form( (array) $raw, static fn( string $local ): string => (string) get_gmt_from_date( $local, 'Y-m-d H:i:s' ) ) );
+		if ( isset( $_POST[ self::DESCRIPTION_FIELD ] ) && is_string( $_POST[ self::DESCRIPTION_FIELD ] ) ) {
+			// The editor content holds the form; the description has its own field (OPEN-QUESTIONS 189).
+			update_post_meta( $post_id, Campaign::DESCRIPTION_META, wp_slash( wp_kses_post( wp_unslash( $_POST[ self::DESCRIPTION_FIELD ] ) ) ) );
+		}
 		ProgressService::invalidate( $post_id );
 		$this->audit->record( 'campaign.updated', 'campaign', (string) $post_id );
 	}
@@ -238,8 +299,14 @@ final class CampaignEditor {
 			$value       = isset( $out[ $key ] ) && is_string( $out[ $key ] ) ? trim( $out[ $key ] ) : '';
 			$out[ $key ] = 1 === preg_match( '/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?$/D', $value ) ? $to_utc( str_replace( 'T', ' ', $value ) . ( str_contains( $value, 'T' ) ? ':00' : ' 00:00:00' ) ) : '';
 		}
+		// The "Accepting donations" switch (a hidden 0 comes first, the box sends 1).
+		if ( array_key_exists( 'accepting', $out ) ) {
+			$stopped       = isset( $out['stopped_status'] ) && in_array( $out['stopped_status'], array( 'paused', 'completed', 'archived' ), true ) ? $out['stopped_status'] : 'paused';
+			$out['status'] = '1' === (string) ( is_scalar( $out['accepting'] ) ? $out['accepting'] : '' ) ? 'active' : $stopped;
+		}
+		unset( $out['accepting'], $out['stopped_status'] );
 		// Unchecked checkboxes are not submitted.
-		foreach ( array( 'show_progress', 'show_donor_count', 'show_days_left', 'allow_custom_amount', 'tax_receipt_enabled', 'allow_anonymous', 'allow_message', 'allow_dedication' ) as $key ) {
+		foreach ( array( 'show_progress', 'show_donor_count', 'show_days_left', 'allow_custom_amount', 'tax_receipt_enabled' ) as $key ) {
 			$out[ $key ] = ! empty( $out[ $key ] );
 		}
 		$out['methods_override'] = isset( $out['methods_override'] ) && is_array( $out['methods_override'] ) ? $out['methods_override'] : array();
@@ -257,6 +324,7 @@ final class CampaignEditor {
 		foreach ( $columns as $key => $label ) {
 			$out[ $key ] = $label;
 			if ( 'title' === $key ) {
+				$out['dcz_shortcode']   = __( 'Shortcode', 'donate-cz' );
 				$out['dcz_status']      = __( 'Status', 'donate-cz' );
 				$out['dcz_fundraising'] = __( 'Fundraising', 'donate-cz' );
 				$out['dcz_raised']      = __( 'Raised', 'donate-cz' );
@@ -275,7 +343,7 @@ final class CampaignEditor {
 	 * @return array{amount: int, count: int, test_count: int, first: string, last: string}|null
 	 */
 	private function totals( int $campaign_id ): ?array {
-		return null === $this->donations ? null : $this->donations->totals( TotalsScope::default_for( $this->mode ), $campaign_id );
+		return null === $this->donations ? null : $this->donations->totals( TotalsScope::for_mode( $this->mode ), $campaign_id );
 	}
 
 	/**
@@ -285,6 +353,11 @@ final class CampaignEditor {
 	 * @param int    $post_id Post ID.
 	 */
 	public function render_column( string $column, int $post_id ): void {
+		if ( 'dcz_shortcode' === $column ) {
+			/* translators: %s: campaign title. */
+			echo self::shortcode_field( 'dcz-shortcode-' . $post_id, $this->campaigns->form_id( $post_id ), sprintf( __( 'Shortcode of %s', 'donate-cz' ), (string) get_post( $post_id )?->post_title ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- shortcode_field() escapes.
+			return;
+		}
 		if ( 'dcz_status' === $column ) {
 			// The post status is the one source of truth (published, draft, trash ...).
 			echo esc_html( self::post_status_label( (string) get_post_status( $post_id ) ) );
@@ -376,6 +449,11 @@ final class CampaignEditor {
 		}
 		// The copy is a draft post (not live); its fundraising settings are kept.
 		$this->campaigns->save_settings( (int) $new_id, $this->campaigns->settings( $post_id ) );
+		$this->campaigns->ensure_form_id( (int) $new_id ); // A new form ID, never the original's.
+		$description = (string) get_post_meta( $post_id, Campaign::DESCRIPTION_META, true );
+		if ( '' !== $description ) {
+			update_post_meta( (int) $new_id, Campaign::DESCRIPTION_META, wp_slash( $description ) );
+		}
 		$thumbnail = get_post_thumbnail_id( $post_id );
 		if ( $thumbnail ) {
 			set_post_thumbnail( (int) $new_id, (int) $thumbnail );
@@ -500,6 +578,29 @@ final class CampaignEditor {
 			echo '<p class="description" id="' . esc_attr( $id ) . '-help">' . esc_html( $help ) . '</p>';
 		}
 		echo '</td></tr>';
+	}
+
+	/**
+	 * "Accepting donations" switch, set here and not tied to the Publish
+	 * box: a campaign accepts donations when it is published AND the switch
+	 * is on (owner decision 13. 12. 2026). When it is off, the select says
+	 * why (paused, ended, archived).
+	 *
+	 * @param string $status Stored fundraising state.
+	 */
+	private function row_accepting( string $status ): void {
+		$name    = self::FIELD . '[accepting]';
+		$stopped = 'active' === $status ? 'paused' : $status;
+		$choices = array_diff_key( self::status_labels(), array( 'active' => '' ) );
+		echo '<tr><th scope="row">' . esc_html__( 'Accepting donations', 'donate-cz' ) . '</th><td>';
+		echo '<input type="hidden" name="' . esc_attr( $name ) . '" value="0">';
+		echo '<label class="dcz-switch"><input type="checkbox" id="dcz-campaign-accepting" name="' . esc_attr( $name ) . '" value="1" role="switch" aria-describedby="dcz-campaign-accepting-help" ' . checked( 'active', $status, false ) . '> ' . esc_html__( 'The form accepts donations', 'donate-cz' ) . '</label>';
+		echo '<p class="description" id="dcz-campaign-accepting-help">' . esc_html__( 'Donations are accepted only when the campaign is published and this switch is on. Publishing is set in the Publish box; this switch does not change it.', 'donate-cz' ) . '</p>';
+		echo '<p><label for="dcz-campaign-stopped">' . esc_html__( 'When switched off, show the campaign as', 'donate-cz' ) . '</label> <select id="dcz-campaign-stopped" name="' . esc_attr( self::FIELD . '[stopped_status]' ) . '">';
+		foreach ( $choices as $value => $text ) {
+			echo '<option value="' . esc_attr( $value ) . '" ' . selected( $stopped, $value, false ) . '>' . esc_html( $text ) . '</option>';
+		}
+		echo '</select></p></td></tr>';
 	}
 
 	/**

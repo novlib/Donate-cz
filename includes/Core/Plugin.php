@@ -14,9 +14,12 @@ defined( 'ABSPATH' ) || exit;
 use DonateCZ\Admin\Admin;
 use DonateCZ\Admin\DonationsPage;
 use DonateCZ\Campaigns\CampaignPostType;
+use DonateCZ\Forms\FormEditor;
+use DonateCZ\Forms\FormSync;
 use DonateCZ\Campaigns\CampaignRepository;
 use DonateCZ\Campaigns\ProgressService;
 use DonateCZ\Domain\Donation;
+use DonateCZ\Domain\DonationType;
 use DonateCZ\Domain\Mode;
 use DonateCZ\Domain\Subscription;
 use DonateCZ\Domain\TotalsScope;
@@ -42,15 +45,9 @@ use DonateCZ\Http\TransientTokenCache;
 use DonateCZ\Http\WpHttpClient;
 use DonateCZ\Payments\CancellationQueue;
 use DonateCZ\Payments\GatewayRegistry;
-use DonateCZ\Payments\Gateways\ComgateGateway;
-use DonateCZ\Payments\Gateways\CsobGateway;
-use DonateCZ\Payments\Gateways\GoPayGateway;
-use DonateCZ\Payments\Gateways\GpWebpayGateway;
 use DonateCZ\Payments\Gateways\MockGateway;
 use DonateCZ\Payments\Gateways\PayPalGateway;
-use DonateCZ\Payments\Gateways\PaysGateway;
 use DonateCZ\Payments\Gateways\StripeGateway;
-use DonateCZ\Payments\Gateways\ThePayGateway;
 use DonateCZ\Payments\MethodRouting;
 use DonateCZ\Payments\OrderNumbers;
 use DonateCZ\Payments\PayLink;
@@ -86,7 +83,11 @@ use DonateCZ\Repositories\WpdbDonationStore;
 use DonateCZ\Repositories\ReceiptStore;
 use DonateCZ\Repositories\WpdbReceiptStore;
 use DonateCZ\Receipts\LocalTime;
+use DonateCZ\Addons\AddonCatalog;
+use DonateCZ\Addons\GatewayContext;
+use DonateCZ\Addons\LicenseGate;
 use DonateCZ\Receipts\PdfRenderer;
+use DonateCZ\Receipts\ReceiptTemplate;
 use DonateCZ\Receipts\ReceiptFiles;
 use DonateCZ\Receipts\ReceiptService;
 use DonateCZ\Donors\DonorPrivacy;
@@ -406,13 +407,7 @@ final class Plugin {
 				$c->get( Logger::class ),
 				static fn( string $name ): Lock => new DbLock( $wpdb, $name, 10 ),
 				static fn(): int => time(),
-				static function ( int $attachment ): string {
-					$file = get_attached_file( $attachment );
-					if ( ! is_string( $file ) || ! is_file( $file ) || filesize( $file ) > PdfRenderer::MAX_IMAGE_BYTES ) {
-						return '';
-					}
-					return (string) file_get_contents( $file ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Local media file, checked by PdfRenderer::image_uri().
-				},
+				static fn( int $attachment ): string => ReceiptTemplate::attachment_bytes( $attachment ),
 				$c->get( AuditLog::class )
 			)
 		);
@@ -524,8 +519,11 @@ final class Plugin {
 			return_url: $return,
 			cancel_url: add_query_arg( 'cancelled', '1', $return ),
 			notification_url: rest_url( 'donate-cz/v1/webhook/' . $donation->gateway ),
-			/* translators: %s: campaign title. */
-			description: mb_substr( sprintf( __( 'Donation: %s', 'donate-cz' ), null === $campaign ? get_bloginfo( 'name' ) : $campaign->title ), 0, 100 ),
+			// A monthly donation may have its own plan name from the form (F7c).
+			description: DonationType::RecurringInitial === $donation->type && is_string( $data['plan_name'] ?? null ) && '' !== $data['plan_name']
+				? mb_substr( $data['plan_name'], 0, 100 )
+				/* translators: %s: campaign title. */
+				: mb_substr( sprintf( __( 'Donation: %s', 'donate-cz' ), null === $campaign ? get_bloginfo( 'name' ) : $campaign->title ), 0, 100 ),
 			email: (string) ( $data['email'] ?? '' ),
 			first_name: (string) ( $data['first_name'] ?? '' ),
 			last_name: (string) ( $data['last_name'] ?? '' ),
@@ -565,76 +563,9 @@ final class Plugin {
 			)
 		);
 		$registry->register(
-			new GoPayGateway(
-				$c->get( HttpClient::class ),
-				$c->get( TokenCache::class ),
-				$settings->mode(),
-				static fn( string $name ): string => $settings->get_secret( $name ),
-				static fn(): int => time()
-			)
-		);
-
-		$registry->register(
-			new ComgateGateway(
-				$c->get( HttpClient::class ),
-				$c->get( OrderNumbers::class ),
-				static fn( int $id ): ?string => $c->get( DonationStore::class )->find_donation_by_id( $id )?->public_id,
-				$settings->mode(),
-				static fn( string $name ): string => $settings->get_secret( $name ),
-				static fn(): int => time()
-			)
-		);
-		foreach ( array( GpWebpayGateway::ID, GpWebpayGateway::ID_FIO ) as $profile ) {
-			$registry->register(
-				new GpWebpayGateway(
-					$c->get( HttpClient::class ),
-					$c->get( KeyStore::class ),
-					$c->get( OrderNumbers::class ),
-					$settings->mode(),
-					static fn( string $name ): string => $settings->get_secret( $name ),
-					static fn(): int => time(),
-					$profile
-				)
-			);
-		}
-		$registry->register(
-			new CsobGateway(
-				$c->get( HttpClient::class ),
-				$c->get( KeyStore::class ),
-				$c->get( OrderNumbers::class ),
-				$settings->mode(),
-				static fn( string $name ): string => $settings->get_secret( $name ),
-				static fn(): int => time(),
-				(bool) $settings->get( 'csob_recurring' )
-			)
-		);
-		$registry->register(
-			new ThePayGateway(
-				$c->get( HttpClient::class ),
-				$c->get( Logger::class ),
-				$settings->mode(),
-				static fn( string $name ): string => $settings->get_secret( $name ),
-				static fn(): int => time(),
-				LazyUrl::rest( '/webhook/' . ThePayGateway::ID ),
-				static function ( string $public_id ) use ( $c ): ?string {
-					$store    = $c->get( DonationStore::class );
-					$donation = $store->find_donation( $public_id );
-					return null === $donation || null === $donation->subscription_id ? null : $store->find_subscription_by_id( $donation->subscription_id )?->public_id;
-				}
-			)
-		);
-		$registry->register(
 			new TransferGateway(
 				$c->get( TransferInstructions::class ),
 				new VariableSymbols( $c->get( DonationStore::class ), (int) $settings->get( 'variable_symbol_length' ) )
-			)
-		);
-		$registry->register(
-			new PaysGateway(
-				$settings->mode(),
-				static fn( string $name ): string => $settings->get_secret( $name ),
-				LazyUrl::rest( '/return/' . PaysGateway::ID ),
-				LazyUrl::rest( '/webhook/' . PaysGateway::ID )
 			)
 		);
 
@@ -648,11 +579,13 @@ final class Plugin {
 		}
 
 		/**
-		 * Lets extensions register additional gateway adapters.
+		 * Lets add-ons register additional gateway adapters (add-on API,
+		 * AddonCatalog::API_VERSION).
 		 *
 		 * @param GatewayRegistry $registry Registry.
+		 * @param GatewayContext  $context  Services of Donate CZ for gateways.
 		 */
-		do_action( 'dcz_gateways', $registry );
+		do_action( 'dcz_gateways', $registry, new GatewayContext( $c ) );
 
 		return $registry;
 	}
@@ -742,6 +675,19 @@ final class Plugin {
 		}
 
 		( new CampaignPostType() )->register();
+		( new FormSync() )->register();
+		( new FormEditor(
+			function (): array {
+				// Methods the form can offer now: enabled, with an active gateway (add-ons too).
+				$routing  = $this->container->get( MethodRouting::class );
+				$gateways = $this->container->get( GatewayRegistry::class );
+				$out      = array();
+				foreach ( array_merge( $routing->available( $gateways ), $routing->available( $gateways, true ) ) as $method ) {
+					$out[ $method['id'] ] = $method['label'];
+				}
+				return $out;
+			}
+		) )->register();
 
 		if ( $this->container->get( SafeMode::class )->is_active() ) {
 			// Safe mode: no new features until migrations succeed. Webhooks are
@@ -771,6 +717,28 @@ final class Plugin {
 			return;
 		}
 		GitHubUpdater::for_container( $c )->register_hooks();
+		if ( is_admin() || wp_doing_cron() ) {
+			self::register_addon_updaters( $c );
+		}
+	}
+
+	/**
+	 * Updates of the installed official add-ons from their own GitHub
+	 * repositories, verified with the release key of Donate CZ.
+	 *
+	 * @param Container $c Services.
+	 */
+	private static function register_addon_updaters( Container $c ): void {
+		foreach ( AddonCatalog::all() as $addon ) {
+			$path = WP_PLUGIN_DIR . '/' . $addon['file'];
+			if ( ! is_file( $path ) || ! LicenseGate::updates_allowed( $addon['slug'] ) ) {
+				continue;
+			}
+			$version = (string) get_file_data( $path, array( 'Version' => 'Version' ) )['Version'];
+			if ( '' !== $version ) {
+				GitHubUpdater::for_addon( $c, $addon['file'], $version, $addon['repository'], $addon['slug'] )->register_hooks();
+			}
+		}
 	}
 
 	/**
@@ -799,7 +767,7 @@ final class Plugin {
 		return new DashboardController(
 			$c->get( Reports::class ),
 			$c->get( ReportStore::class ),
-			static fn( TotalsScope $scope ): array => $c->get( DonationList::class )->page( DonationList::filters( array( 'mode' => $scope->include_test ? '' : 'live' ) ) )['rows'],
+			static fn( TotalsScope $scope ): array => $c->get( DonationList::class )->page( DonationList::filters( array( 'campaign' => (string) $scope->campaign_id ), $scope->mode ) )['rows'],
 			static fn(): array => SystemAlerts::for_container( $c )->all(),
 			static function ( int $id ) use ( $c ): string {
 				$campaign = $id > 0 ? $c->get( CampaignRepository::class )->find( $id ) : null;
@@ -811,7 +779,8 @@ final class Plugin {
 			},
 			static fn(): int => time(),
 			wp_timezone(),
-			$c->get( Settings::class )->mode()
+			$c->get( Settings::class )->mode(),
+			static fn(): array => $c->get( CampaignRepository::class )->choices()
 		);
 	}
 
@@ -845,7 +814,8 @@ final class Plugin {
 				return false === $time ? '' : (string) wp_date( $format, $time );
 			},
 			static fn(): int => $c->get( DonorPrivacy::class )->due_count(),
-			$c->get( Settings::class )->mode()
+			$c->get( Settings::class )->mode(),
+			$c->get( DonorService::class )
 		);
 	}
 
@@ -871,7 +841,7 @@ final class Plugin {
 	private function register_frontend(): void {
 		$c     = $this->container;
 		$clock = static fn(): int => time();
-		$api   = rest_url( RestApi::NAMESPACE . '/' );
+		$api   = rest_url( RestApi::ROUTE_NAMESPACE . '/' );
 
 		$look     = $c->get( Appearance::class );
 		$assets   = new Assets( $c->get( Settings::class ), static fn(): string => $look->css() );

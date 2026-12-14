@@ -542,3 +542,110 @@ Vlastník 5. 12. 2026 odsouhlasil rozdělení milníku a doporučení u bodů 14
    - **Přepočet:** tlačítko **Přepočítat souhrny** v Nástroje → Stav systému smaže uložené mezisoučty (mezipaměť Reportů, plnění kampaní) a znovu spočítá uložené sloupce dárců. Totéž proběhne automaticky jednou po každé aktualizaci pluginu.
    - **Beze změny (volba vlastníka):** veřejné plnění kampaně (shortcode a blok) dál ukazuje jen dary v režimu webu a vlastní vzorec z bodu 49, tedy nejvýše částku daru bez poplatku.
    - **Nový odznak:** v ostrém režimu ukazuje hlavička administrace zelený odznak **Online režim** se zelenou tečkou, protějšek oranžového „Testovací režim“.
+
+## M12: Kampaně jako formuláře, add-ony bran (cíl: vydání 1.0.8)
+
+### Rozhodnutí vlastníka 13. 12. 2026
+
+Zadání je v `docs/donate-cz-pokracuj_v1.md` (9 bodů). Vlastník schválil plán ve fázích F1–F7 a k otázkám rozhodl:
+
+- **Bod 7 (editace formuláře):** Donate CZ nestaví na SureDonation (zadání kap. 1 ho uvádí jen jako inspiraci). Bloky a anglické texty ze screenshotů („Make my donation anonymous“, „Subscription Plan“, „Donate Button“…) patří pluginu SureDonation, ne Donate CZ. Vlastník zvolil **vlastní blokový skladač formuláře** (fáze F7). Gift Aid (britská daňová úleva) navrhujeme vynechat, pokud ho vlastník nebude chtít.
+- **Bod 5 (add-ony):** v jádru zůstává Stripe, PayPal a bankovní převod (QR a párování Fio). GoPay, Comgate, ThePay, Pays, GP webpay a ČSOB se přesunou do samostatných add-onů. Tím se mění kap. 1 a 7 zadání.
+- **Bod 1 (shortcode):** jeden shortcode `[donate_cz_form id="a1b2c3"]` s ID formuláře, ne vlastní shortcode pro každou kampaň. `[donate_form campaign="…"]` funguje dál.
+- **Bod 1 (Přijímá dary):** přepínač je v editaci formuláře. Kampaň přijímá dary, jen když je publikovaná **a zároveň** má přepínač zapnutý (doplňuje bod 168).
+
+### F1: rychlé opravy
+
+180. **Testovací dary rozhoduje režim webu – ROZHODNUTO vlastníkem 13. 12. 2026 (mění bod 179).**
+   - Přepínač **Zahrnout testovací dary** zmizel z Nástěnky, Dárců (seznam i detail) a Reportů. V Darech zmizel filtr Ostré/Testovací.
+   - **Pravidlo:** v testovacím režimu webu se všude ukazují a počítají jen testovací dary, v ostrém režimu jen ostré. Obojí se nikdy nesčítá. Platí pro Nástěnku, Dary, Dárce, Reporty, seznam kampaní i exporty CSV.
+   - **Jedno místo v kódu:** třída `DonateCZ\Domain\TotalsScope` (`TotalsScope::for_mode()`). Režim se nikdy nebere z požadavku, ani u REST API a exportů: parametry `test` a `mode` server ignoruje. Starší odkazy s `test=1` tedy nic neprozradí.
+   - **Filtr kampaně na Nástěnce:** volba „Všechny kampaně“ nebo jedna kampaň. Filtr ovlivní dlaždice, graf i tabulku Nedávné dary. Platí jen kampaň ze seznamu, jiné ID znamená všechny kampaně.
+   - **Beze změny:** veřejné plnění kampaně (shortcode a blok) se řídí režimem webu jako dosud.
+181. **Fio – Bankovní převod v Nastavení → Platby – ROZHODNUTO vlastníkem 13. 12. 2026.**
+   - Položka „Bankovní převody“ zmizela z levého menu i z horních záložek.
+   - Stránka se jmenuje **Fio – Bankovní převod**. Otevírá se v Nastavení → Platby přepínačem „Brány a způsoby platby / Fio – Bankovní převod“. Záhlaví ukazuje Nastavení → Platby.
+   - **Adresa zůstala** (`admin.php?page=donate-cz-bank`), takže staré odkazy, záložky a odkazy v e-mailech fungují bez přesměrování.
+   - **Oprávnění se nemění (volba vlastníka):** stránka dál vyžaduje `dcz_manage_donations`. Role Správce darů nemá přístup do Nastavení, ale stránku otevře z upozornění na Nástěnce (nespárované pohyby, token) a z detailu daru čekajícího na převod. Fio token dál spravuje jen uživatel s `dcz_manage_settings`.
+182. **Barvy stavů – oprava.** Štítky stavů byly všude šedé. Starší `admin.css` měl vlastní pravidlo `.dcz-badge`, načítal se po `admin-ui.css` a přebil barvy. Pravidlo je pryč a `admin.css` se teď načítá až po `admin-ui.css`. Obrazovky v PHP (detail daru, detail dárce, Reporty) teď používají stejný štítek jako React (`DonateCZ\Admin\StatusBadge`): ikona + text, Zaplaceno zelená, Čeká oranžová, Selhalo červená, Vráceno modrá, Zrušeno šedá, podle designu M11 (varianta 2). Test hlídá, že se barvy v PHP a v Reactu shodují.
+
+183. **Kampaň jako formulář – ROZHODNUTO vlastníkem 13. 12. 2026 (F2).** Každá kampaň je jeden darovací formulář. Má jedinečné ID formuláře (6 znaků a–z a 0–9, post meta `_dcz_form_id`) a shortcode `[donate_cz_form id="a1b2c3"]`. ID se přidělí při založení kampaně (už při „Přidat novou“), kopie kampaně dostane nové ID a existující kampaně ho dostanou migrací 12 (i kampaně v koši, aby měly shortcode po obnovení). Neznámé ID nikdy nezobrazí výchozí kampaň: návštěvník nevidí nic, redaktor vidí upozornění. Starý `[donate_form id="…"]` (číselné ID příspěvku) zůstává, `[donate_button]` a `[donate_progress]` se nemění. Shortcode je v editoru a ve sloupci seznamu kampaní s tlačítkem Kopírovat. Přepínač **Přijímá dary** v editoru nahradil výběr „Sbírka“: zapnutý = stav `active`, vypnutý = zvolený stav (pozastaveno, ukončeno, archivováno). Dary se přijímají jen u publikované kampaně se zapnutým přepínačem (`Campaign::accepts_donations()`); přepínač publikování nemění. Hromadné akce stavu v seznamu kampaní fungují dál.
+
+184. **Štítky dárců – dokončeno (F3).** Štítky jsou vlastní interní označení dárců (např. pravidelný dárce, firma, VIP, newsletter, vyžaduje potvrzení); dárci je nikdy nevidí. Přiřazení: v detailu dárce (čárkami oddělený seznam, nabízí používané štítky) nebo hromadně v seznamu Dárci (výběr řádků → Přidat / Odebrat štítek, nejvýše 200 dárců najednou, jen aktivní dárci, štítky bez rozlišení velikosti písmen, nejvýše 20 na dárce). Hromadná změna je REST `POST /admin/donors/tags` s oprávněním `dcz_manage_donors` a REST nonce; audit `donor.tags_bulk` ukládá počet dárců a štítky, ne osobní údaje. Filtr: výběr ze všech používaných štítků s počtem dárců (přesná shoda, připravený LIKE), kliknutím na štítek v tabulce. Export: CSV dárců má sloupec Štítky a řídí se aktuálním filtrem.
+
+185. **Šablona PDF potvrzení (F4).** Samostatná stránka `donate-cz-receipt-template` (skrytá v menu, otevírá se přepínačem v Nastavení → Potvrzení), oprávnění `dcz_manage_settings`, každá akce má nonce. Šablonu tvoří klíče nastavení `receipt_title`, `receipt_intro`, `receipt_footer`, `receipt_page_footer` (nový), `receipt_place`, `receipt_signatory`, `receipt_logo_image` (nový) a `receipt_signature_image`; ty se z Nastavení potvrzení přesunuly sem, údaje organizace se dál upravují v obecném nastavení a šablona je jen zobrazuje. Texty jsou prostý text (žádné HTML, žádný vlastní editor rozvržení – rozvržení PDF zůstává pevné, aby potvrzení vždy obsahovalo povinné údaje). Zástupné proměnné se ukládají do snímku potvrzení tak, jak jsou, a doplňují se při kreslení PDF ze snímku, takže překreslené potvrzení vypadá stejně; dosazené hodnoty se escapují. Vydaná potvrzení si ponechávají své texty, opravné potvrzení použije aktuální šablonu. Náhled používá neuložené hodnoty formuláře a ukázková data, nic neukládá a má vždy vodoznak TEST – NEPLATNÉ, aby se nedal vydávat za platné potvrzení. Obnovit výchozí nastaví klíče šablony na výchozí hodnoty (údaje organizace nemění). Uložení i obnovení se zapisují do auditního logu bez hodnot.
+
+186. **ROZHODNOUT – licencování placených add-onů (F5).** Návrh s porovnáním variant je v `docs/LICENSING.md`. Doporučení: vlastní prodejní web na WordPressu s Easy Digital Downloads + Software Licensing (ceny v Kč, české faktury, platba převodem, žádný podíl z obratu, tenký klient v pluginu bez cizího SDK). Alternativa je Freemius (merchant of record, řeší DPH, vyšší poplatek a jejich SDK v pluginu). Lemon Squeezy končí 31. 3. 2027, a proto nepřichází v úvahu. Po vypršení licence add-on dál funguje, jen nedostává aktualizace; platby a dary se kvůli licenci nikdy nevypnou. Otázky pro vlastníka: kapitola 9 dokumentu (varianta, co bude placené, tarify a ceny, DPH, způsob obnovy, doména). Kód licenčního klienta až po schválení (fáze L2–L3).
+
+187. **Platební brány jako add-ony – ROZHODNUTO vlastníkem 13. 12. 2026 (F6a).**
+   - **V jádru zůstávají** Stripe, PayPal a bankovní převod (QR + Fio). **Add-ony:** GoPay, Comgate, ThePay, Pays, GP webpay (profily `gpwebpay` a `fio`) a ČSOB.
+   - **Repozitáře (volba vlastníka):** každý add-on má vlastní repozitář `novlib/donate-cz-<brána>` a vlastní vydání se stejnými assety jako jádro (`<slug>-X.Y.Z.zip`, `.zip.sig`, `.zip.sha256`), podepsané stejným klíčem Ed25519. Správce instaluje jen add-ony z katalogu (`DonateCZ\Addons\AddonCatalog`), nikdy z adresy zadané uživatelem; assety musí ležet v repozitáři add-onu.
+   - **Přechod (volba vlastníka „Jen upozornění“):** jádro nic samo neinstaluje. Web s uloženými klíči brány (`<brána>_test_…` nebo `<brána>_live_…`; token Fio API se nepočítá) bez aktivního add-onu vidí upozornění s tlačítkem Nainstalovat a aktivovat. Riziko přijal vlastník: do instalace add-onu brána nepřijímá platby. Zmírnění: webhook známé brány bez add-onu vrací 503 + `Retry-After`, ne 404, aby brány notifikace opakovaly.
+   - **Oprávnění:** každá akce správce má vlastní nonce, `dcz_manage_settings` a oprávnění WordPressu (`install_plugins`, `update_plugins`, `activate_plugins`). Instalace, aktivace a deaktivace se zapisují do auditního logu.
+   - **API pro add-ony:** akce `dcz_gateways` dostává druhý argument `GatewayContext`; verze API 1. Licence: `LicenseGate` je zatím jen připravené místo (všechny add-ony zdarma, filtr `dcz_addon_license_status`); licence může omezit jen aktualizace, nikdy platby (bod 186).
+   - **F6b:** hotovo, viz bod 188.
+
+188. **Brány přesunuté do add-onů (F6b).**
+   - Kód bran GoPay, Comgate, ThePay, Pays, GP webpay (i profil Fio) a ČSOB je odstraněný z jádra, stejně jako veřejné klíče ČSOB a specifikace ThePay (`docs/vendor/thepay`). Každá brána je teď v samostatném lokálním repozitáři vedle jádra (`../donate-cz-gopay`, `-comgate`, `-thepay`, `-pays`, `-gpwebpay`, `-csob`), každý s jedním commitem verze **1.0.0**.
+   - **Beze změny chování:** třídy bran jsou přesunuté beze změny logiky. Mění se jen jmenný prostor (`DonateCZ\GoPay\GoPayGateway` atd.) a textová doména (`donate-cz-gopay` atd.) s převzatým českým překladem. ID bran, názvy klíčů a adresy notifikací zůstávají, takže uložené klíče a nastavení platí dál.
+   - **Add-on:** hlavní soubor s hlavičkami `Requires Plugins: donate-cz` a `Update URI`, třída `Addon` registruje bránu přes `dcz_gateways` jen s `GatewayContext` API verze 1 a novější. Bez Donate CZ 1.0.8 add-on nic neregistruje a zobrazí upozornění.
+   - **Testy:** testy bran se přesunuly do add-onů a běží nad testovací podporou jádra (`../Donate-cz` nebo `DCZ_CORE_DIR`). V jádru zůstaly testy sdílených částí: `Http/SoapXmlTest` (XXE) a `Admin/GatewayKeyFieldsTest` (pole s klíči, kap. 23.1). Ostatní testy jádra místo konkrétních bran používají testovací `ReminderGateway`.
+   - **Každý add-on má** README s návodem k bráně (převzatý z `GATEWAYS.md`), CHANGELOG, phpcs, PHPUnit, `bin/build-zip.php`, `bin/i18n.php` a workflow `ci.yml` a `release.yml` (podepsané vydání stejným klíčem jako jádro z prostředí `release`).
+   - **Úkoly pro vlastníka:** založit na GitHubu repozitáře `novlib/donate-cz-<brána>`, nahrát do nich lokální repozitáře, vytvořit prostředí `release` s tajemstvím `DCZ_SIGNING_SECRET_KEY` a vydat tag `v1.0.0`. Teprve potom půjde add-on nainstalovat z Nastavení → Platby → Add-ony. Body 57, 77, 79, 85 a 86 (ověření bran) platí dál pro kód v add-onech.
+
+189. **Vlastní tvůrce formulářů – serverová část (F7a).** Rozhodnutí vlastníka ze 14. 12. 2026: interval jen měsíčně, popis kampaně do vlastního pole, převést všechny kampaně migrací, Gift Aid vynechat.
+   - **Uložení:** formulář je v obsahu kampaně jako bloky `dcz-form/*` uvnitř obalu `dcz-form/form`. Jmenný prostor je jiný než u dosavadních bloků `donate-cz/*`. Při uložení kampaně (`save_post_dcz_campaign`) se bloky přečtou, očistí a uloží jako JSON do meta `_dcz_form`. Formulář se vykresluje a ověřuje jen z této meta, nikdy přímo z obsahu. Kampaň bez formuláře dostane výchozí formulář podle svého nastavení (`FormDefaults`), takže dosavadní vzhled zůstává.
+   - **Povinné bloky:** částka, jméno, e-mail, platební metody, souhlas a tlačítko. Chybějící povinný blok se doplní na konec, zdvojené bloky se zahodí a tlačítko je vždy poslední. Vlastních polí může být nejvýš 30, bloků nejvýš 80.
+   - **Bezpečnost (kap. 23.1):**
+     - Každý atribut má vlastní pravidlo, neznámé atributy se zahazují. Texty jsou bez HTML, blok HTML prochází `wp_kses_post`, adresa obrázku smí být jen http/https.
+     - Vlastní CSS smí obsahovat jen deklarace (bez `{}`, `<>`, `@`, `\`, `url()`, `expression()`, `var()` a komentářů). Platí jen pro svůj blok (`#id{…}`).
+     - Regulární výraz pole (pattern) se ověřuje i na serveru celý (`^…$`, Unicode). Výraz, který nejde přeložit nebo používá pojmenované skupiny či speciální escape sekvence, se zahodí.
+     - Server přijme jen pole, která formulář obsahuje: hodnoty jiných klíčů ignoruje a volitelné bloky (telefon, anonymita, věnování, úhrada poplatků, marketing, potvrzení) bez bloku nepřijme. Testy: `tests/unit/Forms/*`, `tests/js/frontend-form.test.js`.
+   - **Hodnoty vlastních polí** se ukládají do nového sloupce `dcz_donations.form_fields` (JSON `{key, label, value}`, popisek v době daru, u výběru popisek volby). Ukazují se v detailu daru, v exportu CSV (sloupec „Pole formuláře“, chráněný proti vzorcům) a v exportu osobních údajů. Při anonymizaci dárce se mažou a měsíční dary je přebírají z prvního daru.
+   - **Migrace 13** převede všechny kampaně ve všech stavech (i koš):
+     - Dosavadní obsah přesune do meta `_dcz_description` (pole „Popis kampaně“, překládá se přes WPML), pokud je meta prázdná.
+     - Do obsahu vloží výchozí formulář podle dosavadních voleb vzkaz/anonymita/věnování.
+     - Opakované spuštění nic nemění. Obsah se zapisuje přímo do `wp_posts` (bez revizí a hooků) a mezipaměť příspěvku se vyčistí.
+   - **Dál:** F7b editor bloků (bod 190), F7c volby bloků Částka a Způsoby platby, F7d dokončení a dokumentace (bod 192).
+
+190. **Editor formuláře v Gutenbergu (F7b).**
+   - **Bez sestavování:** skript `assets/js/form-builder.js` je čistý JavaScript nad globálními `wp.*`, stejně jako dosavadní `blocks.js`. Minifikuje se přes esbuild (`npm run build`). Definice bloků, ovládací prvky a všechny texty posílá PHP (`FormEditor::definitions()` → `window.dczFormBuilder`), takže překlady zůstávají v `.po` a seznam atributů má jediný zdroj (`FormFields`). Test hlídá, že editor zná přesně ty atributy, které server ponechá.
+   - **Načítání:** skript se načte jen v editoru kampaně (`enqueue_block_editor_assets` + obrazovka `dcz_campaign`). Styl plátna (`assets/css/form-builder.css`) je `editor_style` obalového bloku, aby se dostal i do iframe editoru.
+   - **Omezení bloků:**
+     - V editoru kampaně se nabízejí jen bloky `dcz-form/*` (`allowed_block_types_all`) ve třech vlastních kategoriích.
+     - Pole mají `parent` = obal, takže jinde vložit nejdou. Obal nejde vložit z nabídky (`inserter: false`), přichází jen ze šablony nové kampaně (`template` typu příspěvku) nebo z migrace.
+     - Bloky s pevným významem jsou ve formuláři nejvýš jednou (`multiple: false`).
+   - **Zámky:** obal má zámek přesunu i smazání, povinné bloky zámek smazání (atribut `lock` v šabloně i ve značkách z migrace). Server zámek nečte. Kdyby někdo povinný blok odemkl a smazal, server ho při uložení doplní na konec (bod 189).
+   - **Náhled v editoru** je jen jednoduchý obrázek pole (popisek, rámeček, šířka, nápověda). Skutečný formulář vykresluje server. Blok HTML se v editoru ukazuje jako text, nikdy se nevkládá jako HTML.
+   - **Volby kampaně** Povolit anonymní dary / vzkaz / věnování zmizely z meta boxu. Uložené hodnoty zůstávají a slouží jen výchozímu formuláři kampaně bez bloků.
+   - **Bez živého náhledu:** kampaň není veřejný typ příspěvku, takže tlačítko Náhled v editoru není. Formulář je vidět na stránce se shortcodem po uložení kampaně (upozornění v obalovém bloku). Klasický editor (plugin Classic Editor) bloky neumí: obsah kampaně tam je jako text komentářů a formulář funguje dál podle uložené meta.
+
+191. **Volby bloků Částka a Způsoby platby (F7c).**
+   - **Jedno místo pravidel:** `FormOffer::of( $campaign )` spojí nastavení kampaně s volbami bloků. Čte ho renderer, konfigurace skriptu i validátor, takže server přijme přesně to, co formulář nabízí. Nevyplněná volba bloku = nastavení kampaně.
+   - **Částky:**
+     - Nabízená částka (z bloku nebo navrhovaná v kampani) se přijme vždy. Nejnižší a nejvyšší vlastní částka platí jen pro částku, kterou dárce napíše sám.
+     - Minimum pro kartu (ochrana proti zkoušení karet, kap. 23.2) a limity platební metody platí vždy.
+     - Bez nabízených částek se vlastní částka povolí sama.
+   - **Pevná částka a částka z pole:** server je počítá sám a částku z požadavku ignoruje.
+     - Pole musí být vlastní pole typu Číslo nebo Výběr s celými korunami. Jinak se volba nepoužije a částku volí dárce.
+     - U částky z pole platí nejnižší částka z bloku Způsoby platby.
+   - **Typ platby:** jen jednorázově / měsíčně / obojí (rozhodnutí vlastníka z 14. 12. 2026: interval jen měsíčně). Volba bloku přebíjí nastavení Opakování v kampani.
+   - **Ukončení po N platbách** využívá existující `installments_total` předplatného. Po poslední platbě je předplatné Dokončeno a plugin ho zastaví u brány (`dcz_subscription_completed`). Obnovení měsíčního daru dárcem (portál) převezme zbývající počet plateb.
+   - **Název plánu** se posílá bráně jako popis měsíčního daru. Využije ho Stripe (název produktu). PayPal má pro měsíční dary sdílený plán a popis nepřebírá. Prázdný = „Dar: název kampaně“.
+   - **Metody formuláře:** vybírají se z metod aktivních právě teď (i add-ony bran). Prázdný výběr = metody kampaně (Přepisy metod v nastavení kampaně), jinak volba bloku přebíjí kampaň.
+   - **Mapování polí** jméno / e-mail / telefon zákazníka pro bránu není potřeba: tyto údaje mají ve formuláři vlastní pevné bloky (Jméno a příjmení, E-mail, Telefon) a brána je dostává vždy z nich.
+   - **Obnovení měsíčního daru** z portálu dárce dál kontroluje částku podle nastavení kampaně (ne bloku). Formulář obnovení má jen pole částky.
+
+192. **Dokončení formulářů z bloků (F7d).**
+   - **Volby pevných bloků:** nápověda u všech pevných bloků s polem, šířka i u bloků Jméno a příjmení, Adresa, Věnování, Tlačítko Darovat a Obrázek. Výchozí zaškrtnutí jen u Anonymního daru, Úhrady poplatku a Potvrzení o daru (u potvrzení se pak rovnou ukážou jeho údaje). Souhlas a Souhlas s novinkami se předem zaškrtnout nedají ani přes uložená data: atribut se při uložení zahodí (GDPR, platný souhlas musí být aktivní).
+   - **Chybová zpráva** bloku Jméno a příjmení platí pro obě pole, v prohlížeči i na serveru. Vzor vstupu a maximální délka u pevných polí nejsou: jméno a e-mail kontroluje server pevnými pravidly (délka podle sloupců tabulky).
+   - **Hláška o automaticky uložené verzi:** migrace 13 přepsala obsah kampaní, takže starší automatické uložení (s původním popisem kampaně) by editor nabídl obnovit a obnovení by formulář přepsalo popisem. Migrace 14 proto smaže automatická uložení všech kampaní (revize zůstávají) a migrace nově nastavuje datum úpravy. Hlášku samotnou plugin neskrývá: u běžných neuložených úprav je užitečná.
+   - **E2E:** `tests/e2e/11-form-builder.spec.mjs` založí v editoru novou kampaň, ověří šablonu a zámky bloků, přidá vlastní pole a vlastní částky a zkontroluje formulář na stránce. Spouští se v CI (lokálně jen podle podmínek pro MariaDB).
+   - **Čeština:** všechny texty editoru a formuláře jdou přes překlady (kontroluje `php bin/i18n.php missing` v testech). Hlášky ze zadání („Payment“, „Make my donation anonymous“, „Subscription Plan“…) pocházejí z jiného pluginu, v Donate CZ mají české znění.
+
+193. **CI pull requestu feat/m12 (14. 12. 2026) – čtyři chyby a jejich příčiny.**
+   - **Skryté stránky nešly otevřít (skutečná chyba od F1, F4 a F6a).** `Admin::dashboard_first()` odebíral Fio – Bankovní převod, Add-ony a Šablonu potvrzení z `$submenu` na `admin_menu`. Kontrola přístupu ve `wp-admin/menu.php` (`user_can_access_admin_page()`) hledá nadřazené menu právě v `$submenu`; bez položky dostane prázdné, hledá háček `admin_page_<slug>` místo registrovaného `donate-cz_page_<slug>` a stránku zamítne. Teď se položky odebírají až na `admin_head` (`Admin::hide_pages()`), po kontrole a před vykreslením menu. Unit test pořadí hlídá, e2e test 05 otevírá všechny tři stránky.
+   - **E2E testy 07 a 10 neodpovídaly rozhodnutím M12:** test 07 čekal 8 záložek bran (od F6b jsou české brány add-ony), test 10 přepínač „Zahrnout testovací dary“ (od F1 rozhoduje režim webu, bod 180). Testy jsou přepsané na nové chování a ověřují i to, že `test=0` v adrese nic nemění.
+   - **Plugin Check:** WordPress 7.2 vyšel, `readme.txt` měl „Tested up to: 7.1“ a Plugin Check 2.2.0 to hlásí jako chybu `outdated_tested_upto_header`. Hlavička je 7.2, instalační testy na WP 7.2 procházejí.
+   - **composer audit:** nové upozornění GHSA-9hpw-685q-356f (9. 12. 2026) na `composer/composer` < 2.11.4, vývojovou závislost Strausse. Aktualizováno na 2.11.4, nic jiného se v zámku nezměnilo.
+   - **npm audit (krok JavaScriptových testů):** nová upozornění na `css-what` < 8.1.0 (10. 12. 2026) ve stavebních nástrojích (`svgo`, `cssnano` z `@wordpress/scripts`). Žádný nadřazený balíček zatím opravenou verzi nepovoluje, proto `overrides` na 8.1.0; `svgo` a `css-select` s ní fungují (sestavení, testy). Až nadřazené balíčky přejdou na 8.1+, override odstranit.

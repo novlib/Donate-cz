@@ -4,5 +4,6 @@
 	</custom-types>
 	<custom-fields>
 		<custom-field action="copy">_dcz_campaign</custom-field>
+		<custom-field action="translate">_dcz_description</custom-field>
 	</custom-fields>
 </wpml-config>

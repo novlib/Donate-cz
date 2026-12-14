@@ -82,13 +82,21 @@ final class BankPage {
 	}
 
 	/**
+	 * Title of the screen, a part of Settings → Payments (OPEN-QUESTIONS 181).
+	 */
+	public static function title(): string {
+		return __( 'Fio – Bank transfer', 'donate-cz' );
+	}
+
+	/**
 	 * Renders the screen.
 	 */
 	public function render(): void {
 		if ( ! current_user_can( Capabilities::MANAGE_DONATIONS ) ) {
 			wp_die( esc_html__( 'You are not allowed to do this.', 'donate-cz' ), '', array( 'response' => 403 ) );
 		}
-		echo '<div class="wrap"><h1>' . esc_html__( 'Bank transfers', 'donate-cz' ) . '</h1>';
+		echo '<div class="wrap"><h1>' . esc_html( self::title() ) . '</h1>';
+		GatewaysPage::render_views( self::SLUG );
 		$this->render_notice();
 		$this->render_status();
 		if ( current_user_can( Capabilities::MANAGE_SETTINGS ) ) {
@@ -371,7 +379,7 @@ final class BankPage {
 			return;
 		}
 		$class = BankTokenMonitor::PROBLEM_EXPIRING === $problem || BankTokenMonitor::PROBLEM_NO_EXPIRY === $problem ? 'notice-warning' : 'notice-error';
-		echo '<div class="notice ' . esc_attr( $class ) . '"><p>' . esc_html( $text ) . ' <a href="' . esc_url( self::url() ) . '">' . esc_html__( 'Bank transfers', 'donate-cz' ) . '</a></p></div>';
+		echo '<div class="notice ' . esc_attr( $class ) . '"><p>' . esc_html( $text ) . ' <a href="' . esc_url( self::url() ) . '">' . esc_html( self::title() ) . '</a></p></div>';
 	}
 
 	/**

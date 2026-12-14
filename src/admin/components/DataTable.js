@@ -14,16 +14,17 @@ import { __ } from '@wordpress/i18n';
  */
 
 /**
- * @param {Object}                  props         Props.
- * @param {string}                  props.caption Table caption (for screen readers).
- * @param {Column[]}                props.columns Columns.
- * @param {Object[]|null}           props.rows    Rows (null while loading the first time).
- * @param {(row: Object) => string} props.rowKey  Unique key of a row.
- * @param {string}                  props.empty   Text when there are no rows.
- * @param {Object<string, string>}  props.query   Current query (orderby, order).
- * @param {string}                  props.sortBy  Default sort key.
- * @param {(key: string) => void}   props.onSort  Called with the sort key of a header.
- * @param {boolean}                 props.loading A request is running.
+ * @param {Object}                  props          Props.
+ * @param {string}                  props.caption  Table caption (for screen readers).
+ * @param {Column[]}                props.columns  Columns.
+ * @param {Object[]|null}           props.rows     Rows (null while loading the first time).
+ * @param {(row: Object) => string} props.rowKey   Unique key of a row.
+ * @param {string}                  props.empty    Text when there are no rows.
+ * @param {Object<string, string>}  props.query    Current query (orderby, order).
+ * @param {string}                  props.sortBy   Default sort key.
+ * @param {(key: string) => void}   props.onSort   Called with the sort key of a header.
+ * @param {boolean}                 props.loading  A request is running.
+ * @param {Object}                  [props.select] Row selection: {selected: string[], onChange(keys: string[]), label(row): string}.
  * @return {import('react').ReactElement} Table.
  */
 export default function DataTable( {
@@ -36,7 +37,18 @@ export default function DataTable( {
 	sortBy,
 	onSort,
 	loading,
+	select,
 } ) {
+	const keys = ( rows || [] ).map( rowKey );
+	const chosen = select ? select.selected : [];
+	const all = keys.length > 0 && keys.every( ( k ) => chosen.includes( k ) );
+	const toggle = ( key, on ) =>
+		select.onChange(
+			on
+				? [ ...chosen.filter( ( k ) => k !== key ), key ]
+				: chosen.filter( ( k ) => k !== key )
+		);
+	const width = columns.length + ( select ? 1 : 0 );
 	const orderby = query.orderby || sortBy;
 	const order = query.order === 'asc' ? 'ascending' : 'descending';
 	return (
@@ -48,6 +60,37 @@ export default function DataTable( {
 				<caption className="dcz-visually-hidden">{ caption }</caption>
 				<thead>
 					<tr>
+						{ select ? (
+							<td className="dcz-check">
+								<input
+									type="checkbox"
+									checked={ all }
+									disabled={ keys.length === 0 }
+									aria-label={ __(
+										'Select all rows on this page',
+										'donate-cz'
+									) }
+									onChange={ ( event ) =>
+										select.onChange(
+											event.target.checked
+												? [
+														...chosen.filter(
+															( k ) =>
+																! keys.includes(
+																	k
+																)
+														),
+														...keys,
+													]
+												: chosen.filter(
+														( k ) =>
+															! keys.includes( k )
+													)
+										)
+									}
+								/>
+							</td>
+						) : null }
 						{ columns.map( ( column ) => {
 							const sorted =
 								column.sort && column.sort === orderby;
@@ -88,16 +131,30 @@ export default function DataTable( {
 				<tbody>
 					{ rows && rows.length === 0 ? (
 						<tr>
-							<td
-								colSpan={ columns.length }
-								className="dcz-empty"
-							>
+							<td colSpan={ width } className="dcz-empty">
 								{ empty }
 							</td>
 						</tr>
 					) : null }
 					{ ( rows || [] ).map( ( row ) => (
 						<tr key={ rowKey( row ) }>
+							{ select ? (
+								<td className="dcz-check">
+									<input
+										type="checkbox"
+										checked={ chosen.includes(
+											rowKey( row )
+										) }
+										aria-label={ select.label( row ) }
+										onChange={ ( event ) =>
+											toggle(
+												rowKey( row ),
+												event.target.checked
+											)
+										}
+									/>
+								</td>
+							) : null }
 							{ columns.map( ( column ) => (
 								<td
 									key={ column.key }
@@ -110,10 +167,7 @@ export default function DataTable( {
 					) ) }
 					{ rows === null ? (
 						<tr>
-							<td
-								colSpan={ columns.length }
-								className="dcz-empty"
-							>
+							<td colSpan={ width } className="dcz-empty">
 								{ __( 'Loading…', 'donate-cz' ) }
 							</td>
 						</tr>

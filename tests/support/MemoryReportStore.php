@@ -176,7 +176,7 @@ final class MemoryReportStore implements ReportStore {
 	public function created_statuses( string $from, string $to, TotalsScope $scope ): array {
 		$grouped = array();
 		foreach ( $this->store->donations as $r ) {
-			if ( $scope->includes( (string) $r['mode'] ) && (string) $r['created_at'] >= $from && (string) $r['created_at'] < $to && 'recurring_renewal' !== $r['type'] ) {
+			if ( $scope->matches( $r ) && (string) $r['created_at'] >= $from && (string) $r['created_at'] < $to && 'recurring_renewal' !== $r['type'] ) {
 				$key             = $r['status'] . '|' . $r['gateway'] . '|' . $r['failure_code'];
 				$grouped[ $key ] = ( $grouped[ $key ] ?? 0 ) + 1;
 			}
@@ -203,7 +203,7 @@ final class MemoryReportStore implements ReportStore {
 			'active_at_start' => 0,
 		);
 		foreach ( $this->store->subscriptions as $s ) {
-			if ( ! $scope->includes( (string) $s['mode'] ) ) {
+			if ( ! $scope->matches( $s ) ) {
 				continue;
 			}
 			if ( in_array( $s['status'], array( 'active', 'past_due' ), true ) ) {
@@ -240,6 +240,6 @@ final class MemoryReportStore implements ReportStore {
 	}
 
 	public function count_status( string $status, TotalsScope $scope ): int {
-		return count( array_filter( $this->store->donations, static fn( array $r ): bool => $status === $r['status'] && $scope->includes( (string) $r['mode'] ) ) );
+		return count( array_filter( $this->store->donations, static fn( array $r ): bool => $status === $r['status'] && $scope->matches( $r ) ) );
 	}
 }

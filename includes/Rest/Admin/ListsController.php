@@ -31,7 +31,8 @@ defined( 'ABSPATH' ) || exit;
  * Lists of donations, monthly donations and donors (spec 11, 13, M11b).
  *
  * The GET routes are read-only and need dcz_view_donations; cancelling a
- * monthly donation needs dcz_manage_donations and an explicit confirmation.
+ * monthly donation needs dcz_manage_donations and an explicit confirmation;
+ * bulk tagging of donors needs dcz_manage_donors.
  * Every route needs the REST nonce (AdminAuth). Filters go through the same
  * whitelists as the former PHP screens (DonationList::filters(),
  * DonorList::filters()), values are plain text and the screen renders them
@@ -44,6 +45,7 @@ final class ListsController {
 	public const SUBSCRIPTIONS = AdminAuth::PREFIX . '/subscriptions';
 	public const CANCEL        = AdminAuth::PREFIX . '/subscriptions/(?P<id>[0-9a-f-]{36})/cancel';
 	public const DONORS        = AdminAuth::PREFIX . '/donors';
+	public const DONOR_TAGS    = AdminAuth::PREFIX . '/donors/tags';
 
 	public const SUBSCRIPTIONS_PER_PAGE = 30;
 
@@ -57,7 +59,8 @@ final class ListsController {
 	 * @param \Closure(int): string                                                                     $campaign      Campaign title ('' when none).
 	 * @param \Closure(string, bool): string                                                            $date          Local date (with time) of a UTC datetime.
 	 * @param \Closure(): int                                                                           $due           Donors whose anonymization is due.
-	 * @param Mode                                                                                      $mode          Payment mode of the site (default of "Include test donations").
+	 * @param Mode                                                                                      $mode          Payment mode of the site: only its donations are listed and counted.
+	 * @param DonorService|null                                                                         $donor_service Donor tags (filter choices, bulk tagging).
 	 */
 	public function __construct(
 		private \Closure $donations,
@@ -68,6 +71,7 @@ final class ListsController {
 		private \Closure $date,
 		private \Closure $due,
 		private Mode $mode = Mode::Live,
+		private ?DonorService $donor_service = null,
 	) {
 	}
 
@@ -77,7 +81,7 @@ final class ListsController {
 	public function register_routes(): void {
 		$text = array( 'type' => 'string' );
 		register_rest_route(
-			AdminAuth::NAMESPACE,
+			AdminAuth::ROUTE_NAMESPACE,
 			self::DONATIONS,
 			array(
 				'methods'             => 'GET',
@@ -86,7 +90,6 @@ final class ListsController {
 				'args'                => array(
 					's'        => $text,
 					'status'   => $text,
-					'mode'     => $text,
 					'campaign' => $text,
 					'orderby'  => $text,
 					'order'    => $text,
@@ -95,7 +98,7 @@ final class ListsController {
 			)
 		);
 		register_rest_route(
-			AdminAuth::NAMESPACE,
+			AdminAuth::ROUTE_NAMESPACE,
 			self::SUBSCRIPTIONS,
 			array(
 				'methods'             => 'GET',
@@ -108,7 +111,7 @@ final class ListsController {
 			)
 		);
 		register_rest_route(
-			AdminAuth::NAMESPACE,
+			AdminAuth::ROUTE_NAMESPACE,
 			self::CANCEL,
 			array(
 				'methods'             => 'POST',
@@ -123,7 +126,7 @@ final class ListsController {
 			)
 		);
 		register_rest_route(
-			AdminAuth::NAMESPACE,
+			AdminAuth::ROUTE_NAMESPACE,
 			self::DONORS,
 			array(
 				'methods'             => 'GET',
@@ -134,10 +137,61 @@ final class ListsController {
 					'status'  => $text,
 					'tag'     => $text,
 					'due'     => $text,
-					'test'    => $text,
 					'orderby' => $text,
 					'order'   => $text,
 					'paged'   => $text,
+				),
+			)
+		);
+		register_rest_route(
+			AdminAuth::ROUTE_NAMESPACE,
+			self::DONOR_TAGS,
+			array(
+				'methods'             => 'POST',
+				'callback'            => array( $this, 'donor_tags' ),
+				'permission_callback' => AdminAuth::requires( Capabilities::MANAGE_DONORS ),
+				'args'                => array(
+					'ids'    => array(
+						'type'     => 'array',
+						'required' => true,
+						'items'    => array( 'type' => 'string' ),
+						'maxItems' => DonorService::BULK_LIMIT,
+					),
+					'add'    => $text,
+					'remove' => $text,
+				),
+			)
+		);
+	}
+
+	/**
+	 * Adds or removes tags on the selected donors (dcz_manage_donors).
+	 *
+	 * @param \WP_REST_Request<array<string, mixed>> $request Request.
+	 */
+	public function donor_tags( \WP_REST_Request $request ): \WP_REST_Response|\WP_Error {
+		$ids    = array();
+		$posted = $request->get_param( 'ids' );
+		foreach ( is_array( $posted ) ? $posted : array() as $id ) {
+			if ( is_string( $id ) && 1 === preg_match( '/^[A-Za-z0-9-]{1,64}$/D', $id ) ) {
+				$ids[] = $id;
+			}
+		}
+		$text   = static fn( mixed $v ): string => is_string( $v ) ? $v : '';
+		$add    = DonorService::parse_tags( $text( $request->get_param( 'add' ) ) );
+		$remove = DonorService::parse_tags( $text( $request->get_param( 'remove' ) ) );
+		if ( null === $this->donor_service || array() === $ids || ( array() === $add && array() === $remove ) ) {
+			return new \WP_Error( 'dcz_tags_missing', __( 'Choose donors and enter a tag.', 'donate-cz' ), array( 'status' => 400 ) );
+		}
+		$changed = $this->donor_service->bulk_tags( $ids, $add, $remove );
+		return self::response(
+			array(
+				'ok'      => true,
+				'changed' => $changed,
+				'message' => sprintf(
+					/* translators: %d: number of donors. */
+					_n( 'Tags changed for %d donor.', 'Tags changed for %d donors.', $changed, 'donate-cz' ),
+					$changed
 				),
 			)
 		);
@@ -149,7 +203,7 @@ final class ListsController {
 	 * @param \WP_REST_Request<array<string, mixed>> $request Request.
 	 */
 	public function donations( \WP_REST_Request $request ): \WP_REST_Response {
-		$filters = DonationList::filters( self::params( $request ) );
+		$filters = DonationList::filters( self::params( $request ), $this->mode );
 		$page    = ( $this->donations )( $filters );
 		$rows    = array();
 		foreach ( $page['rows'] as $row ) {
@@ -287,7 +341,7 @@ final class ListsController {
 			$name   = trim( (string) ( $row['first_name'] ?? '' ) . ' ' . (string) ( $row['last_name'] ?? '' ) );
 			$rows[] = array(
 				'id'           => (string) $row['public_id'],
-				'url'          => add_query_arg( TotalsScope::QUERY_ARG, $filters['test'], DonorsPage::detail_url( (string) $row['public_id'] ) ),
+				'url'          => DonorsPage::detail_url( (string) $row['public_id'] ),
 				'name'         => '' !== $name ? $name : (string) ( $row['company'] ?? '' ),
 				'email'        => (string) ( $row['email'] ?? '' ),
 				'donations'    => (int) ( $row['donations'] ?? 0 ),
@@ -316,10 +370,38 @@ final class ListsController {
 				'filters'  => $filters,
 				'statuses' => $statuses,
 				'due'      => ( $this->due )(),
+				'tags'     => $this->tag_choices( $filters['tag'] ),
+				'can_tag'  => null !== $this->donor_service && current_user_can( Capabilities::MANAGE_DONORS ),
+				'tag_max'  => DonorService::BULK_LIMIT,
 				'test'     => '1' === $filters['test'],
 				'export'   => self::export( 'donors', $export ),
 			)
 		);
+	}
+
+	/**
+	 * Tag filter choices: every tag in use with its number of donors (the
+	 * current filter stays a choice even when no donor has it any more).
+	 *
+	 * @param string $current Current tag filter.
+	 * @return list<array{value: string, label: string}>
+	 */
+	private function tag_choices( string $current ): array {
+		$counts = null === $this->donor_service ? array() : $this->donor_service->tag_counts();
+		$out    = array();
+		foreach ( $counts as $tag => $count ) {
+			$out[] = array(
+				'value' => (string) $tag,
+				'label' => sprintf( '%s (%d)', $tag, $count ),
+			);
+		}
+		if ( '' !== $current && ! in_array( mb_strtolower( $current ), array_map( static fn( array $o ): string => mb_strtolower( $o['value'] ), $out ), true ) ) {
+			$out[] = array(
+				'value' => $current,
+				'label' => $current . ' (0)',
+			);
+		}
+		return $out;
 	}
 
 	/**

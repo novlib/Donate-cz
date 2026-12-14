@@ -12,6 +12,7 @@ namespace DonateCZ\Campaigns;
 use DonateCZ\Admin\Admin;
 use DonateCZ\Core\Capabilities;
 use DonateCZ\Domain\Campaign;
+use DonateCZ\Forms\FormDefaults;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -77,6 +78,8 @@ final class CampaignPostType {
 				'query_var'           => false,
 				'hierarchical'        => false,
 				'supports'            => array( 'title', 'editor', 'excerpt', 'thumbnail', 'revisions' ),
+				// The content is the donation form (M12 F7).
+				'template'            => FormDefaults::template(),
 				'capability_type'     => array( 'dcz_campaign', 'dcz_campaigns' ),
 				'capabilities'        => self::capabilities(),
 				'map_meta_cap'        => true,

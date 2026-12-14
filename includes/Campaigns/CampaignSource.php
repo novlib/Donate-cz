@@ -26,6 +26,13 @@ interface CampaignSource {
 	public function find( int $id ): ?Campaign;
 
 	/**
+	 * Campaign by its form ID ([donate_cz_form id="…"]), or null.
+	 *
+	 * @param string $form_id Form ID.
+	 */
+	public function find_by_form_id( string $form_id ): ?Campaign;
+
+	/**
 	 * Published campaigns, newest first.
 	 *
 	 * @param int $limit At most this many (1-100).

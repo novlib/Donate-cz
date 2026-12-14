@@ -117,7 +117,6 @@ final class DonationsPage {
 		$this->render_notice();
 
 		$rows = array(
-			__( 'Status', 'donate-cz' )             => $donation->status->label(),
 			__( 'Amount', 'donate-cz' )             => $donation->amount->format(),
 			__( 'Covered fee', 'donate-cz' )        => Money::of( $donation->fee_covered_amount, $donation->amount->currency )->format(),
 			__( 'Charged', 'donate-cz' )            => $donation->charged_amount()->format(),
@@ -136,10 +135,16 @@ final class DonationsPage {
 			__( 'Dedication', 'donate-cz' )         => '' === $donation->dedication_name ? '—' : $donation->dedication_name,
 			__( 'Message', 'donate-cz' )            => '' === $donation->message ? '—' : $donation->message,
 		);
+		foreach ( $donation->form_fields as $field ) {
+			// Answers of the form's own fields, under the label the donor saw.
+			$label          = isset( $rows[ $field['label'] ] ) ? $field['label'] . ' (' . $field['key'] . ')' : $field['label'];
+			$rows[ $label ] = '' === $field['value'] ? '—' : $field['value'];
+		}
 		if ( '' !== $donation->failure_code ) {
 			$rows[ __( 'Reason of the failure', 'donate-cz' ) ] = ReportsPage::reason_label( $donation->failure_code ) . ( '' === $donation->failure_message ? '' : ' – ' . $donation->failure_message );
 		}
 		echo '<table class="widefat striped dcz-detail"><tbody>';
+		echo '<tr><th scope="row">' . esc_html__( 'Status', 'donate-cz' ) . '</th><td>' . StatusBadge::html( $donation->status->value, $donation->status->label() ) . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- StatusBadge::html() escapes.
 		foreach ( $rows as $label => $value ) {
 			echo '<tr><th scope="row">' . esc_html( $label ) . '</th><td>' . nl2br( esc_html( (string) $value ) ) . '</td></tr>';
 		}
@@ -212,6 +217,8 @@ final class DonationsPage {
 		echo '<p><label><input type="checkbox" name="confirm" value="1" required> ' . esc_html( sprintf( __( 'I confirm that %s arrived in the bank account for this donation.', 'donate-cz' ), $donation->charged_amount()->format() ) ) . '</label></p>';
 		submit_button( __( 'Mark as paid', 'donate-cz' ), 'primary', 'submit', false );
 		echo '</form>';
+		// The screen has no menu item since 1.0.8 (OPEN-QUESTIONS 181).
+		echo '<p><a href="' . esc_url( BankPage::url() ) . '">' . esc_html__( 'Match bank movements in Fio – Bank transfer', 'donate-cz' ) . '</a></p>';
 	}
 
 	/**

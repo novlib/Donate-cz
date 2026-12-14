@@ -165,7 +165,7 @@
 
 	/* Shows only the payment methods that serve the chosen frequency. */
 	Form.prototype.applyFrequency = function () {
-		var monthly = 'monthly' === this.value( 'frequency' );
+		var monthly = 'monthly' === this.frequency();
 		var key = monthly ? 'data-dcz-monthly' : 'data-dcz-once';
 		var first = null;
 		var keep = false;
@@ -268,12 +268,35 @@
 	};
 
 	Form.prototype.amount = function () {
+		var c = this.config;
+		/* A fixed amount, or whole crowns from an own field of the form (F7c). */
+		if ( 'fixed' === c.amountType ) {
+			return c.fixed;
+		}
+		if ( 'field' === c.amountType ) {
+			var source = this.form.querySelector( '[data-dcz-custom="' + c.field + '"]' );
+			var value = source ? String( source.value ).replace( /\s+/g, '' ) : '';
+			if ( ! value ) {
+				return 0;
+			}
+			return /^\d{1,10}$/.test( value ) ? parseInt( value, 10 ) * 100 : NaN;
+		}
 		var custom = String( this.value( 'amount_custom' ) || '' ).replace( /\s+/g, '' );
 		if ( custom ) {
 			return /^\d{1,10}$/.test( custom ) ? parseInt( custom, 10 ) * 100 : NaN;
 		}
 		var choice = this.value( 'amount_choice' );
 		return choice ? parseInt( choice, 10 ) : 0;
+	};
+
+	/* One-time or monthly: tiles, a "monthly" checkbox or a fixed choice. */
+	Form.prototype.frequency = function () {
+		var checked = this.form.querySelector( '[name="frequency"]:checked' );
+		if ( checked ) {
+			return checked.value;
+		}
+		var el = this.field( 'frequency' );
+		return el && 'hidden' === el.type ? el.value : 'once';
 	};
 
 	Form.prototype.method = function () {
@@ -301,14 +324,14 @@
 		var amount = this.amount();
 		var text = '';
 		if ( amount > 0 ) {
-			text = sprintf( 'monthly' === this.value( 'frequency' ) ? this.i18n.summaryMonth : this.i18n.summaryOnce, formatMoney( amount, this.config.currency ) );
+			text = sprintf( 'monthly' === this.frequency() ? this.i18n.summaryMonth : this.i18n.summaryOnce, formatMoney( amount, this.config.currency ) );
 			var fee = this.fee( amount );
 			if ( fee > 0 ) {
 				text += ' ' + sprintf( this.i18n.summaryFee, formatMoney( amount + fee, this.config.currency ) );
 			}
 			/* Display only: the server rounds monthly PayPal amounts (and raises a covered fee). */
 			var m = this.method();
-			var step = m && 'monthly' === this.value( 'frequency' ) ? m.monthlyStep || 0 : 0;
+			var step = m && 'monthly' === this.frequency() ? m.monthlyStep || 0 : 0;
 			if ( step > 0 ) {
 				var rounded = Math.max( step, Math.floor( ( amount + step / 2 ) / step ) * step );
 				var total = fee > 0 ? Math.ceil( ( rounded + fee ) / step ) * step : rounded;
@@ -353,52 +376,79 @@
 		}
 	};
 
-	/* Client-side checks of one step (the server repeats all of them). */
+	/*
+	 * Client-side checks of one step (the server repeats all of them). The
+	 * form is built from blocks (M12 F7): a step is checked by what it
+	 * contains. Step 0 (single layout) is the whole form.
+	 */
 	Form.prototype.validateStep = function ( step ) {
 		var errors = {};
 		var c = this.config;
 		var i18n = this.i18n;
 		var self = this;
+		var scope = 'single' === c.layout || ! step ? this.form : this.form.querySelector( '[data-dcz-step="' + step + '"]' );
+		if ( ! scope ) {
+			return errors;
+		}
+		var has = function ( selector ) {
+			return !! scope.querySelector( selector );
+		};
+		var message = function ( el, fallback ) {
+			return ( el && el.getAttribute( 'data-dcz-message' ) ) || fallback;
+		};
 
-		if ( 1 === step || 'single' === c.layout ) {
+		var amountHere = has( '[name="amount_choice"],[name="amount_custom"]' ) || ( 'field' === c.amountType && has( '[data-dcz-custom="' + c.field + '"]' ) );
+		if ( amountHere ) {
 			var amount = this.amount();
+			/* An offered amount is always accepted; the limits are for the donor's own. */
+			var offered = 'field' !== c.amountType && ! String( this.value( 'amount_custom' ) || '' ).trim() && !! this.value( 'amount_choice' );
 			if ( ! amount || isNaN( amount ) ) {
 				errors.amount = i18n.amount;
+			} else if ( offered ) {
+				// Nothing more to check.
 			} else if ( amount < c.min ) {
 				errors.amount = sprintf( i18n.amountMin, formatMoney( c.min, c.currency ) );
 			} else if ( amount > c.max ) {
 				errors.amount = sprintf( i18n.amountMax, formatMoney( c.max, c.currency ) );
 			}
 		}
-		if ( 2 === step || 'single' === c.layout ) {
-			var fieldset = this.form.querySelector( '[data-dcz-step="2"]' );
-			Array.prototype.forEach.call( fieldset.querySelectorAll( 'input[required]' ), function ( input ) {
-				if ( self.isOff( input ) ) {
-					return;
-				}
-				if ( ! String( input.value ).trim() ) {
-					errors[ input.name ] = i18n.required;
-				}
-			} );
+		Array.prototype.forEach.call( scope.querySelectorAll( 'input[required],textarea[required],select[required]' ), function ( input ) {
+			if ( self.isOff( input ) || 'consent' === input.name ) {
+				return;
+			}
+			if ( 'checkbox' === input.type ? ! input.checked : ! String( input.value ).trim() ) {
+				errors[ input.name ] = message( input, i18n.required );
+			}
+		} );
+		/* Own fields of the form: type, pattern and range as the browser checks them. */
+		Array.prototype.forEach.call( scope.querySelectorAll( '[data-dcz-custom]' ), function ( input ) {
+			if ( self.isOff( input ) || errors[ input.name ] || 'checkbox' === input.type || ! String( input.value ).trim() ) {
+				return;
+			}
+			if ( input.validity && ! input.validity.valid ) {
+				errors[ input.name ] = message( input, i18n.invalid );
+			}
+		} );
+		if ( has( '[name="email"]' ) ) {
 			var email = String( this.value( 'email' ) ).trim();
 			if ( email && ! /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test( email ) ) {
-				errors.email = i18n.email;
-			}
-			var zip = this.field( 'zip' );
-			if ( zip && ! this.isOff( zip ) && zip.value && ! /^\d{5}$/.test( zip.value.replace( /\s+/g, '' ) ) ) {
-				errors.zip = i18n.zip;
+				errors.email = message( this.field( 'email' ), i18n.email );
 			}
 		}
-		if ( 3 === step || 'single' === c.layout ) {
+		var zip = scope.querySelector( '[name="zip"]' );
+		if ( zip && ! this.isOff( zip ) && zip.value && ! /^\d{5}$/.test( zip.value.replace( /\s+/g, '' ) ) ) {
+			errors.zip = i18n.zip;
+		}
+		if ( has( '[name="method"]' ) ) {
 			var method = this.method();
 			if ( ! method ) {
 				errors.method = i18n.method;
 			} else if ( 'card' === method.id && this.amount() < c.cardMin ) {
 				errors.amount = sprintf( i18n.cardMin, formatMoney( c.cardMin, c.currency ) );
 			}
-			if ( ! this.value( 'consent' ) ) {
-				errors.consent = i18n.consent;
-			}
+		}
+		if ( has( '[name="consent"]' ) && ! this.value( 'consent' ) ) {
+			errors.consent = message( this.field( 'consent' ), i18n.consent );
 		}
 
 		Object.keys( errors ).forEach( function ( name ) {
@@ -424,14 +474,11 @@
 		}
 	};
 
+	/* The step a field is in (the form decides where each block goes). */
 	Form.prototype.stepOf = function ( name ) {
-		if ( 'amount' === name || 'frequency' === name ) {
-			return 1;
-		}
-		if ( 'method' === name || 'consent' === name || 'marketing' === name ) {
-			return 3;
-		}
-		return 2;
+		var el = 'amount' === name ? this.field( 'amount_custom' ) || this.form.querySelector( '[name="amount_choice"]' ) : this.field( name );
+		var step = el && el.closest ? el.closest( '[data-dcz-step]' ) : null;
+		return step ? parseInt( step.getAttribute( 'data-dcz-step' ), 10 ) : 1;
 	};
 
 	Form.prototype.next = function () {
@@ -474,7 +521,7 @@
 			captcha: this.captchaToken || '',
 			website: this.value( 'website' ),
 			campaign: this.config.campaign,
-			frequency: this.value( 'frequency' ) || 'once',
+			frequency: this.frequency(),
 			amount: this.amount(),
 			method: this.value( 'method' ),
 			cover_fees: !! this.value( 'cover_fees' ),
@@ -491,6 +538,13 @@
 			var el = self.field( name );
 			if ( el && ! self.isOff( el ) ) {
 				data[ name ] = String( el.value ).trim();
+			}
+		} );
+		/* Own fields of the form, by key. */
+		data.fields = {};
+		Array.prototype.forEach.call( this.form.querySelectorAll( '[data-dcz-custom]' ), function ( el ) {
+			if ( ! self.isOff( el ) ) {
+				data.fields[ el.getAttribute( 'data-dcz-custom' ) ] = 'checkbox' === el.type ? el.checked : String( el.value ).trim();
 			}
 		} );
 		try {
@@ -531,7 +585,7 @@
 			return;
 		}
 		var errors = {};
-		var steps = 'single' === this.config.layout ? [ 0 ] : [ 1, 2, 3 ];
+		var steps = [ 0 ];
 		steps.forEach( function ( step ) {
 			var e = self.validateStep( step );
 			Object.keys( e ).forEach( function ( k ) {

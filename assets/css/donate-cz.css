@@ -284,6 +284,45 @@
 	gap: 0 0.75rem;
 }
 
+/* Blocks of the form builder: full width unless the block sets 75/50/25 %. */
+.dcz-blocks {
+	display: flex;
+	flex-wrap: wrap;
+	column-gap: 0.75rem;
+}
+
+.dcz-blocks > .dcz-block {
+	flex: 1 1 100%;
+	min-width: 0;
+}
+
+.dcz-blocks > .dcz-w-75 {
+	flex-basis: calc(75% - 0.375rem);
+}
+
+.dcz-blocks > .dcz-w-50 {
+	flex-basis: calc(50% - 0.375rem);
+}
+
+.dcz-blocks > .dcz-w-25 {
+	flex-basis: calc(25% - 0.5625rem);
+}
+
+.dcz-form-heading {
+	margin: 1rem 0 0.5rem;
+}
+
+.dcz-form-text {
+	margin: 0.5rem 0;
+}
+
+.dcz-form-image {
+	display: block;
+	max-width: 100%;
+	height: auto;
+	margin: 0.5rem 0;
+}
+
 .dcz-group {
 	padding-left: 0.75rem;
 	border-left: 3px solid var(--dcz-color-surface);
@@ -509,6 +548,90 @@
 	cursor: pointer;
 }
 
+/* Amount block options (F7c): list, fixed columns, descriptions, images, selection icon. */
+.dcz-amounts.dcz-amounts--list {
+	grid-template-columns: 1fr;
+}
+
+.dcz-amounts--list .dcz-amount {
+	justify-content: flex-start;
+	text-align: left;
+}
+
+.dcz-amount--rich {
+	flex-direction: column;
+	gap: 0.25rem;
+	padding-top: 0.75rem;
+	padding-bottom: 0.75rem;
+}
+
+.dcz-amounts--list .dcz-amount--rich {
+	align-items: flex-start;
+}
+
+.dcz-amount__label {
+	font-size: 0.85em;
+	font-weight: 400;
+	opacity: 0.85;
+}
+
+.dcz-amount__image {
+	display: block;
+	width: 100%;
+	max-height: 6rem;
+	object-fit: cover;
+	border-radius: calc(var(--dcz-radius) / 2);
+}
+
+.dcz-amounts--icon .dcz-amount::before {
+	content: "";
+	position: absolute;
+	top: 0.35rem;
+	right: 0.35rem;
+	width: 1rem;
+	height: 1rem;
+	border: 2px solid var(--dcz-color-border);
+	border-radius: 50%;
+	font-size: 0.75rem;
+	line-height: 0.85rem;
+	text-align: center;
+}
+
+.dcz-amounts--icon-check .dcz-amount:has(input:checked)::before {
+	content: "✓";
+	border-color: var(--dcz-color-primary);
+	background: var(--dcz-color-primary);
+	color: var(--dcz-color-primary-contrast);
+}
+
+.dcz-amounts--icon-radio .dcz-amount:has(input:checked)::before {
+	border-color: var(--dcz-color-primary);
+	box-shadow: inset 0 0 0 3px var(--dcz-color-bg);
+	background: var(--dcz-color-primary);
+}
+
+.dcz-amounts--icon-heart .dcz-amount::before {
+	content: "♡";
+	border: 0;
+	color: var(--dcz-color-border);
+	font-size: 1rem;
+}
+
+.dcz-amounts--icon-heart .dcz-amount:has(input:checked)::before {
+	content: "♥";
+	color: var(--dcz-color-primary);
+}
+
+.dcz-amount-fixed {
+	margin: 0 0 0.75rem;
+	font-size: 1.25em;
+	font-weight: 600;
+}
+
+.dcz-frequency-check {
+	margin-bottom: 0.75rem;
+}
+
 html.dcz-scroll-lock {
 	overflow: hidden;
 	scrollbar-gutter: stable;
@@ -517,6 +640,22 @@ html.dcz-scroll-lock {
 /* Container width: wider forms use more columns. */
 @container dcz (min-width: 30rem) {
 	.dcz-amounts {
+		grid-template-columns: repeat(4, 1fr);
+	}
+
+	.dcz-amounts.dcz-amounts--cols-1 {
+		grid-template-columns: 1fr;
+	}
+
+	.dcz-amounts.dcz-amounts--cols-2 {
+		grid-template-columns: repeat(2, 1fr);
+	}
+
+	.dcz-amounts.dcz-amounts--cols-3 {
+		grid-template-columns: repeat(3, 1fr);
+	}
+
+	.dcz-amounts.dcz-amounts--cols-4 {
 		grid-template-columns: repeat(4, 1fr);
 	}
 
@@ -894,4 +1033,10 @@ html.dcz-scroll-lock {
 
 .dcz-preview-doc > * + * {
 	margin-top: 2rem;
+}
+
+@container dcz (max-width: 30rem) {
+	.dcz-blocks > .dcz-block {
+		flex-basis: 100%;
+	}
 }

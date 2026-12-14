@@ -336,6 +336,12 @@ final class DonorPrivacy {
 						'value' => $donation->dedication_name,
 					);
 				}
+				foreach ( $donation->form_fields as $field ) {
+					$row[] = array(
+						'name'  => $field['label'],
+						'value' => $field['value'],
+					);
+				}
 				$items[] = array(
 					'group_id'    => 'dcz-donations',
 					'group_label' => __( 'Donations', 'donate-cz' ),

@@ -9,7 +9,16 @@ declare(strict_types=1);
 
 namespace DonateCZ\Tests\Support;
 
+use DonateCZ\Addons\GatewayContext;
 use DonateCZ\Core\AuditLog;
+use DonateCZ\Core\Container;
+use DonateCZ\Core\KeyStore;
+use DonateCZ\Core\OptionStore;
+use DonateCZ\Http\HttpClient;
+use DonateCZ\Http\TokenCache;
+use DonateCZ\Payments\GatewayInterface;
+use DonateCZ\Payments\OrderNumbers;
+use DonateCZ\Repositories\DonationStore;
 use DonateCZ\Core\Crypto;
 use DonateCZ\Payments\CancellationQueue;
 use DonateCZ\Payments\SubscriptionService;
@@ -20,11 +29,8 @@ use DonateCZ\Domain\Mode;
 use DonateCZ\Domain\PaymentMethod;
 use DonateCZ\Donations\DonationService;
 use DonateCZ\Payments\GatewayRegistry;
-use DonateCZ\Payments\Gateways\ComgateGateway;
-use DonateCZ\Payments\Gateways\GoPayGateway;
 use DonateCZ\Payments\Gateways\MockGateway;
 use DonateCZ\Payments\Gateways\PayPalGateway;
-use DonateCZ\Payments\Gateways\PaysGateway;
 use DonateCZ\Payments\MethodRouting;
 use DonateCZ\Payments\PaymentContext;
 use DonateCZ\Payments\Gateways\StripeGateway;
@@ -58,7 +64,6 @@ final class DonationFlow {
 	/** Stripe test credentials (fake values, split so secret scanners stay quiet). */
 	public const STRIPE_KEY     = 'sk_' . 'test_' . 'abcdefghijklmnop';
 	public const STRIPE_WEBHOOK = 'whsec_' . 'testsigningsecret';
-	public const GOPAY_GOID     = '8123456789';
 
 	public ArrayTokenCache $token_cache;
 
@@ -179,83 +184,41 @@ final class DonationFlow {
 		return $stripe;
 	}
 
-	/**
-	 * Registers a configured GoPay gateway and routes cards and bank buttons to it.
-	 *
-	 * @param Mode $mode Gateway mode.
-	 */
-	public function with_gopay( Mode $mode = Mode::Test ): GoPayGateway {
-		$names = GoPayGateway::secret_names( $mode );
-		$this->settings->set_secret( $names['goid'], self::GOPAY_GOID );
-		$this->settings->set_secret( $names['client_id'], 'gopay-client' );
-		$this->settings->set_secret( $names['client_secret'], 'gopay-' . 'secret' );
-		$settings = $this->settings;
-		$gopay    = new GoPayGateway( $this->http, $this->token_cache, $mode, static fn( string $name ): string => $settings->get_secret( $name ), static fn(): int => self::NOW );
-		$this->gateways->register( $gopay );
-		$this->routing->save(
-			array(
-				'card'        => array( 'gateway' => GoPayGateway::ID ),
-				'bank_button' => array( 'gateway' => GoPayGateway::ID ),
-			)
-		);
-		return $gopay;
-	}
-
-	public const PAYS_PASSWORD  = 'pays-' . 'api-password';
-	public const COMGATE_SECRET = 'comgate-' . 'secret-value';
-
 	public MemoryOrderNumbers $order_numbers;
 
 	/**
-	 * Registers a configured Pays gateway for cards and bank buttons.
+	 * Registers a gateway (e.g. of an add-on) and routes payment methods to it.
 	 *
-	 * @param Mode $mode Gateway mode.
+	 * @template T of GatewayInterface
+	 * @param T            $gateway Gateway.
+	 * @param list<string> $methods Payment methods routed to it.
+	 * @return T
 	 */
-	public function with_pays( Mode $mode = Mode::Test ): PaysGateway {
-		$names = PaysGateway::secret_names( $mode );
-		$this->settings->set_secret( $names['merchant'], '111111' );
-		$this->settings->set_secret( $names['shop'], '222222' );
-		$this->settings->set_secret( $names['password'], self::PAYS_PASSWORD );
-		$settings = $this->settings;
-		$pays     = new PaysGateway( $mode, static fn( string $name ): string => $settings->get_secret( $name ), 'https://example.org/wp-json/donate-cz/v1/return/pays', 'https://example.org/wp-json/donate-cz/v1/webhook/pays' );
-		$this->gateways->register( $pays );
-		$this->routing->save(
-			array(
-				'card'        => array( 'gateway' => PaysGateway::ID ),
-				'bank_button' => array( 'gateway' => PaysGateway::ID ),
-			)
-		);
-		return $pays;
+	public function with_gateway( GatewayInterface $gateway, array $methods ): GatewayInterface {
+		$this->gateways->register( $gateway );
+		$routes = array();
+		foreach ( $methods as $method ) {
+			$routes[ $method ] = array( 'gateway' => $gateway->id() );
+		}
+		$this->routing->save( $routes );
+		return $gateway;
 	}
 
 	/**
-	 * Registers a configured Comgate gateway for cards and bank buttons.
-	 *
-	 * @param Mode $mode Gateway mode.
+	 * The add-on API over this flow: what the dcz_gateways action passes.
 	 */
-	public function with_comgate( Mode $mode = Mode::Test ): ComgateGateway {
-		$names = ComgateGateway::secret_names( $mode );
-		$this->settings->set_secret( $names['merchant'], '123456' );
-		$this->settings->set_secret( $names['secret'], self::COMGATE_SECRET );
-		$settings            = $this->settings;
-		$store               = $this->store;
+	public function gateway_context(): GatewayContext {
+		$c                   = new Container();
 		$this->order_numbers = new MemoryOrderNumbers();
-		$comgate             = new ComgateGateway(
-			$this->http,
-			$this->order_numbers,
-			static fn( int $id ): ?string => $store->find_donation_by_id( $id )?->public_id,
-			$mode,
-			static fn( string $name ): string => $settings->get_secret( $name ),
-			static fn(): int => self::NOW
-		);
-		$this->gateways->register( $comgate );
-		$this->routing->save(
-			array(
-				'card'        => array( 'gateway' => ComgateGateway::ID ),
-				'bank_button' => array( 'gateway' => ComgateGateway::ID ),
-			)
-		);
-		return $comgate;
+		$c->set( HttpClient::class, fn(): HttpClient => $this->http );
+		$c->set( TokenCache::class, fn(): TokenCache => $this->token_cache );
+		$c->set( OptionStore::class, fn(): OptionStore => $this->options );
+		$c->set( OrderNumbers::class, fn(): OrderNumbers => $this->order_numbers );
+		$c->set( KeyStore::class, fn(): KeyStore => new KeyStore( $this->settings ) );
+		$c->set( Logger::class, fn(): Logger => $this->logger );
+		$c->set( DonationStore::class, fn(): DonationStore => $this->store );
+		$c->set( Settings::class, fn(): Settings => $this->settings );
+		return new GatewayContext( $c );
 	}
 
 	/**

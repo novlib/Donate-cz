@@ -18,7 +18,7 @@ msgid "Accepting donations"
 msgstr "Přijímá dary"
 
 msgid "All details needed in the current payment mode are set."
-msgstr "Všechny údaje potřebné pro aktuální platební režim jsou vyplněné."
+msgstr "Všechny údaje potřebné v aktuálním platebním režimu jsou vyplněné."
 
 msgid "Always sent"
 msgstr "Odesílá se vždy"
@@ -31,9 +31,6 @@ msgstr "Změna nebo odstranění klíče znamená znovu zadat uložené tajné �
 
 msgid "Check for updates now"
 msgstr "Zkontrolovat aktualizace teď"
-
-msgid "Count live donations only"
-msgstr "Počítat jen ostré dary"
 
 msgid "Counted donations"
 msgstr "Započítané dary"
@@ -207,9 +204,6 @@ msgstr "HTTPS"
 msgid "In test mode, gateways use their sandbox credentials and no real money is charged."
 msgstr "V testovacím režimu používají brány testovací přístupové údaje a nestrhávají se žádné skutečné peníze."
 
-msgid "Include test donations"
-msgstr "Zahrnout testovací dary"
-
 msgid "Keep the audit log (days)"
 msgstr "Uchovávat auditní log (dny)"
 
@@ -239,12 +233,6 @@ msgstr "Jen ostré dary (zaplacené, po odečtení vrácených částek)"
 
 msgid "Live mode"
 msgstr "Online režim"
-
-msgid "Live and test donations (paid, net of refunds); test donations counted: %d"
-msgid_plural "Live and test donations (paid, net of refunds); test donations counted: %d"
-msgstr[0] "Ostré i testovací dary (zaplacené, po odečtení vrácených částek); započítán %d testovací dar"
-msgstr[1] "Ostré i testovací dary (zaplacené, po odečtení vrácených částek); započítány %d testovací dary"
-msgstr[2] "Ostré i testovací dary (zaplacené, po odečtení vrácených částek); započítáno %d testovacích darů"
 
 msgid "Log"
 msgstr "Log"
@@ -281,9 +269,6 @@ msgstr "Vypnuto"
 
 msgid "Only a published campaign accepts donations."
 msgstr "Dary přijímá jen publikovaná kampaň."
-
-msgid "Only a published campaign accepts donations; publish or unpublish it in the Publish box."
-msgstr "Dary přijímá jen publikovaná kampaň; publikovat nebo zrušit publikování můžete v poli Publikovat."
 
 msgid "Open the dashboard"
 msgstr "Otevřít nástěnku"
@@ -446,12 +431,6 @@ msgstr "Chybí rozšíření PHP „sodium“. Tajné údaje se místo libsodium
 
 msgid "The check for updates has finished; the result is in the Updates row. An available update is listed in Dashboard, Updates."
 msgstr "Kontrola aktualizací skončila; výsledek je v řádku Aktualizace. Dostupná aktualizace je v Nástěnka → Aktualizace."
-
-msgid "The figures include test donations (%d in this period)."
-msgid_plural "The figures include test donations (%d in this period)."
-msgstr[0] "Čísla zahrnují testovací dary (%d v tomto období)."
-msgstr[1] "Čísla zahrnují testovací dary (%d v tomto období)."
-msgstr[2] "Čísla zahrnují testovací dary (%d v tomto období)."
 
 msgid "The folder %s from DCZ_RECEIPTS_DIR does not exist. Create it, or correct the path in wp-config.php."
 msgstr "Složka %s z DCZ_RECEIPTS_DIR neexistuje. Vytvořte ji, nebo opravte cestu ve wp-config.php."
@@ -1155,9 +1134,6 @@ msgstr[0] "dárce"
 msgstr[1] "dárci"
 msgstr[2] "dárců"
 
-msgid "including test donations"
-msgstr "včetně testovacích darů"
-
 msgid "includes %d test donation"
 msgid_plural "includes %d test donations"
 msgstr[0] "včetně %d testovacího daru"
@@ -1172,9 +1148,6 @@ msgstr "vybráno"
 
 msgid "raised of %s"
 msgstr "vybráno z %s"
-
-msgid "ČSOB public key (comes with the plugin)"
-msgstr "Veřejný klíč ČSOB (součást pluginu)"
 
 msgid "— Default from the settings —"
 msgstr "— Výchozí z nastavení —"
@@ -1386,9 +1359,6 @@ msgstr "Předmět"
 msgid "Tax receipt"
 msgstr "Potvrzení o daru"
 
-msgid "Test and live"
-msgstr "Testovací i ostré"
-
 msgid "Test mode: no real payments are made."
 msgstr "Testovací režim: neprobíhají skutečné platby."
 
@@ -1485,15 +1455,6 @@ msgstr "Client ID (ostrý)"
 msgid "Client ID (sandbox)"
 msgstr "Client ID (sandbox)"
 
-msgid "Client ID (test)"
-msgstr "Client ID (test)"
-
-msgid "Client secret (live)"
-msgstr "Client secret (ostrý)"
-
-msgid "Client secret (test)"
-msgstr "Client secret (test)"
-
 msgid "Confirm"
 msgstr "Potvrdit"
 
@@ -1521,26 +1482,8 @@ msgstr "Zadejte e-mail, který jste použili při darování. Pošleme vám odka
 msgid "From the REST API app in the PayPal developer dashboard."
 msgstr "Z aplikace REST API ve vývojářském rozhraní PayPal."
 
-msgid "GoID (live)"
-msgstr "GoID (ostrý)"
-
-msgid "GoID (test)"
-msgstr "GoID (test)"
-
-msgid "GoPay could not be reached. Please try again later."
-msgstr "GoPay není dostupné. Zkuste to prosím později."
-
-msgid "GoPay is not configured for the mode of this donation."
-msgstr "GoPay není nastavené pro režim tohoto daru."
-
-msgid "GoPay refused the refund (%s)."
-msgstr "GoPay vrácení platby odmítlo (%s)."
-
 msgid "Monthly donation cancelled: {donor_full_name}"
 msgstr "Měsíční dar zrušen: {donor_full_name}"
-
-msgid "Monthly donations need recurring payments enabled by GoPay; ask GoPay support before going live."
-msgstr "Měsíční dary vyžadují opakované platby povolené u GoPay; před spuštěním ostrého provozu požádejte podporu GoPay o jejich aktivaci."
 
 msgid "Monthly payment failed: {donor_full_name}"
 msgstr "Měsíční platba se nezdařila: {donor_full_name}"
@@ -1595,9 +1538,6 @@ msgstr "Děkujeme, že {organization_name} podporujete každý měsíc"
 
 msgid "Thank you for your monthly donation to {organization_name}"
 msgstr "Děkujeme za váš měsíční dar pro {organization_name}"
-
-msgid "The 10-digit ID of your GoPay e-shop."
-msgstr "Desetimístné ID vašeho e-shopu v GoPay."
 
 msgid "The gateway did not cancel the monthly donation. Please try again or cancel it in the gateway administration."
 msgstr "Brána měsíční dar nezrušila. Zkuste to prosím znovu nebo jej zrušte v administraci brány."
@@ -1836,161 +1776,8 @@ msgstr "{donor_salutation}\n\nváš měsíční dar {amount} pro {campaign_title
 msgid "ČSOB: monthly donations (OneClick)"
 msgstr "ČSOB: měsíční dary (OneClick)"
 
-msgid "API password (live)"
-msgstr "Heslo pro API (ostré)"
-
-msgid "API password (test)"
-msgstr "Heslo pro API (test)"
-
-msgid "Background confirmation address"
-msgstr "Adresa pro potvrzení na pozadí"
-
-msgid "Comgate could not be reached. Please try again later."
-msgstr "Comgate je nedostupný. Zkuste to prosím později."
-
-msgid "Comgate is not configured for the mode of this donation."
-msgstr "Comgate není nastavený pro režim tohoto daru."
-
-msgid "Comgate refused the refund (%s)."
-msgstr "Comgate vrácení odmítl (%s)."
-
-msgid "Failed payment address"
-msgstr "Adresa pro chybnou platbu"
-
-msgid "In the Comgate client portal under Shop settings, Shop connection."
-msgstr "V klientském portálu Comgate v části Nastavení obchodů, Propojení obchodu."
-
-msgid "In the Pays administration under Settings, Communication addresses, API password."
-msgstr "V administraci Pays v Nastavení, Komunikační adresy, Heslo pro API."
-
-msgid "Merchant ID (live)"
-msgstr "ID obchodníka (ostré)"
-
-msgid "Merchant ID (test)"
-msgstr "ID obchodníka (test)"
-
 msgid "Monthly donations by this method are not charged automatically: before each payment date you get an e-mail with a payment link."
 msgstr "Měsíční dary touto metodou se nestrhávají automaticky: před každým termínem platby dostanete e-mail s odkazem k platbě."
-
-msgid "Monthly donations need recurring payments enabled by Comgate."
-msgstr "Měsíční dary vyžadují opakované platby povolené společností Comgate."
-
-msgid "Password (live)"
-msgstr "Heslo (ostré)"
-
-msgid "Password (test)"
-msgstr "Heslo (test)"
-
-msgid "Pays has no refund interface. Refund the payment in the Pays administration."
-msgstr "Pays nemá rozhraní pro vrácení plateb. Platbu vraťte v administraci Pays."
-
-msgid "Pays has no separate test environment: use your shop with the test payment method that Pays enables after registration."
-msgstr "Pays nemá samostatné testovací prostředí: použijte svůj obchod s testovací platební metodou, kterou Pays zpřístupní po registraci."
-
-msgid "Shop ID (live)"
-msgstr "ID obchodu (ostré)"
-
-msgid "Shop ID (test)"
-msgstr "ID obchodu (test)"
-
-msgid "Successful payment address"
-msgstr "Adresa pro úspěšnou platbu"
-
-msgid "Test payments are sent to the same Comgate shop with the test flag."
-msgstr "Testovací platby se posílají do stejného obchodu Comgate s příznakem test."
-
-msgid "Four digits from the GP webpay WS API list, for example 0100 (Komerční banka), 0300 (ČSOB), 0880 (Global Payments). Ask your bank if unsure."
-msgstr "Čtyři číslice ze seznamu WS API GP webpay, například 0100 (Komerční banka), 0300 (ČSOB), 0880 (Global Payments). Pokud si nejste jistí, zeptejte se své banky."
-
-msgid "GP webpay is not configured for the mode of this donation."
-msgstr "GP webpay není nastavený pro režim tohoto daru."
-
-msgid "GP webpay refused the refund (%s)."
-msgstr "GP webpay vrácení odmítl (%s)."
-
-msgid "GPE public key (live)"
-msgstr "Veřejný klíč GPE (ostrý)"
-
-msgid "GPE public key (test)"
-msgstr "Veřejný klíč GPE (test)"
-
-msgid "Merchant number (live)"
-msgstr "Číslo obchodníka (ostré)"
-
-msgid "Merchant number (test)"
-msgstr "Číslo obchodníka (test)"
-
-msgid "Private key password (live)"
-msgstr "Heslo k soukromému klíči (ostré)"
-
-msgid "Private key password (test)"
-msgstr "Heslo k soukromému klíči (test)"
-
-msgid "Provider ID (live)"
-msgstr "ID poskytovatele (ostré)"
-
-msgid "Provider ID (test)"
-msgstr "ID poskytovatele (test)"
-
-msgid "The GPE certificate from the GP webpay portal (gpe.signing_prod.cer or gpe.signing_test.cer) in PEM format."
-msgstr "Certifikát GPE z portálu GP webpay (gpe.signing_prod.cer nebo gpe.signing_test.cer) ve formátu PEM."
-
-msgid "The ID from the ČSOB merchant portal (keys generator)."
-msgstr "ID z obchodnického portálu ČSOB (generátor klíčů)."
-
-msgid "The key you generated in the GP webpay portal."
-msgstr "Klíč, který jste vygenerovali v portálu GP webpay."
-
-msgid "The private key generated in the ČSOB keys generator. The ČSOB public key is included in the plugin."
-msgstr "Soukromý klíč vygenerovaný v generátoru klíčů ČSOB. Veřejný klíč ČSOB je součástí pluginu."
-
-msgid "Your private key (live)"
-msgstr "Váš soukromý klíč (ostrý)"
-
-msgid "Your private key (test)"
-msgstr "Váš soukromý klíč (test)"
-
-msgid "ČSOB has not settled this payment yet, so only the full amount can be returned now. Try a partial refund after the settlement (usually the next working day)."
-msgstr "ČSOB tuto platbu ještě nezúčtovala, proto teď lze vrátit jen celou částku. Částečné vrácení zkuste po zúčtování (obvykle další pracovní den)."
-
-msgid "ČSOB is not configured for the mode of this donation."
-msgstr "ČSOB není nastavená pro režim tohoto daru."
-
-msgid "ČSOB refused the refund (%s)."
-msgstr "ČSOB vrácení odmítla (%s)."
-
-msgid "API password (demo)"
-msgstr "Heslo pro API (demo)"
-
-msgid "From the ThePay demo administration (demo.admin.thepay.eu), under Implementation."
-msgstr "Z demo administrace ThePay (demo.admin.thepay.eu), v sekci Implementace."
-
-msgid "In the ThePay administration under Implementation."
-msgstr "V administraci ThePay v sekci Implementace."
-
-msgid "Merchant ID (demo)"
-msgstr "Merchant ID (demo)"
-
-msgid "Project ID (demo)"
-msgstr "ID projektu (demo)"
-
-msgid "Project ID (live)"
-msgstr "ID projektu (ostré)"
-
-msgid "ThePay accepts API calls only from allowed IP addresses: add the IP address of your server in the ThePay administration under Implementation."
-msgstr "ThePay přijímá volání API jen z povolených IP adres: přidejte IP adresu svého serveru v administraci ThePay v sekci Implementace."
-
-msgid "ThePay can refund at most %s of this payment now. The payment method may not support automatic refunds: return the money in the ThePay administration."
-msgstr "ThePay teď u této platby může vrátit nejvýše %s. Platební metoda možná nepodporuje automatické vracení: vraťte peníze v administraci ThePay."
-
-msgid "ThePay could not be reached. Please try again later."
-msgstr "ThePay není dostupná. Zkuste to prosím později."
-
-msgid "ThePay is not configured for the mode of this donation."
-msgstr "ThePay není nastavená pro režim tohoto daru."
-
-msgid "ThePay refused the refund (%s)."
-msgstr "ThePay vrácení odmítla (%s)."
 
 msgid "A transfer that arrives later is still matched and recorded."
 msgstr "Převod, který dorazí později, se přesto spáruje a zaznamená."
@@ -2550,9 +2337,6 @@ msgstr "Potvrzení o daru"
 msgid "Empty: \"Donation receipt\" (annual: \"Annual donation receipt for <year>\")."
 msgstr "Prázdné: „Potvrzení o daru“ (roční: „Souhrnné potvrzení o darech za rok <rok>“)."
 
-msgid "ID of a JPEG image from the media library (PNG needs the GD extension). 0 = none. The image is embedded, never loaded from a URL."
-msgstr "ID obrázku JPEG z knihovny médií (PNG vyžaduje rozšíření GD). 0 = žádný. Obrázek se vloží přímo do PDF, nikdy se nenačítá z adresy URL."
-
 msgid "Information for donors in the form"
 msgstr "Informace pro dárce ve formuláři"
 
@@ -2594,9 +2378,6 @@ msgstr "Zobrazí se, když dárce o potvrzení požádá, např. aktuální podm
 
 msgid "Signed by"
 msgstr "Podepisuje"
-
-msgid "Stamp or signature image (attachment ID)"
-msgstr "Obrázek razítka nebo podpisu (ID přílohy)"
 
 msgid "Subject of the donation"
 msgstr "Předmět daru"
@@ -3660,7 +3441,6 @@ msgstr "„inherit“ použije písmo vaší šablony. Písma se nestahují: pou
 msgid "Accent colour (links, top line)"
 msgstr "Zvýrazňující barva (odkazy, horní linka)"
 
-
 msgid "Animate the progress bar"
 msgstr "Animovat ukazatel průběhu"
 
@@ -4031,9 +3811,6 @@ msgstr "Aktualizace databáze pluginu Donate CZ selhala, plugin proto běží v 
 msgid "Back up the database before updating."
 msgstr "Před aktualizací zálohujte databázi."
 
-msgid "Donate CZ %s is a security update. Back up the database and update the plugin as soon as possible."
-msgstr "Donate CZ %s je bezpečnostní aktualizace. Zálohujte databázi a plugin co nejdříve aktualizujte."
-
 msgid "New major version: back up the database first. It is not installed automatically."
 msgstr "Nová hlavní verze: nejdřív zálohujte databázi. Automaticky se neinstaluje."
 
@@ -4376,3 +4153,772 @@ msgstr "Toto není tajný ani omezený klíč Stripe. Začíná sk_ nebo rk_ a z
 msgctxt "badge of a test donation"
 msgid "Test"
 msgstr "Test"
+
+msgid "Test donations only, the site is in test mode (paid, net of refunds)"
+msgstr "Jen testovací dary, web je v testovacím režimu (zaplacené, po odečtení vrácených částek)"
+
+msgid "The site is in test mode: the figures show test donations only."
+msgstr "Web je v testovacím režimu: čísla ukazují jen testovací dary."
+
+msgid "test donations"
+msgstr "testovací dary"
+
+msgid "Fio – Bank transfer"
+msgstr "Fio – Bankovní převod"
+
+msgid "Gateways and payment methods"
+msgstr "Brány a způsoby platby"
+
+msgid "Match bank movements in Fio – Bank transfer"
+msgstr "Spárovat bankovní pohyby ve Fio – Bankovní převod"
+
+msgid "Form shortcode"
+msgstr "Shortcode formuláře"
+
+msgid "Paste it into any page, post or page-builder module to show this form."
+msgstr "Vložte ho do libovolné stránky, příspěvku nebo modulu page builderu a formulář se zobrazí."
+
+msgid "Other shortcodes:"
+msgstr "Další shortcody:"
+
+msgid "Shortcode"
+msgstr "Shortcode"
+
+#. translators: %s: campaign title.
+msgid "Shortcode of %s"
+msgstr "Shortcode kampaně %s"
+
+msgid "The form ID is assigned when the campaign is saved."
+msgstr "ID formuláře se přidělí při uložení kampaně."
+
+msgid "The form accepts donations"
+msgstr "Formulář přijímá dary"
+
+msgid "Donations are accepted only when the campaign is published and this switch is on. Publishing is set in the Publish box; this switch does not change it."
+msgstr "Dary se přijímají jen tehdy, když je kampaň publikovaná a tento přepínač je zapnutý. Publikování nastavíte v boxu Publikovat; tento přepínač ho nemění."
+
+msgid "When switched off, show the campaign as"
+msgstr "Když je vypnutý, zobrazit kampaň jako"
+
+msgid "Choose donors and enter a tag."
+msgstr "Vyberte dárce a zadejte štítek."
+
+msgid "Tags are your own labels, e.g. regular donor, company, VIP, newsletter or needs a receipt. Donors never see them; use them to filter and export the donor list."
+msgstr "Štítky jsou vaše vlastní označení, např. pravidelný dárce, firma, VIP, newsletter nebo vyžaduje potvrzení. Dárci je nikdy nevidí; slouží k filtrování a exportu seznamu dárců."
+
+#. translators: %d: number of donors.
+msgid "Tags changed for %d donor."
+msgid_plural "Tags changed for %d donors."
+msgstr[0] "Štítky změněny u %d dárce."
+msgstr[1] "Štítky změněny u %d dárců."
+msgstr[2] "Štítky změněny u %d dárců."
+
+#. translators: %s: number of donors.
+msgid "%s donor selected"
+msgid_plural "%s donors selected"
+msgstr[0] "Vybrán %s dárce"
+msgstr[1] "Vybráni %s dárci"
+msgstr[2] "Vybráno %s dárců"
+
+msgid "Add tag"
+msgstr "Přidat štítek"
+
+msgid "All tags"
+msgstr "Všechny štítky"
+
+msgid "Assign: open a donor and type the tags separated by commas, or select donors in this list and add a tag to all of them at once."
+msgstr "Přiřazení: otevřete dárce a napište štítky oddělené čárkou, nebo v tomto seznamu označte více dárců a přidejte jim štítek najednou."
+
+msgid "Clear selection"
+msgstr "Zrušit výběr"
+
+msgid "Export: the CSV export of donors has a Tags column and follows the current filter, so you can export, for example, only the VIP donors."
+msgstr "Export: export dárců do CSV má sloupec Štítky a řídí se aktuálním filtrem, takže můžete vyexportovat třeba jen dárce VIP."
+
+msgid "Filter: choose a tag in the Tag filter or click a tag in the table."
+msgstr "Filtr: vyberte štítek ve filtru Štítek nebo klikněte na štítek v tabulce."
+
+msgid "Remove tag"
+msgstr "Odebrat štítek"
+
+#. translators: %s: donor name.
+msgid "Select %s"
+msgstr "Vybrat: %s"
+
+msgid "Select all rows on this page"
+msgstr "Vybrat všechny řádky na této stránce"
+
+msgid "Show donors with this tag"
+msgstr "Zobrazit dárce s tímto štítkem"
+
+msgid "Tag, e.g. VIP"
+msgstr "Štítek, např. VIP"
+
+msgid "Tags are your own labels for donors, for example “regular donor”, “company”, “VIP”, “newsletter” or “needs a receipt”. They are visible only in the administration and donors never see them."
+msgstr "Štítky jsou vaše vlastní označení dárců, například „pravidelný dárce“, „firma“, „VIP“, „newsletter“ nebo „vyžaduje potvrzení“. Vidíte je jen v administraci, dárci je nikdy nevidí."
+
+msgid "Tags of the selected donors"
+msgstr "Štítky vybraných dárců"
+
+msgid "The tags could not be changed."
+msgstr "Štítky se nepodařilo změnit."
+
+msgid "What are tags for?"
+msgstr "K čemu slouží štítky?"
+
+msgid "A scan of the stamp or the signature. A JPEG image (PNG needs the GD extension), at most 1 MB."
+msgstr "Sken razítka nebo podpisu. Obrázek JPEG (PNG potřebuje rozšíření GD), nejvýše 1 MB."
+
+msgid "Address of the donor"
+msgstr "Adresa dárce"
+
+msgid "Attachment ID from the media library, 0 = none. The image is embedded in the PDF, never loaded from a URL."
+msgstr "ID přílohy z knihovny médií, 0 = žádný. Obrázek se vloží přímo do PDF, nikdy se nenačítá z URL."
+
+msgid "Choose image"
+msgstr "Vybrat obrázek"
+
+msgid "Company ID of the organization"
+msgstr "IČO organizace"
+
+msgid "Company of the donor"
+msgstr "Firma dárce"
+
+msgid "Date of issue"
+msgstr "Datum vystavení"
+
+msgid "E.g. a name and a function on two lines."
+msgstr "Např. jméno a funkce na dvou řádcích."
+
+msgid "E.g. a note on the tax deduction under § 15 (1) of the Income Tax Act."
+msgstr "Např. poznámka k odpočtu daru podle § 15 odst. 1 zákona o daních z příjmů."
+
+msgid "E.g. a thank-you: Dear {donor_name}, thank you for your donations in {year}."
+msgstr "Např. poděkování: {donor_name}, děkujeme za vaše dary v roce {year}."
+
+msgid "Edit the organization details in the general settings"
+msgstr "Údaje organizace upravíte v obecném nastavení"
+
+msgid "Header"
+msgstr "Hlavička"
+
+msgid "Jana Nováková"
+msgstr "Jana Nováková"
+
+msgid "List of the donations (date and value, one per line)"
+msgstr "Seznam darů (datum a hodnota, každý na řádku)"
+
+msgid "Logo"
+msgstr "Logo"
+
+msgid "Name of the donor"
+msgstr "Jméno dárce"
+
+msgid "Name of the organization"
+msgstr "Název organizace"
+
+msgid "Not filled in yet."
+msgstr "Zatím nevyplněno."
+
+msgid "Organization details"
+msgstr "Údaje organizace"
+
+msgid "PDF preview"
+msgstr "Náhled PDF"
+
+msgid "PDF template of the receipt"
+msgstr "Šablona PDF potvrzení"
+
+msgid "Page footer"
+msgstr "Patička stránky"
+
+msgid "Placeholders"
+msgstr "Zástupné proměnné"
+
+msgid "Purpose of the donation"
+msgstr "Účel daru"
+
+msgid "Receipt number"
+msgstr "Číslo potvrzení"
+
+msgid "Restore defaults"
+msgstr "Obnovit výchozí"
+
+msgid "Restore the default template? Your texts, logo and signature in the template will be removed."
+msgstr "Obnovit výchozí šablonu? Vaše texty, logo a podpis v šabloně budou odstraněny."
+
+msgid "Sample organization, z. s."
+msgstr "Ukázková organizace, z. s."
+
+msgid "Save template"
+msgstr "Uložit šablonu"
+
+msgid "Shown at the top left. A JPEG image (PNG needs the GD extension), at most 1 MB."
+msgstr "Zobrazí se vlevo nahoře. Obrázek JPEG (PNG potřebuje rozšíření GD), nejvýše 1 MB."
+
+msgid "Signature and footer"
+msgstr "Podpis a patička"
+
+msgid "Small text at the bottom of every page, e.g. a web address, a bank account or the registration of the organization."
+msgstr "Drobný text dole na každé stránce, např. webová adresa, bankovní účet nebo zápis organizace v rejstříku."
+
+msgid "Stamp or signature"
+msgstr "Razítko nebo podpis"
+
+msgid "Texts"
+msgstr "Texty"
+
+msgid "The PDF preview could not be created. Check the log and that the PDF library is installed."
+msgstr "Náhled PDF se nepodařilo vytvořit. Zkontrolujte log a zda je nainstalovaná knihovna PDF."
+
+msgid "The default template has been restored."
+msgstr "Výchozí šablona byla obnovena."
+
+msgid "The preview uses the values in this form with sample data, also before you save them. It is marked TEST – NOT VALID."
+msgstr "Náhled použije hodnoty z tohoto formuláře s ukázkovými daty, i když je ještě neuložíte. Je označený TEST – NEPLATNÉ."
+
+msgid "The template has been saved. New receipts use it."
+msgstr "Šablona byla uložena. Nová potvrzení ji použijí."
+
+msgid "The template is used for every new receipt, annual and one-time. Receipts that were already issued keep their texts; a corrected receipt uses the current template."
+msgstr "Šablona se použije pro každé nové potvrzení, roční i jednorázové. Už vydaná potvrzení si ponechají své texty; opravné potvrzení použije aktuální šablonu."
+
+msgid "The texts, logo, stamp and signature of the PDF are edited in the PDF template."
+msgstr "Texty, logo, razítko a podpis v PDF upravíte v šabloně PDF."
+
+msgid "Use them in the title, the texts, the signature and the page footer. Click one to insert it at the cursor of the last edited field."
+msgstr "Použijte je v nadpisu, textech, podpisu a patičce. Kliknutím vložíte proměnnou na místo kurzoru v naposledy upravovaném poli."
+
+msgid "Year of the donations"
+msgstr "Rok darů"
+
+msgid "%1$s %2$s is a security update. Back up the database and update the plugin as soon as possible."
+msgstr "%1$s %2$s je bezpečnostní aktualizace. Zálohujte databázi a plugin co nejdříve aktualizujte."
+
+msgid "Activate"
+msgstr "Aktivovat"
+
+msgid "Add-on"
+msgstr "Add-on"
+
+msgid "Add-ons"
+msgstr "Add-ony"
+
+msgid "Card payments through GP webpay, also for Fio banka merchants."
+msgstr "Platby kartou přes GP webpay, i pro obchodníky Fio banky."
+
+msgid "Card payments through the ČSOB payment gateway."
+msgstr "Platby kartou přes platební bránu ČSOB."
+
+msgid "Cards and bank buttons through Comgate."
+msgstr "Karty a bankovní tlačítka přes Comgate."
+
+msgid "Cards and bank buttons through Pays.cz."
+msgstr "Karty a bankovní tlačítka přes Pays.cz."
+
+msgid "Cards and bank buttons through ThePay."
+msgstr "Karty a bankovní tlačítka přes ThePay."
+
+msgid "Cards, bank buttons and payment wallets through GoPay."
+msgstr "Karty, bankovní tlačítka a platební peněženky přes GoPay."
+
+msgid "Check for new versions"
+msgstr "Zkontrolovat nové verze"
+
+msgid "Deactivate"
+msgstr "Deaktivovat"
+
+msgid "Deactivating an add-on keeps its keys and settings. Installed add-ons are also updated in Dashboard → Updates like other plugins."
+msgstr "Deaktivací add-onu se jeho klíče a nastavení neztratí. Nainstalované add-ony se aktualizují i v Nástěnka → Aktualizace jako ostatní pluginy."
+
+msgid "Donate CZ: a payment gateway add-on is missing."
+msgstr "Donate CZ: chybí add-on platební brány."
+
+msgid "Expired (no updates)"
+msgstr "Vypršela (bez aktualizací)"
+
+msgid "Free"
+msgstr "Zdarma"
+
+msgid "Inactive"
+msgstr "Neaktivní"
+
+msgid "Install and activate"
+msgstr "Nainstalovat a aktivovat"
+
+msgid "Install and activate %s"
+msgstr "Nainstalovat a aktivovat %s"
+
+msgid "Installing plugins is not allowed for your account or on this site (e.g. DISALLOW_FILE_MODS). Download the add-on from GitHub and let the site administrator install it."
+msgstr "Instalace pluginů není vašemu účtu nebo na tomto webu povolena (např. DISALLOW_FILE_MODS). Stáhněte add-on z GitHubu a nechte ho nainstalovat správce webu."
+
+msgid "Licence"
+msgstr "Licence"
+
+msgid "Manage add-ons"
+msgstr "Spravovat add-ony"
+
+msgid "Missing"
+msgstr "Chybí"
+
+msgid "No release of the add-on was found on GitHub."
+msgstr "Na GitHubu nebylo nalezeno žádné vydání add-onu."
+
+msgid "Not installed"
+msgstr "Nenainstalováno"
+
+msgid "Releases on GitHub"
+msgstr "Vydání na GitHubu"
+
+msgid "Stripe, PayPal and bank transfer are part of Donate CZ. Other Czech payment gateways are separate add-ons: install only the ones you use. Each add-on is a plugin of its own, verified by its signature before it is installed."
+msgstr "Stripe, PayPal a bankovní převod jsou součástí Donate CZ. Ostatní české platební brány jsou samostatné add-ony: nainstalujte jen ty, které používáte. Každý add-on je samostatný plugin a před instalací se ověří jeho podpis."
+
+msgid "The add-on could not be downloaded from GitHub. Try again later."
+msgstr "Add-on se nepodařilo stáhnout z GitHubu. Zkuste to později."
+
+msgid "The add-on could not be saved to a temporary file."
+msgstr "Add-on se nepodařilo uložit do dočasného souboru."
+
+msgid "The add-on has been activated."
+msgstr "Add-on byl aktivován."
+
+msgid "The add-on has been deactivated."
+msgstr "Add-on byl deaktivován."
+
+msgid "The add-on has been installed and activated."
+msgstr "Add-on byl nainstalován a aktivován."
+
+msgid "The add-on has been updated."
+msgstr "Add-on byl aktualizován."
+
+msgid "The add-on needs a valid licence for downloads."
+msgstr "Ke stažení add-onu je potřeba platná licence."
+
+msgid "The add-on was not installed because its package could not be verified: %s"
+msgstr "Add-on nebyl nainstalován, protože jeho balíček nešlo ověřit: %s"
+
+msgid "The versions have been checked."
+msgstr "Verze byly zkontrolovány."
+
+msgid "Unknown add-on."
+msgstr "Neznámý add-on."
+
+msgid "Update"
+msgstr "Aktualizovat"
+
+msgid "Version"
+msgstr "Verze"
+
+msgid "Version %s is available."
+msgstr "Je dostupná verze %s."
+
+msgid "WordPress could not install the add-on. If it asks for FTP details, upload the ZIP from GitHub in Plugins → Add New instead."
+msgstr "WordPress nemohl add-on nainstalovat. Pokud vyžaduje údaje k FTP, nahrajte ZIP z GitHubu v Pluginy → Instalace pluginů."
+
+msgid "Your site has keys of this gateway: activate the add-on, otherwise its payments fail."
+msgstr "Váš web má klíče této brány: aktivujte add-on, jinak její platby selžou."
+
+msgid "Your site uses %s, which is now a separate add-on. Until it is installed and active, donations through it cannot be paid and its payment notifications are not processed."
+msgstr "Váš web používá %s, což je nyní samostatný add-on. Dokud nebude nainstalovaný a aktivní, dary přes něj nejde zaplatit a jeho platební notifikace se nezpracují."
+
+msgid "Campaign description"
+msgstr "Popis kampaně"
+
+msgid "Enter a valid value."
+msgstr "Zadejte platnou hodnotu."
+
+msgid "Enter a valid web address (https://…)."
+msgstr "Zadejte platnou webovou adresu (https://…)."
+
+msgid "Enter your phone number."
+msgstr "Zadejte telefonní číslo."
+
+msgid "The story of the campaign for campaign cards and pages. The donation form itself is built from the blocks in the editor above."
+msgstr "Příběh kampaně pro karty a stránky kampaní. Samotný darovací formulář se skládá z bloků v editoru výše."
+
+msgid "— Choose —"
+msgstr "— Vyberte —"
+
+msgid "Form fields"
+msgstr "Pole formuláře"
+
+msgid "0 means the default."
+msgstr "0 znamená výchozí hodnotu."
+
+msgid "A heading inside the form."
+msgstr "Nadpis uvnitř formuláře."
+
+msgid "A message from the donor."
+msgstr "Vzkaz od dárce."
+
+msgid "A paragraph of text inside the form."
+msgstr "Odstavec textu uvnitř formuláře."
+
+msgid "Address"
+msgstr "Adresa"
+
+msgid "Alternative text"
+msgstr "Alternativní text"
+
+msgid "Amounts, the custom amount and the frequency follow the campaign settings below the editor."
+msgstr "Částky, vlastní částka a frekvence se řídí nastavením kampaně pod editorem."
+
+msgid "An image inside the form."
+msgstr "Obrázek uvnitř formuláře."
+
+msgid "Anonymous donation"
+msgstr "Anonymní dar"
+
+msgid "Checkbox"
+msgstr "Zaškrtávací pole"
+
+msgid "Checked by default"
+msgstr "Ve výchozím stavu zaškrtnuto"
+
+msgid "Choice"
+msgstr "Výběr"
+
+msgid "Choice of the amount and the frequency. Required."
+msgstr "Volba částky a frekvence. Povinný blok."
+
+msgid "Choice of the payment method. Required."
+msgstr "Volba platební metody. Povinný blok."
+
+msgid "Choices"
+msgstr "Možnosti"
+
+msgid "Choose an image"
+msgstr "Vybrat obrázek"
+
+msgid "Choose the image in the block settings."
+msgstr "Obrázek vyberte v nastavení bloku."
+
+msgid "Consent"
+msgstr "Souhlas"
+
+msgid "Consent to news by e-mail. Shown when it is enabled in the settings."
+msgstr "Souhlas se zasíláním novinek e-mailem. Zobrazí se, když je zapnutý v nastavení."
+
+msgid "Consent to the processing of personal data. Required."
+msgstr "Souhlas se zpracováním osobních údajů. Povinný blok."
+
+msgid "Cover the fee"
+msgstr "Úhrada poplatku"
+
+msgid "Date and time"
+msgstr "Datum a čas"
+
+msgid "Declarations only, for example color: #333; padding: 8px. They apply to this block."
+msgstr "Jen deklarace, například color: #333; padding: 8px. Platí pro tento blok."
+
+msgid "Default value"
+msgstr "Výchozí hodnota"
+
+msgid "Describes the image for people who cannot see it."
+msgstr "Popisuje obrázek pro lidi, kteří ho nevidí."
+
+msgid "E-mail of the donor. Required."
+msgstr "E-mail dárce. Povinný blok."
+
+msgid "Error message"
+msgstr "Chybová hláška"
+
+msgid "Field key"
+msgstr "Klíč pole"
+
+msgid "First and last name"
+msgstr "Jméno a příjmení"
+
+msgid "First name label"
+msgstr "Popisek jména"
+
+msgid "For example 1 for whole numbers. Empty allows any number."
+msgstr "Například 1 pro celá čísla. Prázdné pole povolí libovolné číslo."
+
+msgid "Form content"
+msgstr "Obsah formuláře"
+
+msgid "HTML"
+msgstr "HTML"
+
+msgid "Heading"
+msgstr "Nadpis"
+
+msgid "Heading of the step. Leave empty for the default."
+msgstr "Nadpis kroku. Nechte prázdné pro výchozí."
+
+msgid "Help text"
+msgstr "Nápověda"
+
+msgid "Image"
+msgstr "Obrázek"
+
+msgid "In honor or in memory of someone."
+msgstr "Na počest nebo na památku někoho."
+
+msgid "Last name label"
+msgstr "Popisek příjmení"
+
+msgid "Leave empty for the default text in the language of the page."
+msgstr "Nechte prázdné pro výchozí text v jazyce stránky."
+
+msgid "Long text"
+msgstr "Dlouhý text"
+
+msgid "Maximum"
+msgstr "Maximum"
+
+msgid "Maximum length"
+msgstr "Maximální délka"
+
+msgid "Minimum"
+msgstr "Minimum"
+
+msgid "Name of the donor. Required."
+msgstr "Jméno dárce. Povinný blok."
+
+msgid "Name of the first step"
+msgstr "Název prvního kroku"
+
+msgid "Name of the value in the data (a–z, 0–9, _). Made from the label when empty."
+msgstr "Název hodnoty v datech (a–z, 0–9, _). Když je prázdný, vytvoří se z popisku."
+
+msgid "New step"
+msgstr "Nový krok"
+
+msgid "Newsletter consent"
+msgstr "Souhlas s novinkami"
+
+msgid "One choice per line. Write value|label for a value that differs from the label."
+msgstr "Jedna možnost na řádek. Pro hodnotu odlišnou od popisku napište hodnota|popisek."
+
+msgid "Own HTML. Scripts and unsafe markup are removed."
+msgstr "Vlastní HTML. Skripty a nebezpečné značky se odstraní."
+
+msgid "Own field of the form. Its value is stored with the donation."
+msgstr "Vlastní pole formuláře. Jeho hodnota se uloží k daru."
+
+msgid "Own fields"
+msgstr "Vlastní pole"
+
+msgid "Page break"
+msgstr "Konec stránky"
+
+msgid "Pattern (regular expression)"
+msgstr "Vzor (regulární výraz)"
+
+msgid "Phone number of the donor."
+msgstr "Telefonní číslo dárce."
+
+msgid "Placeholder"
+msgstr "Zástupný text"
+
+msgid "Remove the image"
+msgstr "Odebrat obrázek"
+
+msgid "Required"
+msgstr "Povinné"
+
+msgid "Sends the form. Required, always the last block."
+msgstr "Odešle formulář. Povinný blok, vždy poslední."
+
+msgid "Set the text in the block settings."
+msgstr "Text nastavte v nastavení bloku."
+
+msgid "Short name in the step indicator."
+msgstr "Krátký název v ukazateli kroků."
+
+msgid "Shown when the value is missing or invalid. Leave empty for the default."
+msgstr "Zobrazí se, když hodnota chybí nebo je neplatná. Nechte prázdné pro výchozí."
+
+msgid "Starts a new step of the multi-step form."
+msgstr "Začne nový krok vícekrokového formuláře."
+
+msgid "Step"
+msgstr "Krok"
+
+msgid "Step name"
+msgstr "Název kroku"
+
+msgid "Step title"
+msgstr "Nadpis kroku"
+
+msgid "Street, city and postal code. Shown also with the tax receipt when the form has no address block."
+msgstr "Ulice, obec a PSČ. Bez tohoto bloku se adresa zobrazí u potvrzení o daru."
+
+msgid "Text field"
+msgstr "Textové pole"
+
+msgid "The donation form of the campaign. Add, remove and move the blocks inside it."
+msgstr "Darovací formulář kampaně. Bloky v něm přidávejte, odebírejte a přesouvejte."
+
+msgid "The donor can add the payment fee. Shown only when a method has a fee."
+msgstr "Dárce může přidat platební poplatek. Zobrazí se jen u metody s poplatkem."
+
+msgid "The donor can ask for a receipt for a tax deduction (with the address)."
+msgstr "Dárce může požádat o potvrzení o daru pro odečet z daní (s adresou)."
+
+msgid "The donor can hide their name."
+msgstr "Dárce může skrýt své jméno."
+
+msgid "The payment methods of the campaign are offered here."
+msgstr "Zde se nabídnou platební metody kampaně."
+
+msgid "The whole value must match, for example [0-9]{4} for four digits."
+msgstr "Vzoru musí odpovídat celá hodnota, například [0-9]{4} pro čtyři číslice."
+
+msgid "This is the donation form of the campaign. The form is shown wherever you place the campaign shortcode or the Donation form block. Changes take effect when you save the campaign."
+msgstr "Toto je darovací formulář kampaně. Zobrazí se všude, kam vložíte shortcode kampaně nebo blok Darovací formulář. Změny platí po uložení kampaně."
+
+msgid "Title of the first step"
+msgstr "Nadpis prvního kroku"
+
+msgid "Web address"
+msgstr "Webová adresa"
+
+msgid "Width"
+msgstr "Šířka"
+
+msgid "With the multi-step layout, each Page break starts a new step."
+msgstr "Ve vícekrokovém rozvržení začíná každý Konec stránky nový krok."
+
+msgid "Write the HTML in the block settings."
+msgstr "HTML napište v nastavení bloku."
+
+msgid "Add an amount"
+msgstr "Přidat částku"
+
+msgid "Allow"
+msgstr "Povolit"
+
+msgid "Amounts and the frequency are set in the block settings. Options left empty follow the campaign settings below the editor."
+msgstr "Částky a frekvence se nastavují v nastavení bloku. Nevyplněné volby se řídí nastavením kampaně pod editorem."
+
+msgid "As in the campaign settings"
+msgstr "Podle nastavení kampaně"
+
+msgid "At most 8. Leave empty for the suggested amounts of the campaign."
+msgstr "Nejvýš 8. Nechte prázdné pro navrhované částky kampaně."
+
+msgid "Check mark"
+msgstr "Fajfka"
+
+msgid "Chosen by the donor"
+msgstr "Volí dárce"
+
+msgid "Description"
+msgstr "Popis"
+
+msgid "Do not allow"
+msgstr "Nepovolit"
+
+msgid "Field key of a Number or Choice field. Its value in whole crowns is the amount."
+msgstr "Klíč pole Číslo nebo Výběr. Jeho hodnota v celých korunách je částka daru."
+
+msgid "Field with the amount"
+msgstr "Pole s částkou"
+
+msgid "Fixed"
+msgstr "Pevná"
+
+msgid "Fixed amount (CZK)"
+msgstr "Pevná částka (Kč)"
+
+msgid "From another field"
+msgstr "Podle jiného pole"
+
+msgid "Grid"
+msgstr "Mřížka"
+
+msgid "Heart"
+msgstr "Srdce"
+
+msgid "In the Amount block"
+msgstr "V bloku Částka"
+
+msgid "In the Payment methods block"
+msgstr "V bloku Způsoby platby"
+
+msgid "Label of the monthly checkbox"
+msgstr "Popisek zaškrtávacího pole měsíčního daru"
+
+msgid "Largest own amount (CZK)"
+msgstr "Nejvyšší vlastní částka (Kč)"
+
+msgid "Leave empty for the campaign setting."
+msgstr "Nechte prázdné pro nastavení kampaně."
+
+msgid "Look of the amounts"
+msgstr "Vzhled částek"
+
+msgid "Look of the monthly choice"
+msgstr "Vzhled volby měsíčního daru"
+
+msgid "Make it a monthly donation"
+msgstr "Darovat každý měsíc"
+
+msgid "Monthly donations are charged every month."
+msgstr "Měsíční dary se strhávají každý měsíc."
+
+msgid "Name of the monthly donation shown by Stripe (PayPal uses its own plan). Leave empty for \"Donation: campaign name\"."
+msgstr "Název měsíčního daru, který ukazuje Stripe (PayPal má vlastní plán). Nechte prázdné pro „Dar: název kampaně“."
+
+msgid "No payment method is active. Set up a gateway in Settings → Payments."
+msgstr "Žádná platební metoda není aktivní. Nastavte bránu v Nastavení → Platby."
+
+msgid "Number of monthly payments, then the donation ends on its own. 0 means it runs until the donor stops it."
+msgstr "Počet měsíčních plateb, po kterých dar sám skončí. 0 znamená, že běží, dokud ho dárce nezruší."
+
+msgid "Offered amounts"
+msgstr "Nabízené částky"
+
+msgid "One checkbox"
+msgstr "Jedno zaškrtávací pole"
+
+msgid "Only active methods are listed. None checked: the methods of the campaign."
+msgstr "Uvedeny jsou jen aktivní metody. Když není zaškrtnutá žádná, platí metody kampaně."
+
+msgid "Own amount"
+msgstr "Vlastní částka"
+
+msgid "Payment methods of this form"
+msgstr "Platební metody tohoto formuláře"
+
+msgid "Place of the monthly choice"
+msgstr "Umístění volby měsíčního daru"
+
+msgid "Plan name"
+msgstr "Název plánu"
+
+msgid "Selection icon"
+msgstr "Ikona výběru"
+
+msgid "Smallest amount from the field (CZK)"
+msgstr "Nejnižší částka z pole (Kč)"
+
+msgid "Smallest own amount (CZK)"
+msgstr "Nejnižší vlastní částka (Kč)"
+
+msgid "Stop the monthly donation after"
+msgstr "Ukončit měsíční dar po"
+
+msgid "Text only"
+msgstr "Jen text"
+
+msgid "The suggested amounts of the campaign are offered."
+msgstr "Nabízejí se navrhované částky kampaně."
+
+msgid "Two tiles (One-time / Monthly)"
+msgstr "Dvě dlaždice (Jednorázově / Měsíčně)"
+
+msgid "Type of amount"
+msgstr "Typ částky"
+
+msgid "Type of payment"
+msgstr "Typ platby"
+
+msgid "With a selection icon"
+msgstr "S ikonou výběru"
+
+msgid "With images"
+msgstr "S obrázky"

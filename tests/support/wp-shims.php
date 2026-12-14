@@ -18,6 +18,9 @@ namespace {
 	if ( ! defined( 'ABSPATH' ) ) {
 		define( 'ABSPATH', sys_get_temp_dir() . '/dcz-wp/' );
 	}
+	if ( ! defined( 'WP_PLUGIN_DIR' ) ) {
+		define( 'WP_PLUGIN_DIR', sys_get_temp_dir() . '/dcz-wp/wp-content/plugins' );
+	}
 	if ( ! defined( 'MINUTE_IN_SECONDS' ) ) {
 		define( 'MINUTE_IN_SECONDS', 60 );
 	}
@@ -275,6 +278,8 @@ namespace {
 			public string $post_title   = '';
 			public string $post_content = '';
 			public string $post_excerpt = '';
+			public string $post_name    = '';
+			public int $post_parent     = 0;
 
 			/** Same signature as core: copies the given fields. */
 			public function __construct( object $post ) {
@@ -290,6 +295,26 @@ namespace {
 	}
 	function wp_rand( int $min = 0, int $max = 0 ): int {
 		return random_int( $min, $max );
+	}
+	/**
+	 * Children of a post (revisions, attachments) by parent and type.
+	 *
+	 * @param array<string, mixed> $args Query.
+	 * @return array<int, WP_Post>
+	 */
+	function get_children( array $args = array() ): array {
+		$out = array();
+		foreach ( DczWpState::$posts as $id => $post ) {
+			if ( $post->post_parent === (int) ( $args['post_parent'] ?? 0 ) && ( ! isset( $args['post_type'] ) || $post->post_type === $args['post_type'] ) ) {
+				$out[ $id ] = $post;
+			}
+		}
+		return $out;
+	}
+	function wp_delete_post_revision( int $id ): ?WP_Post {
+		$post = DczWpState::$posts[ $id ] ?? null;
+		unset( DczWpState::$posts[ $id ] );
+		return $post;
 	}
 	function get_post( int $id ): ?WP_Post {
 		return DczWpState::$posts[ $id ] ?? null;
@@ -307,7 +332,8 @@ namespace {
 		$out = array();
 		$statuses = (array) ( $args['post_status'] ?? 'publish' );
 		foreach ( array_reverse( DczWpState::$posts, true ) as $id => $post ) {
-			if ( ( $args['post_type'] ?? 'post' ) === $post->post_type && in_array( $post->post_status, $statuses, true ) ) {
+			$meta_ok = ! isset( $args['meta_key'] ) || ( DczWpState::$meta[ $id ][ $args['meta_key'] ] ?? null ) === ( $args['meta_value'] ?? null );
+			if ( ( $args['post_type'] ?? 'post' ) === $post->post_type && in_array( $post->post_status, $statuses, true ) && $meta_ok ) {
 				$out[] = 'ids' === ( $args['fields'] ?? '' ) ? $id : $post;
 			}
 		}
@@ -335,6 +361,11 @@ namespace {
 	}
 	function wp_register_script( string $handle, string|false $src, array $deps = array(), mixed $ver = false, mixed $args = array() ): bool {
 		return true;
+	}
+	if ( ! function_exists( 'get_current_screen' ) ) {
+		function get_current_screen(): ?object {
+			return DczWpState::$screen;
+		}
 	}
 	function wp_add_inline_script( string $handle, string $data, string $position = 'after' ): bool {
 		DczWpState::$inline_scripts[ $handle ][] = $data;
@@ -454,6 +485,46 @@ namespace {
 	}
 	function wp_is_post_revision( int $id ): bool {
 		return false;
+	}
+	function wp_is_post_autosave( int $id ): bool {
+		return false;
+	}
+	function delete_post_meta( int $id, string $key, mixed $value = '' ): bool {
+		unset( DczWpState::$meta[ $id ][ $key ] );
+		return true;
+	}
+	function clean_post_cache( int $id ): void {
+	}
+	/**
+	 * Block parser for tests: the block comment grammar of WordPress
+	 * (<!-- wp:name {json} /--> and paired blocks, nested), enough for
+	 * the form builder. Free HTML between blocks is ignored.
+	 *
+	 * @return list<array{blockName: string, attrs: array<string, mixed>, innerBlocks: list<array<string, mixed>>}>
+	 */
+	function parse_blocks( string $content ): array {
+		$stack = array( array( 'innerBlocks' => array() ) );
+		preg_match_all( '#<!--\s+(/)?wp:([a-z][a-z0-9_-]*(?:/[a-z][a-z0-9_-]*)?)\s+(\{(?:(?!-->).)*?\}\s+)?(/)?-->#s', $content, $m, PREG_SET_ORDER );
+		foreach ( $m as $token ) {
+			$name = false === strpos( $token[2], '/' ) ? 'core/' . $token[2] : $token[2];
+			if ( '/' === $token[1] ) {
+				$block = array_pop( $stack );
+				$stack[ count( $stack ) - 1 ]['innerBlocks'][] = $block;
+				continue;
+			}
+			$attrs = isset( $token[3] ) && '' !== trim( $token[3] ) ? json_decode( trim( $token[3] ), true ) : array();
+			$block = array(
+				'blockName'   => $name,
+				'attrs'       => is_array( $attrs ) ? $attrs : array(),
+				'innerBlocks' => array(),
+			);
+			if ( isset( $token[4] ) && '/' === $token[4] ) {
+				$stack[ count( $stack ) - 1 ]['innerBlocks'][] = $block;
+			} else {
+				$stack[] = $block;
+			}
+		}
+		return $stack[0]['innerBlocks'];
 	}
 	function register_rest_route( string $namespace, string $route, array $args = array() ): bool {
 		DczWpState::$rest_routes[ $namespace . $route ] = $args;
@@ -589,6 +660,32 @@ namespace {
 	}
 	function is_admin(): bool {
 		return DczWpState::$is_admin;
+	}
+	function wp_doing_cron(): bool {
+		return false;
+	}
+	function get_plugins(): array {
+		return DczWpState::$plugins;
+	}
+	function is_plugin_active( string $plugin ): bool {
+		return in_array( $plugin, DczWpState::$active_plugins, true );
+	}
+	function activate_plugin( string $plugin ): mixed {
+		if ( ! isset( DczWpState::$plugins[ $plugin ] ) ) {
+			return new WP_Error( 'plugin_not_found', 'Plugin file does not exist.' );
+		}
+		DczWpState::$active_plugins[] = $plugin;
+		return null;
+	}
+	function deactivate_plugins( string|array $plugins ): void {
+		DczWpState::$active_plugins = array_values( array_diff( DczWpState::$active_plugins, (array) $plugins ) );
+	}
+	function wp_clean_plugins_cache(): void {
+	}
+	function wp_delete_file( string $file ): void {
+		if ( is_file( $file ) ) {
+			unlink( $file ); // phpcs:ignore WordPress.WP.AlternativeFunctions.unlink_unlink -- Test shim.
+		}
 	}
 	function wp_specialchars_decode( string $text, mixed $quote_style = ENT_NOQUOTES ): string {
 		return htmlspecialchars_decode( $text, ENT_QUOTES );

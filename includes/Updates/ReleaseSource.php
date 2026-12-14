@@ -44,6 +44,11 @@ final class ReleaseSource {
 
 	public const SLUG = 'donate-cz';
 
+	/**
+	 * A GitHub "owner/name".
+	 */
+	public const REPOSITORY_PATTERN = '#^[A-Za-z0-9-]{1,39}/[A-Za-z0-9._-]{1,100}$#D';
+
 	public const OPTION = 'dcz_updater_cache';
 
 	public const STATUS_OPTION = 'dcz_updater_status';
@@ -71,13 +76,65 @@ final class ReleaseSource {
 	 * @param OptionStore        $options Cache.
 	 * @param \Closure(): string $token GitHub token ('' = none).
 	 * @param \Closure(): int    $clock Unix time.
+	 * @param string             $repository GitHub repository "owner/name" (Donate CZ or an add-on).
+	 * @param string             $slug       Plugin slug: the ZIP is "<slug>-<version>.zip".
+	 * @throws \InvalidArgumentException On a malformed repository or slug.
 	 */
 	public function __construct(
 		private HttpClient $http,
 		private OptionStore $options,
 		private \Closure $token,
-		private \Closure $clock
+		private \Closure $clock,
+		private string $repository = self::REPOSITORY,
+		private string $slug = self::SLUG
 	) {
+		if ( 1 !== preg_match( self::REPOSITORY_PATTERN, $repository ) || 1 !== preg_match( '/^[a-z0-9-]{3,60}$/D', $slug ) ) {
+			throw new \InvalidArgumentException( 'Invalid release repository or slug.' );
+		}
+	}
+
+	/**
+	 * GitHub repository "owner/name".
+	 */
+	public function repository(): string {
+		return $this->repository;
+	}
+
+	/**
+	 * Plugin slug.
+	 */
+	public function slug(): string {
+		return $this->slug;
+	}
+
+	/**
+	 * Releases API of the repository.
+	 */
+	public function api(): string {
+		return self::api_of( $this->repository );
+	}
+
+	/**
+	 * Releases API of a repository.
+	 *
+	 * @param string $repository "owner/name".
+	 */
+	public static function api_of( string $repository ): string {
+		return 'https://api.github.com/repos/' . $repository . '/releases';
+	}
+
+	/**
+	 * Cache option (Donate CZ keeps its original names).
+	 */
+	private function cache_option(): string {
+		return self::SLUG === $this->slug ? self::OPTION : self::OPTION . '_' . str_replace( '-', '_', $this->slug );
+	}
+
+	/**
+	 * Status option.
+	 */
+	private function status_option(): string {
+		return self::SLUG === $this->slug ? self::STATUS_OPTION : self::STATUS_OPTION . '_' . str_replace( '-', '_', $this->slug );
 	}
 
 	/**
@@ -121,7 +178,8 @@ final class ReleaseSource {
 	 * Forgets the cache (after an update).
 	 */
 	public function clear(): void {
-		$this->options->delete( self::OPTION );
+		$this->options->delete( $this->cache_option() );
+		$this->options->delete( $this->status_option() );
 	}
 
 	/**
@@ -131,7 +189,7 @@ final class ReleaseSource {
 	 * @return array{checked_at: int, error: string, next_check: int, blocked_until: int, verified_version: string, verified_at: int, verified_problem: string}
 	 */
 	public function status(): array {
-		$status = $this->options->get( self::STATUS_OPTION, array() );
+		$status = $this->options->get( $this->status_option(), array() );
 		$status = is_array( $status ) ? $status : array();
 		$cache  = $this->cache();
 		return array(
@@ -167,8 +225,8 @@ final class ReleaseSource {
 	 * @param array<string, int|string> $values Values.
 	 */
 	private function update_status( array $values ): void {
-		$status = $this->options->get( self::STATUS_OPTION, array() );
-		$this->options->set( self::STATUS_OPTION, array_merge( is_array( $status ) ? $status : array(), $values ), false );
+		$status = $this->options->get( $this->status_option(), array() );
+		$this->options->set( $this->status_option(), array_merge( is_array( $status ) ? $status : array(), $values ), false );
 	}
 
 	/**
@@ -209,7 +267,7 @@ final class ReleaseSource {
 			$headers['If-None-Match'] = $cache['etag'];
 		}
 		try {
-			$response = $this->get( self::API . '?per_page=30', $headers );
+			$response = $this->get( $this->api() . '?per_page=30', $headers );
 		} catch ( HttpError $e ) {
 			$this->save( $cache['releases'], $cache['etag'], $now + self::ERROR_TTL );
 			$this->record_check( $e->getMessage() );
@@ -238,7 +296,7 @@ final class ReleaseSource {
 		}
 		$releases = array();
 		foreach ( $data as $item ) {
-			$release = is_array( $item ) ? self::parse( $item ) : null;
+			$release = is_array( $item ) ? self::parse( $item, $this->repository, $this->slug ) : null;
 			if ( null !== $release ) {
 				$releases[] = $release;
 			}
@@ -258,7 +316,7 @@ final class ReleaseSource {
 	 * @throws HttpError When the download fails or is too large.
 	 */
 	public function download( string $url, int $max = self::MAX_PACKAGE ): string {
-		if ( 1 !== preg_match( '#^' . preg_quote( self::API, '#' ) . '/assets/\d{1,20}$#D', $url ) ) {
+		if ( 1 !== preg_match( '#^' . preg_quote( $this->api(), '#' ) . '/assets/\d{1,20}$#D', $url ) ) {
 			throw new HttpError( 'Unexpected asset URL.' );
 		}
 		$response = $this->get( $url, array( 'Accept' => 'application/octet-stream' ), 120 );
@@ -341,10 +399,13 @@ final class ReleaseSource {
 	 * A usable release: not a draft, a vX.Y.Z[-pre] tag and the three
 	 * uploaded assets donate-cz-X.Y.Z.zip, .zip.sig and .zip.sha256.
 	 *
-	 * @param array<mixed> $data Release from the API.
+	 * @param array<mixed> $data       Release from the API.
+	 * @param string       $repository Repository "owner/name".
+	 * @param string       $slug       Plugin slug.
 	 * @return array{version: string, tag: string, prerelease: bool, html_url: string, published_at: string, body: string, security: bool, zip: string, zip_digest: ?string, sig: string, sha256: string}|null
 	 */
-	public static function parse( array $data ): ?array {
+	public static function parse( array $data, string $repository = self::REPOSITORY, string $slug = self::SLUG ): ?array {
+		$api = self::api_of( $repository );
 		if ( false !== ( $data['draft'] ?? true ) ) {
 			return null;
 		}
@@ -354,13 +415,13 @@ final class ReleaseSource {
 		}
 		$version    = $m[1];
 		$prerelease = str_contains( $version, '-' ) || true === ( $data['prerelease'] ?? false );
-		$zip_name   = self::SLUG . '-' . $version . '.zip';
+		$zip_name   = $slug . '-' . $version . '.zip';
 		$assets     = array();
 		foreach ( is_array( $data['assets'] ?? null ) ? $data['assets'] : array() as $asset ) {
 			if ( ! is_array( $asset ) || 'uploaded' !== ( $asset['state'] ?? '' ) || ! is_string( $asset['name'] ?? null ) || ! is_string( $asset['url'] ?? null ) ) {
 				continue;
 			}
-			if ( 1 !== preg_match( '#^' . preg_quote( self::API, '#' ) . '/assets/\d{1,20}$#D', $asset['url'] ) ) {
+			if ( 1 !== preg_match( '#^' . preg_quote( $api, '#' ) . '/assets/\d{1,20}$#D', $asset['url'] ) ) {
 				continue;
 			}
 			$assets[ $asset['name'] ] = array(
@@ -373,7 +434,7 @@ final class ReleaseSource {
 				return null;
 			}
 		}
-		$html_url = is_string( $data['html_url'] ?? null ) && str_starts_with( $data['html_url'], 'https://github.com/' . self::REPOSITORY . '/' ) ? $data['html_url'] : 'https://github.com/' . self::REPOSITORY . '/releases';
+		$html_url = is_string( $data['html_url'] ?? null ) && str_starts_with( $data['html_url'], 'https://github.com/' . $repository . '/' ) ? $data['html_url'] : 'https://github.com/' . $repository . '/releases';
 		$time     = is_string( $data['published_at'] ?? null ) ? strtotime( $data['published_at'] ) : false;
 		$body     = is_string( $data['body'] ?? null ) ? mb_substr( $data['body'], 0, 20000 ) : '';
 		return array(
@@ -398,7 +459,7 @@ final class ReleaseSource {
 	 * @return array{releases: list<array{version: string, tag: string, prerelease: bool, html_url: string, published_at: string, body: string, security: bool, zip: string, zip_digest: ?string, sig: string, sha256: string}>, etag: string, next_check: int, blocked_until: int}
 	 */
 	private function cache(): array {
-		$cache    = $this->options->get( self::OPTION, null );
+		$cache    = $this->options->get( $this->cache_option(), null );
 		$releases = array();
 		if ( is_array( $cache ) && is_array( $cache['releases'] ?? null ) ) {
 			foreach ( $cache['releases'] as $release ) {
@@ -425,7 +486,7 @@ final class ReleaseSource {
 	 */
 	private function save( array $releases, string $etag, int $next_check, int $blocked_until = 0 ): void {
 		$this->options->set(
-			self::OPTION,
+			$this->cache_option(),
 			array(
 				'releases'      => $releases,
 				'etag'          => $etag,

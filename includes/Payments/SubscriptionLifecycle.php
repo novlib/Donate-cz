@@ -260,6 +260,7 @@ final class SubscriptionLifecycle {
 			$renewal->tax_receipt_requested = $initial->tax_receipt_requested;
 			$renewal->dedication_type       = $initial->dedication_type;
 			$renewal->dedication_name       = $initial->dedication_name;
+			$renewal->form_fields           = $initial->form_fields;
 			$renewal->locale                = $initial->locale;
 		}
 		return $renewal;

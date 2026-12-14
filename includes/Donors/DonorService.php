@@ -209,6 +209,85 @@ final class DonorService {
 	}
 
 	/**
+	 * Most donors changed by one bulk tag action.
+	 */
+	public const BULK_LIMIT = 200;
+
+	/**
+	 * Adds and removes tags on several donors at once (the donor list).
+	 * Only active donors change; tags compare without case; a donor keeps
+	 * at most MAX_TAGS tags.
+	 *
+	 * @param list<string> $public_ids Public IDs of the donors.
+	 * @param list<string> $add        Tags to add.
+	 * @param list<string> $remove     Tags to remove.
+	 * @return int Number of donors whose tags changed.
+	 */
+	public function bulk_tags( array $public_ids, array $add, array $remove ): int {
+		$lower   = static fn( array $tags ): array => array_map( 'mb_strtolower', $tags );
+		$drop    = $lower( $remove );
+		$changed = 0;
+		foreach ( array_slice( array_values( array_unique( $public_ids ) ), 0, self::BULK_LIMIT ) as $public_id ) {
+			$id    = $this->donors->id_by_public_id( (string) $public_id );
+			$donor = null === $id ? null : $this->donors->find( $id );
+			if ( null === $id || null === $donor || 'active' !== ( $donor['status'] ?? '' ) ) {
+				continue;
+			}
+			$before = self::column_to_tags( (string) ( $donor['tags'] ?? '' ) );
+			$tags   = array_values( array_filter( $before, static fn( string $t ): bool => ! in_array( mb_strtolower( $t ), $drop, true ) ) );
+			foreach ( $add as $tag ) {
+				if ( ! in_array( mb_strtolower( $tag ), $lower( $tags ), true ) ) {
+					$tags[] = $tag;
+				}
+			}
+			$tags = array_slice( $tags, 0, self::MAX_TAGS );
+			if ( $tags === $before ) {
+				continue;
+			}
+			$this->donors->update( $id, array( 'tags' => self::tags_to_column( $tags ) ), $this->now() );
+			/** This action is documented in includes/Donors/DonorService.php */
+			do_action( 'dcz_donor_updated', $id );
+			++$changed;
+		}
+		if ( $changed > 0 ) {
+			$this->audit->record(
+				'donor.tags_bulk',
+				'donor',
+				'',
+				array(
+					'donors' => $changed,
+					'add'    => $add,
+					'remove' => $remove,
+				)
+			);
+		}
+		return $changed;
+	}
+
+	/**
+	 * Every tag in use with its number of donors, sorted by name.
+	 *
+	 * @return array<string, int>
+	 */
+	public function tag_counts(): array {
+		$counts = array();
+		$names  = array();
+		foreach ( $this->donors->tag_columns() as $column ) {
+			foreach ( self::column_to_tags( $column ) as $tag ) {
+				$key            = mb_strtolower( $tag );
+				$names[ $key ]  = $names[ $key ] ?? $tag;
+				$counts[ $key ] = ( $counts[ $key ] ?? 0 ) + 1;
+			}
+		}
+		$out = array();
+		foreach ( $counts as $key => $count ) {
+			$out[ $names[ $key ] ] = $count;
+		}
+		uksort( $out, static fn( $a, $b ): int => strcasecmp( (string) $a, (string) $b ) );
+		return $out;
+	}
+
+	/**
 	 * Tags from a comma-separated input.
 	 *
 	 * @param string $raw Input.

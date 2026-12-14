@@ -23,16 +23,11 @@ use DonateCZ\Core\Settings;
 use DonateCZ\Domain\Mode;
 use DonateCZ\Payments\Credentials;
 use DonateCZ\Payments\GatewayInterface;
-use DonateCZ\Payments\Gateways\ComgateGateway;
-use DonateCZ\Payments\Gateways\GoPayGateway;
-use DonateCZ\Payments\Gateways\PaysGateway;
 use DonateCZ\Payments\Gateways\StripeGateway;
 use DonateCZ\Payments\Gateways\TransferGateway;
 use DonateCZ\Tests\Support\ArrayOptionStore;
-use DonateCZ\Tests\Support\ArrayTokenCache;
 use DonateCZ\Tests\Support\DonationFlow;
 use DonateCZ\Tests\Support\FakeHttpClient;
-use DonateCZ\Tests\Support\MemoryOrderNumbers;
 use DonateCZ\Tests\Support\WpTestCase;
 
 final class GatewayCredentialsTest extends WpTestCase {
@@ -115,55 +110,6 @@ final class GatewayCredentialsTest extends WpTestCase {
 
 		$this->constants = array( 'DCZ_STRIPE_LIVE_SECRET_KEY' => self::LIVE_KEY );
 		$this->assertSame( 'partial', $this->state( $this->stripe( Mode::Live ) )[0], 'Constant key, webhook secret missing.' );
-	}
-
-	public function test_other_gateways_use_the_same_rule_in_both_modes(): void {
-		$settings = $this->settings;
-		$secret   = static fn( string $name ): string => $settings->get_secret( $name );
-		foreach ( Mode::cases() as $mode ) {
-			$m        = $mode->value;
-			$gateways = array(
-				'gopay'   => array(
-					new GoPayGateway( new FakeHttpClient(), new ArrayTokenCache(), $mode, $secret, static fn(): int => DonationFlow::NOW ),
-					array(
-						"gopay_{$m}_goid"          => '8123456789',
-						"gopay_{$m}_client_id"     => 'client',
-						"gopay_{$m}_client_secret" => 'secret',
-					),
-					"gopay_{$m}_goid",
-				),
-				'comgate' => array(
-					new ComgateGateway( new FakeHttpClient(), new MemoryOrderNumbers(), static fn(): ?string => null, $mode, $secret, static fn(): int => DonationFlow::NOW ),
-					array(
-						"comgate_{$m}_merchant" => '123456',
-						"comgate_{$m}_secret"   => 'secret',
-					),
-					"comgate_{$m}_merchant",
-				),
-				'pays'    => array(
-					new PaysGateway( $mode, $secret, 'https://example.org/return', 'https://example.org/webhook' ),
-					array(
-						"pays_{$m}_merchant"     => '1',
-						"pays_{$m}_shop"         => '2',
-						"pays_{$m}_api_password" => 'secret',
-					),
-					"pays_{$m}_shop",
-				),
-			);
-			foreach ( $gateways as $id => [ $gateway, $values, $numeric ] ) {
-				$label = $id . ' ' . $m;
-				$this->assertSame( 'none', $this->state( $gateway )[0], $label );
-				$names = array_keys( $values );
-				$this->settings->set_secret( $names[1], $values[ $names[1] ] );
-				$this->assertSame( 'partial', $this->state( $gateway )[0], $label );
-				foreach ( $values as $name => $value ) {
-					$this->settings->set_secret( $name, $value );
-				}
-				$this->assertSame( 'ready', $this->state( $gateway )[0], $label );
-				$this->settings->set_secret( $numeric, 'abc' );
-				$this->assertStringContainsString( 'Unexpected format:', $this->state( $gateway )[1], $label );
-			}
-		}
 	}
 
 	public function test_bank_transfer_is_ready_with_an_account_and_does_not_hide_the_gateway_alert(): void {

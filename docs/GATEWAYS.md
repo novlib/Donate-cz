@@ -168,121 +168,30 @@ Bez Webhook ID se PayPal nepovažuje za nastavený: každou notifikaci plugin ov
 - Neúspěšné platby PayPal opakuje sám. Po počtu neúspěšných pokusů z **Nastavení → Platby → Měsíční dary** (výchozí 3; platí pro plány vytvořené po změně nastavení) předplatné pozastaví a plugin ho zruší.
 - Refundace jednorázového daru funguje z detailu daru. Platby měsíčních darů vracejte v účtu PayPal (viz `OPEN-QUESTIONS.md`).
 
-## GoPay
+## Add-ony platebních bran
 
-Platba kartou (včetně Apple Pay a Google Pay) a bankovním tlačítkem přes **GoPay REST API**.
+Stripe, PayPal a bankovní převod (QR platba a Fio) jsou součástí Donate CZ. Brány **GoPay, Comgate, ThePay, Pays, GP webpay (i Fio banka) a ČSOB** jsou od verze 1.0.8 samostatné add-ony: každá je vlastní plugin ve vlastním repozitáři na GitHubu (`novlib/donate-cz-gopay`, `-comgate`, `-thepay`, `-pays`, `-gpwebpay`, `-csob`).
 
-### 1. Údaje
+- **Instalace:** Nastavení → Platby → **Add-ony** → **Nainstalovat a aktivovat**. Plugin stáhne nejnovější vydání add-onu z GitHubu a před instalací ověří kontrolní součet SHA-256 a podpis Ed25519 stejným klíčem jako aktualizace Donate CZ. Neověřený balíček se nikdy nenainstaluje. Je potřeba oprávnění ke správě nastavení Donate CZ a k instalaci pluginů (`install_plugins`). Na webu s `DISALLOW_FILE_MODS` nebo s FTP údaji pro zápis nahrajte ZIP z GitHubu ručně v Pluginy → Instalace pluginů.
+- **Aktualizace:** nainstalované add-ony nabízí WordPress v Nástěnka → Aktualizace jako ostatní pluginy, se stejným ověřením podpisu. Tlačítko **Zkontrolovat nové verze** se zeptá GitHubu hned.
+- **Klíče a nastavení** zůstávají v Donate CZ. Deaktivace add-onu nic nemaže a po aktivaci brána funguje se stejnými klíči.
+- **Přechod z verze 1.0.7:** aktualizace Donate CZ žádný add-on sama neinstaluje. Pokud má web klíče některé z těchto bran, zobrazí se v administraci červené upozornění s tlačítkem **Nainstalovat a aktivovat**. Dokud add-on není aktivní, dar přes bránu nejde zaplatit a notifikace brány dostávají odpověď **503** (s `Retry-After: 3600`), aby je brána poslala znovu později a žádná platba se neztratila. Proto add-on nainstalujte hned po aktualizaci.
+- **Pro vývojáře:** add-on registruje bránu akcí `dcz_gateways` (`$registry`, `$context`). `DonateCZ\Addons\GatewayContext` poskytuje služby jádra (HTTP klient, cache tokenů, čísla objednávek, úložiště klíčů, log, dary, režim, tajné klíče, čas, adresy REST). Verze API je `AddonCatalog::API_VERSION` (nyní 1).
 
-1. V obchodním účtu GoPay zjistěte **GoID** (desetimístné číslo e-shopu), **ClientID** a **ClientSecret**. Pro testovací režim použijte údaje ze sandboxu (`gw.sandbox.gopay.com`).
-2. Vložte je do **Donate CZ → Nastavení → Platby → GoPay** pro odpovídající režim, nebo je nastavte konstantami `DCZ_GOPAY_TEST_GOID`, `DCZ_GOPAY_TEST_CLIENT_ID`, `DCZ_GOPAY_TEST_CLIENT_SECRET` (a `…_LIVE_…`).
-3. V **Nastavení → Platby → Platební metody** přiřaďte bráně GoPay způsoby „Karta“ a „Online bankovní převod“.
+### Návody k jednotlivým add-onům
 
-Notifikační adresu GoPay není potřeba nikde zadávat: plugin ji posílá s každou platbou.
+Nastavení každé brány (údaje od brány, klíče, adresy notifikací a jak brána funguje) je v README jejího repozitáře:
 
-### 2. Jak to funguje
+| Brána | Repozitář | Platby | Měsíční dar |
+|---|---|---|---|
+| GoPay | [`novlib/donate-cz-gopay`](https://github.com/novlib/donate-cz-gopay) | karta, Apple Pay, Google Pay, bankovní tlačítko | automaticky |
+| Comgate | [`novlib/donate-cz-comgate`](https://github.com/novlib/donate-cz-comgate) | karta, bankovní tlačítko | automaticky |
+| ThePay | [`novlib/donate-cz-thepay`](https://github.com/novlib/donate-cz-thepay) | karta, online převod | automaticky |
+| Pays | [`novlib/donate-cz-pays`](https://github.com/novlib/donate-cz-pays) | karta, bankovní tlačítko | režim připomínky |
+| GP webpay a Fio banka | [`novlib/donate-cz-gpwebpay`](https://github.com/novlib/donate-cz-gpwebpay) | karta | režim připomínky |
+| ČSOB | [`novlib/donate-cz-csob`](https://github.com/novlib/donate-cz-csob) | karta | OneClick (volitelně) |
 
-- GoPay posílá notifikaci jen s ID platby a bez podpisu. Plugin proto na každou notifikaci stav platby ověří dotazem na GoPay a podle odpovědi rozhodne. Platby jiného e-shopu (jiné GoID) odmítne.
-- Měsíční dar funguje **jen s kartou**. První platba založí opakování „na vyžádání“ (ON_DEMAND). Další platby strhává plugin sám jednou za hodinu (WP-Cron), vždy v den splatnosti.
-- Neúspěšnou platbu plugin zopakuje podle **Nastavení → Platby → Měsíční dary** (výchozí: po 3 dnech, nejvýše 3 pokusy). Pak měsíční dar zruší a v GoPay ukončí opakování. Dárce dostane e-mail po každé neúspěšné platbě.
-- Změna částky z odkazu pro správu platí od další platby. GoPay u opakování na vyžádání dovoluje částku měnit u každé platby.
-- **Opakované platby musí v ostrém provozu povolit GoPay.** Před spuštěním měsíčních darů napište podpoře GoPay. Dokud nejsou povolené, GoPay další platbu odmítne a plugin dárci i správci pošle e-mail o neúspěšné platbě.
-- Refundace (celá i částečná) funguje z detailu daru.
-
-## Comgate
-
-Platba kartou a bankovním tlačítkem přes **Comgate REST API v2.0**. Způsob platby si dárce vybere na stránce Comgate.
-
-### 1. Údaje
-
-1. V klientském portálu Comgate v části **Nastavení obchodů → Propojení obchodu** zjistěte **ID obchodu** (merchant) a **heslo**.
-2. Vložte je do **Donate CZ → Nastavení → Platby → Comgate**, nebo je nastavte konstantami `DCZ_COMGATE_TEST_MERCHANT`, `DCZ_COMGATE_TEST_SECRET` (a `…_LIVE_…`). Testovací i ostré platby jdou do stejného obchodu Comgate, testovací s příznakem `test`. Můžete tedy zadat stejné údaje do obou režimů.
-3. V portálu Comgate nastavte **URL pro předání výsledku** (push) na `https://vas-web.cz/wp-json/donate-cz/v1/webhook/comgate`. Pokud Comgate u obchodu vyžaduje povolené IP adresy, přidejte IP adresu svého serveru.
-4. V **Nastavení → Platby → Platební metody** přiřaďte bráně Comgate způsoby „Karta“ a „Online bankovní převod“.
-
-### 2. Jak to funguje
-
-- Notifikace (push) nese heslo obchodu. Plugin heslo zkontroluje, a pak se na stav platby vždy zeptá Comgate a řídí se jen odpovědí. Platbu druhého režimu (testovací × ostrá) odmítne.
-- Číslo objednávky (`refId`) je číselné, nejvýše 10 číslic, jako variabilní symbol.
-- Návrat dárce na web stav daru nemění. Když push nedorazí, ověří stav úloha „Kontrola nedokončených plateb“ (každých 5–15 minut).
-- **Měsíční dar:** první platba se založí jako iniciační (`initRecurring`). Další platby strhává plugin jednou za hodinu (WP-Cron) přes `recurring.json`, nejméně 10 Kč. Opakované platby musí pro obchod povolit Comgate. Comgate nemá sérii plateb, kterou by bylo třeba rušit: po zrušení měsíčního daru plugin prostě další platbu nestrhne.
-- Refundace (celá i částečná) funguje z detailu daru.
-
-## Pays
-
-Platba kartou a bankovním převodem přes **Pays** (pays.cz). Způsob platby si dárce vybere na stránce Pays.
-
-### 1. Údaje
-
-1. Po podpisu smlouvy dostanete **ID obchodníka** (Merchant) a **ID obchodu** (Shop). **Heslo pro API** najdete v administraci Pays v **Nastavení → Komunikační adresy**.
-2. Vložte je do **Donate CZ → Nastavení → Platby → Pays**, nebo je nastavte konstantami `DCZ_PAYS_TEST_MERCHANT`, `DCZ_PAYS_TEST_SHOP`, `DCZ_PAYS_TEST_API_PASSWORD` (a `…_LIVE_…`).
-3. Pays vyžaduje, abyste jejím administrátorům poslali tři **komunikační adresy**. Plugin je zobrazuje na stránce brány (tlačítko Kopírovat):
-   - úspěšná platba a chybná platba: `https://vas-web.cz/wp-json/donate-cz/v1/return/pays`;
-   - potvrzení na pozadí: `https://vas-web.cz/wp-json/donate-cz/v1/webhook/pays`.
-4. Pays nemá samostatné testovací prostředí. Pro testovací režim použijte svůj obchod s testovací platební metodou, kterou Pays zpřístupní po registraci.
-
-### 2. Jak to funguje
-
-- Jediný důvěryhodný zdroj je **potvrzení na pozadí**, podepsané HMAC-MD5 heslem pro API. Plugin podpis ověří, zkontroluje částku a měnu a odpoví HTTP 200 (Pays bere 202 i 200). Návrat dárce na web je jen informativní.
-- Pays nemá API pro dotaz na stav ani pro refundace. **Platbu vracejte v administraci Pays.** Plugin to správci při pokusu o refundaci oznámí.
-- Stav 1 („čeká se na potvrzení offline platby“) ponechá dar čekající. Dar, který se do nastavené doby (výchozí 24 h) nezaplatí, se označí jako opuštěný; pozdější potvrzení se přesto zapíše jako zaplacení.
-- **Měsíční dar** funguje v režimu připomínky (viz níže): Pays opakované platby nenabízí.
-
-## GP webpay a Fio banka
-
-Platba kartou přes **GP webpay** (Global Payments Europe). Stejnou bránu používají Komerční banka, ČSOB, Fio banka a další banky. Fio banka má v pluginu samostatnou položku „Fio banka (GP webpay)“ s vlastními údaji, ostatní banky používají položku „GP webpay“.
-
-### 1. Údaje a klíče
-
-1. Od banky dostanete **číslo obchodníka** (10 číslic) a přístup do portálu GP webpay. **ID poskytovatele** (4 číslice, např. `0100` Komerční banka, `0300` ČSOB, `0880` Global Payments) vám sdělí banka.
-2. V portálu GP webpay vygenerujte **soukromý klíč** a nahrajte do portálu odpovídající veřejný klíč. Soukromý klíč vložte do **Donate CZ → Nastavení → Platby** (uloží se šifrovaně a stránka ukazuje jen otisk), nebo uložte soubor mimo webový adresář a cestu nastavte konstantou, např. `define( 'DCZ_GPWEBPAY_LIVE_PRIVATE_KEY_FILE', '/home/web/keys/gpwebpay.pem' );`. Heslo ke klíči vložte do pole „Heslo k soukromému klíči“.
-3. Z portálu stáhněte **veřejný klíč GPE** (`gpe.signing_test.cer` / `gpe.signing_prod.cer`) a vložte ho ve formátu PEM (text začínající `-----BEGIN CERTIFICATE-----`). Binární soubor `.cer` převeďte příkazem `openssl x509 -inform der -in gpe.signing_prod.cer -out gpe.pem`.
-4. Návratová adresa je `https://vas-web.cz/wp-json/donate-cz/v1/return/gpwebpay` (u Fio `…/return/fio`). Plugin ji posílá s každou platbou, v portálu ji nastavovat nemusíte.
-
-### 2. Jak to funguje
-
-- Dárce zaplatí na stránce GP webpay a vrátí se na web. Návrat s platným podpisem GPE jen určí dar; stav plugin vždy ověří dotazem `getPaymentStatus` (WS API) a řídí se jen podepsanou odpovědí. GP webpay neposílá notifikace na pozadí. Když dárce stránku zavře, stav ověří úloha „Kontrola nedokončených plateb“.
-- Číslo objednávky je číselné a slouží i jako variabilní symbol.
-- Refundace (celá i částečná) funguje z detailu daru přes `processRefund`.
-- **Měsíční dar** funguje v režimu připomínky (viz níže).
-
-## ČSOB
-
-Platba kartou přes **platební bránu ČSOB** (eAPI 1.9).
-
-### 1. Údaje a klíče
-
-1. V obchodnickém portálu ČSOB (generátor klíčů) zjistěte **Merchant ID** a vygenerujte **soukromý klíč**. Veřejný klíč nahrajte do portálu.
-2. Merchant ID a soukromý klíč vložte do **Donate CZ → Nastavení → Platby → ČSOB** (klíč se uloží šifrovaně, stránka ukazuje jen otisk), nebo nastavte konstanty `DCZ_CSOB_TEST_MERCHANT_ID` a `DCZ_CSOB_TEST_PRIVATE_KEY_FILE` (a `…_LIVE_…`).
-3. Veřejné klíče ČSOB (testovací i ostrý) jsou součástí pluginu, stažené z oficiálního repozitáře `github.com/csob/paymentgateway`.
-
-### 2. Jak to funguje
-
-- Plugin založí platbu (`payment/init`) a pošle dárce na stránku ČSOB. Návrat s platným podpisem ČSOB jen určí dar; stav plugin vždy ověří dotazem `payment/status`. ČSOB neposílá notifikace na pozadí, nedokončené platby ověřuje úloha „Kontrola nedokončených plateb“.
-- Refundace: platbu, kterou ČSOB ještě nezúčtovala (obvykle do konce dne), lze jen celou stornovat. Po zúčtování funguje celá i částečná refundace.
-- **Měsíční dar (OneClick)** je připravený, ale ve výchozím stavu vypnutý, dokud se neověří v testovacím prostředí ČSOB. Zapíná se v **Nastavení → Platby → Měsíční dary → ČSOB: měsíční dary (OneClick)**. Pak první platba uloží šablonu OneClick a další platby strhává plugin. OneClick musí pro obchod povolit ČSOB.
-
-## ThePay
-
-Platba kartou a online bankovním převodem přes **ThePay** (REST API). Plugin je napsaný podle oficiální specifikace OpenAPI (`docs/vendor/thepay/openapi.yaml`), ne podle SDK.
-
-### 1. Údaje
-
-1. Založte si účet v **demo administraci** (`https://demo.admin.thepay.eu/`) a pro ostrý provoz v administraci `https://admin.thepay.eu/`.
-2. V sekci **Implementace** najdete **Merchant ID**, **ID projektu** a **heslo pro API**. Vložte je do **Donate CZ → Nastavení → Platby → ThePay** (testovací režim pluginu = demo ThePay), nebo je nastavte konstantami `DCZ_THEPAY_TEST_MERCHANT_ID`, `DCZ_THEPAY_TEST_PROJECT_ID`, `DCZ_THEPAY_TEST_PASSWORD` (a `…_LIVE_…`).
-3. **Povolte IP adresu serveru.** ThePay přijímá volání API jen z povolených IP adres (sekce **Implementace**). Bez toho každé volání skončí chybou 403. Hvězdičku (`*`, povolení odkudkoli) používejte jen v demu.
-4. **Přesné hodiny serveru.** Každý požadavek je podepsaný aktuálním časem (`SignatureDate`) a ThePay ho přijme jen s odchylkou nejvýše 20 sekund. Server musí mít čas synchronizovaný přes NTP. Jinak ThePay odpovídá chybou 401 (neplatný podpis).
-5. V **Nastavení → Platby → Platební metody** přiřaďte bráně ThePay způsoby „Karta“ a „Online bankovní převod“.
-
-### 2. Jak to funguje
-
-- ID platby u ThePay (`uid`) je veřejné ID daru. Opakované založení stejné platby vrátí tutéž platbu.
-- **Platební metody** plugin načítá z ThePay (`/methods`, mezipaměť 12 hodin) a podle jejich štítků je řadí do skupin: karta (`card`) a online bankovní převod (`bank_transfer` + `online`). Dárce na stránce ThePay může metodu změnit.
-- **Notifikace** posílá ThePay jako GET na `https://vas-web.cz/wp-json/donate-cz/v1/webhook/thepay` (plugin adresu posílá s každou platbou, v administraci ji nastavovat nemusíte). Notifikace nic nedokazuje: plugin zkontroluje ID projektu a stav platby si vždy načte z ThePay. Návrat dárce na web stav nemění. Když notifikace nedorazí, ověří stav úloha „Kontrola nedokončených plateb“.
-- **Refundace** (celá i částečná) z detailu daru. Plugin se nejdřív zeptá, kolik lze vrátit. Když metoda automatické vracení nepodporuje, vraťte peníze v administraci ThePay.
-- **Měsíční dar:** první platba založí pravidelné předplatné (`subscription.type = regular`, nejkratší interval 28 dní) jen s metodou, která má štítek `recurring_payments`. Další platby strhává plugin přes endpoint v2. Výsledek přijde notifikací (odpověď 202 = čeká na potvrzení banky). Když ThePay oznámí, že další platby už nejsou možné (`recurring_payments_available = false`), plugin měsíční dar ukončí. Částku pravidelného předplatného nelze změnit: změna částky založí nový měsíční dar, který starý nahradí.
-- Když ThePay u některého endpointu pošle hlavičku `Deprecated`, plugin to zapíše do logu (**Nástroje → Log**) jako varování. Znamená to, že plugin bude potřebovat aktualizaci.
-- ThePay při údržbě odpovídá 503. Platbu pak nelze založit a dárce dostane obecnou chybu.
+Klíče se dál zadávají v **Donate CZ → Nastavení → Platby**; pole brány se tam objeví, jakmile je její add-on aktivní.
 
 ## Bankovní převod a QR platba
 

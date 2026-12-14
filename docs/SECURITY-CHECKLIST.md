@@ -18,19 +18,19 @@ Kontroly dělejte na **zkušebním webu** (kopie bez skutečných dárců) s pla
 | Card testing | `Security/CardGuardTest` (včetně Turnstile a nouzového vypínače), `Donations/DonationFlowTest` (limity) |
 | Podvržený webhook | testy `forged`/`invalid_signature` u každé brány v `tests/unit/Payments/`, `Rest/WebhookTest`, `Security/SecurityMonitorTest` |
 | Opakovaná notifikace (replay) | `DonationFlowTest::test_duplicate_notification_is_processed_once`, `Banking/BankMatchingTest` |
-| Manipulace s částkou/kampaní | `DonationFlowTest::test_manipulated_request_is_rejected`, `PublicEndpointFuzzTest` |
+| Manipulace s částkou/kampaní | `DonationFlowTest::test_manipulated_request_is_rejected`, `PublicEndpointFuzzTest`, `Forms/FormBuilderFlowTest` (pole mimo formulář, neplatné hodnoty), `Forms/FormOfferTest` (pevná částka a částka z pole, frekvence a metody formuláře) |
 | IDOR | `Portal/PortalTest`, `Receipts/ReceiptDeliveryTest`, `Rest/RestApiTest` |
 | Zneužití přihlašovacího odkazu | `Portal/PortalTest` (expirace, jednorázovost, neutrální odpověď, limity kódu) |
 | Rozesílání e-mailů cizím lidem | `DonationFlowTest` (limit na e-mail), `Banking/TransferFlowTest`, `PortalTest` |
-| XSS | `DonationFlowTest::test_xss_payloads_are_stored_as_plain_text`, testy escapování v `Frontend/`, `Admin/`, `Emails/` |
+| XSS | `DonationFlowTest::test_xss_payloads_are_stored_as_plain_text`, testy escapování v `Frontend/`, `Admin/`, `Emails/`, `Forms/FormSchemaTest` a `Forms/FormBuilderFlowTest` (atributy bloků, vlastní CSS, HTML) |
 | SQL injection | phpcs (`WordPress.DB`), Psalm taint, whitelist filtrů v `Admin/DonationAdminTest`, `Donors/DonorsTest`, `Core/SchemaTest` |
 | CSRF | `Admin/*Test` (nonce), `EndpointSweepTest` |
 | Eskalace oprávnění | `EndpointSweepTest`, `Admin/AdminSecurityTest`, `Core/CapabilitiesTest` |
-| Formula injection v CSV | `Donors/DonorsTest::test_csv_cells_cannot_run_formulas` |
+| Formula injection v CSV | `Donors/DonorsTest::test_csv_cells_cannot_run_formulas`, `Donors/DonorsTest::test_donation_export_has_the_form_fields_column` |
 | Header/e-mail injection | `Emails/EmailsTest` |
 | Open redirect | `Security/SecurityPrimitivesTest`, `Rest/RestApiTest`, testy bran (cizí hostitel) |
 | SSRF | `HttpClientTest`, `Donors/AresLookupTest`, `Updates/UpdaterTest` |
-| Škodlivý soubor (PEM, CSV) | `Security/RsaKeyTest`, `Payments/CardGatewaysTest`, `Banking/StatementImportTest` |
+| Škodlivý soubor (PEM, CSV) | `Security/RsaKeyTest`, `Admin/GatewayKeyFieldsTest`, `Http/SoapXmlTest`, `Banking/StatementImportTest` |
 | Únik tajemství | `SecretLeakTest`, `Core/LoggingTest`, `Core/SettingsTest`, `DistBuilderTest` |
 | Dodavatelský řetězec a aktualizace | `Updates/UpdaterTest`, `DistBuilderTest`, `RepositoryHygieneTest`, workflow `Security` |
 | DoS | `Rest/RestApiTest` (velikost těla), limity v `DonationFlowTest`, `WebhookTest`, `PublicEndpointFuzzTest` |

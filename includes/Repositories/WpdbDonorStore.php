@@ -235,7 +235,7 @@ final class WpdbDonorStore implements DonorStore {
 	 */
 	public function scrub_activity( int $id ): void {
 		$donations = $this->t( 'donations' );
-		$this->db->query( $this->db->prepare( "UPDATE {$donations} SET message = NULL, dedication_name = '', dedication_type = '', ip_hash = '', utm = NULL WHERE donor_id = %d", $id ) );
+		$this->db->query( $this->db->prepare( "UPDATE {$donations} SET message = NULL, dedication_name = '', dedication_type = '', form_fields = NULL, ip_hash = '', utm = NULL WHERE donor_id = %d", $id ) );
 		$bank = $this->t( 'bank_transactions' );
 		$this->db->query( $this->db->prepare( "UPDATE {$bank} SET counterparty_name = '', counterparty_account = '', message = '' WHERE donation_id IN (SELECT id FROM {$donations} WHERE donor_id = %d)", $id ) );
 		$this->db->delete(
@@ -322,5 +322,16 @@ final class WpdbDonorStore implements DonorStore {
 		$table = $this->t( 'donors' );
 		$ids   = $this->db->get_col( $this->db->prepare( "SELECT id FROM {$table} WHERE email = %s ORDER BY id ASC", strtolower( trim( $email ) ) ) );
 		return array_values( array_map( 'intval', $ids ) );
+	}
+
+	/**
+	 * Tag columns of the donors that have tags.
+	 *
+	 * @return list<string>
+	 */
+	public function tag_columns(): array {
+		$table = $this->t( 'donors' );
+		$cols  = $this->db->get_col( "SELECT tags FROM {$table} WHERE tags IS NOT NULL AND tags <> '' LIMIT 100000" ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- No values; table from the whitelist.
+		return array_values( array_map( 'strval', $cols ) );
 	}
 }

@@ -11,6 +11,7 @@ namespace DonateCZ\Frontend;
 
 use DonateCZ\Campaigns\CampaignSource;
 use DonateCZ\Core\Settings;
+use DonateCZ\Domain\Campaign;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -44,6 +45,7 @@ final class Shortcodes {
 	 * Registers the shortcodes.
 	 */
 	public function register(): void {
+		add_shortcode( 'donate_cz_form', array( $this, 'campaign_form' ) );
 		add_shortcode( 'donate_form', array( $this, 'form' ) );
 		add_shortcode( 'donate_progress', array( $this, 'progress' ) );
 		add_shortcode( 'donate_button', array( $this, 'button' ) );
@@ -95,6 +97,23 @@ final class Shortcodes {
 		$this->assets->enqueue();
 		$args = $this->form->parse_args( self::atts( 'donate_form', $atts ) );
 		return Templates::wrap( 'form', $this->form->render( $this->campaigns->find( (int) $args['id'] ), $args, ( $this->clock )() ), $args );
+	}
+
+	/**
+	 * [donate_cz_form id="a1b2c3"]: the form of one campaign by its form ID
+	 * (OPEN-QUESTIONS 183). The other attributes are those of [donate_form].
+	 * An unknown ID never falls back to the default campaign.
+	 *
+	 * @param mixed $atts Attributes.
+	 */
+	public function campaign_form( mixed $atts = array() ): string {
+		$this->assets->enqueue();
+		$atts       = self::atts( 'donate_cz_form', $atts );
+		$form_id    = strtolower( trim( $atts['id'] ?? '' ) );
+		$campaign   = Campaign::valid_form_id( $form_id ) ? $this->campaigns->find_by_form_id( $form_id ) : null;
+		$atts['id'] = null === $campaign ? '' : (string) $campaign->id;
+		$args       = $this->form->parse_args( $atts );
+		return Templates::wrap( 'form', $this->form->render( $campaign, $args, ( $this->clock )() ), $args );
 	}
 
 	/**

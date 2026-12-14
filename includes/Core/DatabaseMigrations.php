@@ -9,7 +9,9 @@ declare(strict_types=1);
 
 namespace DonateCZ\Core;
 
+use DonateCZ\Campaigns\CampaignRepository;
 use DonateCZ\Domain\Campaign;
+use DonateCZ\Forms\FormSync;
 use DonateCZ\Repositories\WpdbDonorStore;
 
 defined( 'ABSPATH' ) || exit;
@@ -46,7 +48,81 @@ final class DatabaseMigrations {
 			9  => fn() => $this->create_tables(), // Failure reasons of donations, donor last name index (M8).
 			10 => fn() => $this->fill_donor_summaries(), // Stored donor totals (M9, OPEN-QUESTIONS 49).
 			11 => static fn() => self::campaign_draft_to_active(), // The post status decides whether a campaign is live (1.0.3).
+			12 => static fn() => self::campaign_form_ids(), // Form IDs of [donate_cz_form] (1.0.8, OPEN-QUESTIONS 183).
+			13 => function (): void {
+				$this->create_tables(); // Adds dcz_donations.form_fields (1.0.8).
+				self::campaign_forms( $this->content_writer() ); // Forms from blocks (1.0.8, OPEN-QUESTIONS 189).
+			},
+			// Autosaves from before the forms hold the old content (1.0.8, OPEN-QUESTIONS 192).
+			14 => static fn() => self::campaign_autosaves(),
 		);
+	}
+
+	/**
+	 * Every campaign gets its form as blocks: the content of a 1.0.7
+	 * campaign (its description) moves to the description field and the
+	 * content becomes the form the campaign showed until now (owner's
+	 * choice: convert all campaigns at once). Runs on every post status,
+	 * translations included; converted campaigns are skipped.
+	 *
+	 * @param \Closure $write Writes a post content: fn( int $id, string $content ): void.
+	 */
+	public static function campaign_forms( \Closure $write ): void {
+		$ids = get_posts(
+			array(
+				'post_type'   => Campaign::POST_TYPE,
+				'post_status' => array( 'publish', 'future', 'draft', 'pending', 'private', 'trash' ),
+				'numberposts' => -1,
+				'orderby'     => 'ID',
+				'order'       => 'ASC',
+				'fields'      => 'ids',
+			)
+		);
+		foreach ( $ids as $id ) {
+			FormSync::convert( (int) $id, $write );
+		}
+	}
+
+	/**
+	 * Writes a post content directly: no revision, no save hooks and no
+	 * content filters, which a migration must not trigger.
+	 */
+	private function content_writer(): \Closure {
+		$db = $this->db;
+		return static function ( int $id, string $content ) use ( $db ): void {
+			// The new content is newer than any autosave: the editor must not offer to restore one.
+			$db->update(
+				$db->posts,
+				array(
+					'post_content'      => $content,
+					'post_modified'     => current_time( 'mysql' ),
+					'post_modified_gmt' => current_time( 'mysql', true ),
+				),
+				array( 'ID' => $id ),
+				array( '%s', '%s', '%s' ),
+				array( '%d' )
+			);
+			clean_post_cache( $id );
+		};
+	}
+
+	/**
+	 * Deletes the autosaves of all campaigns. Since the forms (migration 13)
+	 * an autosave from before holds the old content, the campaign description:
+	 * restoring it in the editor would replace the donation form.
+	 */
+	public static function campaign_autosaves(): void {
+		$ids = get_posts(
+			array(
+				'post_type'   => Campaign::POST_TYPE,
+				'post_status' => array( 'publish', 'future', 'draft', 'pending', 'private', 'trash' ),
+				'numberposts' => -1,
+				'fields'      => 'ids',
+			)
+		);
+		foreach ( $ids as $id ) {
+			FormSync::delete_autosaves( (int) $id );
+		}
 	}
 
 	/**
@@ -72,6 +148,28 @@ final class DatabaseMigrations {
 			}
 			$data['status'] = 'active';
 			update_post_meta( (int) $id, Campaign::META_KEY, wp_slash( (string) wp_json_encode( $data ) ) );
+		}
+	}
+
+	/**
+	 * Every existing campaign gets its form ID for [donate_cz_form id="…"].
+	 * New campaigns get one when they are created (CampaignEditor). Campaigns
+	 * in the trash get one too, so a restored campaign has its shortcode.
+	 */
+	public static function campaign_form_ids(): void {
+		$repository = new CampaignRepository();
+		$ids        = get_posts(
+			array(
+				'post_type'   => Campaign::POST_TYPE,
+				'post_status' => array( 'publish', 'future', 'draft', 'pending', 'private', 'trash' ),
+				'numberposts' => -1,
+				'orderby'     => 'ID',
+				'order'       => 'ASC',
+				'fields'      => 'ids',
+			)
+		);
+		foreach ( $ids as $id ) {
+			$repository->ensure_form_id( (int) $id );
 		}
 	}
 

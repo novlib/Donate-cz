@@ -63,7 +63,8 @@ final class CampaignAdminTest extends WpTestCase {
 		$this->assertSame( '2027-03-01 10:00:00 UTC', $out['start_at'] );
 		$this->assertSame( '', $out['end_at'] );
 		$this->assertTrue( $out['show_progress'] );
-		$this->assertFalse( $out['allow_message'], 'Unchecked boxes become false.' );
+		$this->assertFalse( $out['show_donor_count'], 'Unchecked boxes become false.' );
+		$this->assertArrayNotHasKey( 'allow_message', $out, 'Message, anonymity and dedication are form blocks now.' );
 
 		$count = CampaignEditor::from_form(
 			array(
@@ -198,7 +199,7 @@ final class CampaignAdminTest extends WpTestCase {
 				'date'  => 'Date',
 			)
 		);
-		$this->assertSame( array( 'cb', 'title', 'dcz_status', 'dcz_fundraising', 'dcz_raised', 'dcz_donations', 'date' ), array_keys( $columns ) );
+		$this->assertSame( array( 'cb', 'title', 'dcz_shortcode', 'dcz_status', 'dcz_fundraising', 'dcz_raised', 'dcz_donations', 'date' ), array_keys( $columns ) );
 
 		$cases = array(
 			11 => array( 'publish', 'Published', 'Accepting donations' ),
