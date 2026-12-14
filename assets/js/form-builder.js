@@ -102,6 +102,147 @@
 		} );
 	}
 
+	/* Offered amounts of the Amount block: crowns, description and image per row. */
+	function AmountsControl( props ) {
+		var rows = Array.isArray( props.value ) ? props.value : [];
+		var update = function ( next ) {
+			props.onChange( next.length ? next : undefined );
+		};
+		var change = function ( index, key, value ) {
+			update(
+				rows.map( function ( row, j ) {
+					if ( j !== index ) {
+						return row;
+					}
+					var copy = Object.assign( {}, row );
+					copy[ key ] = value;
+					return copy;
+				} )
+			);
+		};
+		return el(
+			'div',
+			{ className: 'dcz-fb-amounts' },
+			el( 'p', { className: 'dcz-fb-control-label' }, props.label ),
+			rows.map( function ( row, index ) {
+				return el(
+					'div',
+					{ key: index, className: 'dcz-fb-amount-row' },
+					el( c.TextControl, {
+						label: i18n.amount,
+						type: 'number',
+						min: 1,
+						value: row.amount ? String( row.amount ) : '',
+						onChange: function ( value ) {
+							change( index, 'amount', parseInt( value, 10 ) || undefined );
+						},
+						__next40pxDefaultSize: true,
+						__nextHasNoMarginBottom: true,
+					} ),
+					el( c.TextControl, {
+						label: i18n.amountText,
+						value: row.label || '',
+						onChange: function ( value ) {
+							change( index, 'label', value );
+						},
+						__next40pxDefaultSize: true,
+						__nextHasNoMarginBottom: true,
+					} ),
+					el(
+						be.MediaUploadCheck,
+						null,
+						el( be.MediaUpload, {
+							allowedTypes: [ 'image' ],
+							onSelect: function ( media ) {
+								change( index, 'image', media && media.url ? media.url : '' );
+							},
+							render: function ( o ) {
+								return el(
+									'div',
+									{ className: 'dcz-fb-media' },
+									row.image ? el( 'img', { src: row.image, alt: '' } ) : null,
+									el( c.Button, { variant: 'secondary', size: 'small', onClick: o.open }, i18n.chooseImg ),
+									row.image
+										? el(
+												c.Button,
+												{
+													variant: 'link',
+													onClick: function () {
+														change( index, 'image', '' );
+													},
+												},
+												i18n.removeImg
+										  )
+										: null
+								);
+							},
+						} )
+					),
+					el(
+						c.Button,
+						{
+							variant: 'link',
+							isDestructive: true,
+							onClick: function () {
+								update(
+									rows.filter( function ( r, j ) {
+										return j !== index;
+									} )
+								);
+							},
+						},
+						i18n.remove
+					)
+				);
+			} ),
+			rows.length < 8
+				? el(
+						c.Button,
+						{
+							variant: 'secondary',
+							onClick: function () {
+								update( rows.concat( [ { label: '' } ] ) );
+							},
+						},
+						i18n.addAmount
+				  )
+				: null,
+			props.help ? el( 'p', { className: 'dcz-fb-control-help' }, props.help ) : null
+		);
+	}
+
+	/* Payment methods of the form: only methods active now are listed. */
+	function methodsControl( item, value, set ) {
+		var methods = config.methods || {};
+		var ids = Object.keys( methods );
+		var list = Array.isArray( value ) ? value : [];
+		if ( ! ids.length ) {
+			return el( 'p', { key: item.name, className: 'dcz-fb-note' }, i18n.noMethods );
+		}
+		return el(
+			'fieldset',
+			{ key: item.name, className: 'dcz-fb-methods' },
+			el( 'legend', { className: 'dcz-fb-control-label' }, item.label ),
+			ids.map( function ( id ) {
+				return el( c.CheckboxControl, {
+					key: id,
+					label: methods[ id ],
+					checked: list.indexOf( id ) >= 0,
+					onChange: function ( on ) {
+						var next = on
+							? list.concat( [ id ] )
+							: list.filter( function ( x ) {
+									return x !== id;
+							  } );
+						set( next.length ? next : undefined );
+					},
+					__nextHasNoMarginBottom: true,
+				} );
+			} ),
+			item.help ? el( 'p', { className: 'dcz-fb-control-help' }, item.help ) : null
+		);
+	}
+
 	function imageControl( control, props ) {
 		var a = props.attributes;
 		var set = function ( media ) {
@@ -187,6 +328,10 @@
 				);
 			case 'options':
 				return el( OptionsControl, Object.assign( common, { value: value, onChange: set } ) );
+			case 'amounts':
+				return el( AmountsControl, Object.assign( common, { value: value, onChange: set } ) );
+			case 'methods':
+				return methodsControl( item, value, set );
 			case 'image':
 				return imageControl( item, props );
 			default:
@@ -241,6 +386,22 @@
 				return el( Fragment, null, title, box( i18n.choose + ' ▾' ) );
 			case 'checkbox':
 				return el( 'span', { className: 'dcz-fb-check' }, el( 'span', { className: 'dcz-fb-box' + ( '1' === a.defaultValue ? ' is-checked' : '' ) } ), label, mark );
+			case 'amount':
+				return el(
+					Fragment,
+					null,
+					el( 'span', { className: 'dcz-fb-label' }, def.title ),
+					Array.isArray( a.amounts ) && a.amounts.length
+						? el(
+								'div',
+								{ className: 'dcz-fb-chips' + ( 'list' === a.layout ? ' is-list' : '' ) },
+								a.amounts.map( function ( item, i ) {
+									return el( 'span', { key: i, className: 'dcz-fb-chip' }, ( item.amount || '?' ) + ' Kč', item.label ? el( 'small', null, item.label ) : null );
+								} )
+						  )
+						: el( 'p', { className: 'dcz-fb-note' }, i18n.campaignAm ),
+					el( 'p', { className: 'dcz-fb-note' }, p.note )
+				);
 			case 'note':
 				return el( Fragment, null, el( 'span', { className: 'dcz-fb-label' }, def.title ), el( 'p', { className: 'dcz-fb-note' }, p.note ) );
 			case 'button':

@@ -37,6 +37,14 @@ final class FormEditor {
 	public const CATEGORIES = array( 'dcz-form', 'dcz-form-custom', 'dcz-form-content' );
 
 	/**
+	 * Constructor.
+	 *
+	 * @param \Closure|null $methods Returns the payment methods a form can offer now (ID => label).
+	 */
+	public function __construct( private ?\Closure $methods = null ) {
+	}
+
+	/**
 	 * Hooks.
 	 */
 	public function register(): void {
@@ -169,8 +177,8 @@ final class FormEditor {
 				);
 				return $meta;
 			case 'amount':
-				$meta             = $field( __( 'Amount', 'donate-cz' ), __( 'Choice of the amount and the frequency. Required.', 'donate-cz' ), 'money-alt', 'note' );
-				$meta['preview'] += array( 'note' => __( 'Amounts, the custom amount and the frequency follow the campaign settings below the editor.', 'donate-cz' ) );
+				$meta             = $field( __( 'Amount', 'donate-cz' ), __( 'Choice of the amount and the frequency. Required.', 'donate-cz' ), 'money-alt', 'amount' );
+				$meta['preview'] += array( 'note' => __( 'Amounts and the frequency are set in the block settings. Options left empty follow the campaign settings below the editor.', 'donate-cz' ) );
 				return $meta;
 			case 'donor-name':
 				return $field( __( 'First and last name', 'donate-cz' ), __( 'Name of the donor. Required.', 'donate-cz' ), 'admin-users', 'name', __( 'First name', 'donate-cz' ) );
@@ -238,82 +246,208 @@ final class FormEditor {
 	 */
 	private static function controls( string $type, array $names ): array {
 		$all = array(
-			'fieldKey'     => array(
+			'fieldKey'       => array(
 				'control' => 'text',
 				'label'   => __( 'Field key', 'donate-cz' ),
 				'help'    => __( 'Name of the value in the data (a–z, 0–9, _). Made from the label when empty.', 'donate-cz' ),
 			),
-			'label'        => array(
+			'label'          => array(
 				'control' => 'text',
 				'label'   => 'page-break' === $type ? __( 'Step name', 'donate-cz' ) : __( 'Label', 'donate-cz' ),
 				'help'    => 'page-break' === $type ? __( 'Short name in the step indicator.', 'donate-cz' ) : __( 'Leave empty for the default text in the language of the page.', 'donate-cz' ),
 			),
-			'firstLabel'   => array(
+			'firstLabel'     => array(
 				'control' => 'text',
 				'label'   => 'form' === $type ? __( 'Name of the first step', 'donate-cz' ) : __( 'First name label', 'donate-cz' ),
 			),
-			'lastLabel'    => array(
+			'lastLabel'      => array(
 				'control' => 'text',
 				'label'   => __( 'Last name label', 'donate-cz' ),
 			),
-			'firstTitle'   => array(
+			'firstTitle'     => array(
 				'control' => 'text',
 				'label'   => __( 'Title of the first step', 'donate-cz' ),
 			),
-			'title'        => array(
+			'title'          => array(
 				'control' => 'text',
 				'label'   => __( 'Step title', 'donate-cz' ),
 				'help'    => __( 'Heading of the step. Leave empty for the default.', 'donate-cz' ),
 			),
-			'text'         => array(
+			'text'           => array(
 				'control' => 'paragraph' === $type ? 'textarea' : 'text',
 				'label'   => 'donate-button' === $type ? __( 'Button text', 'donate-cz' ) : __( 'Text', 'donate-cz' ),
 			),
-			'required'     => array(
+			'required'       => array(
 				'control' => 'toggle',
 				'label'   => __( 'Required', 'donate-cz' ),
 			),
-			'placeholder'  => array(
+			'placeholder'    => array(
 				'control' => 'text',
 				'label'   => __( 'Placeholder', 'donate-cz' ),
 			),
-			'help'         => array(
+			'help'           => array(
 				'control' => 'textarea',
 				'label'   => __( 'Help text', 'donate-cz' ),
 			),
-			'defaultValue' => array(
+			'defaultValue'   => array(
 				'control' => 'checkbox' === $type ? 'toggleText' : 'text',
 				'label'   => 'checkbox' === $type ? __( 'Checked by default', 'donate-cz' ) : __( 'Default value', 'donate-cz' ),
 			),
-			'errorMessage' => array(
+			'errorMessage'   => array(
 				'control' => 'text',
 				'label'   => __( 'Error message', 'donate-cz' ),
 				'help'    => __( 'Shown when the value is missing or invalid. Leave empty for the default.', 'donate-cz' ),
 			),
-			'pattern'      => array(
+			'pattern'        => array(
 				'control' => 'text',
 				'label'   => __( 'Pattern (regular expression)', 'donate-cz' ),
 				'help'    => __( 'The whole value must match, for example [0-9]{4} for four digits.', 'donate-cz' ),
 			),
-			'maxLength'    => array(
+			'maxLength'      => array(
 				'control' => 'number',
 				'label'   => __( 'Maximum length', 'donate-cz' ),
 				'help'    => __( '0 means the default.', 'donate-cz' ),
 			),
-			'min'          => array(
-				'control' => 'text',
-				'label'   => __( 'Minimum', 'donate-cz' ),
+			'layout'         => array(
+				'control' => 'select',
+				'label'   => __( 'Layout', 'donate-cz' ),
+				'options' => array(
+					''     => __( 'Grid', 'donate-cz' ),
+					'list' => __( 'List', 'donate-cz' ),
+				),
 			),
-			'max'          => array(
-				'control' => 'text',
-				'label'   => __( 'Maximum', 'donate-cz' ),
+			'columns'        => array(
+				'control' => 'select',
+				'label'   => __( 'Columns', 'donate-cz' ),
+				'options' => array(
+					''  => __( 'Automatic', 'donate-cz' ),
+					'1' => '1',
+					'2' => '2',
+					'3' => '3',
+					'4' => '4',
+				),
 			),
-			'step'         => array(
+			'amounts'        => array(
+				'control' => 'amounts',
+				'label'   => __( 'Offered amounts', 'donate-cz' ),
+				'help'    => __( 'At most 8. Leave empty for the suggested amounts of the campaign.', 'donate-cz' ),
+			),
+			'defaultAmount'  => array(
+				'control' => 'number',
+				'label'   => __( 'Preselected amount (CZK)', 'donate-cz' ),
+			),
+			'customAmount'   => array(
+				'control' => 'select',
+				'label'   => __( 'Own amount', 'donate-cz' ),
+				'options' => array(
+					''     => __( 'As in the campaign settings', 'donate-cz' ),
+					'show' => __( 'Allow', 'donate-cz' ),
+					'hide' => __( 'Do not allow', 'donate-cz' ),
+				),
+			),
+			'methods'        => array(
+				'control' => 'methods',
+				'label'   => __( 'Payment methods of this form', 'donate-cz' ),
+				'help'    => __( 'Only active methods are listed. None checked: the methods of the campaign.', 'donate-cz' ),
+			),
+			'recurring'      => array(
+				'control' => 'select',
+				'label'   => __( 'Type of payment', 'donate-cz' ),
+				'help'    => __( 'Monthly donations are charged every month.', 'donate-cz' ),
+				'options' => array(
+					''        => __( 'As in the campaign settings', 'donate-cz' ),
+					'once'    => __( 'One-time only', 'donate-cz' ),
+					'monthly' => __( 'Monthly only', 'donate-cz' ),
+					'both'    => __( 'One-time and monthly', 'donate-cz' ),
+				),
+			),
+			'recurringPlace' => array(
+				'control' => 'select',
+				'label'   => __( 'Place of the monthly choice', 'donate-cz' ),
+				'options' => array(
+					''        => __( 'In the Amount block', 'donate-cz' ),
+					'payment' => __( 'In the Payment methods block', 'donate-cz' ),
+				),
+			),
+			'recurringStyle' => array(
+				'control' => 'select',
+				'label'   => __( 'Look of the monthly choice', 'donate-cz' ),
+				'options' => array(
+					''         => __( 'Two tiles (One-time / Monthly)', 'donate-cz' ),
+					'checkbox' => __( 'One checkbox', 'donate-cz' ),
+				),
+			),
+			'recurringLabel' => array(
+				'control' => 'text',
+				'label'   => __( 'Label of the monthly checkbox', 'donate-cz' ),
+				'help'    => __( 'Leave empty for the default text in the language of the page.', 'donate-cz' ),
+			),
+			'planName'       => array(
+				'control' => 'text',
+				'label'   => __( 'Plan name', 'donate-cz' ),
+				'help'    => __( 'Name of the monthly donation shown by Stripe (PayPal uses its own plan). Leave empty for "Donation: campaign name".', 'donate-cz' ),
+			),
+			'stopAfter'      => array(
+				'control' => 'number',
+				'label'   => __( 'Stop the monthly donation after', 'donate-cz' ),
+				'help'    => __( 'Number of monthly payments, then the donation ends on its own. 0 means it runs until the donor stops it.', 'donate-cz' ),
+			),
+			'amountType'     => array(
+				'control' => 'select',
+				'label'   => __( 'Type of amount', 'donate-cz' ),
+				'options' => array(
+					''      => __( 'Chosen by the donor', 'donate-cz' ),
+					'fixed' => __( 'Fixed', 'donate-cz' ),
+					'field' => __( 'From another field', 'donate-cz' ),
+				),
+			),
+			'fixedAmount'    => array(
+				'control' => 'number',
+				'label'   => __( 'Fixed amount (CZK)', 'donate-cz' ),
+			),
+			'amountField'    => array(
+				'control' => 'text',
+				'label'   => __( 'Field with the amount', 'donate-cz' ),
+				'help'    => __( 'Field key of a Number or Choice field. Its value in whole crowns is the amount.', 'donate-cz' ),
+			),
+			'min'            => array(
+				'control' => 'number' === $type ? 'text' : 'number',
+				'label'   => match ( $type ) {
+					'amount'          => __( 'Smallest own amount (CZK)', 'donate-cz' ),
+					'payment-methods' => __( 'Smallest amount from the field (CZK)', 'donate-cz' ),
+					default           => __( 'Minimum', 'donate-cz' ),
+				},
+				'help'    => 'number' === $type ? '' : __( 'Leave empty for the campaign setting.', 'donate-cz' ),
+			),
+			'max'            => array(
+				'control' => 'number' === $type ? 'text' : 'number',
+				'label'   => 'amount' === $type ? __( 'Largest own amount (CZK)', 'donate-cz' ) : __( 'Maximum', 'donate-cz' ),
+				'help'    => 'number' === $type ? '' : __( 'Leave empty for the campaign setting.', 'donate-cz' ),
+			),
+			'optionType'     => array(
+				'control' => 'select',
+				'label'   => __( 'Look of the amounts', 'donate-cz' ),
+				'options' => array(
+					''      => __( 'Text only', 'donate-cz' ),
+					'icon'  => __( 'With a selection icon', 'donate-cz' ),
+					'image' => __( 'With images', 'donate-cz' ),
+				),
+			),
+			'icon'           => array(
+				'control' => 'select',
+				'label'   => __( 'Selection icon', 'donate-cz' ),
+				'options' => array(
+					''      => __( 'Check mark', 'donate-cz' ),
+					'radio' => __( 'Circle', 'donate-cz' ),
+					'heart' => __( 'Heart', 'donate-cz' ),
+				),
+			),
+			'step'           => array(
 				'control' => 'text',
 				'label'   => __( 'Step', 'donate-cz' ),
 				'help'    => __( 'For example 1 for whole numbers. Empty allows any number.', 'donate-cz' ),
 			),
-			'mode'         => array(
+			'mode'           => array(
 				'control' => 'select',
 				'label'   => __( 'Type', 'donate-cz' ),
 				'options' => array(
@@ -322,12 +456,12 @@ final class FormEditor {
 					'datetime-local' => __( 'Date and time', 'donate-cz' ),
 				),
 			),
-			'options'      => array(
+			'options'        => array(
 				'control' => 'options',
 				'label'   => __( 'Choices', 'donate-cz' ),
 				'help'    => __( 'One choice per line. Write value|label for a value that differs from the label.', 'donate-cz' ),
 			),
-			'width'        => array(
+			'width'          => array(
 				'control' => 'select',
 				'label'   => __( 'Width', 'donate-cz' ),
 				'options' => array(
@@ -337,7 +471,7 @@ final class FormEditor {
 					'25' => '25 %',
 				),
 			),
-			'level'        => array(
+			'level'          => array(
 				'control' => 'select',
 				'label'   => __( 'Level', 'donate-cz' ),
 				'options' => array(
@@ -346,20 +480,20 @@ final class FormEditor {
 					'4' => 'H4',
 				),
 			),
-			'content'      => array(
+			'content'        => array(
 				'control' => 'textarea',
 				'label'   => __( 'HTML', 'donate-cz' ),
 			),
-			'url'          => array(
+			'url'            => array(
 				'control' => 'image',
 				'label'   => __( 'Image', 'donate-cz' ),
 			),
-			'alt'          => array(
+			'alt'            => array(
 				'control' => 'text',
 				'label'   => __( 'Alternative text', 'donate-cz' ),
 				'help'    => __( 'Describes the image for people who cannot see it.', 'donate-cz' ),
 			),
-			'customCss'    => array(
+			'customCss'      => array(
 				'control'  => 'textarea',
 				'label'    => __( 'Custom CSS', 'donate-cz' ),
 				'help'     => __( 'Declarations only, for example color: #333; padding: 8px. They apply to this block.', 'donate-cz' ),
@@ -386,6 +520,7 @@ final class FormEditor {
 			'namespace' => FormFields::NAMESPACE_PREFIX,
 			'wrapper'   => FormFields::WRAPPER,
 			'blocks'    => self::definitions(),
+			'methods'   => null === $this->methods ? array() : (array) ( $this->methods )(),
 			'i18n'      => array(
 				'settings'   => __( 'Settings', 'donate-cz' ),
 				'chooseImg'  => __( 'Choose an image', 'donate-cz' ),
@@ -396,6 +531,14 @@ final class FormEditor {
 				'emptyHtml'  => __( 'Write the HTML in the block settings.', 'donate-cz' ),
 				'emptyImage' => __( 'Choose the image in the block settings.', 'donate-cz' ),
 				'choose'     => __( '— Choose —', 'donate-cz' ),
+				'amount'     => __( 'Amount (CZK)', 'donate-cz' ),
+				'amountText' => __( 'Description', 'donate-cz' ),
+				'addAmount'  => __( 'Add an amount', 'donate-cz' ),
+				'remove'     => __( 'Remove', 'donate-cz' ),
+				'noMethods'  => __( 'No payment method is active. Set up a gateway in Settings → Payments.', 'donate-cz' ),
+				'campaignAm' => __( 'The suggested amounts of the campaign are offered.', 'donate-cz' ),
+				'monthly'    => __( 'Monthly', 'donate-cz' ),
+				'oneTime'    => __( 'One-time', 'donate-cz' ),
 			),
 		);
 		wp_enqueue_script( self::HANDLE );

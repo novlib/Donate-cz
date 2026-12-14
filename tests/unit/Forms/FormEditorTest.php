@@ -116,6 +116,23 @@ final class FormEditorTest extends WpTestCase {
 		$this->assertSame( FormFields::types(), array_keys( $config['blocks'] ) );
 	}
 
+	public function test_editor_lists_the_active_payment_methods(): void {
+		\DczWpState::$screen = (object) array( 'post_type' => Campaign::POST_TYPE );
+		( new FormEditor( static fn(): array => array( 'card' => 'Card <b>' ) ) )->enqueue();
+		$inline = implode( '', \DczWpState::$inline_scripts[ FormEditor::HANDLE ] ?? array() );
+		$config = json_decode( substr( $inline, strlen( 'window.dczFormBuilder = ' ), -1 ), true );
+		$this->assertIsArray( $config );
+		$this->assertSame( array( 'card' => 'Card <b>' ), $config['methods'], 'Shown as text by the editor.' );
+		$this->assertStringNotContainsString( '<b>', $inline, 'Escaped inside the script element.' );
+
+		$controls = array_column( FormEditor::definitions()['payment-methods']['controls'], 'control', 'name' );
+		$this->assertSame( 'methods', $controls['methods'] );
+		$this->assertSame( 'number', $controls['stopAfter'] );
+		$amount = array_column( FormEditor::definitions()['amount']['controls'], 'control', 'name' );
+		$this->assertSame( 'amounts', $amount['amounts'] );
+		$this->assertSame( 'text', array_column( FormEditor::definitions()['number']['controls'], 'control', 'name' )['min'], 'Decimal limits of a Number field stay text.' );
+	}
+
 	public function test_editor_files_exist_and_are_built(): void {
 		$root = dirname( __DIR__, 3 );
 		foreach ( array( 'assets/js/form-builder.js', 'assets/js/form-builder.min.js', 'assets/css/form-builder.css', 'assets/css/form-builder.min.css' ) as $file ) {

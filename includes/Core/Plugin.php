@@ -19,6 +19,7 @@ use DonateCZ\Forms\FormSync;
 use DonateCZ\Campaigns\CampaignRepository;
 use DonateCZ\Campaigns\ProgressService;
 use DonateCZ\Domain\Donation;
+use DonateCZ\Domain\DonationType;
 use DonateCZ\Domain\Mode;
 use DonateCZ\Domain\Subscription;
 use DonateCZ\Domain\TotalsScope;
@@ -518,8 +519,11 @@ final class Plugin {
 			return_url: $return,
 			cancel_url: add_query_arg( 'cancelled', '1', $return ),
 			notification_url: rest_url( 'donate-cz/v1/webhook/' . $donation->gateway ),
-			/* translators: %s: campaign title. */
-			description: mb_substr( sprintf( __( 'Donation: %s', 'donate-cz' ), null === $campaign ? get_bloginfo( 'name' ) : $campaign->title ), 0, 100 ),
+			// A monthly donation may have its own plan name from the form (F7c).
+			description: DonationType::RecurringInitial === $donation->type && is_string( $data['plan_name'] ?? null ) && '' !== $data['plan_name']
+				? mb_substr( $data['plan_name'], 0, 100 )
+				/* translators: %s: campaign title. */
+				: mb_substr( sprintf( __( 'Donation: %s', 'donate-cz' ), null === $campaign ? get_bloginfo( 'name' ) : $campaign->title ), 0, 100 ),
 			email: (string) ( $data['email'] ?? '' ),
 			first_name: (string) ( $data['first_name'] ?? '' ),
 			last_name: (string) ( $data['last_name'] ?? '' ),
@@ -672,7 +676,18 @@ final class Plugin {
 
 		( new CampaignPostType() )->register();
 		( new FormSync() )->register();
-		( new FormEditor() )->register();
+		( new FormEditor(
+			function (): array {
+				// Methods the form can offer now: enabled, with an active gateway (add-ons too).
+				$routing  = $this->container->get( MethodRouting::class );
+				$gateways = $this->container->get( GatewayRegistry::class );
+				$out      = array();
+				foreach ( array_merge( $routing->available( $gateways ), $routing->available( $gateways, true ) ) as $method ) {
+					$out[ $method['id'] ] = $method['label'];
+				}
+				return $out;
+			}
+		) )->register();
 
 		if ( $this->container->get( SafeMode::class )->is_active() ) {
 			// Safe mode: no new features until migrations succeed. Webhooks are

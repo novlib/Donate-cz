@@ -13,6 +13,7 @@ use DonateCZ\Domain\Campaign;
 use DonateCZ\Domain\Money;
 use DonateCZ\Domain\PaymentMethod;
 use DonateCZ\Forms\CustomFields;
+use DonateCZ\Forms\FormOffer;
 use DonateCZ\Forms\FormBlock;
 use DonateCZ\Payments\FeeCalculator;
 
@@ -77,6 +78,7 @@ final class DonationValidator {
 		$this->errors = array();
 		$c            = $this->campaign;
 		$form         = $c->form();
+		$offer        = FormOffer::of( $c );
 
 		if ( ! $c->accepts_donations( $now ) ) {
 			$this->errors['campaign'] = __( 'This campaign does not accept donations at the moment.', 'donate-cz' );
@@ -85,26 +87,39 @@ final class DonationValidator {
 
 		// Frequency.
 		$frequency = self::str( $input, 'frequency' );
-		if ( ! in_array( $frequency, $c->frequencies(), true ) ) {
+		if ( ! in_array( $frequency, $offer->frequencies, true ) ) {
 			$this->errors['frequency'] = __( 'Choose how often you want to give.', 'donate-cz' );
 		} elseif ( 'monthly' === $frequency && ! $this->recurring_available ) {
 			$this->errors['frequency'] = __( 'Monthly donations are not available yet. Please choose a one-time donation.', 'donate-cz' );
 		}
 		$this->data['frequency'] = $frequency;
 
-		// Amount (integer haléře; no floats, no strings with decimals).
+		// Amount (integer haléře; no floats, no strings with decimals). A fixed
+		// amount or one taken from another field never comes from the request.
 		$amount = $input['amount'] ?? null;
+		if ( 'fixed' === $offer->amount_type ) {
+			$amount = $offer->fixed;
+		} elseif ( 'field' === $offer->amount_type ) {
+			$fields = is_array( $input['fields'] ?? null ) ? $input['fields'] : array();
+			$value  = $fields[ $offer->amount_field ] ?? null;
+			$value  = is_string( $value ) || is_int( $value ) ? str_replace( ' ', '', (string) $value ) : '';
+			$amount = 1 === preg_match( '/^\d{1,10}$/D', $value ) ? (int) $value * 100 : null;
+		}
 		if ( is_string( $amount ) && 1 === preg_match( '/^\d{1,13}$/D', $amount ) ) {
 			$amount = (int) $amount;
 		}
-		$min = (int) $c->get( 'min_amount' );
-		$max = (int) $c->get( 'max_amount' );
+		$min     = $offer->min;
+		$max     = $offer->max;
+		$offered = $offer->donor_chooses() && in_array( $amount, $offer->amounts, true );
 		if ( ! is_int( $amount ) || $amount <= 0 || $amount > Money::MAX_AMOUNT ) {
 			$this->errors['amount'] = __( 'Enter the amount you want to give.', 'donate-cz' );
 			$amount                 = 0;
 		} elseif ( 0 !== $amount % 100 ) {
 			$this->errors['amount'] = __( 'Enter the amount in whole crowns.', 'donate-cz' );
-		} elseif ( ! $c->get( 'allow_custom_amount' ) && ! in_array( $amount, (array) $c->get( 'suggested_amounts' ), true ) ) {
+		} elseif ( $offered || 'fixed' === $offer->amount_type ) {
+			// An offered or fixed amount is always accepted.
+			$amount = (int) $amount;
+		} elseif ( $offer->donor_chooses() && ! $offer->custom ) {
 			$this->errors['amount'] = __( 'Choose one of the offered amounts.', 'donate-cz' );
 		} elseif ( $amount < $min ) {
 			/* translators: %s: minimum amount, e.g. "100 Kč". */
@@ -120,7 +135,7 @@ final class DonationValidator {
 		$override  = (array) $c->get( 'methods_override' );
 		$method    = null;
 		foreach ( $this->methods as $candidate ) {
-			if ( $candidate['id'] === $method_id && ( array() === $override || in_array( $method_id, $override, true ) ) ) {
+			if ( $candidate['id'] === $method_id && $offer->allows_method( $method_id, array_values( array_filter( $override, 'is_string' ) ) ) ) {
 				$method = $candidate;
 				break;
 			}
@@ -139,8 +154,11 @@ final class DonationValidator {
 				$this->errors['amount'] = sprintf( __( 'The maximum for this payment method is %s.', 'donate-cz' ), Money::of( $method['max'] )->format() );
 			}
 		}
-		$this->data['method']  = $method['id'] ?? '';
-		$this->data['gateway'] = $method['gateway'] ?? '';
+		$this->data['method'] = $method['id'] ?? '';
+		// Monthly donation set up by the form: its name at the gateway and its end.
+		$this->data['plan_name']    = $offer->plan_name;
+		$this->data['installments'] = 'monthly' === $frequency ? $offer->stop_after : 0;
+		$this->data['gateway']      = $method['gateway'] ?? '';
 
 		// Covered fees are computed from the method's fee settings, never taken from input.
 		$this->data['fee'] = 0;

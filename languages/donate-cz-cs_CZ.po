@@ -4784,3 +4784,141 @@ msgstr "Ve vícekrokovém rozvržení začíná každý Konec stránky nový kro
 
 msgid "Write the HTML in the block settings."
 msgstr "HTML napište v nastavení bloku."
+
+msgid "Add an amount"
+msgstr "Přidat částku"
+
+msgid "Allow"
+msgstr "Povolit"
+
+msgid "Amounts and the frequency are set in the block settings. Options left empty follow the campaign settings below the editor."
+msgstr "Částky a frekvence se nastavují v nastavení bloku. Nevyplněné volby se řídí nastavením kampaně pod editorem."
+
+msgid "As in the campaign settings"
+msgstr "Podle nastavení kampaně"
+
+msgid "At most 8. Leave empty for the suggested amounts of the campaign."
+msgstr "Nejvýš 8. Nechte prázdné pro navrhované částky kampaně."
+
+msgid "Check mark"
+msgstr "Fajfka"
+
+msgid "Chosen by the donor"
+msgstr "Volí dárce"
+
+msgid "Description"
+msgstr "Popis"
+
+msgid "Do not allow"
+msgstr "Nepovolit"
+
+msgid "Field key of a Number or Choice field. Its value in whole crowns is the amount."
+msgstr "Klíč pole Číslo nebo Výběr. Jeho hodnota v celých korunách je částka daru."
+
+msgid "Field with the amount"
+msgstr "Pole s částkou"
+
+msgid "Fixed"
+msgstr "Pevná"
+
+msgid "Fixed amount (CZK)"
+msgstr "Pevná částka (Kč)"
+
+msgid "From another field"
+msgstr "Podle jiného pole"
+
+msgid "Grid"
+msgstr "Mřížka"
+
+msgid "Heart"
+msgstr "Srdce"
+
+msgid "In the Amount block"
+msgstr "V bloku Částka"
+
+msgid "In the Payment methods block"
+msgstr "V bloku Platební metody"
+
+msgid "Label of the monthly checkbox"
+msgstr "Popisek zaškrtávacího pole měsíčního daru"
+
+msgid "Largest own amount (CZK)"
+msgstr "Nejvyšší vlastní částka (Kč)"
+
+msgid "Leave empty for the campaign setting."
+msgstr "Nechte prázdné pro nastavení kampaně."
+
+msgid "Look of the amounts"
+msgstr "Vzhled částek"
+
+msgid "Look of the monthly choice"
+msgstr "Vzhled volby měsíčního daru"
+
+msgid "Make it a monthly donation"
+msgstr "Darovat každý měsíc"
+
+msgid "Monthly donations are charged every month."
+msgstr "Měsíční dary se strhávají každý měsíc."
+
+msgid "Name of the monthly donation shown by Stripe (PayPal uses its own plan). Leave empty for \"Donation: campaign name\"."
+msgstr "Název měsíčního daru, který ukazuje Stripe (PayPal má vlastní plán). Nechte prázdné pro „Dar: název kampaně“."
+
+msgid "No payment method is active. Set up a gateway in Settings → Payments."
+msgstr "Žádná platební metoda není aktivní. Nastavte bránu v Nastavení → Platby."
+
+msgid "Number of monthly payments, then the donation ends on its own. 0 means it runs until the donor stops it."
+msgstr "Počet měsíčních plateb, po kterých dar sám skončí. 0 znamená, že běží, dokud ho dárce nezruší."
+
+msgid "Offered amounts"
+msgstr "Nabízené částky"
+
+msgid "One checkbox"
+msgstr "Jedno zaškrtávací pole"
+
+msgid "Only active methods are listed. None checked: the methods of the campaign."
+msgstr "Uvedeny jsou jen aktivní metody. Když není zaškrtnutá žádná, platí metody kampaně."
+
+msgid "Own amount"
+msgstr "Vlastní částka"
+
+msgid "Payment methods of this form"
+msgstr "Platební metody tohoto formuláře"
+
+msgid "Place of the monthly choice"
+msgstr "Umístění volby měsíčního daru"
+
+msgid "Plan name"
+msgstr "Název plánu"
+
+msgid "Selection icon"
+msgstr "Ikona výběru"
+
+msgid "Smallest amount from the field (CZK)"
+msgstr "Nejnižší částka z pole (Kč)"
+
+msgid "Smallest own amount (CZK)"
+msgstr "Nejnižší vlastní částka (Kč)"
+
+msgid "Stop the monthly donation after"
+msgstr "Ukončit měsíční dar po"
+
+msgid "Text only"
+msgstr "Jen text"
+
+msgid "The suggested amounts of the campaign are offered."
+msgstr "Nabízejí se navrhované částky kampaně."
+
+msgid "Two tiles (One-time / Monthly)"
+msgstr "Dvě dlaždice (Jednorázově / Měsíčně)"
+
+msgid "Type of amount"
+msgstr "Typ částky"
+
+msgid "Type of payment"
+msgstr "Typ platby"
+
+msgid "With a selection icon"
+msgstr "S ikonou výběru"
+
+msgid "With images"
+msgstr "S obrázky"

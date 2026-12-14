@@ -22,6 +22,7 @@ use DonateCZ\Domain\MonthlySchedule;
 use DonateCZ\Domain\PaymentMethod;
 use DonateCZ\Domain\Subscription;
 use DonateCZ\Domain\SubscriptionStatus;
+use DonateCZ\Forms\FormOffer;
 use DonateCZ\Payments\GatewayInterface;
 use DonateCZ\Payments\GatewayRegistry;
 use DonateCZ\Payments\Gateways\PayPalGateway;
@@ -302,9 +303,12 @@ final class DonationService {
 			$donation,
 			$gateway,
 			array(
-				'email'      => (string) ( $donor['email'] ?? '' ),
-				'first_name' => (string) ( $donor['first_name'] ?? '' ),
-				'last_name'  => (string) ( $donor['last_name'] ?? '' ),
+				'email'        => (string) ( $donor['email'] ?? '' ),
+				'first_name'   => (string) ( $donor['first_name'] ?? '' ),
+				'last_name'    => (string) ( $donor['last_name'] ?? '' ),
+				'plan_name'    => FormOffer::of( $campaign )->plan_name,
+				// A limited monthly donation keeps the payments it has left.
+				'installments' => null === $old->installments_total ? 0 : max( 1, $old->installments_total - $old->installments_paid ),
 			),
 			$utc
 		);
@@ -546,8 +550,11 @@ final class DonationService {
 			$subscription->status            = SubscriptionStatus::Pending;
 			$subscription->created_at        = $utc;
 			$subscription->manage_token_hash = PortalAuth::new_manage_nonce();
-			$subscription->id                = $this->store->insert_subscription( $subscription );
-			$donation->subscription_id       = $subscription->id;
+			// The form may end the monthly donation after a number of payments (F7c).
+			$installments                     = is_numeric( $data['installments'] ?? null ) ? (int) $data['installments'] : 0;
+			$subscription->installments_total = $installments > 0 ? $installments : null;
+			$subscription->id                 = $this->store->insert_subscription( $subscription );
+			$donation->subscription_id        = $subscription->id;
 		}
 
 		$donation->id = $this->store->insert_donation( $donation );

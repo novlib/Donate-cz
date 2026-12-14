@@ -18,7 +18,7 @@ Kontroly dělejte na **zkušebním webu** (kopie bez skutečných dárců) s pla
 | Card testing | `Security/CardGuardTest` (včetně Turnstile a nouzového vypínače), `Donations/DonationFlowTest` (limity) |
 | Podvržený webhook | testy `forged`/`invalid_signature` u každé brány v `tests/unit/Payments/`, `Rest/WebhookTest`, `Security/SecurityMonitorTest` |
 | Opakovaná notifikace (replay) | `DonationFlowTest::test_duplicate_notification_is_processed_once`, `Banking/BankMatchingTest` |
-| Manipulace s částkou/kampaní | `DonationFlowTest::test_manipulated_request_is_rejected`, `PublicEndpointFuzzTest`, `Forms/FormBuilderFlowTest` (pole mimo formulář, neplatné hodnoty) |
+| Manipulace s částkou/kampaní | `DonationFlowTest::test_manipulated_request_is_rejected`, `PublicEndpointFuzzTest`, `Forms/FormBuilderFlowTest` (pole mimo formulář, neplatné hodnoty), `Forms/FormOfferTest` (pevná částka a částka z pole, frekvence a metody formuláře) |
 | IDOR | `Portal/PortalTest`, `Receipts/ReceiptDeliveryTest`, `Rest/RestApiTest` |
 | Zneužití přihlašovacího odkazu | `Portal/PortalTest` (expirace, jednorázovost, neutrální odpověď, limity kódu) |
 | Rozesílání e-mailů cizím lidem | `DonationFlowTest` (limit na e-mail), `Banking/TransferFlowTest`, `PortalTest` |

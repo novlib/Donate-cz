@@ -18,6 +18,7 @@ use DonateCZ\Donations\DonationService;
 use DonateCZ\Forms\CustomFields;
 use DonateCZ\Forms\FormBlock;
 use DonateCZ\Forms\FormFields;
+use DonateCZ\Forms\FormOffer;
 use DonateCZ\Forms\FormSchema;
 use DonateCZ\Payments\GatewayRegistry;
 use DonateCZ\Payments\Gateways\PayPalGateway;
@@ -140,14 +141,15 @@ final class FormRenderer {
 		}
 
 		$uid            = self::next_id();
-		$amounts        = $this->amounts( $campaign, $args );
-		$preselected    = $this->default_amount( $campaign, $args, $amounts );
+		$offer          = FormOffer::of( $campaign );
+		$amounts        = $this->amounts( $offer, $args );
+		$preselected    = $this->default_amount( $offer, $args, $amounts );
 		$override       = array_values( array_intersect( (array) $campaign->get( 'methods_override' ), \DonateCZ\Domain\PaymentMethod::ids() ) );
 		$limit          = (array) $args['methods'];
-		$allowed        = static fn( array $m ): bool => ( array() === $override || in_array( $m['id'], $override, true ) ) && ( array() === $limit || in_array( $m['id'], $limit, true ) );
+		$allowed        = static fn( array $m ): bool => $offer->allows_method( $m['id'], $override ) && ( array() === $limit || in_array( $m['id'], $limit, true ) );
 		$once           = array_values( array_filter( $this->routing->available( $this->gateways ), $allowed ) );
 		$monthly        = array_values( array_filter( $this->routing->available( $this->gateways, true ), $allowed ) );
-		$frequency      = $this->frequencies( $campaign, (string) $args['frequency'], array() !== $monthly );
+		$frequency      = $this->frequencies( $campaign, $offer, (string) $args['frequency'], array() !== $monthly );
 		$paypal_monthly = array_column( array_filter( $monthly, static fn( array $m ): bool => PayPalGateway::ID === $m['gateway'] ), 'id' );
 		// Monthly donations paid by hand: the donor is told before choosing (spec 8.3).
 		$reminder = array_column(
@@ -166,10 +168,14 @@ final class FormRenderer {
 
 		$config = array(
 			'campaign'   => $campaign->id,
-			'min'        => (int) $campaign->get( 'min_amount' ),
-			'max'        => (int) $campaign->get( 'max_amount' ),
+			'min'        => $offer->min,
+			'max'        => $offer->max,
+			// Fixed amount or one taken from an own field (F7c).
+			'amountType' => $offer->amount_type,
+			'fixed'      => $offer->fixed,
+			'field'      => $offer->amount_field,
 			'cardMin'    => (int) $this->settings->get( 'card_min_amount' ) * 100,
-			'custom'     => (bool) $campaign->get( 'allow_custom_amount' ),
+			'custom'     => $offer->custom,
 			'currency'   => Money::DEFAULT_CURRENCY,
 			'layout'     => $stepper ? 'stepper' : 'single',
 			'preview'    => $this->is_preview(),
@@ -238,7 +244,7 @@ final class FormRenderer {
 			return $html . '</div>';
 		}
 
-		$html .= $this->body( $uid, $campaign, $args, $stepper, $amounts, $preselected, $frequency, $methods, $reminder );
+		$html .= $this->body( $uid, $campaign, $args, $stepper, $amounts, $preselected, $frequency, $methods, $reminder, $offer );
 
 		$html .= '<p class="dcz-status" id="' . esc_attr( $uid ) . '-status" role="alert" data-dcz-status></p>';
 		$html .= '</form>';
@@ -269,8 +275,9 @@ final class FormRenderer {
 	 * @param list<string>                                                                                                                        $frequency   Allowed frequencies (first = default).
 	 * @param list<array{id: string, label: string, gateway: string, min: int, max: int, fee_bp: int, fee_fixed: int, once: bool, monthly: bool}> $methods     Methods.
 	 * @param list<string>                                                                                                                        $reminder    Methods whose monthly donations are paid by hand.
+	 * @param FormOffer                                                                                                                           $offer       What the form offers.
 	 */
-	private function body( string $uid, Campaign $campaign, array $args, bool $stepper, array $amounts, int $preselected, array $frequency, array $methods, array $reminder ): string {
+	private function body( string $uid, Campaign $campaign, array $args, bool $stepper, array $amounts, int $preselected, array $frequency, array $methods, array $reminder, FormOffer $offer ): string {
 		$form  = $campaign->form();
 		$steps = $form->steps();
 		$count = count( $steps );
@@ -300,6 +307,7 @@ final class FormRenderer {
 			'frequency'   => $frequency,
 			'methods'     => $methods,
 			'reminder'    => $reminder,
+			'offer'       => $offer,
 		);
 		foreach ( $steps as $i => $step ) {
 			$number = $i + 1;
@@ -384,14 +392,15 @@ final class FormRenderer {
 		$uid      = (string) $context['uid'];
 		$campaign = $context['campaign'];
 		$form     = $context['form'];
-		if ( ! $campaign instanceof Campaign || ! $form instanceof FormSchema ) {
+		$offer    = $context['offer'];
+		if ( ! $campaign instanceof Campaign || ! $form instanceof FormSchema || ! $offer instanceof FormOffer ) {
 			return '';
 		}
 		$label = static fn( string $fallback ): string => '' !== $block->text( 'label' ) ? $block->text( 'label' ) : $fallback;
 
 		switch ( $block->type ) {
 			case 'amount':
-				return $this->amount_block( $uid, $campaign, (array) $context['amounts'], (int) $context['preselected'], (array) $context['frequency'] );
+				return $this->amount_block( $uid, $offer, (array) $context['amounts'], (int) $context['preselected'], (array) $context['frequency'] );
 			case 'donor-name':
 				return '<div class="dcz-row">'
 					. $this->input( $uid, 'first_name', '' !== $block->text( 'firstLabel' ) ? $block->text( 'firstLabel' ) : __( 'First name', 'donate-cz' ), 'text', 'given-name', true, 100 )
@@ -423,7 +432,8 @@ final class FormRenderer {
 					. '</select></div>'
 					. '<div class="dcz-group" id="' . esc_attr( $uid ) . '-dedication" hidden>' . $this->input( $uid, 'dedication_name', __( 'Name', 'donate-cz' ), 'text', 'off', true, 191 ) . '</div>';
 			case 'payment-methods':
-				return $this->methods_block( $uid, (array) $context['methods'], (array) $context['reminder'], $label( __( 'Payment method', 'donate-cz' ) ) );
+				$choice = 'payment' === $offer->look['recurringPlace'] ? $this->frequency_choice( $uid, (array) $context['frequency'], $offer ) : '';
+				return $choice . $this->methods_block( $uid, (array) $context['methods'], (array) $context['reminder'], $label( __( 'Payment method', 'donate-cz' ) ) );
 			case 'cover-fees':
 				$methods = (array) $context['methods'];
 				$fees    = array() !== array_filter( $methods, static fn( array $m ): bool => $m['fee_bp'] > 0 || $m['fee_fixed'] > 0 );
@@ -452,43 +462,80 @@ final class FormRenderer {
 	}
 
 	/**
-	 * Frequency, suggested amounts and the custom amount.
+	 * Frequency, suggested amounts and the custom amount, as the Amount and
+	 * Payment methods blocks set them (F7c).
 	 *
 	 * @param string       $uid         Instance ID.
-	 * @param Campaign     $campaign    Campaign.
+	 * @param FormOffer    $offer       What the form offers.
 	 * @param list<int>    $amounts     Suggested amounts.
 	 * @param int          $preselected Preselected amount.
 	 * @param list<string> $frequency   Allowed frequencies (first = default).
 	 */
-	private function amount_block( string $uid, Campaign $campaign, array $amounts, int $preselected, array $frequency ): string {
-		$html = '';
-		if ( count( $frequency ) > 1 ) {
-			$html .= '<div class="dcz-frequency" role="radiogroup" aria-label="' . esc_attr__( 'Frequency', 'donate-cz' ) . '">';
-			foreach ( $frequency as $i => $value ) {
-				$html .= '<label class="dcz-chip"><input type="radio" name="frequency" value="' . esc_attr( $value ) . '"' . ( 0 === $i ? ' checked' : '' ) . '> <span>' . esc_html( 'monthly' === $value ? __( 'Monthly', 'donate-cz' ) : __( 'One-time', 'donate-cz' ) ) . '</span></label>';
+	private function amount_block( string $uid, FormOffer $offer, array $amounts, int $preselected, array $frequency ): string {
+		$html = 'payment' === $offer->look['recurringPlace'] ? '' : $this->frequency_choice( $uid, $frequency, $offer );
+
+		if ( 'fixed' === $offer->amount_type ) {
+			/* translators: %s: amount, e.g. "500 Kč". */
+			$html .= '<p class="dcz-amount-fixed">' . esc_html( sprintf( __( 'Amount: %s', 'donate-cz' ), Money::of( $offer->fixed )->format() ) ) . '</p>';
+		} elseif ( $offer->donor_chooses() ) {
+			$classes = array( 'dcz-amounts' );
+			if ( 'list' === $offer->look['layout'] ) {
+				$classes[] = 'dcz-amounts--list';
+			}
+			if ( '0' !== $offer->look['columns'] ) {
+				$classes[] = 'dcz-amounts--cols-' . $offer->look['columns'];
+			}
+			if ( 'icon' === $offer->look['optionType'] ) {
+				$classes[] = 'dcz-amounts--icon dcz-amounts--icon-' . ( '' !== $offer->look['icon'] ? $offer->look['icon'] : 'check' );
+			}
+			$html .= '<div class="' . esc_attr( implode( ' ', $classes ) ) . '" role="radiogroup" aria-label="' . esc_attr__( 'Amount', 'donate-cz' ) . '">';
+			foreach ( $amounts as $amount ) {
+				$label = $offer->labels[ $amount ] ?? '';
+				$image = 'image' === $offer->look['optionType'] ? ( $offer->images[ $amount ] ?? '' ) : '';
+				$html .= '<label class="dcz-amount' . ( '' !== $label || '' !== $image ? ' dcz-amount--rich' : '' ) . '"><input type="radio" name="amount_choice" value="' . esc_attr( (string) $amount ) . '"' . ( $amount === $preselected ? ' checked' : '' ) . '> '
+					. ( '' !== $image ? '<img class="dcz-amount__image" src="' . esc_url( $image ) . '" alt="" loading="lazy">' : '' )
+					. '<span>' . esc_html( Money::of( $amount )->format() ) . '</span>'
+					. ( '' !== $label ? '<small class="dcz-amount__label">' . esc_html( $label ) . '</small>' : '' )
+					. '</label>';
 			}
 			$html .= '</div>';
-		} else {
-			$html .= '<input type="hidden" name="frequency" value="' . esc_attr( $frequency[0] ?? 'once' ) . '">';
-		}
 
-		$html .= '<div class="dcz-amounts" role="radiogroup" aria-label="' . esc_attr__( 'Amount', 'donate-cz' ) . '">';
-		foreach ( $amounts as $amount ) {
-			$html .= '<label class="dcz-amount"><input type="radio" name="amount_choice" value="' . esc_attr( (string) $amount ) . '"' . ( $amount === $preselected ? ' checked' : '' ) . '> <span>' . esc_html( Money::of( $amount )->format() ) . '</span></label>';
+			if ( $offer->custom ) {
+				$custom_default = in_array( $preselected, $amounts, true ) ? '' : (string) intdiv( $preselected, 100 );
+				$html          .= '<div class="dcz-field dcz-field--custom">'
+					. '<label for="' . esc_attr( $uid ) . '-custom">' . esc_html__( 'Other amount (CZK)', 'donate-cz' ) . '</label>'
+					. '<input type="text" id="' . esc_attr( $uid ) . '-custom" name="amount_custom" inputmode="numeric" pattern="[0-9 ]*" autocomplete="off" value="' . esc_attr( $custom_default ) . '" aria-describedby="' . esc_attr( $uid ) . '-amount-error ' . esc_attr( $uid ) . '-amount-hint">'
+					/* translators: 1: minimum amount, 2: maximum amount. */
+					. '<p class="dcz-hint" id="' . esc_attr( $uid ) . '-amount-hint">' . esc_html( sprintf( __( 'From %1$s to %2$s.', 'donate-cz' ), Money::of( $offer->min )->format(), Money::of( $offer->max )->format() ) ) . '</p>'
+					. '</div>';
+			}
 		}
-		$html .= '</div>';
-
-		if ( $campaign->get( 'allow_custom_amount' ) ) {
-			$custom_default = in_array( $preselected, $amounts, true ) ? '' : (string) intdiv( $preselected, 100 );
-			$html          .= '<div class="dcz-field dcz-field--custom">'
-				. '<label for="' . esc_attr( $uid ) . '-custom">' . esc_html__( 'Other amount (CZK)', 'donate-cz' ) . '</label>'
-				. '<input type="text" id="' . esc_attr( $uid ) . '-custom" name="amount_custom" inputmode="numeric" pattern="[0-9 ]*" autocomplete="off" value="' . esc_attr( $custom_default ) . '" aria-describedby="' . esc_attr( $uid ) . '-amount-error ' . esc_attr( $uid ) . '-amount-hint">'
-				/* translators: 1: minimum amount, 2: maximum amount. */
-				. '<p class="dcz-hint" id="' . esc_attr( $uid ) . '-amount-hint">' . esc_html( sprintf( __( 'From %1$s to %2$s.', 'donate-cz' ), Money::of( (int) $campaign->get( 'min_amount' ) )->format(), Money::of( (int) $campaign->get( 'max_amount' ) )->format() ) ) . '</p>'
-				. '</div>';
-		}
-		$html .= self::error_slot( $uid, 'amount' ) . self::error_slot( $uid, 'frequency' );
+		$html .= self::error_slot( $uid, 'amount' ) . ( 'payment' === $offer->look['recurringPlace'] ? '' : self::error_slot( $uid, 'frequency' ) );
 		return $html . '<p class="dcz-summary" aria-live="polite" data-dcz-summary></p>';
+	}
+
+	/**
+	 * Choice between a one-time and a monthly donation: two tiles, or one
+	 * checkbox "monthly" (the Payment methods block decides).
+	 *
+	 * @param string       $uid       Instance ID.
+	 * @param list<string> $frequency Allowed frequencies (first = default).
+	 * @param FormOffer    $offer     What the form offers.
+	 */
+	private function frequency_choice( string $uid, array $frequency, FormOffer $offer ): string {
+		if ( count( $frequency ) < 2 ) {
+			return '<input type="hidden" name="frequency" value="' . esc_attr( $frequency[0] ?? 'once' ) . '">';
+		}
+		$slot = 'payment' === $offer->look['recurringPlace'] ? self::error_slot( $uid, 'frequency' ) : '';
+		if ( 'checkbox' === $offer->look['recurringStyle'] ) {
+			$label = '' !== $offer->look['recurringLabel'] ? $offer->look['recurringLabel'] : __( 'Make it a monthly donation', 'donate-cz' );
+			return '<div class="dcz-field dcz-field--check dcz-frequency-check"><input type="checkbox" id="' . esc_attr( $uid ) . '-monthly" name="frequency" value="monthly"' . ( 'monthly' === $frequency[0] ? ' checked' : '' ) . '><label for="' . esc_attr( $uid ) . '-monthly">' . esc_html( $label ) . '</label></div>' . $slot;
+		}
+		$html = '<div class="dcz-frequency" role="radiogroup" aria-label="' . esc_attr__( 'Frequency', 'donate-cz' ) . '">';
+		foreach ( $frequency as $i => $value ) {
+			$html .= '<label class="dcz-chip"><input type="radio" name="frequency" value="' . esc_attr( $value ) . '"' . ( 0 === $i ? ' checked' : '' ) . '> <span>' . esc_html( 'monthly' === $value ? __( 'Monthly', 'donate-cz' ) : __( 'One-time', 'donate-cz' ) ) . '</span></label>';
+		}
+		return $html . '</div>' . $slot;
 	}
 
 	/**
@@ -779,21 +826,21 @@ final class FormRenderer {
 	/**
 	 * Suggested amounts for this form.
 	 *
-	 * @param Campaign             $campaign Campaign.
-	 * @param array<string, mixed> $args     Arguments.
+	 * @param FormOffer            $offer What the form offers.
+	 * @param array<string, mixed> $args  Arguments.
 	 * @return list<int>
 	 */
-	private function amounts( Campaign $campaign, array $args ): array {
-		$suggested = array_map( 'intval', (array) $campaign->get( 'suggested_amounts' ) );
+	private function amounts( FormOffer $offer, array $args ): array {
+		$suggested = $offer->amounts;
 		$requested = array_map( 'intval', (array) $args['amounts'] );
 		if ( array() === $requested ) {
 			return $suggested;
 		}
-		$min = (int) $campaign->get( 'min_amount' );
-		$max = (int) $campaign->get( 'max_amount' );
+		$min = $offer->min;
+		$max = $offer->max;
 		$out = array();
 		foreach ( $requested as $amount ) {
-			$ok = $amount >= $min && $amount <= $max && ( $campaign->get( 'allow_custom_amount' ) || in_array( $amount, $suggested, true ) );
+			$ok = in_array( $amount, $suggested, true ) || ( $offer->custom && $amount >= $min && $amount <= $max );
 			if ( $ok && ! in_array( $amount, $out, true ) ) {
 				$out[] = $amount;
 			}
@@ -804,17 +851,17 @@ final class FormRenderer {
 	/**
 	 * Preselected amount.
 	 *
-	 * @param Campaign             $campaign Campaign.
-	 * @param array<string, mixed> $args     Arguments.
-	 * @param list<int>            $amounts  Suggested amounts.
+	 * @param FormOffer            $offer   What the form offers.
+	 * @param array<string, mixed> $args    Arguments.
+	 * @param list<int>            $amounts Suggested amounts.
 	 */
-	private function default_amount( Campaign $campaign, array $args, array $amounts ): int {
-		foreach ( array( (int) $args['default_amount'], (int) $campaign->get( 'default_amount' ) ) as $candidate ) {
-			if ( in_array( $candidate, $amounts, true ) || ( $candidate > 0 && $campaign->get( 'allow_custom_amount' ) && $candidate >= (int) $campaign->get( 'min_amount' ) && $candidate <= (int) $campaign->get( 'max_amount' ) ) ) {
+	private function default_amount( FormOffer $offer, array $args, array $amounts ): int {
+		foreach ( array( (int) $args['default_amount'], $offer->default_amount ) as $candidate ) {
+			if ( in_array( $candidate, $amounts, true ) || ( $candidate > 0 && $offer->custom && $candidate >= $offer->min && $candidate <= $offer->max ) ) {
 				return $candidate;
 			}
 		}
-		return $amounts[0] ?? (int) $campaign->get( 'min_amount' );
+		return $amounts[0] ?? $offer->min;
 	}
 
 	/**
@@ -849,13 +896,14 @@ final class FormRenderer {
 	/**
 	 * Frequencies offered, the default first.
 	 *
-	 * @param Campaign $campaign  Campaign.
-	 * @param string   $attribute Shortcode "frequency".
-	 * @param bool     $monthly   A payment method for monthly donations is available.
+	 * @param Campaign  $campaign  Campaign.
+	 * @param FormOffer $offer     What the form offers.
+	 * @param string    $attribute Shortcode "frequency".
+	 * @param bool      $monthly   A payment method for monthly donations is available.
 	 * @return list<string>
 	 */
-	private function frequencies( Campaign $campaign, string $attribute, bool $monthly ): array {
-		$allowed = $campaign->frequencies();
+	private function frequencies( Campaign $campaign, FormOffer $offer, string $attribute, bool $monthly ): array {
+		$allowed = $offer->frequencies;
 		if ( ! $monthly ) {
 			$allowed = array_values( array_diff( $allowed, array( 'monthly' ) ) );
 		}

@@ -9,6 +9,8 @@ declare(strict_types=1);
 
 namespace DonateCZ\Forms;
 
+use DonateCZ\Domain\Money;
+use DonateCZ\Domain\PaymentMethod;
 use DonateCZ\Donations\DonationValidator;
 
 defined( 'ABSPATH' ) || exit;
@@ -87,6 +89,30 @@ final class FormFields {
 	public const DATE_MODES = array( 'date', 'time', 'datetime-local' );
 
 	/**
+	 * Most amounts offered by one form.
+	 */
+	public const MAX_AMOUNTS = 8;
+
+	/**
+	 * Most monthly payments a form can stop after.
+	 */
+	public const MAX_INSTALMENTS = 120;
+
+	/**
+	 * Choice attributes and their values ('' or missing is the default).
+	 */
+	public const ENUMS = array(
+		'layout'         => array( 'grid', 'list' ),
+		'customAmount'   => array( 'show', 'hide' ),
+		'optionType'     => array( 'icon', 'image' ),
+		'icon'           => array( 'check', 'radio', 'heart' ),
+		'amountType'     => array( 'fixed', 'field' ),
+		'recurring'      => array( 'once', 'monthly', 'both' ),
+		'recurringPlace' => array( 'amount', 'payment' ),
+		'recurringStyle' => array( 'choice', 'checkbox' ),
+	);
+
+	/**
 	 * Presentation attributes every block with a wrapper has.
 	 */
 	private const STYLE = array( 'className', 'customCss' );
@@ -105,7 +131,7 @@ final class FormFields {
 		$field = array_merge( self::FIELD, self::STYLE );
 		return array(
 			'form'            => array( 'firstLabel', 'firstTitle' ),
-			'amount'          => self::STYLE,
+			'amount'          => array_merge( array( 'layout', 'columns', 'amounts', 'defaultAmount', 'customAmount', 'min', 'max', 'optionType', 'icon' ), self::STYLE ),
 			'donor-name'      => array_merge( array( 'firstLabel', 'lastLabel', 'help' ), self::STYLE ),
 			'email'           => array_merge( array( 'label', 'placeholder', 'help', 'errorMessage', 'width' ), self::STYLE ),
 			'phone'           => array_merge( array( 'label', 'placeholder', 'help', 'errorMessage', 'required', 'width' ), self::STYLE ),
@@ -114,7 +140,7 @@ final class FormFields {
 			'anonymous'       => array_merge( array( 'label' ), self::STYLE ),
 			'comment'         => array_merge( array( 'label', 'placeholder', 'help', 'errorMessage', 'required', 'maxLength', 'width' ), self::STYLE ),
 			'dedication'      => array_merge( array( 'label' ), self::STYLE ),
-			'payment-methods' => array_merge( array( 'label' ), self::STYLE ),
+			'payment-methods' => array_merge( array( 'label', 'methods', 'amountType', 'fixedAmount', 'amountField', 'min', 'recurring', 'recurringPlace', 'recurringStyle', 'recurringLabel', 'planName', 'stopAfter' ), self::STYLE ),
 			'cover-fees'      => array_merge( array( 'label' ), self::STYLE ),
 			'consent'         => array_merge( array( 'label', 'errorMessage' ), self::STYLE ),
 			'marketing'       => array_merge( array( 'label' ), self::STYLE ),
@@ -152,8 +178,8 @@ final class FormFields {
 	public static function attribute_type( string $name ): string {
 		return match ( $name ) {
 			'required' => 'boolean',
-			'maxLength', 'width', 'level', 'id' => 'integer',
-			'options' => 'array',
+			'maxLength', 'width', 'level', 'id', 'columns', 'defaultAmount', 'fixedAmount', 'stopAfter' => 'integer',
+			'options', 'amounts', 'methods' => 'array',
 			default => 'string',
 		};
 	}
@@ -238,6 +264,30 @@ final class FormFields {
 				return is_string( $value ) ? wp_kses_post( mb_substr( $value, 0, 20000 ) ) : null;
 			case 'options':
 				return self::options( $value );
+			case 'amounts':
+				return self::amounts( $value );
+			case 'methods':
+				return self::methods( $value );
+			case 'columns':
+				return is_numeric( $value ) ? max( 1, min( 4, (int) $value ) ) : null;
+			case 'defaultAmount':
+			case 'fixedAmount':
+				return self::crowns( $value );
+			case 'stopAfter':
+				return is_numeric( $value ) ? max( 0, min( self::MAX_INSTALMENTS, (int) $value ) ) : null;
+			case 'amountField':
+				return self::key( $value );
+			case 'planName':
+				return self::text( $value, 100, false );
+			case 'layout':
+			case 'customAmount':
+			case 'optionType':
+			case 'icon':
+			case 'amountType':
+			case 'recurring':
+			case 'recurringPlace':
+			case 'recurringStyle':
+				return is_string( $value ) && in_array( $value, self::ENUMS[ $name ], true ) ? $value : null;
 			default:
 				// Labels, titles, placeholders, error messages, alt text: one line of plain text.
 				return self::text( $value, 200, false );
@@ -355,5 +405,61 @@ final class FormFields {
 			}
 		}
 		return $out;
+	}
+
+	/**
+	 * Offered amounts of the amount block: list of {amount (whole crowns),
+	 * label, image}, each amount once, at most MAX_AMOUNTS.
+	 *
+	 * @param mixed $value Raw list.
+	 * @return list<array{amount: int, label: string, image: string}>
+	 */
+	private static function amounts( mixed $value ): array {
+		$out  = array();
+		$seen = array();
+		foreach ( is_array( $value ) ? $value : array() as $item ) {
+			$amount = self::crowns( is_array( $item ) ? ( $item['amount'] ?? null ) : $item );
+			if ( null === $amount || isset( $seen[ $amount ] ) ) {
+				continue;
+			}
+			$seen[ $amount ] = true;
+			$image           = is_array( $item ) && is_string( $item['image'] ?? null ) && strlen( $item['image'] ) <= 2000 ? esc_url_raw( $item['image'], array( 'http', 'https' ) ) : '';
+			$out[]           = array(
+				'amount' => $amount,
+				'label'  => self::text( is_array( $item ) ? ( $item['label'] ?? '' ) : '', 100, false ),
+				'image'  => $image,
+			);
+			if ( count( $out ) >= self::MAX_AMOUNTS ) {
+				break;
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * Payment methods of a form: known method IDs, each once.
+	 *
+	 * @param mixed $value Raw list.
+	 * @return list<string>
+	 */
+	private static function methods( mixed $value ): array {
+		$ids = array_filter( is_array( $value ) ? $value : array(), 'is_string' );
+		return array_values( array_intersect( PaymentMethod::ids(), $ids ) );
+	}
+
+	/**
+	 * Whole crowns from 1 up to the largest donation (null when invalid).
+	 *
+	 * @param mixed $value Value.
+	 */
+	private static function crowns( mixed $value ): ?int {
+		if ( is_string( $value ) ) {
+			$value = str_replace( array( ' ', "\u{00A0}" ), '', $value );
+		}
+		if ( ! is_int( $value ) && ! ( is_string( $value ) && ctype_digit( $value ) ) ) {
+			return null;
+		}
+		$crowns = (int) $value;
+		return $crowns >= 1 && $crowns <= intdiv( Money::MAX_AMOUNT, 100 ) ? $crowns : null;
 	}
 }

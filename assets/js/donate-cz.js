@@ -165,7 +165,7 @@
 
 	/* Shows only the payment methods that serve the chosen frequency. */
 	Form.prototype.applyFrequency = function () {
-		var monthly = 'monthly' === this.value( 'frequency' );
+		var monthly = 'monthly' === this.frequency();
 		var key = monthly ? 'data-dcz-monthly' : 'data-dcz-once';
 		var first = null;
 		var keep = false;
@@ -268,12 +268,35 @@
 	};
 
 	Form.prototype.amount = function () {
+		var c = this.config;
+		/* A fixed amount, or whole crowns from an own field of the form (F7c). */
+		if ( 'fixed' === c.amountType ) {
+			return c.fixed;
+		}
+		if ( 'field' === c.amountType ) {
+			var source = this.form.querySelector( '[data-dcz-custom="' + c.field + '"]' );
+			var value = source ? String( source.value ).replace( /\s+/g, '' ) : '';
+			if ( ! value ) {
+				return 0;
+			}
+			return /^\d{1,10}$/.test( value ) ? parseInt( value, 10 ) * 100 : NaN;
+		}
 		var custom = String( this.value( 'amount_custom' ) || '' ).replace( /\s+/g, '' );
 		if ( custom ) {
 			return /^\d{1,10}$/.test( custom ) ? parseInt( custom, 10 ) * 100 : NaN;
 		}
 		var choice = this.value( 'amount_choice' );
 		return choice ? parseInt( choice, 10 ) : 0;
+	};
+
+	/* One-time or monthly: tiles, a "monthly" checkbox or a fixed choice. */
+	Form.prototype.frequency = function () {
+		var checked = this.form.querySelector( '[name="frequency"]:checked' );
+		if ( checked ) {
+			return checked.value;
+		}
+		var el = this.field( 'frequency' );
+		return el && 'hidden' === el.type ? el.value : 'once';
 	};
 
 	Form.prototype.method = function () {
@@ -301,14 +324,14 @@
 		var amount = this.amount();
 		var text = '';
 		if ( amount > 0 ) {
-			text = sprintf( 'monthly' === this.value( 'frequency' ) ? this.i18n.summaryMonth : this.i18n.summaryOnce, formatMoney( amount, this.config.currency ) );
+			text = sprintf( 'monthly' === this.frequency() ? this.i18n.summaryMonth : this.i18n.summaryOnce, formatMoney( amount, this.config.currency ) );
 			var fee = this.fee( amount );
 			if ( fee > 0 ) {
 				text += ' ' + sprintf( this.i18n.summaryFee, formatMoney( amount + fee, this.config.currency ) );
 			}
 			/* Display only: the server rounds monthly PayPal amounts (and raises a covered fee). */
 			var m = this.method();
-			var step = m && 'monthly' === this.value( 'frequency' ) ? m.monthlyStep || 0 : 0;
+			var step = m && 'monthly' === this.frequency() ? m.monthlyStep || 0 : 0;
 			if ( step > 0 ) {
 				var rounded = Math.max( step, Math.floor( ( amount + step / 2 ) / step ) * step );
 				var total = fee > 0 ? Math.ceil( ( rounded + fee ) / step ) * step : rounded;
@@ -374,10 +397,15 @@
 			return ( el && el.getAttribute( 'data-dcz-message' ) ) || fallback;
 		};
 
-		if ( has( '[name="amount_choice"],[name="amount_custom"]' ) ) {
+		var amountHere = has( '[name="amount_choice"],[name="amount_custom"]' ) || ( 'field' === c.amountType && has( '[data-dcz-custom="' + c.field + '"]' ) );
+		if ( amountHere ) {
 			var amount = this.amount();
+			/* An offered amount is always accepted; the limits are for the donor's own. */
+			var offered = 'field' !== c.amountType && ! String( this.value( 'amount_custom' ) || '' ).trim() && !! this.value( 'amount_choice' );
 			if ( ! amount || isNaN( amount ) ) {
 				errors.amount = i18n.amount;
+			} else if ( offered ) {
+				// Nothing more to check.
 			} else if ( amount < c.min ) {
 				errors.amount = sprintf( i18n.amountMin, formatMoney( c.min, c.currency ) );
 			} else if ( amount > c.max ) {
@@ -493,7 +521,7 @@
 			captcha: this.captchaToken || '',
 			website: this.value( 'website' ),
 			campaign: this.config.campaign,
-			frequency: this.value( 'frequency' ) || 'once',
+			frequency: this.frequency(),
 			amount: this.amount(),
 			method: this.value( 'method' ),
 			cover_fees: !! this.value( 'cover_fees' ),

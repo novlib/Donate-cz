@@ -619,3 +619,19 @@ Zadání je v `docs/donate-cz-pokracuj_v1.md` (9 bodů). Vlastník schválil pl�
    - **Náhled v editoru** je jen jednoduchý obrázek pole (popisek, rámeček, šířka, nápověda). Skutečný formulář vykresluje server. Blok HTML se v editoru ukazuje jako text, nikdy se nevkládá jako HTML.
    - **Volby kampaně** Povolit anonymní dary / vzkaz / věnování zmizely z meta boxu. Uložené hodnoty zůstávají a slouží jen výchozímu formuláři kampaně bez bloků.
    - **Bez živého náhledu:** kampaň není veřejný typ příspěvku, takže tlačítko Náhled v editoru není. Formulář je vidět na stránce se shortcodem po uložení kampaně (upozornění v obalovém bloku). Klasický editor (plugin Classic Editor) bloky neumí: obsah kampaně tam je jako text komentářů a formulář funguje dál podle uložené meta.
+
+191. **Volby bloků Částka a Platební metody (F7c).**
+   - **Jedno místo pravidel:** `FormOffer::of( $campaign )` spojí nastavení kampaně s volbami bloků. Čte ho renderer, konfigurace skriptu i validátor, takže server přijme přesně to, co formulář nabízí. Nevyplněná volba bloku = nastavení kampaně.
+   - **Částky:**
+     - Nabízená částka (z bloku nebo navrhovaná v kampani) se přijme vždy. Nejnižší a nejvyšší vlastní částka platí jen pro částku, kterou dárce napíše sám.
+     - Minimum pro kartu (ochrana proti zkoušení karet, kap. 23.2) a limity platební metody platí vždy.
+     - Bez nabízených částek se vlastní částka povolí sama.
+   - **Pevná částka a částka z pole:** server je počítá sám a částku z požadavku ignoruje.
+     - Pole musí být vlastní pole typu Číslo nebo Výběr s celými korunami. Jinak se volba nepoužije a částku volí dárce.
+     - U částky z pole platí nejnižší částka z bloku Platební metody.
+   - **Typ platby:** jen jednorázově / měsíčně / obojí (rozhodnutí vlastníka z 14. 12. 2026: interval jen měsíčně). Volba bloku přebíjí nastavení Opakování v kampani.
+   - **Ukončení po N platbách** využívá existující `installments_total` předplatného. Po poslední platbě je předplatné Dokončeno a plugin ho zastaví u brány (`dcz_subscription_completed`). Obnovení měsíčního daru dárcem (portál) převezme zbývající počet plateb.
+   - **Název plánu** se posílá bráně jako popis měsíčního daru. Využije ho Stripe (název produktu). PayPal má pro měsíční dary sdílený plán a popis nepřebírá. Prázdný = „Dar: název kampaně“.
+   - **Metody formuláře:** vybírají se z metod aktivních právě teď (i add-ony bran). Prázdný výběr = metody kampaně (Přepisy metod v nastavení kampaně), jinak volba bloku přebíjí kampaň.
+   - **Mapování polí** jméno / e-mail / telefon zákazníka pro bránu není potřeba: tyto údaje mají ve formuláři vlastní pevné bloky (Jméno a příjmení, E-mail, Telefon) a brána je dostává vždy z nich.
+   - **Obnovení měsíčního daru** z portálu dárce dál kontroluje částku podle nastavení kampaně (ne bloku). Formulář obnovení má jen pole částky.
