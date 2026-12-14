@@ -50,6 +50,9 @@ Milník M12. Fáze a rozhodnutí jsou v `docs/OPEN-QUESTIONS.md`, oddíl M12.
 - Testy na PHP 8.6 hlásily zastaralou konstantu `NAMESPACE` (třídy RestApi, AdminAuth, Blocks). Konstanty jsou přejmenované, adresy REST API ani názvy bloků se nemění.
 - Štítky stavu daru (Zaplaceno, Čeká na platbu, Selhalo, Vráceno, Zrušeno) byly na Nástěnce, v Darech i v Dárcích šedé. Starší styl administrace přebíjel barvy. Štítky mají barvy a ikony podle designu a stejný vzhled je i v detailu daru, v detailu dárce (dary, měsíční dary, stav dárce) a v Reportech (neúspěšné platby).
 - Český překlad věty „All details needed in the current payment mode are set.“ (popisek stavu brány) ukazoval nesouvisející text o výměně šifrovacího klíče.
+- Stránky bez položky v menu (**Fio – Bankovní převod**, **Add-ony**, **Šablona potvrzení**) nešly otevřít: WordPress hlásil „Nemáte oprávnění pro přístup na tuto stránku“. Plugin je z menu odebíral dřív, než WordPress ověřil přístup. Teď je odebírá až potom (`admin_head`), adresy ani oprávnění se nemění.
+- Bezpečnostní aktualizace vývojových nástrojů (nejsou součástí ZIP pluginu): `composer/composer` 2.11.4 (GHSA-9hpw-685q-356f) a `css-what` 8.1.0 (GHSA-2xp8-p559-r942, GHSA-9j36-46c5-8qff).
+- Hlavička „Tested up to“ v `readme.txt` je 7.2 (aktuální WordPress, instalační testy na něm procházejí).
 
 ## [1.0.7] - 2026-12-07
 

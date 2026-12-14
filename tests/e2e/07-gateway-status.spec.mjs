@@ -93,7 +93,8 @@ test( 'Gateway tabs sit in their own second row and scroll on narrow screens', a
 	] );
 	const gateways = rows.nth( 1 ).getByRole( 'tab' );
 	await expect( gateways.first() ).toHaveAccessibleName( /^Stripe \(/ );
-	expect( await gateways.count() ).toBeGreaterThanOrEqual( 8 );
+	// Stripe and PayPal are in the core; Czech gateways are add-ons (M12 F6b).
+	await expect( gateways.nth( 1 ) ).toHaveAccessibleName( /^PayPal \(/ );
 	const first = await rows.nth( 0 ).boundingBox();
 	const second = await rows.nth( 1 ).boundingBox();
 	expect( second.y ).toBeGreaterThanOrEqual( first.y + first.height );
@@ -105,16 +106,25 @@ test( 'Gateway tabs sit in their own second row and scroll on narrow screens', a
 	await page.keyboard.press( 'ArrowRight' );
 	await expect( stripeTab( page ) ).toBeFocused();
 
+	// Too narrow for the tabs (whatever the number of gateways): one line that scrolls.
 	await page.setViewportSize( { width: 600, height: 900 } );
+	await rows.nth( 1 ).evaluate( ( el ) => {
+		el.style.width = '120px';
+	} );
 	const sizes = await rows
 		.nth( 1 )
 		.evaluate( ( el ) => [
 			el.scrollWidth,
 			el.clientWidth,
 			el.offsetHeight,
+			el.ownerDocument.defaultView.getComputedStyle( el ).overflowX,
 		] );
 	expect( sizes[ 0 ] ).toBeGreaterThan( sizes[ 1 ] );
 	// One line of tabs: it scrolls, it does not wrap.
 	expect( sizes[ 2 ] ).toBeLessThan( 60 );
+	expect( sizes[ 3 ] ).toBe( 'auto' );
+	await rows.nth( 1 ).evaluate( ( el ) => {
+		el.style.width = '';
+	} );
 	await expectAccessible( page, [ '#wpbody-content .wrap' ] );
 } );

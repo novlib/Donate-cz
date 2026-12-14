@@ -53,6 +53,25 @@ final class BankPlacementTest extends WpTestCase {
 		$this->assertSame( 'admin.php?page=donate-cz-bank', substr( BankPage::url(), -strlen( 'admin.php?page=donate-cz-bank' ) ), 'The old address still opens the page.' );
 	}
 
+	public function test_hidden_pages_leave_the_menu_only_after_the_access_check(): void {
+		$admin = ( new \ReflectionClass( Admin::class ) )->newInstanceWithoutConstructor();
+		$items = array(
+			array( 'Campaigns', 'edit_posts', 'edit.php?post_type=dcz_campaign' ),
+			array( 'Dashboard', Capabilities::VIEW_DONATIONS, Admin::MENU_SLUG ),
+			array( 'Fio', Capabilities::MANAGE_DONATIONS, BankPage::SLUG ),
+		);
+		// phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- The menu global of the test.
+		$GLOBALS['submenu'] = array( Admin::MENU_SLUG => $items );
+
+		// admin_menu runs before wp-admin/menu.php checks access: the item must stay.
+		$admin->dashboard_first();
+		$this->assertSame( array( Admin::MENU_SLUG, 'edit.php?post_type=dcz_campaign', BankPage::SLUG ), array_column( $GLOBALS['submenu'][ Admin::MENU_SLUG ], 2 ) );
+
+		$admin->hide_pages();
+		$this->assertSame( array( Admin::MENU_SLUG, 'edit.php?post_type=dcz_campaign' ), array_column( $GLOBALS['submenu'][ Admin::MENU_SLUG ], 2 ) );
+		unset( $GLOBALS['submenu'] );
+	}
+
 	public function test_administrator_sees_it_under_settings_payments(): void {
 		$_GET['page']           = BankPage::SLUG;
 		\DczWpState::$user_caps = array(

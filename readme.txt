@@ -2,7 +2,7 @@
 Contributors: novlib
 Tags: donations, dary, fundraising, czech, qr platba
 Requires at least: 6.4
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 8.1
 Stable tag: 1.0.8
 License: GPL-2.0-or-later

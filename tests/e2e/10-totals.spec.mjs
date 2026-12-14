@@ -1,23 +1,25 @@
 /**
- * One rule for every total (OPEN-QUESTIONS 179): the paid 1 000 Kč test
- * donation of 02/03 counts the same in the donor list, the donor detail,
- * the Dashboard, Reports and the campaign list while the site is in test
- * mode, always labelled "Test", and "Include test donations" leaves it out.
+ * One rule for every total (OPEN-QUESTIONS 180): the site mode decides.
+ * The site is in test mode, so the paid 1 000 Kč test donation of 02/03
+ * counts the same in the donor list, the donor detail, the Dashboard,
+ * Reports and the campaign list, always labelled "Test". There is no
+ * switch, and "test=0" in the address changes nothing.
  */
 import { expect, test } from '@playwright/test';
 import { DONOR, admin, expectAccessible, watchErrors } from './helpers.mjs';
 
 const SCOPE = [ '.dcz-shell', '#dcz-admin-app' ];
+const NOTICE =
+	'The site is in test mode: the figures show test donations only.';
 
-test( 'Donor list: counted, labelled, switchable; tags, status and search work', async ( {
+test( 'Donor list: counted and labelled by the site mode; search works', async ( {
 	page,
 } ) => {
 	const errors = watchErrors( page );
 	await page.goto( admin( 'donors' ) );
-	const toggle = page.getByRole( 'checkbox', {
-		name: 'Include test donations',
-	} );
-	await expect( toggle ).toBeChecked();
+	await expect(
+		page.getByRole( 'checkbox', { name: 'Include test donations' } )
+	).toHaveCount( 0 );
 	const row = page.getByRole( 'row' ).filter( { hasText: DONOR.email } );
 	const cells = row.getByRole( 'cell' );
 	// Donor, Donations, Total given, Last donation, Tags, Status.
@@ -31,15 +33,8 @@ test( 'Donor list: counted, labelled, switchable; tags, status and search work',
 	await expect( cells.nth( 5 ) ).toHaveText( 'Active' );
 	await expectAccessible( page, SCOPE );
 
-	await toggle.uncheck();
-	await expect( page ).toHaveURL( /[?&]test=0/ );
-	await expect( cells.nth( 1 ) ).toHaveText( '0' );
-	await expect( cells.nth( 2 ) ).not.toContainText( '1 000' );
-	await expect(
-		cells.nth( 2 ).getByText( 'Test', { exact: true } )
-	).toHaveCount( 0 );
-	await expect( cells.nth( 3 ) ).toHaveText( '—' );
-	await toggle.check();
+	// The mode never comes from the request.
+	await page.goto( admin( 'donors', 'test=0' ) );
 	await expect( cells.nth( 2 ) ).toContainText( '1 000' );
 
 	const search = page.getByRole( 'searchbox', { name: 'Search donors' } );
@@ -61,7 +56,7 @@ test( 'Donor detail shows the same numbers as the list', async ( { page } ) => {
 		.filter( { hasText: DONOR.email } )
 		.getByRole( 'link', { name: `${ DONOR.first } ${ DONOR.last }` } )
 		.click();
-	await expect( page ).toHaveURL( /[?&]test=1/ );
+	await expect( page ).toHaveURL( /[?&]donor=/ );
 	const value = ( label ) =>
 		page.locator( 'table.dcz-detail tr' ).filter( {
 			has: page.getByRole( 'rowheader', { name: label, exact: true } ),
@@ -70,7 +65,7 @@ test( 'Donor detail shows the same numbers as the list', async ( { page } ) => {
 	await expect( value( 'Paid donations' ) ).toContainText( '1' );
 	await expect( value( 'Last donation' ) ).not.toContainText( '—' );
 	await expect( value( 'Counted donations' ) ).toContainText(
-		'test donations counted: 1'
+		'Test donations only, the site is in test mode'
 	);
 	await expect(
 		page
@@ -78,20 +73,13 @@ test( 'Donor detail shows the same numbers as the list', async ( { page } ) => {
 			.filter( { hasText: 'Paid' } )
 			.getByText( 'Test', { exact: true } )
 	).toBeVisible();
+	await expect(
+		page.getByRole( 'link', { name: 'Count live donations only' } )
+	).toHaveCount( 0 );
 	await expectAccessible( page, [ '.dcz-shell', '#wpbody-content .wrap' ] );
-
-	await page
-		.getByRole( 'link', { name: 'Count live donations only' } )
-		.click();
-	await expect( page ).toHaveURL( /[?&]test=0/ );
-	await expect( value( 'Lifetime value' ) ).toHaveText( /—/ );
-	await expect( value( 'Paid donations' ) ).toContainText( '0' );
-	await expect( value( 'Counted donations' ) ).toContainText(
-		'Live donations only'
-	);
 } );
 
-test( 'Dashboard: the same total, labelled, and the switch', async ( {
+test( 'Dashboard: the same total, labelled by the site mode', async ( {
 	page,
 } ) => {
 	const errors = watchErrors( page );
@@ -106,21 +94,11 @@ test( 'Dashboard: the same total, labelled, and the switch', async ( {
 		.locator( '.dcz-tile__value' );
 	await expect( total ).toContainText( '1 000' );
 	await expect( count ).toHaveText( '1' );
+	await expect( page.getByText( NOTICE ) ).toBeVisible();
 	await expect(
-		page.getByText(
-			'The figures include test donations (1 in this period).'
-		)
-	).toBeVisible();
-	await expectAccessible( page, SCOPE );
-
-	await page
-		.getByRole( 'checkbox', { name: 'Include test donations' } )
-		.uncheck();
-	await expect( count ).toHaveText( '0' );
-	await expect( total ).not.toContainText( '1 000' );
-	await expect(
-		page.getByText( /The figures include test donations/ )
+		page.getByRole( 'checkbox', { name: 'Include test donations' } )
 	).toHaveCount( 0 );
+	await expectAccessible( page, SCOPE );
 	expect( errors ).toEqual( [] );
 } );
 
@@ -132,18 +110,12 @@ test( 'Reports and the campaign list: the same total, labelled', async ( {
 		.locator( '.dcz-kpi' )
 		.filter( { hasText: 'Income' } )
 		.first();
-	await expect(
-		page.getByRole( 'checkbox', { name: 'Include test donations' } )
-	).toBeChecked();
 	await expect( income ).toContainText( '1 000' );
-	await expect(
-		page.getByText(
-			'The figures include test donations (1 in this period).'
-		)
-	).toBeVisible();
+	await expect( page.getByText( NOTICE ) ).toBeVisible();
 
+	// The mode never comes from the request.
 	await page.goto( admin( 'reports', 'test=0' ) );
-	await expect( income ).not.toContainText( '1 000' );
+	await expect( income ).toContainText( '1 000' );
 
 	await page.goto( '/wp-admin/edit.php?post_type=dcz_campaign' );
 	const raised = page

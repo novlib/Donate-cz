@@ -14,7 +14,11 @@ const SCREENS = [
 	[ 'Donations', admin( 'donations' ) ],
 	[ 'Donations', admin( 'subscriptions' ) ],
 	[ 'Donors', admin( 'donors' ) ],
-	[ 'Bank transfers', admin( 'bank' ) ],
+	// Fio – Bank transfer lives under Settings → Payments (OPEN-QUESTIONS 181).
+	[ 'Settings', admin( 'bank' ) ],
+	// Pages without a menu item must still open (no "not allowed" screen).
+	[ 'Settings', admin( 'addons' ) ],
+	[ 'Settings', admin( 'receipt-template' ) ],
 	[ 'Receipts', admin( 'receipts' ) ],
 	[ 'Reports', admin( 'reports' ) ],
 	[ 'Settings', admin( 'settings' ) ],

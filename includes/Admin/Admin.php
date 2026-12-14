@@ -147,6 +147,8 @@ final class Admin {
 		$this->shell()->register();
 		add_action( 'admin_menu', array( $this, 'add_menu' ) );
 		add_action( 'admin_menu', array( $this, 'dashboard_first' ), 1000 );
+		// After the access check of wp-admin/menu.php, before the menu is drawn.
+		add_action( 'admin_head', array( $this, 'hide_pages' ) );
 		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_assets' ) );
 		add_action( 'admin_notices', array( $this, 'safe_mode_notice' ) );
 		add_action( 'admin_notices', array( $this->subscriptions_page(), 'attention_notice' ) );
@@ -439,7 +441,21 @@ final class Admin {
 	public function dashboard_first(): void {
 		global $submenu;
 		if ( is_array( $submenu ) && isset( $submenu[ self::MENU_SLUG ] ) && is_array( $submenu[ self::MENU_SLUG ] ) ) {
-			$submenu[ self::MENU_SLUG ] = self::dashboard_on_top( self::without_hidden( $submenu[ self::MENU_SLUG ] ) ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Reordering the plugin's own submenu.
+			$submenu[ self::MENU_SLUG ] = self::dashboard_on_top( $submenu[ self::MENU_SLUG ] ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Reordering the plugin's own submenu.
+		}
+	}
+
+	/**
+	 * Takes the hidden pages out of the side menu. Not on admin_menu: the
+	 * access check of wp-admin/menu.php finds a plugin page through its
+	 * submenu item, so a page removed before it can no longer be opened
+	 * ("Sorry, you are not allowed to access this page"). admin_head runs
+	 * after the check and before the menu is drawn.
+	 */
+	public function hide_pages(): void {
+		global $submenu;
+		if ( is_array( $submenu ) && isset( $submenu[ self::MENU_SLUG ] ) && is_array( $submenu[ self::MENU_SLUG ] ) ) {
+			$submenu[ self::MENU_SLUG ] = self::without_hidden( $submenu[ self::MENU_SLUG ] ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Hiding the plugin's own submenu items.
 		}
 	}
 
